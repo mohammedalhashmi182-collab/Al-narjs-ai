@@ -29,11 +29,13 @@ def test_coming_features_not_listed_as_included():
     assert catalog.PACKAGES["numuw"]["coming"]
 
 
-def test_pricing_page_splits_now_and_coming(client):
+def test_pricing_page_only_promotes_available_features(client):
     html = client.get("/ar/pricing").text
-    assert "متاح الآن" in html and "قادم قريباً" in html and "feat-coming" in html
+    assert "متاح الآن" in html and 'class="feat-now"' in html
+    assert "قادم قريباً" not in html and "feat-coming" not in html
     en = client.get("/en/pricing").text
-    assert "Available now" in en and "Coming soon" in en
+    assert "Available now" in en and 'class="feat-now"' in en
+    assert "Coming soon" not in en and "feat-coming" not in en
 
 
 def test_portal_api_exposes_features_and_coming(client):
@@ -70,7 +72,7 @@ def test_no_tailwind_cdn_and_no_retired_gateway_in_csp(client):
 
 def test_about_has_story_facts(client):
     html = client.get("/ar/about").text
-    for s in ("كريم", "منصة النرجس", "FL-272182297", "رؤية", "الفرنسية", "/static/logo.svg"):
+    for s in ("سيرفر محلي", "منصة النرجس", "رؤية", "الفرنسية", "/static/logo.svg"):
         assert s in html, s
 
 

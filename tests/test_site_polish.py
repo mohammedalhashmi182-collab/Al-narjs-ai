@@ -51,8 +51,11 @@ def test_refund_policy_quotes_the_terms_and_is_linked(client):
 
 def test_about_has_operator_facts_and_no_invented_testimonials(client):
     html = client.get("/ar/about").text
-    assert "FL-272182297" in html and "منصة النرجس" in html and "المؤسس: كريم" in html and "محمد" not in html
-    assert "Founder: Karim" in client.get("/en/about").text
+    assert "منصة النرجس" in html and 'href="/ar/terms"' in html
+    assert "FL-272182297" not in html and "كريم" not in html and "محمد" not in html
+    en = client.get("/en/about").text
+    assert 'href="/en/terms"' in en
+    assert "Karim" not in en and "FL-272182297" not in en
     assert "testimonials" not in html  # empty list -> no section
 
 
@@ -88,8 +91,8 @@ def test_english_home_is_english(client):
     headings = re.findall(r"<h1\b[^>]*>(.*?)</h1>", html, re.S)
     assert len(headings) == 1
     h1 = re.sub(r"<[^>]+>", "", headings[0]).strip()
-    assert h1 == "An AI team for your business goal."
-    assert "Tell the AI CEO what you need." in html
+    assert h1 == "Your AI CEO proposes a team and a plan."
+    assert "Describe what you need and review the proposed team and plan here, before you commit." in html
     for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S):
         assert not re.search(r"[\u0600-\u06FF]", block), block[:120]
 

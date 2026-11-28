@@ -157,3 +157,67 @@ def test_ceo_visual_blueprint_in_real_browser(lang, width, problem):
         assert not errors, errors
         ctx.close()
         browser.close()
+
+
+@pytest.mark.skipif(
+    __import__("os").environ.get("RUN_BROWSER_TESTS") != "1",
+    reason="requires Chromium in GitHub Actions",
+)
+@pytest.mark.parametrize("lang,width,reduce", [
+    ("ar", 390, "no-preference"),
+    ("en", 1280, "no-preference"),
+    ("ar", 390, "reduce"),
+])
+def test_crystal_motion_scroll_and_keyboard_pause(lang, width, reduce):
+    import os
+    from urllib.parse import urlsplit
+
+    from playwright.sync_api import expect, sync_playwright
+
+    from src.main import app
+
+    with TestClient(app) as client, sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=os.environ.get("BROWSER_EXECUTABLE_PATH"))
+        ctx = browser.new_context(viewport={"width": width, "height": 844}, reduced_motion=reduce)
+
+        def serve(route):
+            parsed = urlsplit(route.request.url)
+            if parsed.netloc != "testserver" or route.request.method != "GET":
+                return route.abort()
+            resp = client.get(parsed.path + ("?" + parsed.query if parsed.query else ""))
+            route.fulfill(status=resp.status_code, body=resp.content,
+                          content_type=resp.headers.get("content-type", "text/plain"))
+
+        ctx.route("**/*", serve)
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda err: errors.append(str(err)))
+        assert page.goto(f"http://testserver/{lang}/home").status == 200
+        paths = page.locator("main > section[id]").evaluate_all("(els) => els.slice(0,6).map(e => e.id)")
+        assert paths == ["top", "services", "team", "how", "integrations", "pricing"]
+        motion = page.locator("#agGlassMotion")
+        glow = page.locator(".ag-glass-refraction")
+        if reduce == "reduce":
+            expect(motion).to_be_hidden()
+            expect(glow).to_have_css("animation-name", "none")
+        else:
+            expect(motion).to_be_visible()
+            expect(glow).to_have_css("animation-iteration-count", "infinite")
+            motion.focus()
+            motion.press("Enter")
+            expect(motion).to_have_attribute("aria-pressed", "true")
+            expect(glow).to_have_css("animation-play-state", "paused")
+            motion.press("Space")
+            expect(motion).to_have_attribute("aria-pressed", "false")
+            expect(glow).to_have_css("animation-play-state", "running")
+            page.wait_for_timeout(3150)  # past the old all-sections timer
+            section = page.locator("#how .rv").first
+            assert section.evaluate("(el) => !el.classList.contains('in')")
+            expect(section).to_have_css("opacity", "1")
+            page.evaluate("window.scrollTo({top:document.querySelector('#how').offsetTop-130,behavior:'instant'})")
+            page.wait_for_function("document.querySelector('#how .rv').classList.contains('in')")
+            expect(glow).to_have_css("animation-play-state", "paused")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        assert page.evaluate("location.pathname") == f"/{lang}/home"
+        assert not errors, errors
+        browser.close()

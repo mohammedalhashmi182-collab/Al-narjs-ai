@@ -189,8 +189,10 @@ def test_dead_js_hooks_are_removed(client: TestClient) -> None:
 def test_home_renders_the_ops_room(client: TestClient) -> None:
     r = client.get("/home")
     assert 'id="pulse-live"' in r.text
-    for key in ("divisions", "agents", "plans", "leads_received", "projects"):
+    for key in ("divisions", "agents", "plans"):
         assert f'data-pulse="{key}"' in r.text
+    for key in ("leads_received", "projects"):
+        assert f'data-pulse="{key}"' not in r.text
 
 
 def test_no_dead_ctas_in_the_new_partials() -> None:

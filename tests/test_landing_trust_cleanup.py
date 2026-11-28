@@ -30,13 +30,12 @@ def test_both_homes_keep_direction(client):
     assert re.search(r'<html[^>]*lang="en"[^>]*dir="ltr"', en)
 
 
-def test_db_counters_are_hidden_and_never_dash_or_zero(home):
+def test_private_db_counters_are_absent_and_never_dash_or_zero(home):
     _, page = home
     for key, el in (("leads_received", "pulseLeads"), ("projects", "pulseProjects")):
-        assert f'<div data-pulse="{key}" hidden><b class="num" id="{el}"></b>' in page
+        assert f'data-pulse="{key}"' not in page
+        assert f'id="{el}"' not in page
     assert ">—</b>" not in page and 'class="num">0<' not in page
-    # client script only reveals a counter for a real positive number
-    assert "v > 0" in page
 
 
 def test_no_fake_social_proof_or_forbidden_claims(home):
