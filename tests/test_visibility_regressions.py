@@ -54,8 +54,8 @@ const listeners = {}, timers = [], observers = [], reduced = process.argv[1] ===
 const els = [0, 1, 2, 3].map(i => ({ top: i === 0 ? 100 : 5000 + i * 900, cls: new Set(['rv']),
   classList: null, getBoundingClientRect() { return { top: this.top }; } }));
 els.forEach(e => e.classList = { add: c => e.cls.add(c), contains: c => e.cls.has(c) });
-const backdrop = { classList: { toggle() {} } };
-const document = { querySelectorAll: () => els, querySelector: () => backdrop,
+const mockBackdrop = { classList: { toggle() {} } };
+const document = { querySelectorAll: () => els, querySelector: () => mockBackdrop,
   body: { classList: { contains: () => true } } };
 const window = { innerHeight: 844, addEventListener: (n, f) => (listeners[n] = f) };
 class IntersectionObserver {
