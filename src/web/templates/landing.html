@@ -123,7 +123,7 @@
     <link rel="stylesheet" href="/static/css/narjis-white-glass.css">
     <link rel="stylesheet" href="/static/css/narjis-hero-luxury.css">
     <link rel="stylesheet" href="/static/css/narjis-agentic.css">
-    <link rel="stylesheet" href="/static/css/narjis-glass-refinement.css?v=crystal-hero-20261128">
+    <link rel="stylesheet" href="/static/css/narjis-glass-refinement.css?v=crystal-flow-accessible-20261128">
     <link rel="stylesheet" href="/static/css/narjis-workshop-contrast.css?v=1">
     <script>
     (function () {
@@ -189,6 +189,7 @@
             <source media="(max-width: 767px)" srcset="/static/img/hero-najdi-800.webp">
             <img class="hero-bg" src="/static/img/hero-najdi.webp" width="1280" height="720" alt="" fetchpriority="high" decoding="async">
         </picture>
+        <span class="ag-glass-refraction"></span>
     </div>
     <div class="wrap">
         <div class="copy">
@@ -197,6 +198,7 @@
             <p class="lead">{% if ar %}اشرح احتياجك وشوف الفريق والخطة المقترحين هنا، قبل أي التزام.{% else %}Describe what you need and review the proposed team and plan here, before you commit.{% endif %}</p>
             <div class="ctas">
                 <a class="btn" href="#start-ceo" id="heroCeo">{% if ar %}ناقش هدفك مع الرئيس التنفيذي <span aria-hidden="true">←</span>{% else %}Discuss your goal with the CEO <span aria-hidden="true">→</span>{% endif %}</a>
+                <button id="agGlassMotion" type="button" hidden aria-pressed="false" class="ag-glass-motion">{% if ar %}إيقاف حركة الخلفية{% else %}Pause background motion{% endif %}</button>
             </div>
         </div>
         <div class="portal ng-ceo-portal" id="start-ceo" tabindex="-1" role="region" aria-label="{% if ar %}تحدث مع الرئيس التنفيذي الآن{% else %}Consult the AI CEO now{% endif %}">
@@ -622,23 +624,48 @@
             });
         });
     });
-    // Reveal is decoration only: content must never stay invisible.
+    // Animate when content enters this viewport, not when the page first loads.
+    // The glass version keeps a visible baseline even if observation fails.
     var rvs = document.querySelectorAll('.rv');
     function revealAll() { rvs.forEach(function (el) { el.classList.add('in'); }); }
     var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
         es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-    }, { threshold: 0, rootMargin: '0px 0px 10% 0px' }) : null;
+    }, { threshold: 0, rootMargin: '0px 0px -8% 0px' }) : null;
     function revealOnScreen() {
         rvs.forEach(function (el) {
             if (el.classList.contains('in')) return;
             if (!io || el.getBoundingClientRect().top < window.innerHeight) { el.classList.add('in'); if (io) io.unobserve(el); }
         });
     }
-    rvs.forEach(function (el) { if (io) io.observe(el); });
-    revealOnScreen();
-    window.addEventListener('load', revealOnScreen);
-    window.addEventListener('beforeprint', revealAll);
-    setTimeout(revealAll, 3000);
+    var glass = document.body.classList.contains('ag-glass-refined');
+    if (!reduce && io) {
+        rvs.forEach(function (el) { io.observe(el); });
+        if (glass) {
+            var backdrop = document.querySelector('.ag-glass-backdrop');
+            if (backdrop) {
+                new IntersectionObserver(function (entries) {
+                    backdrop.classList.toggle('ag-glass-away', !entries[0].isIntersecting);
+                }).observe(backdrop);
+            }
+        } else {
+            revealOnScreen();
+            window.addEventListener('load', revealOnScreen);
+            setTimeout(revealAll, 3000);
+        }
+    } else if (!glass) revealAll();
+    if (!glass) window.addEventListener('beforeprint', revealAll);
+    var motion = document.getElementById('agGlassMotion');
+    var crystal = document.querySelector('.ag-glass-backdrop');
+    if (glass && motion && crystal) {
+        var motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+        function syncMotionControl() { motion.hidden = motionPreference.matches; }
+        motion.addEventListener('click', function () {
+            var paused = crystal.classList.toggle('ag-glass-paused');
+            motion.setAttribute('aria-pressed', String(paused));
+        });
+        if (motionPreference.addEventListener) motionPreference.addEventListener('change', syncMotionControl);
+        syncMotionControl();
+    }
 
     // Nav: solid on scroll, aria-current on the section in view.
     var nav = document.getElementById('nav');

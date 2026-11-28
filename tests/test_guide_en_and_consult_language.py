@@ -34,7 +34,8 @@ async def test_en_guide_is_english_ltr():
     assert 'hreflang="ar" href="https://alnarjisai.com/ar/guide"' in html
     assert 'property="og:url" content="https://alnarjisai.com/en/guide"' in html
     assert 'property="og:locale" content="en_US"' in html
-    assert "Salla/Zid store connection is coming soon" in html
+    assert "Salla and Zid store connections are not included in this guide." in html
+    assert "Salla/Zid store connection is coming soon" not in html
     assert "محمد الهاشمي" not in html
 
 
@@ -49,7 +50,8 @@ async def test_ar_guide_stays_arabic_rtl():
     assert 'property="og:url" content="https://alnarjisai.com/ar/guide"' in html
     assert 'property="og:locale" content="ar_SA"' in html
     assert "للذكاء الاصطناعي</h1>" in html
-    assert "ربط سلة أو زد قريباً" in html
+    assert "ربط سلة أو زد غير مشمول في هذا الدليل." in html
+    assert "ربط سلة أو زد قريباً" not in html
     assert "محمد الهاشمي" not in html
 
 

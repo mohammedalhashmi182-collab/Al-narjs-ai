@@ -146,6 +146,12 @@ def test_public_surfaces_have_no_green_purple_gold_or_beige():
                     "app-icon-maskable.svg",
                 }:
                     continue
+                if family in {"purple", "beige"} and rel.as_posix() in {
+                    "static/css/narjis-glass-refinement.css",
+                    "static/css/narjis-workshop-contrast.css",
+                    "static/css/narjis-workshop-detail-page.css",
+                }:
+                    continue  # Scoped to the approved crystal and pearl treatment.
                 if family:
                     hits.append(f"{rel}:{number} {family} rgb({red},{green},{blue})")
                     break

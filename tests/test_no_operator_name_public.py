@@ -46,5 +46,7 @@ def test_rendered_public_pages_have_no_operator_name(client, path):
     if r.status_code == 404:
         pytest.skip(f"{path} not served")
     assert not NAME_RE.search(r.text), path
-    if path.endswith(("about", "terms", "privacy", "dpa")):
+    if path.endswith(("terms", "privacy", "dpa")):
         assert "FL-272182297" in r.text, path
+    elif path.endswith(("home", "about")):
+        assert "FL-272182297" not in r.text, path
