@@ -9,7 +9,7 @@ from src.core.owner_auth import make_session_token
 from src.main import app
 from src.services.team_specialists import authoring, preview
 
-ROLES=("TS-IC4","FIN-IC4","PM-IC4")
+ROLES=("M4","IC6","IC4","IC2","TS-IC4","FIN-IC4","PM-IC4")
 
 @pytest.fixture(scope="module")
 def client():
@@ -27,20 +27,26 @@ def test_anonymous_cannot_see_prompts_or_execute_example(client):
     for url in ("/ar/home","/api/agents"):
         html=client.get(url).text
         assert "owner-specialists" not in html
-        assert not any(role in html for role in ROLES)
+        assert not any(f'data-specialist-role="{role}"' in html for role in ROLES)
     assert client.get("/static/owner_specialist_roles.json").status_code==404
 
-def test_owner_bilingual_navigation_and_three_copyable_roles(client):
+def test_owner_bilingual_navigation_and_seven_copyable_roles(client):
     for lang,label in (("ar","فريقي"),("en","My team")):
         resp=client.get(f"/{lang}/agents",headers=owner())
         assert resp.status_code==200
         assert resp.headers["cache-control"]=="private, no-store"
         assert label in resp.text
+        assert 'data-team-group="core"' in resp.text
+        assert 'data-team-group="specialist"' in resp.text
         assert all(f'data-specialist-role="{role}"' in resp.text for role in ROLES)
-        assert resp.text.count("rows=\"9\" dir=\"rtl\" readonly")==3
+        assert resp.text.count("rows=\"9\" dir=\"rtl\" readonly")==7
         assert 'id="specialist-result"' not in resp.text
 
 @pytest.mark.parametrize("key,role,status", [
+    ("director","M4","needs_input"),
+    ("quality","IC6","draft"),
+    ("sales","IC4","draft"),
+    ("execution","IC2","needs_input"),
     ("support","TS-IC4","escalate"),
     ("billing","FIN-IC4","escalate"),
     ("projects","PM-IC4","needs_input"),
@@ -63,3 +69,14 @@ def test_unknown_example_not_echoed(client):
     assert resp.status_code==200
     assert "custom</script>" not in resp.text
     assert 'id="specialist-result"' not in resp.text
+
+
+def test_core_cases_do_not_confirm_unapproved_actions():
+    definitions=authoring()
+    sales=preview("sales",definitions["sales"]["facts"])
+    assert sales["result"]["quote_sar"] is None
+    assert sales["result"]["reference_from_sar"] == 4999
+    runner=preview("execution",definitions["execution"]["facts"])
+    assert runner["result"]["published"] is False and runner["result"]["scheduled_at"] is None
+    with pytest.raises(ValueError):
+        preview("sales",{"real_customer":"not-allowed"})

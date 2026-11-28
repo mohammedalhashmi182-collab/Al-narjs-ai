@@ -7,7 +7,9 @@ import json
 import re
 from pathlib import Path
 
-DEPS = {"support": "TS-IC4", "billing": "FIN-IC4", "projects": "PM-IC4"}
+from src.services.team_core_training import CORE, preview_core
+
+DEPS = {**CORE, "support": "TS-IC4", "billing": "FIN-IC4", "projects": "PM-IC4"}
 
 
 @lru_cache(maxsize=1)
@@ -141,6 +143,8 @@ def corrupt(dep,r):
 
 def preview(key, facts):
     """Run the same deterministic fail/fix gate as the portable rehearsal."""
+    if key in CORE:
+        return preview_core(key, facts)
     dep, data = normalize({"fixture": True, "department": key, "facts": facts})
     reviews = []
     for attempt in (1, 2):
