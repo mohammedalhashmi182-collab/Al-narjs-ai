@@ -1835,7 +1835,20 @@ async def agents_page(request: Request):
     from src.core.owner_auth import check_owner
     if not check_owner(request):
         return RedirectResponse("/login")
-    return templates.TemplateResponse(request, "agents.html", {"active": "agents"})
+    import json
+    from src.services.team_specialists import DEPS, authoring, preview
+
+    definitions = authoring()
+    specialists = [{"key": key, "role": DEPS[key], **role} for key, role in definitions.items()]
+    selected_key = request.query_params.get("specialist")
+    selected = definitions.get(selected_key)
+    result = preview(selected_key, selected["facts"]) if selected is not None else None
+    return templates.TemplateResponse(request, "agents.html", {
+        "active": "agents", "owner_specialists": specialists,
+        "selected_specialist": selected_key if selected is not None else None,
+        "specialist_result": result,
+        "specialist_json": json.dumps(result, ensure_ascii=False, indent=2) if result else None,
+    }, headers={"Cache-Control": "private, no-store"})
 
 
 @app.get("/workflows", response_class=HTMLResponse)
