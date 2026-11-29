@@ -20,24 +20,10 @@ def read(name):
 @lru_cache(maxsize=2)
 def workspace(lang):
     lang = "en" if lang == "en" else "ar"
-    # Localize only the synthetic inputs, before projecting their handoff events.
-    initial = read("customer-context.example.json")
-    events = read("handoff.events.json")
-    if lang == "en":
-        initial = {**initial,
-                   "marketing": {**initial["marketing"], "need": "A store owner wants faster replies to order enquiries."},
-                   "open_questions": ["Which order-status source is authoritative?"]}
-        events = [dict(e, payload=dict(e["payload"])) for e in events]
-        for event in events:
-            if event["type"] == "scope.recorded":
-                event["payload"].update(
-                    requirements=["A de-identified sample of order statuses"],
-                    acceptance=["Retrieve a status from the authorized sample and refer missing references to support."])
-            elif event["type"] == "delivery.planned":
-                event["payload"]["next_task"] = "Prepare an internal sample for a test order-status enquiry."
-    case = SandboxCase(initial)
+    # Project the original fixture in both languages to preserve its signed scope.
+    case = SandboxCase(read("customer-context.example.json"))
     snapshots = [case.state]
-    for event in events:
+    for event in read("handoff.events.json"):
         case.apply(event)
         snapshots.append(case.state)
     return {**read("catalog.json"), "cases": read("cases.json"), "metrics": read("metrics.json"),

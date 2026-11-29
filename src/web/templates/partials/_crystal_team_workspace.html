@@ -44,6 +44,7 @@
     <div class="tw-grid"><div>
       <label for="twStage">{{ t('حدث التسليم','Handoff event') }}</label><select id="twStage">{% for a,b in [('استقبال الطلب','Request received'),('طلب تسليم للمبيعات','Sales handoff requested'),('قبول المبيعات','Sales accepted'),('اعتماد النطاق','Scope recorded'),('طلب تسليم للتنفيذ','Delivery handoff requested'),('قبول التنفيذ','Delivery accepted'),('إعداد أول مهمة','First task planned')] %}<option value="{{ loop.index0 }}">{{ loop.index }} · {{ t(a,b) }}</option>{% endfor %}</select>
       <p id="twContextSummary" role="status"></p>
+      <p class="tw-muted">{{ t('يريد صاحب المتجر تسريع الرد على استفسارات الطلبات. بعد اعتماد النطاق، يبدأ فريق التنفيذ بعينة داخلية. يعرض السجل نص المصدر بلغته الأصلية.','The store owner wants faster answers to order enquiries. Once the scope is approved, delivery starts with an internal sample. The record preserves the original source language.') }}</p>
       <details><summary>{{ t('مخطط ملف العميل','Customer context schema') }}</summary><pre dir="ltr">{{ ws.schema|tojson(indent=2) }}</pre></details>
       <details open><summary>{{ t('سجل العميل عند هذا الحدث','Context at this event') }}</summary><pre id="twSnapshot" dir="ltr"></pre></details>
     </div><div><h3>{{ t('مصادر المعرفة ومسؤولوها','Knowledge sources and owners') }}</h3>{% for s in ws.sources %}
