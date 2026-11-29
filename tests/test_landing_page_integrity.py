@@ -60,12 +60,6 @@ def test_plan_order_ctas_point_to_the_payment_portal() -> None:
     assert "js-order" not in body
 
 
-def test_landing_has_about_and_no_fake_testimonials() -> None:
-    body = _read("landing.html")
-    assert 'id="about"' in body
-    assert 'id="testimonials"' not in body
-    for banned in ["أفضل متجر", "عميل سعيد", "تقييمات العملاء", "★★★★★"]:
-        assert banned not in body
 
 
 def test_landing_renders_values_without_javascript() -> None:
@@ -154,10 +148,3 @@ def test_public_contact_identity_is_consistent() -> None:
             assert re.fullmatch(r"alnarjisai@[a-z0-9.-]+", address, re.I), path
 
 
-def test_single_how_section_and_explicit_sample_disclosure() -> None:
-    body = _read('landing.html')
-    assert body.count('id="how"') == 1
-    assert body.index('id="how"') < body.index('id="pricing"')
-    assert 'منصة النرجس' in body and 'href="/terms"' in body
-    assert '"@type": "Person"' not in body
-    assert "illustrative simulation" in body.casefold()

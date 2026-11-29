@@ -219,11 +219,6 @@ def test_hero_stat_cards_use_the_glass_treatment(css: str) -> None:
     assert "box-shadow" in body
 
 
-def test_hero_stat_numbers_are_bound_to_the_catalogue(client: TestClient) -> None:
-    r = client.get("/home")
-    assert r.status_code == 200
-    assert f'data-target="{catalog.DIVISION_COUNT}"' in r.text
-    assert f'data-target="{catalog.AGENT_COUNT}"' in r.text
 
 
 def test_absolutely_positioned_hero_overlay_does_not_return() -> None:

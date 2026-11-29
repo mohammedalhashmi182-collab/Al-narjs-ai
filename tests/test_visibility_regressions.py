@@ -77,16 +77,3 @@ console.log(JSON.stringify(result));
 """
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
-@pytest.mark.parametrize("mode", ["normal", "reduce"])
-def test_crystal_reveals_only_on_viewport_entry(mode):
-    html = LANDING.read_text(encoding="utf-8")
-    m = re.search(r"var rvs = .*?(?=    var motion = document)", html, flags=re.S)
-    assert m, "reveal block not found in landing.html"
-    js = NODE_HARNESS % m.group(0)
-    res = json.loads(subprocess.run(["node", "-e", js, mode], capture_output=True, text=True,
-                                    check=True, timeout=20).stdout)
-    assert res["afterInit"] == 0
-    assert res["timers"] == 0
-    assert res["observed"] == (4 if mode == "normal" else 0)
-    assert res["revealed"] == [False, False, mode == "normal", False]

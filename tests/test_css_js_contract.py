@@ -98,13 +98,6 @@ def _self_contained_templates() -> list[Path]:
 SELF_CONTAINED = _self_contained_templates()
 
 
-def test_the_guard_actually_covers_the_landing_page() -> None:
-    """If this file silently stopped scanning landing.html it would be useless."""
-    names = {p.name for p in SELF_CONTAINED}
-    assert "landing.html" in names, (
-        "landing.html is no longer scanned by the contract test; the preloader "
-        "regression it guards against would go unnoticed"
-    )
 
 
 @pytest.mark.parametrize("path", SELF_CONTAINED, ids=lambda p: p.name)

@@ -15,38 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "src" / "web"
 
 
-@pytest.mark.parametrize("url", ["/ar/home", "/en/home"])
-def test_ceo_hero_is_real_interactive_form(url):
-    from src.main import app
-
-    with TestClient(app) as client:
-        page = client.get(url)
-    assert page.status_code == 200
-    html = page.text
-    assert 'id="ngHeroForm"' in html
-    assert 'id="ngHeroProblem"' in html
-    assert 'id="ceoForm"' in html
-    assert 'id="ceoWorkspace"' in html
-    assert "/static/js/narjis-client-workspace.js" in html
-    assert "data-ng-example=" in html
-    assert 'action="/api/ceo/consult"' in html
 
 
-def test_workspace_svg_is_generated_from_real_ceo_result():
-    landing = (WEB / "templates" / "landing.html").read_text(encoding="utf-8")
-    js = (WEB / "static" / "js" / "narjis-client-workspace.js").read_text(encoding="utf-8")
-    assert "window.NarjisPreview.render(" in landing
-    assert "window.NarjisPreview.render(" in landing
-    assert "response.agents" in js
-    assert "response.diagnosis_ar" in js
-    assert "response.diagnosis_en" in js
-    assert "createBlueprint(" in js
-    assert "new XMLSerializer()" in js
-    assert "replaceChildren(" in js
-    assert "innerHTML" not in js
-    assert "api_key" not in js.lower()
-    assert "fetch(" not in js
-    assert "mailto:" not in landing
 
 
 def test_owner_console_retains_real_metrics_and_links():

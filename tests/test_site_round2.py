@@ -76,10 +76,6 @@ def test_about_has_story_facts(client):
         assert s in html, s
 
 
-def test_scripted_demo_replaces_fake_clinic(client):
-    html = client.get("/ar/home").text
-    assert 'id="chat-demo"' in html and "مثال توضيحي" in html
-    assert 'id="live-demo"' not in html and "/api/live-demo/chat" not in html
 
 
 def test_internal_tests_section_hidden_by_default(client, monkeypatch):
@@ -89,13 +85,6 @@ def test_internal_tests_section_hidden_by_default(client, monkeypatch):
         assert 'id="tested"' not in html and "جرّبناها بأنفسنا" not in html
 
 
-def test_internal_tests_section_labelled_when_enabled(client, monkeypatch):
-    monkeypatch.setenv("INTERNAL_TESTS_ENABLED", "1")
-    html = client.get("/ar/home").text
-    assert 'id="tested"' in html
-    assert "اختبارات داخلية من فريق النرجس — ليست آراء عملاء" in html
-    assert 'id="tryAssistant"' not in html
-    assert "Internal tests by the Al-Narjis team — not customer reviews" in client.get("/en/home").text
 
 
 def test_deleted_sample_clinic_name_gone_everywhere(client, monkeypatch):

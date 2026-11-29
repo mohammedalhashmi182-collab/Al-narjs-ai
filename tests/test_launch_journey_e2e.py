@@ -72,7 +72,7 @@ async def test_full_launch_journey_activates_exactly_once(maker, monkeypatch):
 
     # 1. landing
     code, html = await call("GET", "/ar/home")
-    assert code == 200 and b'id="ceoProblem"' in html
+    assert code == 200 and b'id="ngHeroProblem"' in html
     # 2-3. CEO consult over HTTP recommends a plan
     code, raw = await call(
         "POST",

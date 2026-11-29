@@ -30,7 +30,7 @@ def test_hero_renders_the_concierge(url, greeting):
     assert greeting in html
     assert 'data-wa-href="https://wa.me/966552978753"' in html
     assert "/static/js/narjis-ceo-concierge.js" in html
-    assert "/static/css/narjis-concierge.css" in html
+    assert "/static/css/agentic.css" in html
     assert 'id="openAssistant"' not in html and 'id="siteAssistant"' not in html
     # the CEO desk is still a real, non-JS form posting to the consult API
     assert 'id="ngHeroForm"' in html and 'action="/api/ceo/consult"' in html
