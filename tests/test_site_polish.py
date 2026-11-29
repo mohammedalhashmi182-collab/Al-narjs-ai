@@ -90,9 +90,9 @@ def test_english_home_is_english(client):
     assert "رئيسك التنفيذي الذكي" not in html
     headings = re.findall(r"<h1\b[^>]*>(.*?)</h1>", html, re.S)
     assert len(headings) == 1
-    h1 = re.sub(r"<[^>]+>", "", headings[0]).strip()
-    assert h1 == "Your AI CEO proposes a team and a plan."
-    assert "Describe what you need and review the proposed team and plan here, before you commit." in html
+    h1 = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", headings[0])).strip()
+    assert h1 == "Run your store with AI agents while you sleep."
+    assert "A non-binding initial offer. No integrations or messages until you approve." in html
     for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S):
         assert not re.search(r"[\u0600-\u06FF]", block), block[:120]
 

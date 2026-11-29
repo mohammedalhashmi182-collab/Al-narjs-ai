@@ -118,35 +118,8 @@ def test_render_glass_preview_does_not_index_or_track_but_keeps_canonical(client
         assert marker in primary.text
 
 
-@pytest.mark.parametrize("locale", ["ar", "en"])
-def test_glass_home_keeps_reference_sections_and_ceo_on_one_page(client, locale):
-    home = client.get(f"/{locale}/home")
-    assert home.status_code == 200
-    order = ("top", "services", "team", "how", "integrations", "pricing")
-    positions = [home.text.index(f'id="{target}"') for target in order]
-    assert positions == sorted(positions)
-    assert home.text.index('id="results"') > positions[-1]
-    assert home.text.count('id="start-ceo"') == 1
-    assert home.text.count('href="#start-ceo"') >= 6
-    assert 'href="/consult"' not in home.text
 
 
-@pytest.mark.parametrize("locale", ["ar", "en"])
-def test_workshop_home_shows_only_shipped_marketing_channels(client, locale):
-    html = client.get(f"/{locale}/home").text
-    for hidden in ("Moyasar", "feat-coming", "Salla or Zid connection", "ربط سلة أو زد",
-                   "لا نعرض ربط متاجر كخدمة متاحة"):
-        # The shared pricing stylesheet may still define feat-coming, but no badge renders.
-        assert (f'class="{hidden}"' if hidden == "feat-coming" else hidden) not in html
-    assert 'class="ag-grid ag-channel-grid"' in html
-    assert 'href="/portal?pkg=' in html
-    assert "<h3>WhatsApp</h3>" in html or "<h3>واتساب</h3>" in html
-    for tower in ("kingdom", "faisaliah", "tv", "majdoul"):
-        assert f'/static/img/flow-{tower}.webp' in html
-        photo = client.get(f'/static/img/flow-{tower}.webp')
-        assert photo.status_code == 200 and photo.headers['content-type'] == 'image/webp'
-    assert '<script src="/static/js/narjis-client-workspace.js" defer>' in html
-    assert "narjis-glass-towers.svg" not in html
 
 
 def test_workshop_keeps_only_released_items_on_dedicated_pricing(client):

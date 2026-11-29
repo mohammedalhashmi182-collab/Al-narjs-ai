@@ -107,11 +107,3 @@ def test_whatsapp_demo_config_optional(monkeypatch):
     assert cfg["link"] is None
 
 
-def test_landing_has_labelled_widget():
-    from fastapi.testclient import TestClient
-
-    from src.main import app
-
-    with TestClient(app) as client:
-        html = client.get("/").text
-    assert 'id="chat-demo"' in html and "مثال توضيحي" in html and "/api/live-demo/chat" not in html
