@@ -3,6 +3,8 @@
    Only the copy changes; colours, type scale, spacing and motion follow the template. */
 @import "tailwindcss";
 @source "../../templates/landing.html";
+@source "../../templates/owner_studio.html";
+@source "../js/narjis-owner-studio.js";
 
 @theme {
   --font-sans: "Geist", "IBM Plex Sans Arabic", "Geist Fallback", system-ui, sans-serif;

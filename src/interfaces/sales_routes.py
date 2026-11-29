@@ -114,6 +114,7 @@ def _lead_dict(lead: AcquisitionLead) -> dict:
         "sales_representative": lead.sales_representative,
         "segment": lead.segment,
         "segment_label": SEGMENT_LABELS_AR.get(lead.segment, lead.segment),
+        "system": _raw_field(lead, "profile", "system"),
         "segment_reason": lead.segment_reason,
         "suggested_package": lead.suggested_package,
         "lead_status": lead.lead_status,
@@ -562,6 +563,59 @@ async def sales_do_not_contact(request: Request, lead_id: str):
         )
         await session.commit()
     return {"success": True, "lead_status": "DO_NOT_CONTACT"}
+
+
+class ProfileRequest(BaseModel):
+    system: Optional[str] = None
+    segment: Optional[str] = None
+
+
+@router.post("/api/acquisition/leads/{lead_id}/profile", dependencies=[Depends(require_owner)])
+async def sales_set_profile(request: Request, lead_id: str, body: ProfileRequest):
+    """Owner sets the client's selling system (and may correct its type)."""
+    from src.services.client_prep import SYSTEMS
+
+    if body.system is not None and body.system not in SYSTEMS:
+        raise HTTPException(400, f"Unknown system: {body.system}")
+    if body.segment is not None and body.segment not in SEGMENT_LABELS_AR:
+        raise HTTPException(400, f"Unknown segment: {body.segment}")
+    async with _session_factory(request)() as session:
+        lead = (
+            await session.execute(select(AcquisitionLead).where(AcquisitionLead.id == _uuid(lead_id)))
+        ).scalar_one_or_none()
+        if not lead:
+            raise HTTPException(404, "Lead not found")
+        raw = dict(lead.raw_data) if isinstance(lead.raw_data, dict) else {}
+        profile = dict(raw.get("profile")) if isinstance(raw.get("profile"), dict) else {}
+        changes = []
+        if body.system is not None:
+            profile["system"] = body.system
+            changes.append(f"system={body.system}")
+        raw["profile"] = profile
+        lead.raw_data = raw  # reassign so the JSON column is marked dirty
+        if body.segment is not None and body.segment != lead.segment:
+            changes.append(f"segment={lead.segment}->{body.segment}")
+            lead.segment = body.segment
+        await _log_event(session, lead, "profile_updated", note=", ".join(changes) or None)
+        await session.commit()
+        await session.refresh(lead)
+        lead_dict = _lead_dict(lead)
+    return {"success": True, "lead": lead_dict}
+
+
+@router.get("/api/acquisition/leads/{lead_id}/prep", dependencies=[Depends(require_owner)])
+async def sales_client_prep(request: Request, lead_id: str):
+    """Preparation kit for this client: what to ask for and who on the team does what."""
+    from src.services.client_prep import prep_kit
+
+    async with _session_factory(request)() as session:
+        lead = (
+            await session.execute(select(AcquisitionLead).where(AcquisitionLead.id == _uuid(lead_id)))
+        ).scalar_one_or_none()
+        if not lead:
+            raise HTTPException(404, "Lead not found")
+        kit = prep_kit(lead.segment, _raw_field(lead, "profile", "system"), lead.suggested_package)
+    return {"kit": kit}
 
 
 # ---------------------------------------------------------------------------
