@@ -1118,7 +1118,64 @@ async def dashboard(request: Request):
         # no-store so a browser never caches the 301 for the owner, who gets
         # the dashboard on "/" once signed in
         return RedirectResponse("/ar/home", status_code=301, headers={"Cache-Control": "no-store"})
-    return templates.TemplateResponse(request, "dashboard.html")
+    return _owner_studio(request)
+
+
+@app.get("/owner/classic", response_class=HTMLResponse)
+async def owner_classic_dashboard(request: Request):
+    """The previous owner dashboard, kept one click away from the studio."""
+    from src.core.owner_auth import check_owner
+    if not check_owner(request):
+        return RedirectResponse("/login", headers={"Cache-Control": "no-store"})
+    return templates.TemplateResponse(request, "dashboard.html", headers={"Cache-Control": "private, no-store"})
+
+
+_STATUS_LABELS = {
+    "NEW": ("جديد", "New"), "READY": ("جاهز للتواصل", "Ready"), "CONTACTED": ("تم التواصل", "Contacted"),
+    "REPLIED": ("ردّ", "Replied"), "INTERESTED": ("مهتم", "Interested"), "DEMO": ("عرض تجريبي", "Demo"),
+    "PROPOSAL": ("عرض سعر", "Proposal"), "WON": ("عميل", "Won"), "LOST": ("لم يتم", "Lost"),
+    "FOLLOW_UP": ("متابعة", "Follow-up"), "DO_NOT_CONTACT": ("عدم التواصل", "Do not contact"),
+}
+_EVENT_LABELS = {
+    "status_change": ("تغيير الحالة", "Status change"), "message_generated": ("تجهيز رسالة", "Message drafted"),
+    "followup_scheduled": ("جدولة متابعة", "Follow-up scheduled"), "opt_out": ("طلب عدم التواصل", "Opt-out"),
+    "note": ("ملاحظة", "Note"), "profile_updated": ("تحديث الملف", "Profile updated"),
+}
+_VARIANT_LABELS_EN = {"quote_followup": "Quote follow-up", "customer_reengage": "Past client", "cold_intro": "First intro"}
+
+
+def _owner_studio(request: Request):
+    """Owner studio: AGENTIC layout over the team, clients, prep and messaging."""
+    import json
+    from src.services.client_prep import SEGMENT_LABELS_EN, SYSTEMS
+    from src.services.lead_outreach import VARIANT_LABELS_AR
+    from src.services.lead_segmentation import SEGMENT_LABELS_AR
+    from src.services.team_specialists import DEPS, authoring, preview
+
+    ar = _page_lang(request) == "ar"
+    definitions = authoring()
+    specialists = [{"key": key, "role": DEPS[key], **role} for key, role in definitions.items()]
+    selected_key = request.query_params.get("specialist")
+    selected = definitions.get(selected_key)
+    result = preview(selected_key, selected["facts"]) if selected is not None else None
+    segments = {k: {"ar": v, "en": SEGMENT_LABELS_EN.get(k, k)} for k, v in SEGMENT_LABELS_AR.items()}
+    variants = VARIANT_LABELS_AR if ar else {k: _VARIANT_LABELS_EN.get(k, v) for k, v in VARIANT_LABELS_AR.items()}
+    pick = 0 if ar else 1
+    studio_data = {
+        "roles": {s["key"]: {"code": s["role"], "ar": s["ar"], "en": s["en"]} for s in specialists},
+        "systems": SYSTEMS,
+        "statuses": {k: v[pick] for k, v in _STATUS_LABELS.items()},
+        "events": {k: v[pick] for k, v in _EVENT_LABELS.items()},
+        "variants": variants,
+    }
+    return templates.TemplateResponse(request, "owner_studio.html", {
+        "owner_specialists": specialists,
+        "selected_specialist": selected_key if selected is not None else None,
+        "specialist_result": result,
+        "specialist_json": json.dumps(result, ensure_ascii=False, indent=2) if result else None,
+        "segments": segments, "systems": SYSTEMS, "variants": variants,
+        "studio_data": studio_data,
+    }, headers={"Cache-Control": "private, no-store"})
 
 
 @app.get("/login", response_class=HTMLResponse)
