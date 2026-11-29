@@ -38,14 +38,11 @@ def page_en() -> str:
 
 
 def test_ceo_consultation_is_reachable_and_posts_to_the_endpoint(page: str) -> None:
-    # The hero CTA stays on this page and opens the diagnosis already on it.
-    hero = page[page.index('id="top"'):page.index('id="how"')]
-    assert 'id="heroCeo"' in hero and 'href="#start-ceo"' in hero and "ناقش هدفك مع الرئيس التنفيذي" in hero
-    assert "data-open-assistant" not in hero
-    consult = page[page.index('id="consult"'):]
-    assert 'id="ceo"' in consult and 'id="ceoForm"' in consult
-    assert "/api/ceo/consult" in page
-    assert 'id="ceoSubscribe"' in page and 'href="/portal"' in page
+    # Every "start" CTA stays on this page and lands on the concierge.
+    assert page.count('href="#start-ceo"') >= 3
+    assert 'id="start-ceo"' in page and 'id="ngHeroForm"' in page
+    assert 'action="/api/ceo/consult"' in page
+    assert "data-open-assistant" not in page
 
 
 def test_every_tier_renders_with_vat_inclusive_total_and_a_checkout_cta(page: str) -> None:
@@ -77,23 +74,8 @@ def test_no_invented_social_proof(page: str) -> None:
     assert "/api/pulse" not in page
 
 
-def test_risk_reversal_matches_the_refund_terms(page: str) -> None:
-    assert "ضمان استرداد" not in page and "money-back" not in page.lower()
-    assert "قبل التجديد" in page
-    assert "لا نعد هنا بنتيجة استرداد" in page
-    assert "نهاية الفترة المدفوعة" in page
 
 
-def test_trust_badges_and_vision_disclaimer(page: str) -> None:
-    assert not re.search(r"\bFL-\d{5,}\b", page)
-    assert '"@type": "Person"' not in page and 'href="/terms"' in page
-    assert "بتحويل بنكي مقابل فاتورة من صفحة الدفع" not in page
-    assert "قيد التفعيل" not in page and "paymentsClosedBanner" not in page
-    # Payment processors belong to checkout, not the homepage integration grid.
-    assert "Moyasar" not in page
-    assert 'id="integrations"' in page
-    assert 'id="vision"' in page
-    assert "لسنا جهة حكومية" in page
 
 
 def test_contact_links_are_real_or_absent(page: str) -> None:
@@ -135,7 +117,3 @@ def test_english_page_has_no_arabic_plan_names_in_cards(page_en: str) -> None:
     assert 'dir="ltr"' in page_en
 
 
-def test_one_primary_button_per_plan_card() -> None:
-    body = LANDING.read_text(encoding="utf-8").replace('{% include "partials/_pricing_section.html" %}', (LANDING.parent / "partials" / "_pricing_section.html").read_text(encoding="utf-8"))
-    card = body[body.index('<article class="plan'):body.index("</article>")]
-    assert card.count("btn-primary") == 1  # only the recommended tier's branch

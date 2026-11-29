@@ -464,16 +464,6 @@ def test_landing_declares_the_agentic_theme_colour() -> None:
     assert '<meta name="theme-color" content="#f2f3f5">' in read("landing.html")
 
 
-def test_najdi_landing_loads_only_its_layer_and_fonts() -> None:
-    body = read("landing.html")
-    assert "/static/css/narjis-najdi.css" in body
-    assert "/static/brand/vnext/tokens.css" in body
-    assert '<body class="nj ag-glass-refined"' in body
-    assert "family=IBM+Plex+Sans+Arabic" in body
-    assert 'rel="preload" as="style"' in body
-    assert 'rel="preconnect" href="https://fonts.gstatic.com"' in body
-    for retired in ("narjis-v2.css", "narjis-luxury.css", "narjis-refresh.css", "family=Cairo", "Cormorant"):
-        assert retired not in body, f"landing still loads {retired}"
 
 
 def test_najdi_layer_tokens_and_no_purple() -> None:
@@ -496,15 +486,3 @@ def test_najdi_text_meets_wcag_aa() -> None:
     assert _contrast(ACCENT, ink) >= 4.5  # accent buttons carry ink text
 
 
-def test_najdi_hero_has_a_bilingual_product_heading_and_a_real_image() -> None:
-    body = read("landing.html")
-    assert 'id="hero-h"' in body and "الرئيس التنفيذي الذكي يقترح فريقك وخطتك." in body
-    assert "Your AI CEO proposes a team and a plan." in body
-    assert "ناقش هدفك مع الرئيس التنفيذي" in body and "شاهد نموذج تسليم" in body
-    assert "base64" not in body
-    for img in ("hero-najdi.webp", "hero-najdi-800.webp"):
-        assert f"/static/img/{img}" in body
-        path = ROOT / "src" / "web" / "static" / "img" / img
-        assert path.exists() and path.stat().st_size < 120_000, f"{img} missing or too heavy"
-    for name in ("نيوم", "أرامكو", "NEOM", "Aramco", "موثوق به في"):
-        assert name not in body

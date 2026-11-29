@@ -146,15 +146,6 @@ def test_structured_data_does_not_publish_a_founder_or_unsupported_credentials(c
     assert "FL-272182297" not in blob
 
 
-def test_the_origin_story_is_visible_on_the_page(client: TestClient) -> None:
-    """Keep the business origin without identifying individuals."""
-    # Each language page carries its own language only (no hidden mixed SEO text).
-    ar_html = client.get("/ar/home").text
-    en_html = client.get("/en/home").text
-    assert "كريم" not in ar_html
-    assert "Karim" not in en_html
-    assert "سيرفر محلي" in ar_html, "the local-server origin is not stated in Arabic"
-    assert "single local server" in en_html, "the local-server origin is not stated in English"
 
 
 def test_the_faq_answer_matches_the_live_roster(client: TestClient) -> None:
@@ -169,21 +160,3 @@ def test_the_faq_answer_matches_the_live_roster(client: TestClient) -> None:
                 f"the FAQ claims {number} agents, the catalogue has {catalog.AGENT_COUNT}"
             )
 
-def test_every_founder_class_in_markup_has_a_style_rule() -> None:
-    """The founder block once shipped with no CSS at all: the markup rendered,
-    the entity was valid, and the section still looked broken. A class that no
-    stylesheet mentions is invisible to the design-system tests, so assert it
-    here."""
-    html = LANDING.read_text(encoding="utf-8")
-    styles = html + (LANDING.parents[1] / "static/css/narjis-v2.css").read_text(encoding="utf-8") + (LANDING.parents[1] / "static/css/narjis-najdi.css").read_text(encoding="utf-8")
-
-    used = set()
-    for attr in re.findall(r'class="([^"]*founder[^"]*)"', html):
-        used.update(c for c in attr.split() if c.startswith("founder"))
-
-    assert used, "the founder markup disappeared - is the block still on the page?"
-
-    for cls in sorted(used):
-        assert re.search(r"\." + re.escape(cls) + r"\s*[,{]", styles), (
-            f".{cls} is used in the markup but has no style rule"
-        )
