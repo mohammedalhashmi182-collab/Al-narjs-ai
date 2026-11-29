@@ -1127,7 +1127,7 @@ async def owner_classic_dashboard(request: Request):
     from src.core.owner_auth import check_owner
     if not check_owner(request):
         return RedirectResponse("/login", headers={"Cache-Control": "no-store"})
-    return templates.TemplateResponse(request, "dashboard.html", headers={"Cache-Control": "private, no-store"})
+    return templates.TemplateResponse(request, "dashboard.html", {"active": "classic"}, headers={"Cache-Control": "private, no-store"})
 
 
 _STATUS_LABELS = {

@@ -11,7 +11,7 @@
     <div class="oc-hero-txt">
         <h1 class="oc-h1">لوحة التشغيل</h1>
         <p class="oc-p">حالة الوكلاء والأعمال والمدفوعات — أرقام حقيقية مباشرة من القاعدة.</p>
-        <p class="oc-p"><a href="/owner/command" style="color:var(--odsf-accent,#ff5a36);font-weight:700">مركز القيادة ← نظرة شاملة على الإيرادات والتجديدات والطلبات</a></p>
+        <p class="oc-p"><a href="/owner/command" style="color:var(--odsf-accent,#111111);font-weight:700">مركز القيادة ← نظرة شاملة على الإيرادات والتجديدات والطلبات</a></p>
     </div>
     <div class="oc-providers" id="ocProviders"></div>
 </section>
@@ -150,24 +150,24 @@
 /* The shell ships a light `bg-sand` main and a light sidebar, but this console
    is dark. Everything below resolves against the admin token set in
    narjis-dark-admin.css rather than inventing colours. */
-body{background:var(--ad-sand,#1c1917);color:var(--ad-text,#fafaf9)}
-main.bg-sand{background:var(--ad-sand,#1c1917)}
-aside{background:var(--ad-sand-2,#232020)!important;border-color:var(--ad-line)!important}
+body{background:var(--ad-sand,#F5F4F0);color:var(--ad-text,#111111)}
+main.bg-sand{background:var(--ad-sand,#F5F4F0)}
+aside{background:var(--ad-sand-2,#ffffff)!important;border-color:var(--ad-line)!important}
 /* The sidebar and header ship light-theme colours; on a dark console they read
    as near-invisible. Raise them to the admin text tokens. */
-aside .brand{color:var(--ad-text,#fafaf9)!important}
+aside .brand{color:var(--ad-text,#111111)!important}
 aside .brand span[data-lang="en"]{display:none}
-aside nav a{color:var(--ad-muted,#a8a29e)!important;transition:.18s}
-aside nav a:hover{background:rgba(250,250,249,.05);color:var(--ad-text,#fafaf9)!important}
-aside nav a.active{color:var(--ad-text,#fafaf9)!important;
-    background:rgba(255,90,54,.14)!important;box-shadow:inset 2px 0 0 var(--odsf-accent,#ff5a36)}
-aside .text-xs{color:var(--ad-faint,#78716c)!important}
-header.n-nav{background:rgba(28,25,23,.92)!important;border-color:var(--ad-line)!important;
-    color:var(--ad-text,#fafaf9)}
-header.n-nav h2{color:var(--ad-text,#fafaf9)!important}
-#content{--oc-ok:#fafaf9;--oc-bad:#ff8f8f;--oc-line:var(--ad-line,rgba(250,250,249,.09));
-    --oc-soft:var(--ad-sand-2,#232020);--oc-txt:var(--ad-text,#fafaf9);
-    --oc-txt2:var(--ad-muted,#a8a29e);--oc-faint:var(--ad-faint,#78716c)}
+aside nav a{color:var(--ad-muted,rgba(0,0,0,.45))!important;transition:.18s}
+aside nav a:hover{background:rgba(0,0,0,.05);color:var(--ad-text,#111111)!important}
+aside nav a.active{color:var(--ad-text,#111111)!important;
+    background:rgba(0,0,0,.14)!important;box-shadow:inset 2px 0 0 var(--odsf-accent,#111111)}
+aside .text-xs{color:var(--ad-faint,rgba(0,0,0,.35))!important}
+header.n-nav{background:rgba(245,244,240,.72)!important;border-color:var(--ad-line)!important;
+    color:var(--ad-text,#111111)}
+header.n-nav h2{color:var(--ad-text,#111111)!important}
+#content{--oc-ok:#111111;--oc-bad:#b42318;--oc-line:var(--ad-line,rgba(0,0,0,.09));
+    --oc-soft:var(--ad-sand-2,#ffffff);--oc-txt:var(--ad-text,#111111);
+    --oc-txt2:var(--ad-muted,rgba(0,0,0,.45));--oc-faint:var(--ad-faint,rgba(0,0,0,.35))}
 /* A flex item's default min-width:auto refuses to shrink below its content.
    The agent table sets a 520px floor, which pushed the whole console to 639px
    on a 420px screen. Without this the page scrolls sideways. */
@@ -181,10 +181,10 @@ main{min-width:0}
 .oc-p{margin:6px 0 0;font-size:.9rem;color:var(--oc-txt2);max-width:62ch;line-height:1.7}
 .oc-providers{display:flex;gap:8px;flex-wrap:wrap}
 .oc-prov{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;
-    font-size:.75rem;font-weight:700;background:rgba(255,255,255,.04);color:var(--oc-txt2);
+    font-size:.75rem;font-weight:700;background:rgba(0,0,0,.04);color:var(--oc-txt2);
     border:1px solid var(--oc-line)}
 .oc-dot{width:7px;height:7px;border-radius:50%;background:var(--oc-bad);flex:0 0 auto}
-.oc-prov.ok .oc-dot{background:var(--oc-ok);box-shadow:0 0 0 3px rgba(250,250,249,.18)}
+.oc-prov.ok .oc-dot{background:var(--oc-ok);box-shadow:0 0 0 3px rgba(0,0,0,.18)}
 .oc-card{background:var(--oc-soft);border:1px solid var(--oc-line);border-radius:18px;
     padding:20px;margin-bottom:16px}
 .oc-card-h{margin-bottom:16px}
@@ -193,14 +193,14 @@ main{min-width:0}
 .oc-grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:16px}
 .oc-grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:16px}
 .oc-kpi-b{display:flex;flex-direction:column;gap:6px}
-.oc-kpi-b.accent{border-color:rgba(255,90,54,.42);background:rgba(255,90,54,.09)}
-.oc-kpi-b.accent .oc-kpi-v{color:var(--odsf-accent,#ff5a36)}
+.oc-kpi-b.accent{border-color:rgba(0,0,0,.42);background:rgba(0,0,0,.09)}
+.oc-kpi-b.accent .oc-kpi-v{color:var(--odsf-accent,#111111)}
 .oc-kpi-v{font-size:1.5rem;font-weight:800;line-height:1.15;color:var(--oc-txt);
     font-variant-numeric:tabular-nums}
 .oc-kpi-v.big{font-size:2rem}
 .oc-kpi-l{font-size:.78rem;color:var(--oc-txt2)}
 .oc-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
-.oc-kpi{padding:14px;border-radius:14px;background:rgba(255,255,255,.03);
+.oc-kpi{padding:14px;border-radius:14px;background:rgba(0,0,0,.03);
     border:1px solid var(--oc-line);display:flex;flex-direction:column;gap:2px}
 .oc-kpi .oc-kpi-v{font-size:1.6rem}
 .oc-kpi.ok .oc-kpi-v{color:var(--oc-ok)}
@@ -209,7 +209,7 @@ main{min-width:0}
 .oc-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .oc-chip{padding:6px 14px;border-radius:999px;border:1px solid var(--oc-line);background:transparent;
     color:var(--oc-txt2);font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;transition:.18s}
-.oc-chip:hover{color:var(--oc-txt);border-color:var(--ad-line-2,rgba(250,250,249,.24))}
+.oc-chip:hover{color:var(--oc-txt);border-color:var(--ad-line-2,rgba(0,0,0,.24))}
 /* Action buttons inside tables (e.g. revoke founding seat) were unstyled. */
 .oc-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;font-size:12.5px;
     font-weight:600;white-space:nowrap;cursor:pointer;background:transparent;color:var(--oc-bad);
@@ -217,24 +217,24 @@ main{min-width:0}
 .oc-btn:hover{background:color-mix(in srgb,var(--oc-bad) 14%,transparent)}
 .oc-btn:focus-visible{outline:2px solid var(--oc-bad);outline-offset:2px}
 .oc-btn:disabled{opacity:.5;cursor:default}
-.oc-chip.on{background:var(--odsf-accent,#ff5a36);border-color:var(--odsf-accent,#ff5a36);color:#000}
+.oc-chip.on{background:var(--odsf-accent,#111111);border-color:var(--odsf-accent,#111111);color:#fff}
 .oc-scroll{overflow-x:auto;margin:0 -4px;padding:0 4px}
 .oc-t{width:100%;border-collapse:collapse;font-size:.8125rem;min-width:520px}
 .oc-t th{text-align:start;padding:9px 10px;font-weight:700;color:var(--oc-txt2);
     border-bottom:1px solid var(--oc-line);white-space:nowrap}
-.oc-t td{padding:11px 10px;border-bottom:1px solid rgba(250,250,249,.055);color:var(--oc-txt)}
+.oc-t td{padding:11px 10px;border-bottom:1px solid rgba(0,0,0,.055);color:var(--oc-txt)}
 .oc-t tbody tr:last-child td{border-bottom:0}
 .oc-t .num{text-align:end;font-variant-numeric:tabular-nums}
 .oc-tag{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;
     font-size:.72rem;font-weight:700;white-space:nowrap}
-.oc-ok{background:rgba(250,250,249,.08);color:#fafaf9}
-.oc-bad{background:var(--ad-red-soft,rgba(255,90,90,.14));color:var(--oc-bad)}
-.oc-idle{background:rgba(250,250,249,.07);color:var(--oc-txt2)}
+.oc-ok{background:rgba(0,0,0,.08);color:#111111}
+.oc-bad{background:var(--ad-red-soft,rgba(180,35,24,.14));color:var(--oc-bad)}
+.oc-idle{background:rgba(0,0,0,.07);color:var(--oc-txt2)}
 .oc-mut{color:var(--oc-txt2);white-space:nowrap}
 .oc-quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
 .oc-quick a{padding:6px 12px;border-radius:10px;border:1px solid var(--oc-line);
     font-size:.78rem;font-weight:700;color:var(--oc-txt);text-decoration:none;transition:.18s}
-.oc-quick a:hover{border-color:var(--odsf-accent,#ff5a36);color:var(--odsf-accent,#ff5a36)}
+.oc-quick a:hover{border-color:var(--odsf-accent,#111111);color:var(--odsf-accent,#111111)}
 .oc-empty{padding:28px;text-align:center;color:var(--oc-faint)}
 </style>
 
