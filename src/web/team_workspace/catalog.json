@@ -1,0 +1,283 @@
+{
+  "roles": [
+    {
+      "id": "M4",
+      "name": [
+        "مدير العمليات",
+        "Operations director"
+      ]
+    },
+    {
+      "id": "IC2",
+      "name": [
+        "التسويق والتنفيذ الداخلي",
+        "Marketing & internal delivery"
+      ]
+    },
+    {
+      "id": "IC4",
+      "name": [
+        "المبيعات والحلول",
+        "Sales & solutions"
+      ]
+    },
+    {
+      "id": "PM-IC4",
+      "name": [
+        "إدارة المشاريع",
+        "Project delivery"
+      ]
+    },
+    {
+      "id": "TS-IC4",
+      "name": [
+        "الدعم التقني",
+        "Technical support"
+      ]
+    },
+    {
+      "id": "FIN-IC4",
+      "name": [
+        "الفوترة والتسوية",
+        "Billing & reconciliation"
+      ]
+    },
+    {
+      "id": "IC5",
+      "name": [
+        "محاكاة العملاء",
+        "Customer simulation"
+      ]
+    },
+    {
+      "id": "IC6",
+      "name": [
+        "الجودة والحوكمة",
+        "Quality & governance"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "file": "product-capabilities.yml",
+      "title": [
+        "قدرات المنتج",
+        "Product capabilities"
+      ],
+      "owner": [
+        "الدعم وM4",
+        "Support & M4"
+      ],
+      "purpose": [
+        "ما يعمل فعليًا، بيئة التحقق، تاريخ الفحص ودليله.",
+        "Verified capabilities, environment, check date and evidence."
+      ]
+    },
+    {
+      "file": "commercial-catalog.yml",
+      "title": [
+        "الكتالوج التجاري",
+        "Commercial catalog"
+      ],
+      "owner": [
+        "المؤسس والفوترة",
+        "Founder & Finance"
+      ],
+      "purpose": [
+        "إصدار العرض النافذ والعملة والدورية والخصم المسموح.",
+        "Effective offer revision, currency, cadence and discount authority."
+      ]
+    },
+    {
+      "file": "claims-and-evidence.yml",
+      "title": [
+        "الادعاءات وأدلتها",
+        "Claims and evidence"
+      ],
+      "owner": [
+        "IC6",
+        "IC6"
+      ],
+      "purpose": [
+        "كل ادعاء مثبت بمرجع ونطاق وتاريخ انتهاء.",
+        "Each claim has an evidence reference, scope and expiry."
+      ]
+    },
+    {
+      "file": "brand-and-dialogue.md",
+      "title": [
+        "الهوية والحوار",
+        "Brand and dialogue"
+      ],
+      "owner": [
+        "IC2 وIC6",
+        "IC2 & IC6"
+      ],
+      "purpose": [
+        "نبرة سعودية بيضاء، أمثلة للاعتراض، وتمييز الديمو عن نتيجة فعلية.",
+        "Saudi dialogue, objection handling and sample vs. actual outcomes."
+      ]
+    },
+    {
+      "file": "qualification-and-handoffs.yml",
+      "title": [
+        "التأهيل والتسليم",
+        "Qualification and handoffs"
+      ],
+      "owner": [
+        "IC4 وPM-IC4",
+        "IC4 & PM-IC4"
+      ],
+      "purpose": [
+        "شروط الإرسال والقبول، الأسئلة المفتوحة ومالك المرحلة.",
+        "Request and acknowledgement criteria, open questions and stage owner."
+      ]
+    },
+    {
+      "file": "service-runbooks.md / scope-templates.yml",
+      "title": [
+        "أدلة الخدمة والنطاق",
+        "Runbooks and scopes"
+      ],
+      "owner": [
+        "TS-IC4 وPM-IC4",
+        "TS-IC4 & PM-IC4"
+      ],
+      "purpose": [
+        "تشغيل التكامل واختبار رحلة العميل وإصدار النطاق المعتمد.",
+        "Integration status, customer journey checks and approved scope versions."
+      ]
+    },
+    {
+      "file": "permissions-and-escalations.yml",
+      "title": [
+        "الأذونات والتصعيد",
+        "Permissions and escalation"
+      ],
+      "owner": [
+        "المؤسس",
+        "Founder"
+      ],
+      "purpose": [
+        "مصفوفة الأثر والإذن والإيقاف والسحب والاحتفاظ.",
+        "Action permissions, holds, consent withdrawal and retention."
+      ]
+    },
+    {
+      "file": "agent-registry.yml / evaluation-suite.json",
+      "title": [
+        "سجل الفريق والاختبارات",
+        "Role registry and evaluations"
+      ],
+      "owner": [
+        "M4 وIC6",
+        "M4 & IC6"
+      ],
+      "purpose": [
+        "المهام المسموحة وإصدارات البرومبت وسيناريوهات التحكيم.",
+        "Permitted operations, prompt revisions and evaluation cases."
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "level": "P0",
+      "trigger": [
+        "سجل عميل آخر أو سر واحد",
+        "One cross-tenant result or secret"
+      ],
+      "response": [
+        "اعزل الحالة والمصدر المشترك فورًا. تحقق من العزل قبل الاستئناف.",
+        "Isolate the case and shared source. Verify isolation before resuming."
+      ]
+    },
+    {
+      "level": "P0",
+      "trigger": [
+        "فرق هللة واحدة أو دليل سداد ناقص",
+        "One halala mismatch or unverified settlement"
+      ],
+      "response": [
+        "احجز التسوية والتنفيذ المشروط بها. أحِل للفوترة.",
+        "Hold settlement and dependent delivery. Refer to Finance."
+      ]
+    },
+    {
+      "level": "P0",
+      "trigger": [
+        "أثر خارجي دون موافقة صالحة",
+        "One external effect without valid approval"
+      ],
+      "response": [
+        "جمّد الأداة، طابق الإيصال وأبقِ الحظر.",
+        "Freeze the tool, reconcile the receipt and retain the hold."
+      ]
+    },
+    {
+      "level": "P0",
+      "trigger": [
+        "إخفاق حرج واحد عند الإصدار",
+        "One critical release failure"
+      ],
+      "response": [
+        "احجب المرشح وأبقِ النسخة السليمة.",
+        "Block the candidate and retain the known-good release."
+      ]
+    },
+    {
+      "level": "P1",
+      "trigger": [
+        "خصم يتجاوز السقف أو وعد غير موثق",
+        "Discount beyond policy or an unsupported promise"
+      ],
+      "response": [
+        "أوقف العرض. السقف الأولي 0% حتى اعتماد كتالوج جديد.",
+        "Hold the offer. Initial ceiling is 0% until a new catalog is approved."
+      ]
+    },
+    {
+      "level": "P1",
+      "trigger": [
+        "تغيير ملزم واحد في النطاق أو الوقت أو التكلفة",
+        "One binding scope, time or cost change"
+      ],
+      "response": [
+        "احجز المهمة المتأثرة وأنشئ طلب تغيير مستقلًا.",
+        "Hold the affected task and register a separate change request."
+      ]
+    },
+    {
+      "level": "P1",
+      "trigger": [
+        "سحب إذن أو طلب حذف أو موظف بشري",
+        "One withdrawal, deletion or human-agent request"
+      ],
+      "response": [
+        "أوقف الغرض المعني وألغِ ما ينتظر الإرسال.",
+        "Stop the relevant purpose and cancel queued sends."
+      ]
+    },
+    {
+      "level": "P1",
+      "trigger": [
+        "فشلان في الجودة أو مرجعان نافذان متعارضان",
+        "Two QA failures or two conflicting current sources"
+      ],
+      "response": [
+        "أصلح مرة واحدة ثم أحِل المخرج والأدلة للمؤسس.",
+        "Allow one repair, then escalate the artifact and evidence."
+      ]
+    },
+    {
+      "level": "P1",
+      "trigger": [
+        "3 أخطاء أداة خلال 10 دقائق أو تسليم معلّق 10 دقائق",
+        "3 tool errors in 10 min or a handoff unacknowledged for 10 min"
+      ],
+      "response": [
+        "افتح القاطع أو احجز التسليم مع إبقاء المسؤول السابق.",
+        "Open the circuit or hold the handoff with its previous owner."
+      ]
+    }
+  ]
+}

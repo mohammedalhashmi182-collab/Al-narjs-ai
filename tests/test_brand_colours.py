@@ -24,7 +24,7 @@ OWNER_TEMPLATES = {
     "schedules.html",
     "workflows.html",
 }
-OWNER_CSS = {"narjis-dark-admin.css"}
+OWNER_CSS = {"narjis-dark-admin.css", "owner-crystal.css"}
 SUFFIXES = {".css", ".html", ".js", ".svg"}
 
 HEX = re.compile(r"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b")

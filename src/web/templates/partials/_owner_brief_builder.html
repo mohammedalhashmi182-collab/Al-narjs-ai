@@ -1,0 +1,13 @@
+<div class="tw-grid">
+  <section class="tw-card">
+    <div class="tw-heading"><h2>{{ t('حركة الفرص حسب المرحلة','Opportunities by stage') }}</h2><small>{{ t('سجل المبيعات','Sales ledger') }}</small></div>
+    <div id="twPipeline" aria-live="polite"><p class="tw-muted">{{ t('بانتظار سجل الفرص','Waiting for the sales ledger') }}</p></div>
+  </section>
+  <section class="tw-card">
+    <div class="tw-heading"><h2>{{ t('كلّف الفريق بكلامك','Brief your team') }}</h2><small>{{ t('مسودة داخلية','Internal draft') }}</small></div>
+    <label for="twIntent">{{ t('وش تبي الفريق ينجز؟','What should the team deliver?') }}</label>
+    <textarea id="twIntent" maxlength="1800" rows="2" placeholder="{{ t('مثال: أبي عرض لمتجر زد يخفف تأخر الردود','Example: Draft a proposal for a Zid store with slow replies') }}"></textarea>
+    <button class="tw-secondary" id="twBrief" type="button">{{ t('صياغة التكليف','Prepare brief') }}</button>
+    <p id="twBriefStatus" role="status"></p><textarea id="twBriefOutput" rows="7" readonly hidden aria-label="{{ t('نص التكليف','Task brief') }}"></textarea>
+  </section>
+</div>

@@ -1,0 +1,580 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Al-Narjis Unified Customer Context v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "tenant_id",
+    "customer_id",
+    "case_id",
+    "revision",
+    "updated_at",
+    "environment",
+    "stage",
+    "owner",
+    "automation",
+    "hold_ref",
+    "customer",
+    "permission",
+    "marketing",
+    "sales",
+    "delivery",
+    "open_questions",
+    "pending_handoff",
+    "last_event_id"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "tenant_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "customer_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "case_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "environment": {
+      "enum": [
+        "sandbox",
+        "production"
+      ]
+    },
+    "stage": {
+      "enum": [
+        "marketing",
+        "sales",
+        "delivery"
+      ]
+    },
+    "owner": {
+      "enum": [
+        "IC2",
+        "IC4",
+        "PM-IC4"
+      ]
+    },
+    "automation": {
+      "enum": [
+        "active",
+        "held"
+      ]
+    },
+    "hold_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "customer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sector",
+        "platform",
+        "locale",
+        "contact_ref"
+      ],
+      "properties": {
+        "sector": {
+          "enum": [
+            "ecommerce",
+            "clinic",
+            "other",
+            "unknown"
+          ]
+        },
+        "platform": {
+          "enum": [
+            "salla",
+            "zid",
+            "other",
+            "unknown"
+          ]
+        },
+        "locale": {
+          "const": "ar-SA"
+        },
+        "contact_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      }
+    },
+    "permission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "marketing",
+        "service"
+      ],
+      "properties": {
+        "marketing": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "evidence_ref",
+            "recorded_at"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "unknown",
+                "granted",
+                "revoked"
+              ]
+            },
+            "evidence_ref": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1
+            },
+            "recorded_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "granted",
+                      "revoked"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "evidence_ref": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "recorded_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "service": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "evidence_ref",
+            "recorded_at"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "unknown",
+                "granted",
+                "revoked"
+              ]
+            },
+            "evidence_ref": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1
+            },
+            "recorded_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "granted",
+                      "revoked"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "evidence_ref": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "recorded_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "marketing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_ref",
+        "need",
+        "evidence_refs"
+      ],
+      "properties": {
+        "source_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "need": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      }
+    },
+    "sales": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requirements",
+        "offer_revision",
+        "scope",
+        "commercial_evidence_refs"
+      ],
+      "properties": {
+        "requirements": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "offer_revision": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "revision",
+            "acceptance",
+            "approval_ref"
+          ],
+          "properties": {
+            "revision": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1
+            },
+            "acceptance": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "approval_ref": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1
+            }
+          }
+        },
+        "commercial_evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_ref",
+        "acceptance_refs",
+        "next_task"
+      ],
+      "properties": {
+        "project_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "acceptance_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "next_task": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      }
+    },
+    "open_questions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "pending_handoff": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "handoff_id",
+            "from_owner",
+            "to_owner",
+            "to_stage",
+            "requested_at",
+            "evidence_refs"
+          ],
+          "properties": {
+            "handoff_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "from_owner": {
+              "enum": [
+                "IC2",
+                "IC4",
+                "PM-IC4"
+              ]
+            },
+            "to_owner": {
+              "enum": [
+                "IC2",
+                "IC4",
+                "PM-IC4"
+              ]
+            },
+            "to_stage": {
+              "enum": [
+                "marketing",
+                "sales",
+                "delivery"
+              ]
+            },
+            "requested_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "evidence_refs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          }
+        }
+      ]
+    },
+    "last_event_id": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "marketing"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "owner": {
+            "const": "IC2"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "sales"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "owner": {
+            "const": "IC4"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "delivery"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "owner": {
+            "const": "PM-IC4"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "automation": {
+            "const": "held"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "hold_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "hold_ref": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "delivery"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "sales": {
+            "properties": {
+              "scope": {
+                "properties": {
+                  "revision": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "acceptance": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  },
+                  "approval_ref": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
