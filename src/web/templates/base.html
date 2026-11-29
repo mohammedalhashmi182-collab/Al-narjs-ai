@@ -27,10 +27,18 @@
         [dir="ltr"] .sidebar.fixed { left: 0; right: auto; }
         [dir="ltr"] .sidebar { transform: translateX(-100%); }
         [dir="ltr"] .sidebar.open { transform: translateX(0); }
+        @media (max-width: 1023px) {
+            body[data-owner-view="agents"] #sidebar { transform: translateX(-100%); visibility: hidden; }
+            html[dir="rtl"] body[data-owner-view="agents"] #sidebar { transform: translateX(100%); }
+            html body[data-owner-view="agents"] #sidebar.open { transform: translateX(0); visibility: visible; }
+        }
+        @media (min-width: 1024px) {
+            body[data-owner-view="agents"] #sidebar { transform: none; }
+        }
     </style>
     {% include "partials/_analytics.html" %}
 </head>
-<body data-lang="{{ _lang }}" class="min-h-screen">
+<body data-lang="{{ _lang }}"{% if active == "agents" %} data-owner-view="agents"{% endif %} class="min-h-screen">
     <div class="flex">
         <!-- Sidebar -->
         <aside id="sidebar" class="sidebar n-sidebar fixed inset-y-0 start-0 z-50 w-64 transform lg:relative lg:translate-x-0">
@@ -44,7 +52,7 @@
                         <i class="fas fa-tachometer-alt w-5 me-3 ms-0"></i> {% if _lang == 'ar' %}<span>لوحة التحكم</span>{% else %}<span data-inline>Dashboard</span>{% endif %}
                     </a>
                     <a href="/agents" class="flex items-center px-3 py-2.5{% if active == 'agents' %} active{% endif %}">
-                        <i class="fas fa-robot w-5 me-3 ms-0"></i> {% if _lang == 'ar' %}<span>الوكلاء</span>{% else %}<span data-inline>Agents</span>{% endif %}
+                        <i class="fas fa-robot w-5 me-3 ms-0"></i> {% if _lang == 'ar' %}<span>فريقي</span>{% else %}<span data-inline>My team</span>{% endif %}
                     </a>
                     <a href="/workflows" class="flex items-center px-3 py-2.5">
                         <i class="fas fa-sitemap w-5 me-3 ms-0"></i> {% if _lang == 'ar' %}<span>سير العمل</span>{% else %}<span data-inline>Workflows</span>{% endif %}
@@ -90,7 +98,7 @@
                         <button type="button" id="sidebar-toggle" class="lg:hidden p-2 rounded-2xl hover:bg-black/5"
                                 aria-controls="sidebar" aria-expanded="false"
                                 aria-label="{{ 'القائمة الجانبية' if _lang == 'ar' else 'Sidebar' }}" style="color:var(--n-brown);">
-                            <i class="fas fa-bars text-xl" aria-hidden="true"></i>
+                            {% if active == 'agents' %}<svg width="21" height="21" viewBox="0 0 21 21" fill="none" aria-hidden="true"><path d="M3 5h15M3 10.5h15M3 16h15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>{% else %}<i class="fas fa-bars text-xl" aria-hidden="true"></i>{% endif %}
                         </button>
                         <h2 class="text-lg font-bold" style="color:var(--n-brown);">{% block page_title %}{% endblock %}</h2>
                     </div>
@@ -150,7 +158,8 @@
             });
 
             document.addEventListener('click', (e) => {
-                if (sbToggle && window.innerWidth < 768 && !sidebar.contains(e.target) && !sbToggle.contains(e.target)) {
+                const mobileCutoff = document.body.dataset.ownerView === 'agents' ? 1024 : 768;
+                if (sbToggle && window.innerWidth < mobileCutoff && !sidebar.contains(e.target) && !sbToggle.contains(e.target)) {
                     sidebar.classList.remove('open');
                     sbToggle.setAttribute('aria-expanded', 'false');
                 }

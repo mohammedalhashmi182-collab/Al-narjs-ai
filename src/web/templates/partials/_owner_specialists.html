@@ -1,0 +1,54 @@
+<style>
+#owner-specialists {background:#17191b;color:#f3f4f6;border:1px solid #505257}
+#owner-specialists [data-specialist-role] {background:#232529;color:#f3f4f6;border:1px solid #505257;min-width:0}
+#owner-specialists :is(h2,h3,h4,summary,p) {color:inherit}
+#owner-specialists .n-sub {color:#d7d9dc}
+#owner-specialists .btn {display:inline-block;background:#FF5A36;color:#101114;border:1px solid #FF5A36}
+#owner-specialists :is(a,summary,textarea):focus-visible {outline:2px solid #fff;outline-offset:3px}
+#owner-specialists textarea {background:#121315;color:#f3f4f6;border:1px solid #727578;padding:.5rem}
+#owner-specialists pre {background:#121315;color:#f3f4f6}
+#specialist-result {scroll-margin-top:90px}
+</style>
+<section id="owner-specialists" class="n-card p-5 mb-8" aria-labelledby="owner-specialists-heading">
+    <h2 id="owner-specialists-heading" class="text-lg font-bold mb-2">{% if _lang == 'ar' %}فريق التدريب · {{ owner_specialists|length }} وكلاء{% else %}Training team · {{ owner_specialists|length }} agents{% endif %}</h2>
+    <p class="n-sub mb-4">{% if _lang == 'ar' %}تدريب داخلي بأمثلة افتراضية فقط. لا رسائل ولا دفع ولا تغيير في أنظمة العملاء.{% else %}Internal training with fictional examples. No messaging, payments, or customer-system changes.{% endif %}</p>
+    {% for group in ("core", "specialist") %}
+    <h3 class="font-bold mt-5 mb-2">
+        {% if group == "core" %}{% if _lang == "ar" %}الفريق الأساسي{% else %}Core team{% endif %}
+        {% else %}{% if _lang == "ar" %}الأقسام التخصصية{% else %}Specialist departments{% endif %}{% endif %}
+    </h3>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4" data-team-group="{{ group }}">
+    {% for role in owner_specialists if role.group == group %}
+        <article class="n-card p-4" data-specialist-role="{{ role.role }}">
+            <p class="text-xs mb-1" dir="ltr">{{ role.role }}</p>
+            <h4 class="font-bold">{% if _lang == 'ar' %}{{ role.ar }}{% else %}{{ role.en }}{% endif %}</h4>
+            <p class="n-sub mb-3">{% if _lang == 'ar' %}{{ role.summary_ar }}{% else %}{{ role.summary_en }}{% endif %}</p>
+            <a class="btn" href="?specialist={{ role.key }}#specialist-result">{% if _lang == 'ar' %}شغّل مثالًا تدريبيًا{% else %}Run a training example{% endif %}</a>
+            <details class="mt-3">
+                <summary>{% if _lang == 'ar' %}توجيهات الوكيل للنسخ (عربي){% else %}Copy agent instructions (Arabic){% endif %}</summary>
+                <textarea class="w-full mt-2" rows="9" dir="rtl" readonly aria-label="{{ role.ar }}">{{ role.prompt }}</textarea>
+            </details>
+        </article>
+    {% endfor %}
+    </div>
+    {% endfor %}
+    {% if specialist_result %}
+        <section id="specialist-result" class="mt-5" aria-labelledby="specialist-result-heading">
+            <h3 id="specialist-result-heading" class="font-bold mb-2">{% if _lang == 'ar' %}نتيجة المثال الافتراضي{% else %}Fictional example result{% endif %} <bdi>{{ specialist_result.role }}</bdi></h3>
+            <p>
+                {% if specialist_result.status == 'escalate' %}{% if _lang == 'ar' %}يحتاج تصعيدًا لمراجع مختص.{% else %}Needs escalation to a specialist reviewer.{% endif %}
+                {% elif specialist_result.status == 'needs_input' %}{% if _lang == 'ar' %}متوقف لحين استكمال المعلومات أو الموافقة.{% else %}Waiting on information or approval.{% endif %}
+                {% elif specialist_result.status == 'rejected' %}{% if _lang == 'ar' %}مسودة مرفوضة.{% else %}Draft rejected.{% endif %}
+                {% else %}{% if _lang == 'ar' %}مسودة للمراجعة فقط.{% else %}Draft for review only.{% endif %}{% endif %}
+            </p>
+            <p class="n-sub mb-2" dir="ltr">{{ specialist_result.handoff | join(" → ") }}</p>
+            <ol class="mb-2" aria-label="{% if _lang == 'ar' %}سجل الجودة{% else %}Quality trace{% endif %}">
+                {% for review in specialist_result.reviews %}<li>IC6 {{ review.attempt }}: <bdi>{{ review.verdict }}</bdi></li>{% endfor %}
+            </ol>
+            <details>
+                <summary>{% if _lang == 'ar' %}عرض تفاصيل النتيجة والبصمة{% else %}View result and review digest{% endif %}</summary>
+                <pre dir="ltr" class="text-xs mt-2 p-3" style="white-space:pre-wrap;overflow-wrap:anywhere;">{{ specialist_json }}</pre>
+            </details>
+        </section>
+    {% endif %}
+</section>
