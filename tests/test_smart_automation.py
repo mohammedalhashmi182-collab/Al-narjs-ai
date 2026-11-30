@@ -43,6 +43,14 @@ def _client(maker, owner: bool = True):
                              cookies={"narjis_owner": make_session_token()} if owner else {})
 
 
+@pytest.fixture(autouse=True)
+def _telegram_connected(monkeypatch):
+    """Approval refuses unconnected channels; these tests fake Telegram delivery."""
+    from src.services import telegram_sender
+
+    monkeypatch.setattr(telegram_sender, "is_enabled", lambda: True)
+
+
 @pytest.fixture
 async def api(maker):
     async with _client(maker) as c:
@@ -250,17 +258,33 @@ async def test_reject_never_sends(maker, api, wa_sent):
     assert (await api.get("/api/owner/automation/drafts")).json()["drafts"] == []
 
 
-async def test_off_mode_records_nothing_and_auto_mode_sends(maker, api, wa_sent):
+async def test_off_mode_records_nothing_and_auto_mode_is_gone(maker, api, wa_sent):
     with _wa_creds():
         assert (await api.put("/api/owner/automation/channels/whatsapp", json={"mode": "off"})).status_code == 200
         await _wa_post(api, _wa_payload("wamid.off", PROBLEM))
         async with maker() as s:
             assert (await s.execute(select(ReplyDraft))).scalars().all() == []
-        await api.put("/api/owner/automation/channels/whatsapp", json={"mode": "auto"})
+        # "auto" no longer exists: nothing reaches a person without the owner's approval.
+        assert (await api.put("/api/owner/automation/channels/whatsapp", json={"mode": "auto"})).status_code == 400
+        await api.put("/api/owner/automation/channels/whatsapp", json={"mode": "review"})
         await _wa_post(api, _wa_payload("wamid.auto", PROBLEM, sender="966533334444"))
-    assert len(wa_sent) == 1
+    assert wa_sent == []
     async with maker() as s:
-        assert (await s.execute(select(ReplyDraft))).scalars().one().status == "sent"
+        assert (await s.execute(select(ReplyDraft))).scalars().one().status == "pending"
+
+
+async def test_legacy_auto_row_is_read_as_review_and_never_sends(maker, api, wa_sent):
+    from src.models.automation import ChannelSetting
+
+    async with maker() as s:
+        s.add(ChannelSetting(channel="whatsapp", mode="auto"))
+        await s.commit()
+        assert await smart_reply.get_mode(s, "whatsapp") == "review"
+    with _wa_creds():
+        await _wa_post(api, _wa_payload("wamid.legacy", PROBLEM, sender="966533335555"))
+    assert wa_sent == []
+    async with maker() as s:
+        assert (await s.execute(select(ReplyDraft))).scalars().one().status == "pending"
 
 
 async def test_opt_out_creates_no_reply_and_marks_lost(maker):
@@ -285,7 +309,7 @@ async def test_short_hello_gets_one_greeting_not_spam(maker):
 async def test_ready_to_buy_drafts_payment_link_created_only_on_approval(maker, monkeypatch):
     sent: list[str] = []
 
-    async def _fake_deliver(session, channel, recipient, text, lead_id):
+    async def _fake_deliver(session, channel, recipient, text, lead_id, **kw):
         sent.append(text)
         return {"ok": True}
 

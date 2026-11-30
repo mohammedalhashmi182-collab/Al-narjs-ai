@@ -333,15 +333,9 @@ async def test_create_task_route_no_longer_raises_and_run_is_owner_gated(maker) 
     app.state.company_brain = None
 
 
-async def test_acknowledged_followup_stamps_contact_without_status_change(maker, monkeypatch) -> None:
-    from src.models import AcquisitionLead, LeadEvent, Schedule
-    from src.services import email_service
-    from src.services.schedule_service import execute_schedule
+async def _followup_schedule(maker, step: int):
+    from src.models import Schedule
 
-    async def _sent(*_a, **_k):
-        return True
-
-    monkeypatch.setattr(email_service, "send_followup", _sent)
     async with maker() as session:
         lead = _lead(email="buyer@example.com", source="website")
         session.add(lead)
@@ -350,62 +344,75 @@ async def test_acknowledged_followup_stamps_contact_without_status_change(maker,
             name="Lead follow-up test",
             target_type="lead_email",
             target_id=lead.id,
-            payload={"step": 1, "email": "buyer@example.com", "name": "عميل", "lead_id": str(lead.id)},
+            payload={"step": step, "email": "buyer@example.com", "name": "عميل", "lead_id": str(lead.id)},
             run_once_at=None,
             timezone="Asia/Riyadh",
         )
         session.add(sched)
         await session.commit()
-        schedule_id = sched.id
-        lead_id = lead.id
+        return sched.id, lead.id
+
+
+async def test_acknowledged_followup_stamps_contact_without_status_change(maker, monkeypatch) -> None:
+    """The schedule only drafts; the contact stamp lands when the owner approves and it sends."""
+    from src.models import AcquisitionLead, LeadEvent, Schedule
+    from src.models.automation import ReplyDraft
+    from src.services import email_service, smart_reply
+    from src.services.schedule_service import execute_schedule
+
+    async def _sent(*_a, **_k):
+        return True
+
+    monkeypatch.setattr(email_service, "send_email", _sent)
+    monkeypatch.setattr(email_service, "is_configured", lambda: True)
+    schedule_id, lead_id = await _followup_schedule(maker, 1)
 
     async with maker() as session:
         out = await execute_schedule(session, schedule_id)
-    assert out["status"] == "sent"
-    assert out["contact_recorded"] is True
+    assert out["status"] == "queued_for_approval"
     assert "buyer@example.com" not in str(out)
+    async with maker() as session:
+        lead = await session.get(AcquisitionLead, lead_id)
+        assert lead.last_contacted_at is None  # nothing was sent yet
+        draft = (await session.execute(select(ReplyDraft))).scalar_one()
+        assert draft.status == "pending" and draft.channel == "email"
+        await smart_reply.approve(session, draft.id)
+        await session.commit()
 
     async with maker() as session:
         lead = await session.get(AcquisitionLead, lead_id)
         sched = await session.get(Schedule, schedule_id)
-        event = (await session.execute(select(LeadEvent))).scalar_one()
+        events = (await session.execute(select(LeadEvent))).scalars().all()
+        ack = [e for e in events if e.event_type == "email_acknowledged"]
         assert lead.lead_status == "NEW"
         assert lead.outreach_status == "NOT_STARTED"
         assert lead.last_contacted_at is not None
-        assert event.event_type == "email_acknowledged"
-        assert event.status_before == event.status_after == "NEW"
+        assert len(ack) == 1 and ack[0].status_before == ack[0].status_after == "NEW"
         assert sched.run_count == 1
         assert sched.last_run_at is not None
 
 
 async def test_unacknowledged_followup_does_not_stamp_contact(maker, monkeypatch) -> None:
-    from src.models import AcquisitionLead, Schedule
-    from src.services import email_service
+    from src.models import AcquisitionLead
+    from src.models.automation import ReplyDraft
+    from src.services import email_service, smart_reply
     from src.services.schedule_service import execute_schedule
 
     async def _failed(*_a, **_k):
         return False
 
-    monkeypatch.setattr(email_service, "send_followup", _failed)
-    async with maker() as session:
-        lead = _lead(email="buyer@example.com", source="website")
-        session.add(lead)
-        await session.flush()
-        sched = Schedule(
-            name="Lead follow-up miss",
-            target_type="lead_email",
-            target_id=lead.id,
-            payload={"step": 2, "email": "buyer@example.com", "name": "عميل", "lead_id": str(lead.id)},
-            timezone="Asia/Riyadh",
-        )
-        session.add(sched)
-        await session.commit()
-        schedule_id, lead_id = sched.id, lead.id
+    monkeypatch.setattr(email_service, "send_email", _failed)
+    monkeypatch.setattr(email_service, "is_configured", lambda: True)
+    schedule_id, lead_id = await _followup_schedule(maker, 2)
 
     async with maker() as session:
         out = await execute_schedule(session, schedule_id)
-    assert out["status"] == "failed"
-    assert out["contact_recorded"] is False
+    assert out["status"] == "queued_for_approval"
+    async with maker() as session:
+        draft = (await session.execute(select(ReplyDraft))).scalar_one()
+        draft = await smart_reply.approve(session, draft.id)
+        await session.commit()
+        assert draft.status == "failed"
     async with maker() as session:
         lead = await session.get(AcquisitionLead, lead_id)
         assert lead.last_contacted_at is None
