@@ -344,6 +344,8 @@
     }
     function handle(ev) {
       var n;
+      if (ev.type === 'clarify') { showClarify($('cmdText').value.trim(), ev.questions || []); return; }
+      if (ev.type === 'run' && $('cmdStatus').textContent) $('cmdStatus').textContent = T('المدير يوزّع المهام…', 'The director is assigning tasks…');
       if (ev.type === 'plan') {
         (ev.tasks || []).forEach(function (t) { var x = stepNode(t.role, t.code, t.name); x.task.hidden = false; x.task.textContent = T('المهمة: ', 'Task: ') + t.task; });
         return;
@@ -382,14 +384,44 @@
     }
     setInterval(syncLead, 1500); syncLead();
 
+    // The request converter may ask a few questions first; the owner answers
+    // them together (or skips) and the same command runs with the answers.
+    function showClarify(text, questions) {
+      stepsBox.textContent = '';
+      var li = el('li', 'rounded-xl border border-black/[0.08] bg-[#F0EEE8] px-5 py-4');
+      li.appendChild(el('p', 'text-sm text-black/80', T('قبل ما يبدأ الفريق، عندي أسئلة سريعة عشان يطلع الشغل مضبوط:', 'Before the team starts, a few quick questions so the work lands right:')));
+      var ol = el('ol', 'mt-3 space-y-1.5 list-decimal ps-5 text-sm text-black/70');
+      questions.forEach(function (q) { ol.appendChild(el('li', '', q)); });
+      li.appendChild(ol);
+      var lab = el('label', 'block mt-4 text-[11px] text-black/45', T('إجاباتك (كلها مع بعض، بأسلوبك)', 'Your answers (all together, in your own words)'));
+      var ta = el('textarea', 'mt-1.5 w-full bg-white border border-black/[0.08] rounded-xl px-4 py-3 text-sm leading-relaxed focus:outline-none focus:border-black/25');
+      ta.rows = 3; ta.maxLength = 2000; ta.id = 'cmdAnswers'; lab.htmlFor = ta.id;
+      li.appendChild(lab); li.appendChild(ta);
+      var row = el('div', 'mt-3 flex flex-wrap gap-2');
+      var go = el('button', 'px-5 py-2.5 bg-[#111] text-white text-sm rounded-xl hover:bg-[#333] transition-colors', T('أرسل الإجابات وشغّل', 'Answer and run'));
+      var skip = el('button', 'px-4 py-2.5 border border-black/10 text-black/60 text-sm rounded-xl hover:text-black', T('شغّل بدون إجابات', 'Run without answers'));
+      go.type = 'button'; skip.type = 'button';
+      go.addEventListener('click', function () { runCommand(text, ta.value.trim() || '—'); });
+      skip.addEventListener('click', function () { runCommand(text, '—'); });
+      row.appendChild(go); row.appendChild(skip); li.appendChild(row);
+      stepsBox.appendChild(li);
+      $('cmdStatus').textContent = '';
+      ta.focus();
+    }
+
     cmdForm.addEventListener('submit', function (e) {
       e.preventDefault();
       var text = $('cmdText').value.trim();
       if (text.length < 8) { $('cmdStatus').textContent = T('اكتب أمرًا أوضح.', 'Write a clearer command.'); return; }
+      runCommand(text, null);
+    });
+
+    function runCommand(text, answers) {
       stepsBox.textContent = ''; nodes = {}; $('cmdFinal').hidden = true; $('cmdVerdict').textContent = '';
       var btn = $('cmdRun'); btn.disabled = true;
-      $('cmdStatus').textContent = T('المدير يوزّع المهام…', 'The director is assigning tasks…');
+      $('cmdStatus').textContent = answers ? T('المدير يوزّع المهام…', 'The director is assigning tasks…') : T('أفهم الأمر وأرتّبه…', 'Understanding the command…');
       var body = { command: text, members: selectedMembers(), lang: AR ? 'ar' : 'en' };
+      if (answers) body.answers = answers;
       if ($('cmdUseLead').checked && state.current) body.lead_id = state.current;
       fetch('/api/owner/team/command', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
         .then(function (r) {
@@ -412,7 +444,7 @@
         })
         .catch(function () { $('cmdStatus').textContent = T('تعذّر تشغيل الفريق.', 'Could not run the team.'); })
         .then(function () { btn.disabled = false; loadRuns(); });
-    });
+    }
     $('cmdCopy').addEventListener('click', function () {
       var t = $('cmdFinalText').textContent; if (navigator.clipboard) navigator.clipboard.writeText(t);
       this.textContent = T('تم النسخ', 'Copied');

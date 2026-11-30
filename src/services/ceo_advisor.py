@@ -381,15 +381,21 @@ def _safe_summary(text: str, fallback: str, *, arabic: bool) -> str:
     return t
 
 
-async def diagnose(problem: str, *, provider=None, locale: str = "ar") -> dict:
-    """Full CEO consultation result. Never raises for model trouble."""
+async def diagnose(problem: str, *, provider=None, locale: str = "ar", brief: str = "") -> dict:
+    """Full CEO consultation result. Never raises for model trouble.
+
+    ``brief`` (from prompt_refiner) only helps the model read the visitor's
+    words; the rules and the public output check still use the words as typed.
+    """
     rules = diagnose_rules(problem)
     final = rules
     if provider is not None and _has_cloud_model(provider):
         try:
             from src.core.model_provider import ModelRequest
 
-            system, prompt = _llm_prompt(problem, rules, locale)
+            system, prompt = _llm_prompt(
+                f"{problem}\n\n— Structured brief —\n{brief}" if brief else problem, rules, locale
+            )
             response = await asyncio.wait_for(
                 provider.complete_with_fallback(
                     "gemini", ModelRequest(prompt=prompt, system_prompt=system, temperature=0.2, max_tokens=600)
