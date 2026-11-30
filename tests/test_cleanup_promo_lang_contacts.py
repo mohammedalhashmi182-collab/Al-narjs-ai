@@ -11,8 +11,8 @@ from fastapi.testclient import TestClient
 from src.main import app
 from src.services import email_service, payments
 
-# Retired WhatsApp digits, split so the old number is not stored contiguously.
-RETIRED_PHONE_DIGITS = "552" + "978753"
+# Retired phone digits, split so the old number is not stored contiguously.
+RETIRED_PHONE_DIGITS = "540" + "799266"  # retired 30 Nov 2026; 0552978753 is the live business number
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "src" / "web" / "templates"
@@ -93,7 +93,7 @@ def test_old_contact_channels_are_gone_from_code():
         assert banned not in path.read_text(encoding="utf-8"), path.name
     from src.config.settings import Settings
 
-    assert Settings.model_fields["whatsapp_business_number"].default == "0540799266"
+    assert Settings.model_fields["whatsapp_business_number"].default == "0552978753"
 
 
 def test_sales_surfaces_use_the_current_contacts():
