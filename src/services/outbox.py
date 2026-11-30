@@ -181,7 +181,7 @@ def is_connected(channel: str) -> bool:
 
 
 def ensure_sendable(channel: str) -> None:
-    """WhatsApp always has a manual wa.me fallback; other channels need credentials."""
+    """WhatsApp always has a manual send-link fallback; other channels need credentials."""
     if channel == "whatsapp":
         return
     if channel not in OUTBOX_CHANNELS:
