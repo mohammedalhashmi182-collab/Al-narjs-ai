@@ -7,17 +7,18 @@
     <link rel="icon" href="/brand/favicon.png" type="image/png" sizes="48x48">
     <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
     <link rel="manifest" href="/static/site.webmanifest">
+    <meta name="robots" content="noindex,nofollow">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="google-site-verification" content="HfORhUYzb2HPu9VQm7N8KzgVm6ZeIbpbYp0sXwtLBGU" />
     <title>{% block title %}النرجس للذكاء الاصطناعي{% endblock %}</title>
     <link rel="stylesheet" href="/static/css/base-tw.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Geist:wght@300;400;500&family=IBM+Plex+Sans+Arabic:wght@300;400;500&family=Courier+Prime:wght@400&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/narjis.css">
   <link rel="stylesheet" href="/static/css/narjis-role-icons.css">
-    <link rel="stylesheet" href="/static/css/narjis-dark-admin.css">
+    <link rel="stylesheet" href="/static/css/narjis-owner-agentic.css?v=20261129">
     <style>
         .sidebar { transition: transform 0.3s ease-in-out; }
         @media (max-width: 768px) {
@@ -49,7 +50,10 @@
                 </div>
                 <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
                     <a href="/" class="flex items-center px-3 py-2.5">
-                        <i class="fas fa-tachometer-alt w-5 me-3 ms-0"></i> {% if _lang == 'ar' %}<span>لوحة التحكم</span>{% else %}<span data-inline>Dashboard</span>{% endif %}
+                        <i class="fas fa-tachometer-alt w-5 me-3 ms-0"></i> {% if _lang == 'ar' %}<span>لوحة المالك</span>{% else %}<span data-inline>Owner studio</span>{% endif %}
+                    </a>
+                    <a href="/owner/classic" class="flex items-center px-3 py-2.5{% if active == 'classic' %} active{% endif %}">
+                        <i class="fas fa-th-large w-5 me-3 ms-0"></i> {% if _lang == 'ar' %}<span>اللوحة الكاملة</span>{% else %}<span data-inline>Full console</span>{% endif %}
                     </a>
                     <a href="/agents" class="flex items-center px-3 py-2.5{% if active == 'agents' %} active{% endif %}">
                         <i class="fas fa-robot w-5 me-3 ms-0"></i> {% if _lang == 'ar' %}<span>فريقي</span>{% else %}<span data-inline>My team</span>{% endif %}
@@ -63,10 +67,10 @@
                     <a href="/executions" class="flex items-center px-3 py-2.5">
                         <i class="fas fa-history w-5 me-3 ms-0"></i> {% if _lang == 'ar' %}<span>التنفيذ</span>{% else %}<span data-inline>Executions</span>{% endif %}
                     </a>
-                    <a href="/acquisition" class="flex items-center px-3 py-2.5" style="color:var(--n-gold-2);">
+                    <a href="/acquisition" class="flex items-center px-3 py-2.5">
                         <i class="fas fa-bullseye w-5 me-3 ms-0"></i> {% if _lang == 'ar' %}<span>اكتساب العملاء (Excel)</span>{% else %}<span data-inline>Acquisition</span>{% endif %}
                     </a>
-                    <a href="/company" class="flex items-center px-3 py-2.5{% if active == 'company' %} active{% endif %}" style="color:var(--n-gold-2);">
+                    <a href="/company" class="flex items-center px-3 py-2.5{% if active == 'company' %} active{% endif %}">
                         <i class="fas fa-chess-king w-5 me-3 ms-0"></i> {% if _lang == 'ar' %}<span>قيادة الشركة (OS)</span>{% else %}<span data-inline>Company OS</span>{% endif %}
                     </a>
                     <div class="pt-4 pb-2 text-xs tracking-widest" style="color:rgba(251,248,241,0.5);">— {% if _lang == 'ar' %}<span>بوابة الواجهة</span>{% else %}<span data-inline>Public Pages</span>{% endif %} —</div>

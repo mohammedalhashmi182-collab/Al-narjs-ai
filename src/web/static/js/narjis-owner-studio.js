@@ -5,7 +5,7 @@
   'use strict';
   var DATA = {};
   try { DATA = JSON.parse(document.getElementById('studioData').textContent); } catch (e) {}
-  var AR = document.body.dataset.lang !== 'en';
+  var AR = (document.documentElement.lang || 'ar') !== 'en';
   var T = function (ar, en) { return AR ? ar : en; };
   var STATUS = DATA.statuses || {};
   var ROLES = DATA.roles || {};
@@ -305,6 +305,154 @@
     card.style.setProperty('--mouse-x', (e.clientX - r.left) + 'px');
     card.style.setProperty('--mouse-y', (e.clientY - r.top) + 'px');
   }, { passive: true });
+
+  // ---------------------------------------------------------------- command center
+  var cmdForm = $('cmdForm');
+  if (cmdForm) {
+    var stepsBox = $('cmdSteps');
+    var nodes = {};
+    var STEP_STATE = { wait: T('بالانتظار', 'Waiting'), work: T('يشتغل…', 'Working…'), done: T('سلّم', 'Handed off'), fail: T('تعذّر', 'Failed'), review: T('راجع', 'Reviewed') };
+
+    function stepNode(role, code, name) {
+      if (nodes[role]) return nodes[role];
+      var li = el('li', 'rounded-xl border border-black/[0.06] bg-[#faf9f7] px-4 py-3');
+      var head = el('div', 'flex items-center gap-3');
+      var dot = el('span', 'w-2 h-2 rounded-full bg-black/15 shrink-0');
+      head.appendChild(dot);
+      var who = el('span', 'text-sm font-light flex-1 min-w-0');
+      var codeEl = el('span', 'font-pixel text-[10px] text-black/35 me-2', code || ''); codeEl.dir = 'ltr';
+      who.appendChild(codeEl); who.appendChild(document.createTextNode(name || role));
+      head.appendChild(who);
+      var st = el('span', 'text-[10px] text-black/40', STEP_STATE.wait);
+      head.appendChild(st);
+      li.appendChild(head);
+      var task = el('p', 'mt-2 text-[12px] text-black/45 leading-relaxed'); task.hidden = true; li.appendChild(task);
+      var from = el('p', 'mt-1 text-[11px] text-black/35'); from.hidden = true; li.appendChild(from);
+      var det = document.createElement('details'); det.className = 'mt-2'; det.hidden = true;
+      var sum = el('summary', 'text-[11px] text-black/50 cursor-pointer', T('عرض العمل', 'Show work'));
+      var out = el('div', 'mt-2 text-[13px] text-black/70 leading-relaxed whitespace-pre-line');
+      det.appendChild(sum); det.appendChild(out); li.appendChild(det);
+      stepsBox.appendChild(li);
+      nodes[role] = { li: li, dot: dot, st: st, task: task, from: from, det: det, out: out };
+      return nodes[role];
+    }
+    function setState(n, state) {
+      n.st.textContent = STEP_STATE[state];
+      n.dot.className = 'w-2 h-2 rounded-full shrink-0 ' + (state === 'work' ? 'bg-emerald-500 animate-pulse' : state === 'done' || state === 'review' ? 'bg-black/60' : state === 'fail' ? 'bg-red-500' : 'bg-black/15');
+    }
+    function handle(ev) {
+      var n;
+      if (ev.type === 'plan') {
+        (ev.tasks || []).forEach(function (t) { var x = stepNode(t.role, t.code, t.name); x.task.hidden = false; x.task.textContent = T('المهمة: ', 'Task: ') + t.task; });
+        return;
+      }
+      if (ev.type === 'member_start') {
+        n = stepNode(ev.role, ev.code, ev.name); setState(n, 'work');
+        if (ev.task) { n.task.hidden = false; n.task.textContent = T('المهمة: ', 'Task: ') + ev.task; }
+        if (ev.from && ev.from.length) { n.from.hidden = false; n.from.textContent = T('استلم من: ', 'Received from: ') + ev.from.join(T('، ', ', ')); }
+        $('cmdStatus').textContent = (ev.name || '') + ' ' + T('يشتغل الآن…', 'is working…');
+        return;
+      }
+      if (ev.type === 'member_done' || ev.type === 'review') {
+        n = stepNode(ev.role, ev.code, ev.name);
+        setState(n, ev.failed || !ev.text ? 'fail' : (ev.type === 'review' ? 'review' : 'done'));
+        if (ev.text) { n.det.hidden = false; n.out.textContent = ev.text; if (ev.type === 'review') n.det.open = true; }
+        if (ev.type === 'review') $('cmdVerdict').textContent = ev.verdict === 'approved' ? T('الجودة: معتمد', 'Quality: approved') : ev.verdict === 'needs_changes' ? T('الجودة: يحتاج تعديل', 'Quality: needs changes') : '';
+        return;
+      }
+      if (ev.type === 'final') {
+        $('cmdFinal').hidden = !ev.text; $('cmdFinalText').textContent = ev.text || '';
+        $('cmdStatus').textContent = ev.text ? T('اكتمل. راجع الملخص قبل أي خطوة.', 'Done. Review the brief before acting.') : T('تعذّر الملخص النهائي.', 'The final brief failed.');
+        return;
+      }
+      if (ev.type === 'unavailable') { $('cmdStatus').textContent = T('نموذج الذكاء غير متاح الآن، فلم يشتغل أحد. جرّب لاحقًا.', 'The AI model is unavailable, so no one ran. Try later.'); return; }
+      if (ev.type === 'error') { $('cmdStatus').textContent = T('الأمر قصير جدًا.', 'The command is too short.'); }
+    }
+
+    function selectedMembers() {
+      return Array.prototype.map.call(document.querySelectorAll('#cmdMembers input:checked'), function (i) { return i.value; });
+    }
+    function syncLead() {
+      var name = state.detail && state.detail.lead ? (state.detail.lead.company_name || state.detail.lead.contact_name || '') : '';
+      $('cmdLeadName').textContent = name ? '— ' + name : T('— لا يوجد عميل مفتوح', '— no client open');
+      $('cmdUseLead').disabled = !name;
+      if (!name) $('cmdUseLead').checked = false;
+    }
+    setInterval(syncLead, 1500); syncLead();
+
+    cmdForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = $('cmdText').value.trim();
+      if (text.length < 8) { $('cmdStatus').textContent = T('اكتب أمرًا أوضح.', 'Write a clearer command.'); return; }
+      stepsBox.textContent = ''; nodes = {}; $('cmdFinal').hidden = true; $('cmdVerdict').textContent = '';
+      var btn = $('cmdRun'); btn.disabled = true;
+      $('cmdStatus').textContent = T('المدير يوزّع المهام…', 'The director is assigning tasks…');
+      var body = { command: text, members: selectedMembers(), lang: AR ? 'ar' : 'en' };
+      if ($('cmdUseLead').checked && state.current) body.lead_id = state.current;
+      fetch('/api/owner/team/command', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        .then(function (r) {
+          if (r.status === 401) { location.href = '/login'; return; }
+          if (!r.ok || !r.body) throw new Error('http ' + r.status);
+          var reader = r.body.getReader(), dec = new TextDecoder(), buf = '';
+          function pump() {
+            return reader.read().then(function (res) {
+              if (res.done) return;
+              buf += dec.decode(res.value, { stream: true });
+              var parts = buf.split('\n\n'); buf = parts.pop();
+              parts.forEach(function (chunk) {
+                var line = chunk.replace(/^data: /, '');
+                try { handle(JSON.parse(line)); } catch (err) {}
+              });
+              return pump();
+            });
+          }
+          return pump();
+        })
+        .catch(function () { $('cmdStatus').textContent = T('تعذّر تشغيل الفريق.', 'Could not run the team.'); })
+        .then(function () { btn.disabled = false; loadRuns(); });
+    });
+    $('cmdCopy').addEventListener('click', function () {
+      var t = $('cmdFinalText').textContent; if (navigator.clipboard) navigator.clipboard.writeText(t);
+      this.textContent = T('تم النسخ', 'Copied');
+    });
+
+    function loadRuns() {
+      api('/api/owner/team/runs?limit=15').then(function (r) {
+        var box = $('cmdLog'); box.textContent = '';
+        if (!(r.runs || []).length) { box.appendChild(el('p', 'text-xs text-black/35', T('لا توجد أوامر سابقة.', 'No past commands.'))); return; }
+        r.runs.forEach(function (run) {
+          var b = el('button', 'w-full text-start flex items-center gap-3 px-3 py-2.5 rounded-lg bg-black/[0.02] border border-black/[0.04] hover:bg-black/[0.04]');
+          b.type = 'button';
+          var when = run.created_at ? new Date(run.created_at) : null;
+          b.appendChild(el('span', 'text-[10px] text-black/25 font-mono min-w-[84px]', when ? when.toLocaleDateString('en-GB') + ' ' + when.toTimeString().slice(0, 5) : ''));
+          b.appendChild(el('span', 'text-[12px] text-black/60 flex-1 truncate', run.command));
+          b.appendChild(el('span', 'text-[10px] text-black/35', run.status === 'completed' ? (run.verdict === 'approved' ? T('معتمد', 'approved') : T('مكتمل', 'done')) : run.status === 'running' ? T('يعمل', 'running') : T('تعذّر', 'failed')));
+          b.addEventListener('click', function () { openRun(run.id); });
+          box.appendChild(b);
+        });
+      }).catch(function () {});
+    }
+    function openRun(id) {
+      api('/api/owner/team/runs/' + encodeURIComponent(id)).then(function (d) {
+        stepsBox.textContent = ''; nodes = {};
+        $('cmdText').value = d.command || '';
+        (d.plan || []).forEach(function (t) { var x = stepNode(t.role, t.code, t.name); x.task.hidden = false; x.task.textContent = T('المهمة: ', 'Task: ') + t.task; });
+        (d.steps || []).forEach(function (s) {
+          var parts = (s.step || '').split(':'); var kind = parts[0], role = parts[1];
+          if (kind === 'final') return;
+          var n = stepNode(role, s.code, s.name);
+          setState(n, s.status === 'failed' || !s.text ? 'fail' : (kind === 'review' ? 'review' : 'done'));
+          if (s.text) { n.det.hidden = false; n.out.textContent = s.text; }
+        });
+        $('cmdVerdict').textContent = d.verdict === 'approved' ? T('الجودة: معتمد', 'Quality: approved') : d.verdict === 'needs_changes' ? T('الجودة: يحتاج تعديل', 'Quality: needs changes') : '';
+        $('cmdFinal').hidden = !d.final; $('cmdFinalText').textContent = d.final || '';
+        $('cmdStatus').textContent = T('أمر سابق من السجل.', 'A past command from the log.');
+        $('command').scrollIntoView({ block: 'start' });
+      }).catch(function () {});
+    }
+    $('cmdRefresh').addEventListener('click', loadRuns);
+    loadRuns();
+  }
 
   loadStats();
   loadLeads();

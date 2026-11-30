@@ -17,7 +17,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "src" / "web" / "templates"
 CSS_DIR = ROOT / "src" / "web" / "static" / "css"
 DESIGN_CSS = CSS_DIR / "narjis.css"
-ADMIN_CSS = CSS_DIR / "narjis-dark-admin.css"
+ADMIN_CSS = CSS_DIR / "narjis-owner-agentic.css"
 DESIGN_DOC = ROOT / "docs" / "design-system.md"
 
 # Public pages render the light ivory theme. The owner console is exempt:
@@ -174,9 +174,9 @@ def test_no_template_loads_a_retired_font(name: str) -> None:
     assert not used, f"{name} still loads {used}"
 
 
-# The homepage moved to the owner-approved "Najdi" design (preview v3), which
-# deliberately brings IBM Plex Sans Arabic back for that page only.
-@pytest.mark.parametrize("name", [n for n in ALL_TEMPLATES if n not in ("landing.html", "company.html")])
+# The homepage and the owner console (base.html) follow the owner-approved
+# AGENTIC theme, whose Arabic face is IBM Plex Sans Arabic.
+@pytest.mark.parametrize("name", [n for n in ALL_TEMPLATES if n not in ("landing.html", "company.html", "base.html")])
 def test_no_template_loads_the_retired_font_pairing(name: str) -> None:
     body = read(name)
     assert RETIRED_FONT_LINK not in body, f"{name} still loads the previous font pairing"
@@ -254,32 +254,26 @@ def test_v2_layer_respects_reduced_motion_and_has_no_retired_palette() -> None:
         assert font.lower() not in body
 
 
-def test_owner_console_keeps_dark_surfaces_on_green() -> None:
+def test_owner_console_uses_the_agentic_theme() -> None:
+    """Owner decision (Nov 2026): the whole owner console follows the AGENTIC
+    homepage theme: warm paper, white cards, ink #111 for text and the one
+    primary action. No vermilion, no dark surfaces."""
     body = ADMIN_CSS.read_text(encoding="utf-8").lower()
-    assert f"--ad-gold: {ACCENT}" in body, "admin accent is not the vermilion action colour"
-    assert f"--ad-action: {ACCENT}" in body, "admin has no accent primary action"
-    for hexv in ("#c8a45e", "#e6c98a", "#a5803c", "#3dbd7d", "#2481cc", "#1b6fb3"):
-        assert hexv not in body, f"admin css still carries {hexv}"
+    assert "--ag-paper: #f5f4f0" in body and "--ag-ink: #111111" in body
+    assert "--ad-action: var(--ag-action)" in body and "--n-accent: var(--ag-action)" in body
+    for hexv in ("#ff5a36", "#1c1917", "#232020", "#c8a45e", "#3dbd7d"):
+        assert hexv not in body, f"owner css still carries {hexv}"
+    base = (TEMPLATES / "base.html").read_text(encoding="utf-8")
+    assert "/static/css/narjis-owner-agentic.css" in base
+    assert "narjis-dark-admin.css" not in base
 
 
-def test_owner_console_primary_button_is_accent_with_dark_text() -> None:
-    """The accent is light, so an accent button must not keep white label text."""
+def test_owner_console_primary_button_is_ink_with_white_text() -> None:
     body = ADMIN_CSS.read_text(encoding="utf-8")
-    rule = re.search(r"\.bg-blue-600 \{[^}]*\}", body)
-    assert rule, "the admin primary button rule is missing"
+    rule = re.search(r"\.bg-blue-600, \.btn-primary[^{]*\{[^}]*\}", body)
+    assert rule, "the owner primary button rule is missing"
     text = rule.group(0)
-    assert "var(--ad-action)" in text, "the admin primary button is not the accent action colour"
-    assert "#ffffff" not in text.lower(), "white text on an accent button fails contrast"
-    assert "var(--ad-gold)" not in text, "the admin primary button fell back to structural green"
-
-
-def test_admin_action_token_is_actually_used() -> None:
-    """A defined-but-unused action token means the primary was never wired up."""
-    body = ADMIN_CSS.read_text(encoding="utf-8")
-    for token in ("--ad-action", "--ad-action-press"):
-        uses = len(re.findall(re.escape(token) + r"(?![\w-])", body))
-        assert uses >= 2, f"{token} is defined but never used ({uses} reference(s))"
-
+    assert "var(--ag-action)" in text and "#fff" in text.lower()
 
 
 def test_telegram_mark_partial_exists_and_is_reusable() -> None:

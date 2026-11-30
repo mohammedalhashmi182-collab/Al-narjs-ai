@@ -77,7 +77,7 @@ async def test_studio_shows_all_seven_members_and_the_client_desk(owner) -> None
     r = await owner.get("/")
     assert r.status_code == 200
     html = r.text
-    assert "/static/css/agentic.css" in html and "narjis-owner-studio.js" in html
+    assert "/static/css/owner-studio.css" in html and "narjis-owner-studio.js" in html
     roles = re.findall(r'data-specialist-role="([^"]+)"', html)
     assert sorted(roles) == sorted(DEPS.values()) and len(roles) == 7
     for anchor in ('id="team"', 'id="clients"', 'id="send"', 'id="prep"', 'id="clientList"', 'id="msgBody"'):
@@ -128,3 +128,85 @@ def test_studio_script_never_sends_by_itself_and_never_uses_innerhtml() -> None:
     # sending is a link the owner opens; the API is only told afterwards
     assert "/api/acquisition/leads/" in js and "'CONTACTED'" in js
     assert "graph.facebook.com" not in js and "api.telegram.org" not in js
+
+
+# ---------------------------------------------------------------- command center
+class _FakeProvider:
+    """Answers every step and records the prompts, so the hand-off chain can be checked."""
+
+    def __init__(self):
+        self.calls = []
+
+    async def complete_with_fallback(self, _model, request):
+        self.calls.append(request)
+        class R:  # noqa: D401
+            pass
+        r = R()
+        if "JSON" in request.prompt:
+            r.content = '{"sales": "اكتب العرض", "execution": "اكتب ردود واتساب"}'
+        elif "الحكم" in request.prompt:
+            r.content = "الحكم: معتمد\n- لا وعود بأسعار"
+        else:
+            r.content = f"مخرج رقم {len(self.calls)}"
+        return r
+
+
+async def _collect(gen):
+    return [e async for e in gen]
+
+
+async def test_team_command_chains_members_and_reviews(monkeypatch) -> None:
+    from src.services import team_command
+
+    monkeypatch.setattr(team_command, "model_ready", lambda p: True)
+    fake = _FakeProvider()
+    events = await _collect(team_command.run("جهزوا خطة إطلاق لمتجر عطور", provider=fake,
+                                             selected=["execution", "sales"], client="العميل: متجر"))
+    kinds = [e["type"] for e in events]
+    assert kinds[0] == "member_start" and "plan" in kinds and kinds[-1] == "final"
+    plan = next(e for e in events if e["type"] == "plan")
+    assert [t["role"] for t in plan["tasks"]] == ["sales", "execution"]  # hand-off order, not click order
+    assert plan["tasks"][0]["task"] == "اكتب العرض"
+    # the second member receives the first member's output (the chain)
+    second = fake.calls[2].prompt
+    assert "ما سلّمه لك الفريق" in second and "مخرج رقم 2" in second and "العميل: متجر" in second
+    review = next(e for e in events if e["type"] == "review")
+    assert review["verdict"] == "approved"
+    # every system prompt carries the no-send / no-invention guard
+    assert all("لا ترسل رسائل" in c.system_prompt for c in fake.calls)
+
+
+async def test_team_command_refuses_without_a_model_or_a_command() -> None:
+    from src.services import team_command
+
+    assert (await _collect(team_command.run("short", provider=None)))[0]["type"] == "error"
+    assert (await _collect(team_command.run("جهزوا خطة إطلاق كاملة", provider=None)))[0]["type"] == "unavailable"
+    assert team_command.parse_plan("not json", ["sales"]) == {}
+
+
+async def test_team_command_endpoints_are_owner_only_and_record_history(owner, anon, maker, monkeypatch) -> None:
+    from src.main import app
+    from src.services import team_command
+
+    assert (await anon.post("/api/owner/team/command", json={"command": "جهزوا خطة إطلاق"})).status_code == 401
+    assert (await anon.get("/api/owner/team/runs")).status_code == 401
+    monkeypatch.setattr(team_command, "model_ready", lambda p: True)
+    app.state.model_provider = _FakeProvider()
+    lead_id = await _lead(maker)
+    r = await owner.post("/api/owner/team/command",
+                         json={"command": "جهزوا خطة إطلاق لمتجر", "members": ["sales"], "lead_id": lead_id})
+    assert r.status_code == 200 and "text/event-stream" in r.headers["content-type"]
+    events = [json.loads(line[6:]) for line in r.text.split("\n\n") if line.startswith("data: ")]
+    assert events[0]["type"] == "run" and events[-1]["type"] == "final"
+    runs = (await owner.get("/api/owner/team/runs")).json()["runs"]
+    assert runs and runs[0]["status"] == "completed" and runs[0]["lead_id"] == lead_id
+    detail = (await owner.get(f"/api/owner/team/runs/{runs[0]['id']}")).json()
+    assert detail["final"] and any(s["step"] == "member_done:sales" for s in detail["steps"])
+    assert detail["verdict"] == "approved"
+
+
+async def test_studio_keeps_the_full_classic_dashboard_and_the_command_box(owner) -> None:
+    html = (await owner.get("/")).text
+    for anchor in ('id="command"', 'id="cmdForm"', 'id="operations"', 'id="usage-card"', 'id="ocProviders"'):
+        assert anchor in html, anchor
+    assert 'class="n-sidebar' in html or 'id="sidebar"' in html  # the owner shell with navigation
