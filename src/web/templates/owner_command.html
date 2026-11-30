@@ -6,7 +6,8 @@
 {% block page_title %}{{ tr('مركز القيادة', 'Owner command center') }}{% endblock %}
 
 {% block content %}
-<div class="cc" dir="{{ 'rtl' if _lang == 'ar' else 'ltr' }}" id="cc">
+{% include "partials/_crystal_team_workspace.html" %}
+<div class="cc" dir="{{ 'rtl' if _lang == 'ar' else 'ltr' }}" id="cc" data-panel="operations" hidden>
     <section class="cc-hero">
         <div>
             <h1 class="cc-h1">{{ tr('مركز القيادة', 'Owner command center') }}</h1>
@@ -148,9 +149,11 @@ body,main.bg-sand{background:var(--ad-sand,#1c1917);color:var(--ad-text,#fafaf9)
 .cc-funnel b{min-width:28px}
 @media (max-width:760px){.cc-grid{grid-template-columns:1fr}.cc-v{font-size:19px}.cc-h1{font-size:20px}}
 </style>
+<link rel="stylesheet" href="/static/css/owner-crystal.css?v=1">
 {% endblock %}
 
 {% block scripts %}
+<script src="/static/js/owner-crystal.js?v=1" defer></script>
 <script>
 (function () {
     const $ = id => document.getElementById(id);
@@ -245,6 +248,7 @@ body,main.bg-sand{background:var(--ad-sand,#1c1917);color:var(--ad-text,#fafaf9)
         $('kRenew').textContent = num.format(d.renewals_due.count);
         $('kTransfers').textContent = num.format(d.orders.awaiting_transfer_count);
         $('kReview').textContent = num.format(d.review_queue.pending_total);
+        $('twLiveQueue').textContent = $('kReview').textContent;
         const h = d.health.status;
         $('kHealth').textContent = {ok: tr('سليم', 'Operational'), degraded: tr('متأثر', 'Degraded'), down: tr('متوقف', 'Down')}[h] || '—';
         $('kHealthBox').className = 'cc-kpi ' + (h === 'ok' ? 'ok' : h === 'down' ? 'bad' : 'warn');
@@ -276,6 +280,23 @@ body,main.bg-sand{background:var(--ad-sand,#1c1917);color:var(--ad-text,#fafaf9)
 
         const pipeline = d.leads.pipeline;
         const max = Math.max(1, ...Object.values(pipeline));
+        const chart = $('twPipeline');
+        chart.replaceChildren();
+        for (const [stage, count] of Object.entries(pipeline)) {
+            const line = document.createElement('div');
+            line.className = 'tw-flow-row';
+            const name = document.createElement('span');
+            name.textContent = label(stage);
+            const bar = document.createElement('progress');
+            bar.max = max;
+            bar.value = count;
+            bar.setAttribute('aria-label', name.textContent);
+            const value = document.createElement('b');
+            value.textContent = num.format(count);
+            line.append(name, bar, value);
+            chart.append(line);
+        }
+        if (!chart.childElementCount) chart.textContent = tr('لا توجد فرص مسجلة حتى الآن.', 'No opportunities recorded yet.');
         $('leads').innerHTML = Object.entries(pipeline).map(([stage, count]) =>
             '<div><b>' + num.format(count) + '</b><i style="width:' + Math.round(count * 70 / max)
             + '%"></i><span class="cc-mut">' + lbl(stage) + '</span></div>').join('');

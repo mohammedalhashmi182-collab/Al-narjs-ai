@@ -1,0 +1,108 @@
+[
+  {
+    "event_id": "evt-02",
+    "tenant_id": "tenant-demo",
+    "customer_id": "customer-demo",
+    "case_id": "case-demo-01",
+    "environment": "sandbox",
+    "expected_revision": 1,
+    "occurred_at": "2026-11-29T06:01:00Z",
+    "type": "handoff.requested",
+    "actor": "IC2",
+    "payload": {
+      "handoff_id": "h-01",
+      "to_stage": "sales",
+      "to_owner": "IC4",
+      "evidence_refs": [
+        "fixture:service-request"
+      ]
+    }
+  },
+  {
+    "event_id": "evt-03",
+    "tenant_id": "tenant-demo",
+    "customer_id": "customer-demo",
+    "case_id": "case-demo-01",
+    "environment": "sandbox",
+    "expected_revision": 2,
+    "occurred_at": "2026-11-29T06:02:00Z",
+    "type": "handoff.accepted",
+    "actor": "IC4",
+    "payload": {
+      "handoff_id": "h-01"
+    }
+  },
+  {
+    "event_id": "evt-04",
+    "tenant_id": "tenant-demo",
+    "customer_id": "customer-demo",
+    "case_id": "case-demo-01",
+    "environment": "sandbox",
+    "expected_revision": 3,
+    "occurred_at": "2026-11-29T06:03:00Z",
+    "type": "scope.recorded",
+    "actor": "M4",
+    "payload": {
+      "revision": "scope-v1",
+      "approval_ref": "fixture:owner-scope-v1",
+      "acceptance": [
+        "يسترجع حالة الطلب من عينة مصرح بها ويحوّل المرجع المفقود إلى الدعم."
+      ],
+      "requirements": [
+        "عينة حالات منزوعة الهوية"
+      ],
+      "offer_revision": null,
+      "evidence_refs": [
+        "fixture:sample-spec"
+      ]
+    }
+  },
+  {
+    "event_id": "evt-05",
+    "tenant_id": "tenant-demo",
+    "customer_id": "customer-demo",
+    "case_id": "case-demo-01",
+    "environment": "sandbox",
+    "expected_revision": 4,
+    "occurred_at": "2026-11-29T06:04:00Z",
+    "type": "handoff.requested",
+    "actor": "IC4",
+    "payload": {
+      "handoff_id": "h-02",
+      "to_stage": "delivery",
+      "to_owner": "PM-IC4",
+      "evidence_refs": [
+        "fixture:owner-scope-v1"
+      ]
+    }
+  },
+  {
+    "event_id": "evt-06",
+    "tenant_id": "tenant-demo",
+    "customer_id": "customer-demo",
+    "case_id": "case-demo-01",
+    "environment": "sandbox",
+    "expected_revision": 5,
+    "occurred_at": "2026-11-29T06:05:00Z",
+    "type": "handoff.accepted",
+    "actor": "PM-IC4",
+    "payload": {
+      "handoff_id": "h-02"
+    }
+  },
+  {
+    "event_id": "evt-07",
+    "tenant_id": "tenant-demo",
+    "customer_id": "customer-demo",
+    "case_id": "case-demo-01",
+    "environment": "sandbox",
+    "expected_revision": 6,
+    "occurred_at": "2026-11-29T06:06:00Z",
+    "type": "delivery.planned",
+    "actor": "PM-IC4",
+    "payload": {
+      "project_ref": "demo-project",
+      "next_task": "إعداد عينة داخلية لاختبار استعلام حالة الطلب."
+    }
+  }
+]

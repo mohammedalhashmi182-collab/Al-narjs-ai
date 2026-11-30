@@ -38,7 +38,7 @@
     </style>
     {% include "partials/_analytics.html" %}
 </head>
-<body data-lang="{{ _lang }}"{% if active == "agents" %} data-owner-view="agents"{% endif %} class="min-h-screen">
+<body data-lang="{{ _lang }}"{% if active in ("agents", "command") %} data-owner-view="{{ active }}"{% endif %} class="min-h-screen">
     <div class="flex">
         <!-- Sidebar -->
         <aside id="sidebar" class="sidebar n-sidebar fixed inset-y-0 start-0 z-50 w-64 transform lg:relative lg:translate-x-0">
@@ -48,6 +48,7 @@
                     {% if _lang == 'ar' %}<div class="text-xs mt-1" style="color: rgba(251,248,241,0.6);">منصة وكلاء ذكية</div>{% else %}<div class="text-xs mt-1" style="color: rgba(251,248,241,0.6);" data-inline>Smart Agent Platform</div>{% endif %}
                 </div>
                 <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+                    <a href="/{{ _lang }}/owner/command" class="flex items-center px-3 py-2.5{% if active == 'command' %} active{% endif %}"><i class="fas fa-gem w-5 me-3 ms-0" aria-hidden="true"></i> {{ 'مركز قيادة الفريق' if _lang == 'ar' else 'Team command center' }}</a>
                     <a href="/" class="flex items-center px-3 py-2.5">
                         <i class="fas fa-tachometer-alt w-5 me-3 ms-0"></i> {% if _lang == 'ar' %}<span>لوحة التحكم</span>{% else %}<span data-inline>Dashboard</span>{% endif %}
                     </a>
@@ -98,7 +99,7 @@
                         <button type="button" id="sidebar-toggle" class="lg:hidden p-2 rounded-2xl hover:bg-black/5"
                                 aria-controls="sidebar" aria-expanded="false"
                                 aria-label="{{ 'القائمة الجانبية' if _lang == 'ar' else 'Sidebar' }}" style="color:var(--n-brown);">
-                            {% if active == 'agents' %}<svg width="21" height="21" viewBox="0 0 21 21" fill="none" aria-hidden="true"><path d="M3 5h15M3 10.5h15M3 16h15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>{% else %}<i class="fas fa-bars text-xl" aria-hidden="true"></i>{% endif %}
+                            {% if active in ('agents','command') %}<svg width="21" height="21" viewBox="0 0 21 21" fill="none" aria-hidden="true"><path d="M3 5h15M3 10.5h15M3 16h15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>{% else %}<i class="fas fa-bars text-xl" aria-hidden="true"></i>{% endif %}
                         </button>
                         <h2 class="text-lg font-bold" style="color:var(--n-brown);">{% block page_title %}{% endblock %}</h2>
                     </div>

@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "tenant_id": "tenant-demo",
+  "customer_id": "customer-demo",
+  "case_id": "case-demo-01",
+  "revision": 1,
+  "updated_at": "2026-11-29T06:00:00Z",
+  "environment": "sandbox",
+  "stage": "marketing",
+  "owner": "IC2",
+  "automation": "active",
+  "hold_ref": null,
+  "customer": {
+    "sector": "ecommerce",
+    "platform": "salla",
+    "locale": "ar-SA",
+    "contact_ref": null
+  },
+  "permission": {
+    "marketing": {
+      "status": "unknown",
+      "evidence_ref": null,
+      "recorded_at": null
+    },
+    "service": {
+      "status": "granted",
+      "evidence_ref": "fixture:service-request",
+      "recorded_at": "2026-11-29T06:00:00Z"
+    }
+  },
+  "marketing": {
+    "source_ref": "fixture:inbound",
+    "need": "صاحب متجر يريد تقليل وقت الرد على استفسارات الطلبات.",
+    "evidence_refs": [
+      "fixture:service-request"
+    ]
+  },
+  "sales": {
+    "requirements": [],
+    "offer_revision": null,
+    "scope": {
+      "revision": null,
+      "acceptance": [],
+      "approval_ref": null
+    },
+    "commercial_evidence_refs": []
+  },
+  "delivery": {
+    "project_ref": null,
+    "acceptance_refs": [],
+    "next_task": null
+  },
+  "open_questions": [
+    "ما مصدر حالة الطلب المعتمد؟"
+  ],
+  "pending_handoff": null,
+  "last_event_id": "evt-01"
+}

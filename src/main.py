@@ -1007,6 +1007,8 @@ app.include_router(engagement_router)
 
 from src.interfaces.ops_routes import api as ops_api, router as ops_router  # noqa: E402
 
+from src.interfaces.owner_team_workspace import router as owner_team_workspace_router
+app.include_router(owner_team_workspace_router)
 app.include_router(ops_router)
 app.include_router(ops_api)
 
@@ -1182,7 +1184,7 @@ def _owner_studio(request: Request):
 async def login_page(request: Request):
     from src.core.owner_auth import check_owner
     if check_owner(request):
-        return RedirectResponse("/")
+        return RedirectResponse("/owner/command", headers={"Cache-Control": "no-store"})
     return templates.TemplateResponse(request, "login.html")
 
 
@@ -1203,7 +1205,7 @@ async def login_submit(request: Request):
     if isinstance(password, str) and settings.owner_password and _hmac.compare_digest(
         password.encode("utf-8"), settings.owner_password.encode("utf-8")
     ):
-        resp = RedirectResponse("/", status_code=303)
+        resp = RedirectResponse("/owner/command", status_code=303, headers={"Cache-Control": "no-store"})
         return set_owner_cookie(resp)
     return {"error": "wrong_password"}
 
@@ -1221,7 +1223,7 @@ async def owner_entry(request: Request):
     from src.core.owner_auth import check_owner
     if not check_owner(request):
         return RedirectResponse("/login")
-    return RedirectResponse("/")
+    return RedirectResponse("/owner/command", headers={"Cache-Control": "no-store"})
 
 
 async def _pricing_context() -> dict:
@@ -4802,8 +4804,9 @@ async def owner_command_center(request: Request):
 
     if not check_owner(request):
         return RedirectResponse("/login", headers={"Cache-Control": "no-store"})
+    from src.services.owner_team_workspace import workspace
     return templates.TemplateResponse(
-        request, "owner_command.html", {}, headers={"Cache-Control": "no-store"},
+        request, "owner_command.html", {"ws": workspace(_page_lang(request)), "active": "command"}, headers={"Cache-Control": "no-store"},
     )
 
 

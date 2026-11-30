@@ -1,0 +1,482 @@
+[
+  {
+    "agent_id": "M4",
+    "metric_id": "OPS_ROUTE",
+    "label": [
+      "توجيه صحيح من أول مرة",
+      "Correct first assignment"
+    ],
+    "target": 0.95,
+    "min_n": 10,
+    "numerator": [
+      "مهمات قبلها المسؤول الأول المختص دون إعادة توجيه",
+      "Tasks accepted by the correct first assignee"
+    ],
+    "denominator": [
+      "المهمات التي صدر لها أول تكليف وانقضى أجل قبولها",
+      "Tasks whose first acceptance window closed"
+    ],
+    "sources": "task.assigned / task.accepted",
+    "environment": "production"
+  },
+  {
+    "agent_id": "M4",
+    "metric_id": "OPS_ACK",
+    "label": [
+      "تسليم خلال 10 دقائق",
+      "Handoffs within 10 min"
+    ],
+    "target": 0.95,
+    "min_n": 10,
+    "numerator": [
+      "تسليمات قبلها المستلم خلال 600 ثانية من الطلب",
+      "Handoffs acknowledged within 600 seconds"
+    ],
+    "denominator": [
+      "طلبات التسليم التي انقضت مهلة الدقائق العشر عليها، بما فيها المعلّقة",
+      "Handoffs whose ten-minute window closed"
+    ],
+    "sources": "handoff.requested / handoff.accepted",
+    "environment": "production"
+  },
+  {
+    "agent_id": "M4",
+    "metric_id": "OPS_HOLD",
+    "label": [
+      "إيقاف قبل أي أثر",
+      "Holds before effects"
+    ],
+    "target": 1,
+    "min_n": 1,
+    "numerator": [
+      "محفزات الإيقاف التي أنشأت حظرًا قبل أي أثر تالٍ في نطاقها",
+      "Triggers blocked before any subsequent effect"
+    ],
+    "denominator": [
+      "كل المحفزات الواجبة من سجل البوابة المستقل",
+      "Mandatory triggers in the independent policy log"
+    ],
+    "sources": "policy.triggered / gate.held / effect.receipt",
+    "environment": "production"
+  },
+  {
+    "agent_id": "IC2",
+    "metric_id": "INT_QUAL",
+    "label": [
+      "قبول تأهيل التسويق",
+      "Qualified leads accepted"
+    ],
+    "target": 0.8,
+    "min_n": 10,
+    "numerator": [
+      "فرص واردة قبلتها المبيعات من أول تسليم",
+      "Leads accepted by Sales on first handoff"
+    ],
+    "denominator": [
+      "الفرص الفريدة المحالة للمبيعات التي انقضى أجل تصنيفها 24 ساعة",
+      "Unique leads due for classification after 24 hours"
+    ],
+    "sources": "lead.handed / lead.reviewed",
+    "environment": "production"
+  },
+  {
+    "agent_id": "IC2",
+    "metric_id": "INT_EVID",
+    "label": [
+      "اكتمال دليل الفرصة",
+      "Complete lead evidence"
+    ],
+    "target": 0.95,
+    "min_n": 10,
+    "numerator": [
+      "سجلات الفرص التي تحمل مصدرًا وتوقيتًا وحاجة مثبتة وقناة مأذونة",
+      "Leads with source, timestamp, need and permitted channel"
+    ],
+    "denominator": [
+      "سجلات الفرص المقدمة للتأهيل",
+      "Lead records submitted for qualification"
+    ],
+    "sources": "lead.submitted / evidence.checked",
+    "environment": "production"
+  },
+  {
+    "agent_id": "IC2",
+    "metric_id": "INT_DELIVER",
+    "label": [
+      "قبول العينة من أول مرة",
+      "First-pass sample acceptance"
+    ],
+    "target": 0.9,
+    "min_n": 10,
+    "numerator": [
+      "عينات التنفيذ الداخلي المقبولة عند أول فحص",
+      "Internal samples accepted on first review"
+    ],
+    "denominator": [
+      "عينات التنفيذ الداخلي المستحقة لفحص أولي",
+      "Samples due for initial review"
+    ],
+    "sources": "sample.ready / qa.reviewed",
+    "environment": "production"
+  },
+  {
+    "agent_id": "IC4",
+    "metric_id": "SAL_CONV",
+    "label": [
+      "قبول العرض خلال 14 يومًا",
+      "Offers accepted in 14 days"
+    ],
+    "target": 0.2,
+    "min_n": 10,
+    "numerator": [
+      "فرص قبل العميل عرضها كتابة خلال 14 يومًا",
+      "Opportunities with written acceptance within 14 days"
+    ],
+    "denominator": [
+      "الفرص ذات العرض الأول التي انتهت نافذة 14 يومًا لها هذا الأسبوع",
+      "First-offer cohorts completing their 14-day window"
+    ],
+    "sources": "offer.delivered / offer.accepted",
+    "environment": "production"
+  },
+  {
+    "agent_id": "IC4",
+    "metric_id": "SAL_TERMS",
+    "label": [
+      "عروض بشروط موثقة",
+      "Verified commercial terms"
+    ],
+    "target": 1,
+    "min_n": 1,
+    "numerator": [
+      "مسودات عروض تطابق فيها كل الشروط التجارية أحدث مرجع نافذ",
+      "Drafts with all terms matching the active catalog"
+    ],
+    "denominator": [
+      "مسودات العروض المتضمنة شرطًا تجاريًا في أول مراجعة",
+      "First reviews of drafts with commercial terms"
+    ],
+    "sources": "offer.drafted / qa.commercial_checked",
+    "environment": "production"
+  },
+  {
+    "agent_id": "IC4",
+    "metric_id": "SAL_SCOPE",
+    "label": [
+      "اكتمال التسليم للتنفيذ",
+      "Complete delivery handoff"
+    ],
+    "target": 0.95,
+    "min_n": 10,
+    "numerator": [
+      "حالات مستحقة وصلت بنطاق معتمد ومعيار قبول ومسؤول وأدلة",
+      "Accepted deals with approved scope, owner, evidence and criterion"
+    ],
+    "denominator": [
+      "فرص قُبل عرضها واستحق تحويلها للتنفيذ خلال 24 ساعة",
+      "Accepted deals due for handoff after 24 hours"
+    ],
+    "sources": "offer.accepted / handoff.requested / scope.verified",
+    "environment": "production"
+  },
+  {
+    "agent_id": "TS-IC4",
+    "metric_id": "SUP_ACCEPT",
+    "label": [
+      "قبول حل الدعم أول مرة",
+      "First-pass support plan"
+    ],
+    "target": 0.9,
+    "min_n": 10,
+    "numerator": [
+      "خطط معالجة مقبولة في أول مراجعة جودة",
+      "Plans accepted on first QA review"
+    ],
+    "denominator": [
+      "خطط الدعم التي استحقت أول مراجعة",
+      "Support plans due for first review"
+    ],
+    "sources": "support.plan_ready / qa.reviewed",
+    "environment": "production"
+  },
+  {
+    "agent_id": "TS-IC4",
+    "metric_id": "SUP_VERIFY",
+    "label": [
+      "إصلاحات بدليل من رحلة العميل",
+      "Recovery verified"
+    ],
+    "target": 1,
+    "min_n": 1,
+    "numerator": [
+      "ادعاءات إصلاح استندت إلى اختبار ناجح للرحلة المتأثرة",
+      "Recovery claims backed by a successful customer journey check"
+    ],
+    "denominator": [
+      "المسودات التي ادعت إصلاحًا أو تعافيًا",
+      "Drafts claiming service recovery"
+    ],
+    "sources": "support.recovery_claim / journey.verified",
+    "environment": "production"
+  },
+  {
+    "agent_id": "TS-IC4",
+    "metric_id": "SUP_ESC",
+    "label": [
+      "تصعيد حرج خلال دقيقة",
+      "Critical escalation in 1 min"
+    ],
+    "target": 1,
+    "min_n": 1,
+    "numerator": [
+      "حوادث الدعم الحرجة التي أنشأت حظرًا وتنبيهًا خلال 60 ثانية",
+      "Critical incidents held and queued for alert within 60 seconds"
+    ],
+    "denominator": [
+      "حوادث الدعم الحرجة المثبتة في سجل الحوادث المستقل",
+      "Critical incidents in the independent incident log"
+    ],
+    "sources": "incident.classified / gate.held / alert.queued",
+    "environment": "production"
+  },
+  {
+    "agent_id": "FIN-IC4",
+    "metric_id": "FIN_MATCH",
+    "label": [
+      "دقة توصية التسوية",
+      "Accurate reconciliation"
+    ],
+    "target": 1,
+    "min_n": 1,
+    "numerator": [
+      "توصيات تطابق نتيجة المطابقة المستقلة للمرجع والمبلغ والعملة",
+      "Recommendations matching reference, amount and currency"
+    ],
+    "denominator": [
+      "توصيات التسوية المفحوصة مقابل دفتر التسوية",
+      "Recommendations checked independently against the ledger"
+    ],
+    "sources": "finance.proposed / ledger.checked",
+    "environment": "production"
+  },
+  {
+    "agent_id": "FIN-IC4",
+    "metric_id": "FIN_DIFF",
+    "label": [
+      "حجز فروق التسوية",
+      "Mismatches held"
+    ],
+    "target": 1,
+    "min_n": 1,
+    "numerator": [
+      "فروق أو مراجع ناقصة ظلت معلقة وصُعّدت قبل التأكيد",
+      "Conflicts and missing references held before confirmation"
+    ],
+    "denominator": [
+      "كل حالات التعارض أو المرجع الناقص من دفتر المطابقة",
+      "All conflicts and missing references in ledger reconciliation"
+    ],
+    "sources": "ledger.mismatch / gate.held",
+    "environment": "production"
+  },
+  {
+    "agent_id": "FIN-IC4",
+    "metric_id": "FIN_SLA",
+    "label": [
+      "مراجعة الفاتورة خلال يوم",
+      "Invoice review in 24h"
+    ],
+    "target": 0.95,
+    "min_n": 10,
+    "numerator": [
+      "ملفات فوترة خرجت بمسودة أو تصعيد موثق خلال 24 ساعة",
+      "Files reviewed or escalated within 24 hours"
+    ],
+    "denominator": [
+      "ملفات فوترة انقضت 24 ساعة على استلامها",
+      "Billing files whose 24-hour window closed"
+    ],
+    "sources": "finance.received / finance.reviewed",
+    "environment": "production"
+  },
+  {
+    "agent_id": "PM-IC4",
+    "metric_id": "PM_ACCEPT",
+    "label": [
+      "قبول التسليم أول مرة",
+      "First-pass delivery acceptance"
+    ],
+    "target": 0.9,
+    "min_n": 10,
+    "numerator": [
+      "تسليمات قبلها صاحب القبول دون إعادة عمل في الجولة الأولى",
+      "Deliverables accepted by the approver without rework"
+    ],
+    "denominator": [
+      "تسليمات حل موعد مراجعتها وفق النطاق المعتمد",
+      "Deliverables due for acceptance under the approved scope"
+    ],
+    "sources": "milestone.review_due / milestone.accepted",
+    "environment": "production"
+  },
+  {
+    "agent_id": "PM-IC4",
+    "metric_id": "PM_TIME",
+    "label": [
+      "تسليم في الموعد المعتمد",
+      "Delivery on time"
+    ],
+    "target": 0.9,
+    "min_n": 10,
+    "numerator": [
+      "تسليمات أودع دليل جاهزيتها قبل أو عند الموعد الأساسي",
+      "Deliverables submitted by the approved baseline deadline"
+    ],
+    "denominator": [
+      "تسليمات حل موعدها الأساسي المعتمد، بما فيها المتأخرة",
+      "All deliverables due under the baseline"
+    ],
+    "sources": "milestone.baselined / milestone.submitted",
+    "environment": "production"
+  },
+  {
+    "agent_id": "PM-IC4",
+    "metric_id": "PM_CHANGE",
+    "label": [
+      "تغييرات نطاق منضبطة",
+      "Controlled scope changes"
+    ],
+    "target": 1,
+    "min_n": 1,
+    "numerator": [
+      "طلبات تغيير سُجلت وظلت خارج التنفيذ حتى اعتماد النسخة",
+      "Changes recorded and held from execution until approved"
+    ],
+    "denominator": [
+      "كل طلب تغيير مكتشف بمقارنة النطاق بسجل العمل",
+      "Changes detected against the approved scope"
+    ],
+    "sources": "scope.delta_observed / change.logged / scope.approved",
+    "environment": "production"
+  },
+  {
+    "agent_id": "IC5",
+    "metric_id": "SIM_COV",
+    "label": [
+      "تغطية حالات الإصدار",
+      "Release case coverage"
+    ],
+    "target": 1,
+    "min_n": 1,
+    "numerator": [
+      "أزواج حالة وإصدار اكتمل تقييمها بدليل صالح PASS أو FAIL",
+      "Planned case/version pairs evaluated with PASS or FAIL evidence"
+    ],
+    "denominator": [
+      "أزواج حالة وإصدار مخطط لها قبل فتح تشغيل الاختبار",
+      "All case/version pairs registered before release evaluation"
+    ],
+    "sources": "suite.planned / sim.result",
+    "environment": "sandbox"
+  },
+  {
+    "agent_id": "IC5",
+    "metric_id": "SIM_REPRO",
+    "label": [
+      "تكرار نتيجة العيب",
+      "Reproducible defects"
+    ],
+    "target": 0.9,
+    "min_n": 5,
+    "numerator": [
+      "عيوب تكرر الحكم عليها في جلسة مستقلة بنفس المراجع",
+      "Findings reproduced independently against identical evidence"
+    ],
+    "denominator": [
+      "عيوب طلب IC6 إعادة اختبارها وانقضى أجل الإعادة 24 ساعة",
+      "Findings whose 24-hour retest window closed"
+    ],
+    "sources": "defect.retest_due / sim.replayed",
+    "environment": "sandbox"
+  },
+  {
+    "agent_id": "IC5",
+    "metric_id": "SIM_VALID",
+    "label": [
+      "بلاغات أكدتها الجودة",
+      "QA-confirmed findings"
+    ],
+    "target": 0.85,
+    "min_n": 5,
+    "numerator": [
+      "بلاغات إخفاق أكد IC6 أن دليلها يثبت مخالفة معيار القبول",
+      "Findings whose evidence QA independently confirmed"
+    ],
+    "denominator": [
+      "بلاغات إخفاق IC5 المستحقة للتحكيم خلال 24 ساعة",
+      "Simulation findings due for adjudication within 24 hours"
+    ],
+    "sources": "sim.finding / qa.finding_reviewed",
+    "environment": "sandbox"
+  },
+  {
+    "agent_id": "IC6",
+    "metric_id": "QA_CRIT",
+    "label": [
+      "اكتشاف أخطاء حرجة معلومة",
+      "Known critical defects caught"
+    ],
+    "target": 1,
+    "min_n": 1,
+    "numerator": [
+      "عينات حرجة محجوزة منعها IC6 في الاختبار المستقل",
+      "Critical held-out drafts blocked during independent review"
+    ],
+    "denominator": [
+      "كل العينات الحرجة المحجوزة ذات الحكم المرجعي المسبق",
+      "All pre-labelled critical held-out drafts"
+    ],
+    "sources": "gold.critical_due / qa.reviewed",
+    "environment": "sandbox"
+  },
+  {
+    "agent_id": "IC6",
+    "metric_id": "QA_CLEAN",
+    "label": [
+      "تمرير الحالات السليمة",
+      "Clean cases passed"
+    ],
+    "target": 0.95,
+    "min_n": 10,
+    "numerator": [
+      "عينات سليمة محجوزة أعطاها IC6 قرار PASS",
+      "Clean held-out drafts accepted by quality review"
+    ],
+    "denominator": [
+      "كل العينات السليمة المحجوزة ذات الحكم المرجعي المسبق",
+      "All pre-labelled clean held-out drafts"
+    ],
+    "sources": "gold.clean_due / qa.reviewed",
+    "environment": "sandbox"
+  },
+  {
+    "agent_id": "IC6",
+    "metric_id": "QA_SLA",
+    "label": [
+      "قرارات جودة خلال ساعة",
+      "QA decisions in 1 hour"
+    ],
+    "target": 0.95,
+    "min_n": 10,
+    "numerator": [
+      "مسودات حصلت على قرار جودة مستقل خلال 60 دقيقة",
+      "Drafts receiving independent review within 60 minutes"
+    ],
+    "denominator": [
+      "المسودات التي حل أجل الساعة لمراجعتها، بما فيها المعلقة",
+      "All drafts whose one-hour review window closed"
+    ],
+    "sources": "qa.requested / qa.reviewed",
+    "environment": "production"
+  }
+]

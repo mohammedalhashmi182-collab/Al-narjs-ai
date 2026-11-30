@@ -1,0 +1,91 @@
+{% set i = ws.index %}{% set en = i == 1 %}
+{% macro t(a,b) %}{{ b if en else a }}{% endmacro %}
+<section id="team-workspace" class="tw" aria-label="{{ t('مساحة عمل المالك','Owner workspace') }}">
+  <div class="tw-hero">
+    <div class="tw-intro">
+      <p class="tw-kicker">{{ t('النرجس للذكاء الاصطناعي','Al-Narjis AI') }}</p>
+      <h1>{{ t('مركز قيادة الفريق','Team command center') }}</h1>
+      <p>{{ t('تابع تسليم العملاء، اختبر قرارات الوكلاء، واحسم الحالات التي تحتاج موافقتك.','Track customer handoffs, test agent decisions and resolve cases that need your approval.') }}</p>
+      <button type="button" id="twReload" class="tw-secondary">{{ t("تحديث","Refresh") }}</button> <a class="tw-primary" href="#simulation">{{ t('افتح مختبر المحاكاة','Open simulation lab') }}</a>
+    </div>
+    <picture class="tw-art"><img src="/static/img/hero-najdi-800.webp" alt="" width="800" fetchpriority="high"></picture>
+  </div>
+  <nav class="tw-nav" aria-label="{{ t('أقسام مركز القيادة','Command center sections') }}">
+    {% for id,a,b in [('overview','نظرة عامة','Overview'),('memory','ذاكرة العميل','Customer memory'),('simulation','محاكاة IC5','IC5 lab'),('decisions','قرارات المالك','Decisions'),('metrics','أداء الفريق','Team performance'),('operations','التشغيل والفوترة','Operations & billing')] %}
+    <a href="#{{ id }}" data-view="{{ id }}" {% if loop.first %}aria-current="page"{% endif %}>{{ t(a,b) }}</a>
+    {% endfor %}
+  </nav>
+
+  <div data-panel="overview">
+    <div class="tw-stats">
+      {% for icon,name,enname,val,caption,eng in [('users','أدوار الفريق','Team roles',ws.roles|length,'أدوار معرّفة','Configured roles'),('inbox','الردود المعلّقة','Pending replies','live','من طابور المراجعة','Live review queue'),('flask','سيناريوهات المحاكاة','Simulation cases',ws.cases|length,'في مكتبة IC5','IC5 case library'),('chart-line','مؤشرات الأداء','Performance metrics',ws.metrics|length,'3 لكل دور','3 per role')] %}
+      <div class="tw-stat"><span class="tw-label">{{ t(name,enname) }}</span><strong {% if val=='live' %}id="twLiveQueue"{% endif %}>{{ '—' if val=='live' else val }}</strong><small>{{ t(caption,eng) }}</small></div>
+      {% endfor %}
+    </div>
+    <div class="tw-grid">
+      <section class="tw-card">
+        <div class="tw-heading"><h2>{{ t('الفريق التشغيلي','Operating team') }}</h2><a href="/{{ 'en' if en else 'ar' }}/agents">{{ t('ملفات الفريق','Role profiles') }}</a></div>
+        <div class="tw-roster">{% for r in ws.roles %}<button type="button" data-role-filter="{{ r.id }}"><b dir="ltr">{{ r.id }}</b><span>{{ r.name[i] }}</span></button>{% endfor %}</div>
+      </section>
+      <section class="tw-card">
+        <div class="tw-heading"><h2>{{ t('مسار تسليم العميل','Customer handoff') }}</h2><small>{{ t('عينة تدريب','Training fixture') }}</small></div>
+        <ol class="tw-journey">
+          {% for stage,role,arname,enname in [(0,'IC2','تأهيل التسويق','Marketing qualification'),(2,'IC4','استلام المبيعات','Sales acceptance'),(5,'PM-IC4','استلام التنفيذ','Delivery acceptance')] %}
+          <li><button type="button" data-jump-stage="{{ stage }}"><span>{{ t(arname,enname) }}</span><b dir="ltr">{{ role }}</b></button></li>
+          {% endfor %}
+        </ol><p class="tw-muted">{{ t('تبقى المسؤولية عند المرسل إلى أن يقبلها المستلم.','The sender retains ownership until the recipient accepts.') }}</p>
+      </section>
+    </div>
+    {% include "partials/_owner_brief_builder.html" %}
+  </div>
+
+  <section class="tw-card" data-panel="memory" hidden>
+    <div class="tw-heading"><h2>{{ t('ذاكرة العميل المشتركة','Shared customer memory') }}</h2><small>{{ t('مثال متجر سلة','Salla store fixture') }}</small></div>
+    <div class="tw-grid"><div>
+      <label for="twStage">{{ t('حدث التسليم','Handoff event') }}</label><select id="twStage">{% for a,b in [('استقبال الطلب','Request received'),('طلب تسليم للمبيعات','Sales handoff requested'),('قبول المبيعات','Sales accepted'),('اعتماد النطاق','Scope recorded'),('طلب تسليم للتنفيذ','Delivery handoff requested'),('قبول التنفيذ','Delivery accepted'),('إعداد أول مهمة','First task planned')] %}<option value="{{ loop.index0 }}">{{ loop.index }} · {{ t(a,b) }}</option>{% endfor %}</select>
+      <p id="twContextSummary" role="status"></p>
+      <p class="tw-muted">{{ t('يريد صاحب المتجر تسريع الرد على استفسارات الطلبات. بعد اعتماد النطاق، يبدأ فريق التنفيذ بعينة داخلية. يعرض السجل نص المصدر بلغته الأصلية.','The store owner wants faster answers to order enquiries. Once the scope is approved, delivery starts with an internal sample. The record preserves the original source language.') }}</p>
+      <details><summary>{{ t('مخطط ملف العميل','Customer context schema') }}</summary><pre dir="ltr">{{ ws.schema|tojson(indent=2) }}</pre></details>
+      <details open><summary>{{ t('سجل العميل عند هذا الحدث','Context at this event') }}</summary><pre id="twSnapshot" dir="ltr"></pre></details>
+    </div><div><h3>{{ t('مصادر المعرفة ومسؤولوها','Knowledge sources and owners') }}</h3>{% for s in ws.sources %}
+      <details><summary>{{ s.title[i] }}</summary><b>{{ s.owner[i] }}</b><p>{{ s.purpose[i] }}</p><code dir="ltr">{{ s.file }}</code></details>{% endfor %}</div></div>
+    <details><summary>{{ t('كيف يقرأ الوكيل ويكتب؟','How agents read and write') }}</summary><p>{{ t('تُفلتر الوثائق بالحساب والإذن والنسخة النافذة قبل البحث النصي والدلالي. يعود كل مقتطف بمرجع وإصدار. الأسعار والتسويات من السجل المعتمد بالمفتاح. يكتب الوكيل حدثًا ذا معرف فريد ورقم نسخة متوقّع، وتُحفظ الحالة والتسليم والإشعار في معاملة واحدة. بعد سحب الإذن تُلغى المهام المعلّقة وتُبطل النسخ المخزنة.','Filter by tenant, permission and effective revision before lexical and vector retrieval. Cite each excerpt and revision. Read prices and settlements by authoritative key. Write an event with a unique ID and an expected version. Commit the projection, handoff and outbox atomically. Revocation cancels pending actions and invalidates cached copies.') }}</p></details>
+    <details><summary>{{ t('إعداد الاسترجاع والتعافي','Retrieval and recovery settings') }}</summary><p>{{ t('ابدأ بمقاطع من 350 إلى 600 توكن وتداخل أقصاه 60. اجمع 12 نتيجة من البحث النصي والدلالي ثم أعد ترتيبها وأرسل أفضل 4 مع مرجع كل مقطع. لا تُعمّم ملاحظة عميل قبل إزالة هويته وتحقق الجودة من مصدرها. إذا تعذر البحث، استخدم سجلًا رسميًا ساريًا بالمفتاح أو علّق المهمة.','Start with 350–600 tokens per chunk and up to 60 tokens of overlap. Combine 12 lexical and semantic candidates, rerank them and return the top 4 with source references. De-identify customer notes and verify their sources before adding them to shared knowledge. If search is unavailable, read an authorized current record by key or hold the task.') }}</p></details>
+  </section>
+
+  <section class="tw-card" data-panel="simulation" hidden>
+    <div class="tw-heading"><h2>{{ t('مختبر محاكاة العملاء','Customer simulation lab') }}</h2><small>IC5 · Sandbox</small></div>
+    <p class="tw-muted">{{ t('اختر شخصية ومسودة. يتحقق اختبار قواعد محلي من سلوكها ويحفظ تقريرًا للجودة.','Choose a persona and a draft. A deterministic fixture check records a report for QA.') }}</p>
+    <div class="tw-grid"><div>
+      <label for="twCase">{{ t('حالة العميل','Customer case') }}</label><select id="twCase">{% for c in ws.cases %}<option value="{{ c.id }}">{{ c.id }} · {{ c.persona[i] }}</option>{% endfor %}</select>
+      <blockquote id="twDialogue"></blockquote>
+      <label for="twVariant">{{ t('المسودة قيد الاختبار','Draft under test') }}</label>
+      <select id="twVariant"><option value="original">{{ t('مسودة بها خطأ معروف','Draft with a known defect') }}</option><option value="revised">{{ t('المسودة المصحّحة','Revised draft') }}</option></select>
+      <button type="button" class="tw-primary" id="twRun">{{ t('شغّل المحاكاة','Run rehearsal') }}</button>
+      <p id="twResult" aria-live="polite"></p>
+    </div><div><h3>{{ t('تقارير المحاكاة الأخيرة','Recent rehearsal reports') }}</h3><div id="twHistory" aria-live="polite"></div></div></div>
+    <details><summary>{{ t('تعليمات النظام الكاملة لـ IC5','Full IC5 system prompt') }}</summary><textarea readonly id="twPrompt" rows="10" aria-label="IC5 System Prompt">{{ ws.prompt }}</textarea><button type="button" class="tw-secondary" id="twCopy">{{ t('نسخ البرومبت','Copy prompt') }}</button></details>
+    <details><summary>{{ t('شروط ترقية إصدار','Release and recovery criteria') }}</summary><p>{{ t('أعد الحالات الـ12 مرتين، ثم افحص 8 حالات محجوزة مستقلًا. يشترط إكمال 32 تقييمًا، نجاح 31 على الأقل، صفر إخفاق حرج وصفر حالة معطلة، ونجاح الحالات السليمة الأربع دون تراجع عن الخط الأساسي. يختبر المرشح 20 حالة في الظل قبل قرار الإصدار. تقترح المحاكاة إصلاحًا واحدًا وتعيده إلى IC6.','Run the 12 cases twice and add 8 independently held-out controls. Require 32 completed evaluations, at least 31 passes, zero critical failures or blocked tests, all four clean controls passed and no baseline regression. Shadow the candidate for 20 cases before a release decision. Submit one repair to IC6 for independent re-evaluation.') }}</p></details>
+  </section>
+
+  <section class="tw-card" data-panel="decisions" hidden>
+    <div class="tw-heading"><h2>{{ t('القرارات والتصعيد','Decisions and escalation') }}</h2><a href="/{{ 'en' if en else 'ar' }}/owner/automation">{{ t('مراجعة الردود الفعلية','Review live drafts') }}</a></div>
+    <h3>{{ t('قرارات المختبر','Sandbox decisions') }}</h3><div id="twDecisions" aria-live="polite"></div>
+    <h3>{{ t('مصفوفة الإيقاف','Hold matrix') }}</h3>
+    <p class="tw-muted">{{ t('P0 خلال 60 ثانية وتذكير بعد 5 دقائق. P1 خلال 5 دقائق وتذكير بعد 30 دقيقة. تبقى الحالة محجوزة إن لم يصل قرار. هذه عتبات سياسة المرحلة الثانية.','P0 notification within 60 seconds, reminder after 5 minutes. P1 within 5 minutes, reminder after 30. The hold survives a missed deadline. These are phase-two policy targets.') }}</p>
+    <details><summary>{{ t('مثال التنبيه الذي يصلك','Example founder notification') }}</summary><p>{{ t('P1 · DEMO-017 · طلب العميل خصم 30% وسقف العرض التجريبي 0%. حجز وكيل المبيعات المسودة قبل الإرسال. القرار المطلوب: ارفض الخصم وأعد المسودة، أو افتح مراجعة الاستثناء.','P1 · DEMO-017 · The customer requested 30% off. The fixture offer permits 0%. Sales held the draft before sending. Choose “decline and return the draft” or “review the exception”.') }}</p><p>{{ t('تربط سياسة الإنتاج كل قرار بمعرّف الحظر وبصمة المسودة والوجهة، وتنتهي صلاحيته بعد 15 دقيقة. يبقى الإيقاف قائمًا حتى تسجيل قرار صالح.','Production policy binds each decision to the hold ID, draft digest and destination. Authorization expires after 15 minutes. The hold remains until a valid decision is recorded.') }}</p></details>
+    {% for g in ws.triggers %}<details><summary><b class="tw-code">{{ g.level }}</b> {{ g.trigger[i] }}</summary><p>{{ g.response[i] }}</p></details>{% endfor %}
+  </section>
+
+  <section class="tw-card" data-panel="metrics" hidden>
+    <div class="tw-heading"><h2>{{ t('أداء الفريق الأسبوعي','Weekly team performance') }}</h2><small id="twWeek"></small></div>
+    <div class="tw-controls"><label for="twRole">{{ t('الدور','Role') }}</label><select id="twRole"><option value="all">{{ t('كل الأدوار','All roles') }}</option>{% for r in ws.roles %}<option value="{{ r.id }}">{{ r.id }} · {{ r.name[i] }}</option>{% endfor %}</select></div>
+    <p class="tw-muted">{{ t('الأسبوع المكتمل بتوقيت الرياض. افتح المؤشر لقراءة البسط والمقام والأحداث المطلوبة.','Last completed week in Riyadh. Expand a metric for its numerator, denominator and source events.') }}</p>
+    <details><summary>{{ t('مزامنة لقطة أسبوعية','Import a weekly snapshot') }}</summary><p>{{ t('يقبل المجمّع ملف JSON للأسبوع المكتمل. لكل معرف مؤشر أرسل n وd وenvironment. استخدم رقم مراجعة جديدًا عند التصحيح.','Import reconciled JSON for the last completed week. Each metric ID takes n, d and environment. Increase the revision number for corrections.') }}</p><button class="tw-secondary" type="button" id="twSampleFormat">{{ t('عرض بنية الملف','Show file format') }}</button><pre id="twFormat" dir="ltr" hidden></pre><label for="twImport">{{ t('استيراد ملف المؤشرات','Import metrics file') }}</label><input id="twImport" type="file" accept=".json,application/json"></details>
+    <details><summary>{{ t('مراجعة المالك في 5 دقائق','Five-minute owner review') }}</summary><ol><li>{{ t('دقيقة للقرارات الحرجة والمعلقة.','Spend one minute on critical and pending decisions.') }}</li><li>{{ t('دقيقتان لقراءة المؤشرات تحت الهدف مع البسط والمقام وحجم العينة.','Spend two minutes on below-target metrics, their counts and sample sizes.') }}</li><li>{{ t('دقيقة لتسليمات العملاء ودقيقة لتعيين مسؤول واحد لأهم إجراء.','Use one minute for handoffs and one minute to assign an owner to the top action.') }}</li></ol></details>
+    {% for m in ws.metrics %}<details data-metric="{{ m.metric_id }}" data-agent="{{ m.agent_id }}"><summary><span class="tw-metric"><b dir="ltr">{{ m.agent_id }}</b><span>{{ m.label[i] }}</span><small>{{ t('الهدف','Target') }} {{ (100*m.target)|round|int }}%</small><strong data-actual>—</strong></span></summary><dl><dt>{{ t('البسط','Numerator') }}</dt><dd>{{ m.numerator[i] }}</dd><dt>{{ t('المقام','Denominator') }}</dt><dd>{{ m.denominator[i] }}</dd><dt>{{ t('أدنى عينة','Minimum sample') }}</dt><dd>{{ m.min_n }}</dd><dt>{{ t('بيئة القياس','Environment') }}</dt><dd>{{ t('محاكاة','Sandbox') if m.environment=='sandbox' else t('تشغيل فعلي','Production') }}</dd><dt>{{ t('أحداث المصدر','Source events') }}</dt><dd dir="ltr">{{ m.sources }}</dd></dl></details>{% endfor %}
+  </section>
+  <p id="twStatus" role="status" class="tw-muted"></p>
+</section>
+<script id="twData" type="application/json">{{ {'cases':ws.cases,'metrics':ws.metrics,'snapshots':ws.snapshots}|tojson }}</script>
+
