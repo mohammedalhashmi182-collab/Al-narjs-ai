@@ -8,6 +8,7 @@
 <html lang="{{ _lang }}" dir="{{ 'rtl' if ar else 'ltr' }}">
 <head>
 {{ doc.head(('عرض سعر · ' if ar else 'Proposal · ') ~ brand.name ~ ' × ' ~ ('النرجس' if ar else 'Al-Narjis AI')) }}
+<link rel="stylesheet" href="/static/css/narjis-role-icons.css">
 </head>
 <body style="{{ doc.body_style(brand) }}">
 {{ doc.bar(ar, '/acquisition/leads/' ~ lead.id, 'نسخة العميل: الملاحظات الداخلية أسفل الصفحة لا تظهر في الطباعة.', 'Client copy: the internal notes at the bottom never print.') }}

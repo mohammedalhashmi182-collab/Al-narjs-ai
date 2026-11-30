@@ -1,5 +1,17 @@
 # Al-Narjis Design System — ODSF v0.3
 
+> **Official identity, owner decision 2026-11-30 (supersedes conflicting rules below).**
+> Al-Narjis has ONE identity everywhere (site, Google, Drive, social, client documents):
+> the AGENTIC look. Ink `#111111`, paper `#F5F4F0`, white cards with hairline borders,
+> night `#0B0B0C` for dark bands, `#FF5A36` as a rare accent only (the mark's core, one dot).
+> Type: IBM Plex Sans Arabic (Arabic), Geist / Geist Mono (Latin, numbers),
+> Courier Prime for the `AL-NARJIS AI` wordmark.
+> Mark: a six-petal pixel narcissus, white on an ink tile, orange core
+> (`src/web/static/brand/agentic-2026-11-30/`, `static/logo.svg`, `/brand/*`).
+> No gold, green, purple or glass/crystal effects in the Al-Narjis brand.
+> The AGENTIC template itself stays a sellable product for agencies; the Al-Narjis brand is this.
+> Brand kit for the owner: Google Drive folder "هوية النرجس الرسمية — 30 نوفمبر 2026".
+
 The vNext homepage and shared brand assets use [Modern Najdi Intelligence](vnext/design-system.md). This document records the design rules for the existing platform and printed documents.
 
 Single source of truth for the visual identity of [alnarjisai.com](https://alnarjisai.com).

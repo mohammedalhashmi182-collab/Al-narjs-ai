@@ -41,17 +41,15 @@ For local coding agents only, `opencode.json` exposes the optional **Genspark LL
 
 ## Visual identity
 
-`docs/design-system.md` is the contract. Summary:
+`docs/design-system.md` is the contract; its top note (owner decision 2026-11-30) wins over older sections.
 
-- The public site is **black, white, and orange `#FF5A36`**. Do not restore gold `#F4C430` or green `#4F7942` as the action colours. Tokens live in `src/web/static/css/narjis.css`.
-- The owner console is the dark counterpart (`narjis-dark-admin.css`): dark surfaces, with `#FF5A36` reserved for the single primary action.
-- Fonts are **Cairo** only. `Tajawal`, `Almarai`, `Manrope` and the previous IBM Plex/Inter pairing are retired.
-- Layout is an 8pt grid. Cards use a soft radius with one quiet shadow step; gold is never a large background field.
-- Conversation surfaces use `--r-bubble: 20px` with one `8px` corner, on purpose. Do not flatten them.
-- The paper plane and the brand disc come from `src/web/templates/partials/_telegram_mark.html` (`tg_plane`, `tg_plane_cls`, `tg_badge`). The disc takes its colour from `var(--green)`, never a hard-coded hex, and never an icon-font glyph.
-- Department role icons live in `src/web/templates/partials/_role_icon.html` with their animation in `src/web/static/css/narjis-role-icons.css`. Every path carries `pathLength="1"` so one draw-on animation works for any geometry. The Jinja `ROLE_ICONS` map and the client's `ROLE_ICONS`/`DEPT_EN` maps in `landing.html` must list the same departments as `src/services/catalog.py`.
-- All motion honours `prefers-reduced-motion: reduce`.
-- `tests/test_design_system.py` enforces all of the above. If it fails, fix the CSS, not the test.
+- One identity everywhere: the **AGENTIC** look. Ink `#111111`, paper `#F5F4F0`, white hairline cards, night `#0B0B0C`, `#FF5A36` only as a rare accent.
+- Fonts: IBM Plex Sans Arabic + Geist/Geist Mono; `AL-NARJIS AI` wordmark in Courier Prime.
+- Mark: six-petal pixel narcissus (white on ink, orange core). Assets: `src/web/static/brand/agentic-2026-11-30/`, `static/logo.svg`, `src/web/brand/*.b64` (served at `/brand/*`). Retired: the glass "7"/crystal mark, gold, green, purple.
+- Owner console = same light AGENTIC theme (`narjis-owner-agentic.css`). Client documents (demo, proposal) = `static/css/client-doc.css`, co-branded with the client's colour/logo.
+- Role icons: `partials/_role_icon.html` + `narjis-role-icons.css` (every template using the partial links the CSS). Department maps must match `src/services/catalog.py`.
+- All motion honours `prefers-reduced-motion: reduce`. `tests/test_design_system.py` enforces the rules: fix the CSS, not the test.
+
 ## Front-end rules
 
 - Arabic-first, RTL. All public copy is Arabic; keep it professional and consistent.
@@ -94,3 +92,16 @@ The operator replies in Arabic. Report changes in concise Arabic: what changed, 
 - **Plan First:** Before modifying >1 file, output a short numbered plan (files to touch + risks) and wait for approval.
 - **Compliance & Money:** Any change touching Moyasar, ZATCA, or user data (PDPL) must enforce webhook signature validation, idempotency, and zero PII leakage in logs.
 - **Deploy Safety:** Do not break `Dockerfile` build stages or rename required environment variables without explicitly listing the required updates.
+
+## Project memory (read this instead of re-scanning the repo)
+
+Updated 2026-11-30. Owner = founder; writes Gulf colloquial Arabic; wants concise Arabic replies and real checks.
+
+- **Owner dashboard** `/owner` → `owner_studio.html` + `static/js/narjis-owner-studio.js` + `owner-studio.css` (Tailwind v4 build from `owner-studio.src.css`). Sections: command center (`#command`), approval queue (`#queue`), team, clients desk, send, operations.
+- **Command center**: `POST /api/owner/team/command` (SSE) → `services/team_command.py` chain director → sales, projects, execution, support, billing → quality → final. Owner words first pass `services/prompt_refiner.py` (hidden professional brief; up to 3 grouped `clarify` questions, answered via `answers`).
+- **Request converter** `prompt_refiner.refine()` is also used by `/api/ceo/consult` (visitor, no questions) and portal agent runs (client, no questions). Pass-through when no cloud model.
+- **Approval queue**: `ReplyDraft` (`services/smart_reply.py`), APIs `/api/owner/automation/drafts*`, `/api/owner/outreach/prepare`, `/api/acquisition/leads/{id}/queue`. Outreach never auto-sends; channels: whatsapp (24h window → manual link fallback), email (SMTP), telegram, messenger.
+- **Client brand** for demo/proposal: `services/client_brand.py` (SSRF-safe fetch of name/logo/colour from the store URL) stored in `AcquisitionLead.raw_data["brand"]`; APIs `GET/POST /api/acquisition/leads/{id}/brand`; pages `/acquisition/leads/{id}/demo` and `/proposal` (owner-gated, print-ready).
+- **Prices** come only from `services/catalog.py` (`PACKAGES`: bidaya 790, numuw 1490 + 990 setup, sharikat 2990 + 1990 setup, monthly). Checkout: `/portal?pkg=<key>`. Salla/Zid connection is "coming soon" — never promise it.
+- Known baseline test failures (pre-existing): brand_colours public surfaces (agentic.css template colours), owner_console_privacy ×5, request_log template test.
+- Local run: `SECRET_KEY=t OWNER_PASSWORD=x python -m pytest`; Tailwind builds in `/home/claude/tw` (session-local).
