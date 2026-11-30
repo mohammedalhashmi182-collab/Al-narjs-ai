@@ -196,6 +196,13 @@ async def deliver(session: AsyncSession, channel: str, recipient: str, text: str
         from src.services import messenger
 
         return await messenger.send_text(recipient, text)
+    if channel == "email":
+        from src.services import email_service
+
+        if not email_service.is_configured():
+            return {"ok": False, "error": "email not configured", "error_code": "email_unconfigured"}
+        ok = await email_service.send_email(recipient, "فريق النرجس للذكاء الاصطناعي", text)
+        return {"ok": bool(ok), "status": "sent" if ok else "failed", **({} if ok else {"error_code": "email_failed"})}
     return {"ok": False, "error": f"unknown channel {channel}"}
 
 
@@ -203,7 +210,7 @@ async def _deliver_outside_window(session: AsyncSession, draft: ReplyDraft, text
     """A WhatsApp follow-up / payment link outside the 24h customer window goes
     through ``wa_templates`` (approved Meta template, else a manual fallback).
     Returns None when the normal path applies."""
-    if draft.channel != "whatsapp" or draft.kind not in ("followup", "payment_link"):
+    if draft.channel != "whatsapp" or draft.kind not in ("followup", "payment_link", "outreach"):
         return None
     from src.services import wa_templates, whatsapp_sender
 
@@ -236,7 +243,7 @@ async def _send_draft(session: AsyncSession, draft: ReplyDraft, *, base_url: str
     result = await _deliver_outside_window(session, draft, text)
     if result is None:
         result = await deliver(session, draft.channel, draft.recipient, text, draft.lead_id)
-    draft.send_result = {k: v for k, v in result.items() if k in ("ok", "error", "error_code", "message_id", "provider_message_id", "status", "id")}
+    draft.send_result = {k: v for k, v in result.items() if k in ("ok", "error", "error_code", "message_id", "provider_message_id", "status", "id", "path", "reason", "wa_me_link")}
     draft.status = "sent" if _sent_ok(result) else "failed"
     draft.decided_at = datetime.now(UTC)
     if draft.status == "sent":
@@ -262,6 +269,8 @@ async def queue_or_send(session: AsyncSession, draft: ReplyDraft, *, base_url: s
     await session.flush()
     if qa.get("flagged"):
         return draft  # low QA score: stays pending in the review queue even in auto mode
+    if draft.kind == "outreach":
+        return draft  # owner-initiated outreach always waits for the owner's approval
     if await get_mode(session, draft.channel) == "auto":
         await _send_draft(session, draft, base_url=base_url)
     return draft

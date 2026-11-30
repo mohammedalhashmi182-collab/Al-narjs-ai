@@ -186,7 +186,7 @@ async def _fallback(session: AsyncSession, *, phone: Any, text: str, lead_id: An
         f"📨 رسالة واتساب ({purpose}) تحتاج إرسالاً يدوياً: {reason}. تجدها في طابور الرسائل بحالة {FALLBACK_STATUS}.",
         cooldown=600,
     )
-    return {"ok": False, "path": "fallback", "reason": reason}
+    return {"ok": False, "path": "fallback", "reason": reason, "wa_me_link": whatsapp_sender._wa_me_link(phone, text)}
 
 
 async def send_business_initiated(

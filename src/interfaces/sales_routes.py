@@ -618,6 +618,105 @@ async def sales_client_prep(request: Request, lead_id: str):
     return {"kit": kit}
 
 
+class QueueDraftRequest(BaseModel):
+    text: str
+    channel: str = "whatsapp"
+    variant: Optional[str] = None
+
+
+def _outreach_recipient(lead, channel: str) -> Optional[str]:
+    if channel == "email":
+        return (lead.email or "").strip() or None
+    from src.services.lead_normalize import normalize_mobile_e164
+
+    for raw in (getattr(lead, "phone_number", None), lead.phone, getattr(lead, "phone_raw", None)):
+        mobile = normalize_mobile_e164(raw)
+        if mobile:
+            return mobile
+    return None
+
+
+async def _queue_outreach(session, lead, text: str, channel: str, variant: Optional[str]):
+    """One owner-reviewed outreach draft in the approval queue. Never sent from here."""
+    from src.models.automation import ReplyDraft
+    from src.services import smart_reply
+
+    if lead.opt_out or (lead.lead_status or "") == "DO_NOT_CONTACT":
+        raise HTTPException(409, "Lead has opted out")
+    recipient = _outreach_recipient(lead, channel)
+    if not recipient:
+        raise HTTPException(422, "No WhatsApp mobile number" if channel == "whatsapp" else "No email address")
+    draft = ReplyDraft(channel=channel, recipient=recipient[:64], lead_id=lead.id, kind="outreach",
+                       draft_text=text.strip()[:4000], plan_key=lead.suggested_package,
+                       meta={"source": "owner_studio", "variant": variant})
+    await smart_reply.queue_or_send(session, draft)
+    await _log_event(session, lead, "outreach_queued", channel=channel, note=variant)
+    return draft
+
+
+@router.post("/api/acquisition/leads/{lead_id}/queue", dependencies=[Depends(require_owner)])
+async def sales_queue_draft(request: Request, lead_id: str, body: QueueDraftRequest):
+    """Put the composed message in the owner's approval queue (sent only on approve)."""
+    from src.services import smart_reply
+
+    if body.channel not in ("whatsapp", "email"):
+        raise HTTPException(400, "channel must be whatsapp or email")
+    if len((body.text or "").strip()) < 10:
+        raise HTTPException(422, "message too short")
+    async with _session_factory(request)() as session:
+        lead = (await session.execute(select(AcquisitionLead).where(AcquisitionLead.id == _uuid(lead_id)))).scalar_one_or_none()
+        if not lead:
+            raise HTTPException(404, "Lead not found")
+        draft = await _queue_outreach(session, lead, body.text, body.channel, body.variant)
+        await session.commit()
+        return {"draft": smart_reply.draft_to_dict(draft)}
+
+
+class PrepareRequest(BaseModel):
+    limit: int = 20
+    segment: Optional[str] = None
+    lang: str = "ar"
+
+
+@router.post("/api/owner/outreach/prepare", dependencies=[Depends(require_owner)])
+async def owner_prepare_outreach(request: Request, body: PrepareRequest):
+    """The team prepares today's outreach: one personal draft per eligible lead, all
+    waiting in the approval queue. Skips opted-out leads, leads without a mobile, and
+    leads that already have a pending draft. Nothing is sent."""
+    from src.models.automation import ReplyDraft
+    from src.services import smart_reply
+
+    limit = max(1, min(body.limit, 50))
+    async with _session_factory(request)() as session:
+        pending = set((await session.execute(
+            select(ReplyDraft.lead_id).where(ReplyDraft.status == "pending", ReplyDraft.lead_id.is_not(None))
+        )).scalars().all())
+        q = (select(AcquisitionLead)
+             .where(AcquisitionLead.opt_out.is_(False),
+                    AcquisitionLead.lead_status.in_(["NEW", "READY", "FOLLOW_UP", "REPLIED", "INTERESTED"]))
+             .order_by(AcquisitionLead.priority_score.desc().nullslast())
+             .limit(limit * 4))
+        if body.segment:
+            q = q.where(AcquisitionLead.segment == body.segment)
+        leads = (await session.execute(q)).scalars().all()
+        made, skipped = [], {"pending": 0, "no_mobile": 0}
+        for lead in leads:
+            if len(made) >= limit:
+                break
+            if lead.id in pending:
+                skipped["pending"] += 1
+                continue
+            if not _outreach_recipient(lead, "whatsapp"):
+                skipped["no_mobile"] += 1
+                continue
+            variant = determine_variant(lead)
+            text = generate_message(lead, variant=variant, lang="en" if body.lang == "en" else "ar")["message"]
+            draft = await _queue_outreach(session, lead, text, "whatsapp", variant)
+            made.append(smart_reply.draft_to_dict(draft))
+        await session.commit()
+    return {"prepared": len(made), "skipped": skipped, "drafts": made}
+
+
 # ---------------------------------------------------------------------------
 # API — campaigns
 # ---------------------------------------------------------------------------
