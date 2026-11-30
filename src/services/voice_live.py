@@ -465,6 +465,18 @@ def render_page(lang: str) -> str:
     )
     html = html.replace(old_contact, whatsapp_contact)
     html = html.replace("راسلنا أو اتصل:", "راسلنا بالبريد أو واتساب:")
+    # One Al-Narjis identity (owner decision 2026-11-30): the AGENTIC light
+    # layer, and the diamond favicons from /brand.
+    html = html.replace('href="/static/brand/alnarjis-favicon-32.png"', 'href="/brand/favicon.png"')
+    html = html.replace('href="/static/brand/alnarjis-favicon-48.png"', 'href="/brand/favicon.png"')
+    html = html.replace('href="/static/brand/alnarjis-apple-touch.png"', 'href="/brand/apple-touch-icon.png"')
+    html = html.replace(
+        "</head>",
+        '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500'
+        '&amp;family=Courier+Prime&amp;display=swap">\n'
+        '<link rel="stylesheet" href="/static/css/narjis-agentic-public.css?v=c1">\n</head>',
+        1,
+    )
     html = html.replace("Email or call us:", "Email or WhatsApp us:")
     if lang == "en":
         html = html.replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">', 1)

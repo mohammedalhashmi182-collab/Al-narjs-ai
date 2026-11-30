@@ -1,0 +1,15 @@
+{#- The homepage nav, shared by public pages: wordmark + links + one CTA. -#}
+{% set _np = '/ar' if ar else '/en' %}
+<div class="ag-pub-nav">
+  <nav aria-label="{% if ar %}التنقل الرئيسي{% else %}Main navigation{% endif %}">
+    <a href="{{ _np }}/home" class="ag-wordmark" dir="ltr" lang="en">AL-NARJIS</a>
+    <div class="links">
+      <a href="{{ _np }}/home" class="hide-sm">{% if ar %}الرئيسية{% else %}Home{% endif %}</a>
+      <a href="{{ _np }}/pricing">{% if ar %}الأسعار{% else %}Pricing{% endif %}</a>
+      <a href="{{ _np }}/about" class="hide-sm">{% if ar %}من نحن{% else %}About{% endif %}</a>
+      <a href="{{ _np }}/contact" class="hide-sm">{% if ar %}تواصل{% else %}Contact{% endif %}</a>
+      <a href="/{{ 'en' if ar else 'ar' }}{{ _base_path if _base_path is defined else '/home' }}" lang="{{ 'en' if ar else 'ar' }}">{% if ar %}English{% else %}العربية{% endif %}</a>
+      <a href="{{ _np }}/voice" class="cta">{% if ar %}تحدث بالصوت{% else %}Talk to us{% endif %}</a>
+    </div>
+  </nav>
+</div>
