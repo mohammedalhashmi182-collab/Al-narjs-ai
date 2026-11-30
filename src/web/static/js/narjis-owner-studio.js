@@ -18,7 +18,7 @@
     if (body !== undefined) { opts.method = 'POST'; opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
     return fetch(url, opts).then(function (r) {
       if (r.status === 401) { location.href = '/login'; throw new Error('auth'); }
-      if (!r.ok) throw new Error('http ' + r.status);
+      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { var e = new Error('http ' + r.status); e.detail = (j && typeof j.detail === 'string') ? j.detail : ''; throw e; });
       return r.json();
     });
   }
@@ -313,6 +313,7 @@
   if (cmdForm) {
     var stepsBox = $('cmdSteps');
     var nodes = {};
+    var runLead = null;
     var STEP_STATE = { wait: T('بالانتظار', 'Waiting'), work: T('يشتغل…', 'Working…'), done: T('سلّم', 'Handed off'), fail: T('تعذّر', 'Failed'), review: T('راجع', 'Reviewed') };
 
     function stepNode(role, code, name) {
@@ -361,6 +362,20 @@
         n = stepNode(ev.role, ev.code, ev.name);
         setState(n, ev.failed || !ev.text ? 'fail' : (ev.type === 'review' ? 'review' : 'done'));
         if (ev.text) { n.det.hidden = false; n.out.textContent = ev.text; if (ev.type === 'review') n.det.open = true; }
+        if (ev.text && ev.type === 'member_done' && runLead && !n.queued) {
+          n.queued = true;
+          var qb = el('button', 'mt-2 text-[11px] px-3 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:border-black/25', T('أضفها لقائمة الاعتماد (واتساب)', 'Add to the approval queue (WhatsApp)'));
+          qb.type = 'button';
+          var leadFor = runLead, textFor = ev.text;
+          qb.addEventListener('click', function () {
+            qb.disabled = true;
+            api('/api/acquisition/leads/' + encodeURIComponent(leadFor) + '/queue', { text: textFor.slice(0, 4000), channel: 'whatsapp' }).then(function () {
+              qb.textContent = T('أُضيفت. راجعها في قائمة الاعتماد.', 'Added. Review it in the approval queue.');
+              if (window.narjisLoadQueue) window.narjisLoadQueue();
+            }).catch(function (e) { qb.disabled = false; qb.textContent = /409/.test(e.message) ? T('العميل طلب عدم التواصل.', 'This client opted out.') : T('تعذّرت الإضافة.', 'Could not add.'); });
+          });
+          n.li.appendChild(qb);
+        }
         if (ev.type === 'review') $('cmdVerdict').textContent = ev.verdict === 'approved' ? T('الجودة: معتمد', 'Quality: approved') : ev.verdict === 'needs_changes' ? T('الجودة: يحتاج تعديل', 'Quality: needs changes') : '';
         return;
       }
@@ -423,6 +438,7 @@
       var body = { command: text, members: selectedMembers(), lang: AR ? 'ar' : 'en' };
       if (answers) body.answers = answers;
       if ($('cmdUseLead').checked && state.current) body.lead_id = state.current;
+      runLead = body.lead_id || null;
       fetch('/api/owner/team/command', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
         .then(function (r) {
           if (r.status === 401) { location.href = '/login'; return; }
@@ -552,8 +568,8 @@
   // The team drafts (inbound replies + outreach); the owner approves, edits or rejects.
   if ($('queue')) {
     var Q = { filter: 'all', drafts: [] };
-    var KIND = { outreach: T('تواصل جديد', 'Outreach'), followup: T('متابعة', 'Follow-up'), payment_link: T('رابط دفع', 'Payment link'), greeting: T('ترحيب', 'Greeting') };
-    var CH = { whatsapp: T('واتساب', 'WhatsApp'), email: T('بريد', 'Email'), telegram: T('تيليجرام', 'Telegram'), messenger: T('ماسنجر', 'Messenger') };
+    var KIND = { outreach: T('تواصل جديد', 'Outreach'), followup: T('متابعة', 'Follow-up'), payment_link: T('رابط دفع', 'Payment link'), greeting: T('ترحيب', 'Greeting'), billing: T('تذكير فاتورة', 'Billing reminder'), agent: T('من الفريق', 'From the team'), human: T('يدوي', 'Manual') };
+    var CH = { whatsapp: T('واتساب', 'WhatsApp'), email: T('بريد', 'Email'), telegram: T('تيليجرام', 'Telegram'), messenger: T('ماسنجر', 'Messenger'), instagram: T('إنستقرام', 'Instagram') };
     var qStatus = function (t) { $('qStatus').textContent = t; };
     var put = function (url, body) {
       return fetch(url, { method: 'PUT', credentials: 'same-origin', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -630,7 +646,11 @@
           if (res.error_code === 'email_unconfigured') { msg.textContent = T('البريد غير مفعّل على الخادم (SMTP). انسخ النص وأرسله من بريدك.', 'Email (SMTP) is not configured. Copy the text and send it yourself.'); busy(false); return; }
           msg.textContent = T('تعذّر الإرسال: ', 'Could not send: ') + (res.error || res.reason || res.error_code || '');
           busy(false);
-        }).catch(function (e) { msg.textContent = /409/.test(e.message) ? T('هذه المسودة اتخذ فيها قرار من قبل.', 'Already decided.') : T('تعذّر الإرسال.', 'Could not send.'); busy(false); });
+        }).catch(function (e) {
+          var det = e.detail || '';
+          if (/409/.test(e.message) && det && !/already/.test(det)) { msg.textContent = det; busy(false); return; }
+          msg.textContent = /409/.test(e.message) ? T('هذه المسودة اتخذ فيها قرار من قبل.', 'Already decided.') : T('تعذّر الإرسال.', 'Could not send.'); busy(false);
+        });
       });
       save.addEventListener('click', function () {
         busy(true);
@@ -688,6 +708,38 @@
             .then(function () { qStatus(T('تم تحديث وضع ', 'Mode updated: ') + (CH[ch] || ch) + '.'); })
             .catch(function () { qStatus(T('تعذّر تحديث الوضع.', 'Could not update the mode.')); });
         });
+      });
+    }).catch(function () {});
+
+    // Sending channels: connected or not, and exactly what is missing (never secret values).
+    var chBox = $('qChannels');
+    if (chBox) api('/api/owner/outbox/channels').then(function (r) {
+      chBox.textContent = '';
+      (r.channels || []).forEach(function (c) {
+        var li = el('li', 'rounded-xl border border-black/[0.06] bg-[#faf9f7] px-3 py-2.5');
+        li.setAttribute('data-channel', c.channel);
+        var top = el('div', 'flex items-center gap-2');
+        top.appendChild(el('span', 'w-1.5 h-1.5 rounded-full shrink-0 ' + (c.connected ? 'bg-emerald-500' : 'bg-black/20')));
+        top.appendChild(el('span', 'text-[12px] text-black/75', c.label));
+        top.appendChild(el('span', 'ms-auto text-[10px] ' + (c.connected ? 'text-black/60' : 'text-black/40'), c.connected ? T('مربوط', 'Connected') : T('غير مربوط', 'Not connected')));
+        li.appendChild(top);
+        var why = c.connected ? c.note : (c.needs || c.note);
+        if (why) li.appendChild(el('p', 'mt-1 text-[10px] text-black/40 leading-relaxed', (c.connected ? '' : T('المطلوب: ', 'Needs: ')) + why));
+        chBox.appendChild(li);
+      });
+    }).catch(function () { chBox.textContent = T('تعذّر تحميل حالة القنوات.', 'Could not load channel status.'); });
+
+    // The seven members: all on, approval mode.
+    var teamBox = $('qTeam');
+    if (teamBox) api('/api/owner/outbox/team').then(function (r) {
+      teamBox.textContent = '';
+      (r.team || []).forEach(function (m) {
+        var li = el('li', 'flex items-center gap-2 text-[11px] text-black/60');
+        li.setAttribute('data-member', m.key);
+        li.appendChild(el('span', 'w-1.5 h-1.5 rounded-full shrink-0 ' + (m.ready ? 'bg-emerald-500' : 'bg-black/20')));
+        li.appendChild(el('span', null, AR ? m.name : m.name_en));
+        li.appendChild(el('span', 'ms-auto text-[10px] text-black/40', m.ready ? T('شغّال · بموافقتك', 'On · approval') : T('متوقف', 'Stopped')));
+        teamBox.appendChild(li);
       });
     }).catch(function () {});
 
