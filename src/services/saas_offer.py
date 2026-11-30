@@ -25,7 +25,7 @@ SAR_PER_USD = 3.75  # the riyal's fixed peg; PayPal converts at the same rate
 
 @dataclass(frozen=True)
 class Plan:
-    key: str            # "free" or a catalog.SELF_SERVE key
+    key: str            # a catalog.SELF_SERVE key
     name_ar: str
     name_en: str
     monthly_sar: int
@@ -45,12 +45,11 @@ class Plan:
 
 
 def _plans() -> tuple[Plan, ...]:
-    """Free plan + the self-serve plans, priced from catalog.SELF_SERVE (one source of truth)."""
+    """The paid self-serve plans, priced from catalog.SELF_SERVE. There is no free plan:
+    the public /start page lists the same three plans as /pricing."""
     from src.services import catalog
 
-    plans = [Plan("free", "مجاني", "Free", 0, 0, 30,
-                  ("30 مهمة كل شهر", "وصف منتجات وردود ذكية", "بدون بطاقة"),
-                  ("30 tasks every month", "Product copy and smart replies", "No card needed"))]
+    plans: list[Plan] = []
     for key in catalog.SELF_SERVE_ORDER:
         p = catalog.SELF_SERVE[key]
         plans.append(Plan(key, p["name"], p["name_en"], p["amount"] // 100, p["annual_amount"] // 100,

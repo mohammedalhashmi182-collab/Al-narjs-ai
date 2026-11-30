@@ -148,7 +148,6 @@ def _welcome_html(name: str) -> str:
     return f"""
     <div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #e3dcc8;border-radius:14px;overflow:hidden;">
       <div style="background:#0b3d2e;color:#e6c665;text-align:center;padding:22px;">
-        <div style="font-size:26px;">✺</div>
         <div style="font-size:20px;font-weight:bold;color:#fff;">النرجس للذكاء الاصطناعي</div>
         <div style="font-size:12px;letter-spacing:2px;color:#e6c665;">AL-NARJIS AI · RIYADH</div>
       </div>
@@ -170,7 +169,7 @@ def _welcome_html(name: str) -> str:
 async def send_welcome(to: str, name: str) -> bool:
     return await send_email(
         to=to,
-        subject="أهلاً بك في النرجس للذكاء الاصطناعي ✺",
+        subject="أهلاً بك في النرجس للذكاء الاصطناعي",
         body=f"""أهلاً {name}،
 
 شكراً لاختيارك النرجس للذكاء الاصطناعي. الدعم عبر البريد AlNarjisai@gmail.com، وتسليم العمل يتم بالبريد.
@@ -183,7 +182,7 @@ Al Narjis AI · Riyadh""",
 
 _FOLLOWUP_COPY = {
     1: {
-        "subject": "وصلنا طلبك ولم نكمل اختيارك بعد ✺",
+        "subject": "وصلنا طلبك ولم نكمل اختيارك بعد",
         "title": "وصلنا طلبك ولم نكمل اختيارك بعد",
         "cta": "اطلع على الباقات",
     },
@@ -207,7 +206,6 @@ def _followup_html(step: int, name: str) -> str:
     return f"""
     <div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #e3dcc8;border-radius:14px;overflow:hidden;">
       <div style="background:#0b3d2e;color:#e6c665;text-align:center;padding:22px;">
-        <div style="font-size:26px;">✺</div>
         <div style="font-size:20px;font-weight:bold;color:#fff;">النرجس للذكاء الاصطناعي</div>
         <div style="font-size:12px;letter-spacing:2px;color:#e6c665;">AL-NARJIS AI · RIYADH</div>
       </div>
@@ -223,6 +221,17 @@ def _followup_html(step: int, name: str) -> str:
       </div>
     </div>
     """
+
+
+def followup_text(step: int, name: str) -> tuple[str, str]:
+    """Plain-text (subject, body) of a lead follow-up, for the owner's outbox."""
+    copy = _FOLLOWUP_COPY.get(step, _FOLLOWUP_COPY[1])
+    body = (
+        f"أهلاً {name}،\n\n{copy['title']}.\n"
+        "الباقات والأسعار منشورة على الموقع، ويبدأ تجهيز الفريق بعد تأكيد الدفع.\n"
+        f"{copy['cta']}: {_PRICING_LINK}\n\n— فريق النرجس"
+    )
+    return copy["subject"], body
 
 
 async def send_followup(step: int, to: str, name: str) -> bool:

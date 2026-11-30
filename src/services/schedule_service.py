@@ -132,8 +132,8 @@ async def _run_ceo_loop(sched) -> dict:
 
 
 async def _send_lead_followup(session, sched) -> dict:
-    from src.services import email_service
-    from src.services.lead_contact_record import record_acknowledged_email
+    """Scheduled lead follow-up: drafted into the owner's outbox, never sent directly."""
+    from src.services import email_service, outbox
 
     payload = sched.payload or {}
     step = int(payload.get("step", 1) or 1)
@@ -142,11 +142,17 @@ async def _send_lead_followup(session, sched) -> dict:
     if not email:
         return {"status": "skipped_no_email", "step": step}
 
-    ok = await email_service.send_followup(step, to=email, name=name)
-    recorded = False
-    if ok:
-        recorded = await record_acknowledged_email(session, payload.get("lead_id"), kind=f"followup-{step}")
-    return {"status": "sent" if ok else "failed", "step": step, "contact_recorded": recorded}
+    subject, body = email_service.followup_text(step, name)
+    try:
+        draft = await outbox.queue_message(
+            session, channel="email", recipient=email, text=body, kind="followup",
+            source=f"lead_followup:{step}", lead_id=payload.get("lead_id") or None, subject=subject,
+            meta={"step": step},
+        )
+    except PermissionError:
+        return {"status": "skipped_opt_out", "step": step}
+    await session.commit()
+    return {"status": "queued_for_approval", "step": step, "draft_id": str(draft.id)}
 
 
 async def _run_workflow(session, sched) -> dict:
