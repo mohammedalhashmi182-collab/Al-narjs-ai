@@ -2983,6 +2983,122 @@ async def ceo_team_run(body: CeoTeamRunRequest, http_request: Request):
     return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-store"})
 
 
+class TeamCommandRequest(BaseModel):
+    command: str = ""
+    members: Optional[list[str]] = None
+    lead_id: Optional[str] = None
+    lang: Optional[str] = None
+
+
+async def _team_client_brief(lead_id: Optional[str], lang: str) -> str:
+    """A short client brief for the team: type, system, plan and what to ask for."""
+    if not lead_id:
+        return ""
+    from uuid import UUID
+    from sqlalchemy import select
+    from src.models import AcquisitionLead
+    from src.services.client_prep import prep_kit
+
+    try:
+        key = UUID(lead_id)
+    except ValueError:
+        return ""
+    async with app.state.session_factory() as session:
+        lead = (await session.execute(select(AcquisitionLead).where(AcquisitionLead.id == key))).scalar_one_or_none()
+        if not lead:
+            return ""
+        raw = lead.raw_data if isinstance(lead.raw_data, dict) else {}
+        system = (raw.get("profile") or {}).get("system") if isinstance(raw.get("profile"), dict) else None
+        kit = prep_kit(lead.segment, system, lead.suggested_package)
+        name = lead.company_name or lead.contact_name or "—"
+        status = lead.lead_status
+    en = lang == "en"
+    ask = "; ".join(a["en" if en else "ar"] for a in kit["ask"])
+    if en:
+        return (f"Client: {name}. Type: {kit['segment_en']}. Selling system: {kit['system_en']}. "
+                f"Stage: {status}. Suggested plan: {kit['plan']['name_en']}. Still to collect: {ask}.")
+    return (f"العميل: {name}. النوع: {kit['segment_ar']}. النظام: {kit['system_ar']}. "
+            f"المرحلة: {status}. الباقة المقترحة: {kit['plan']['name_ar']}. ما زال مطلوبًا منه: {ask}.")
+
+
+@app.post("/api/owner/team/command", dependencies=[Depends(require_owner_api)])
+async def owner_team_command(body: TeamCommandRequest, http_request: Request):
+    """Owner command center: the seven-member team runs one command, chained, streamed as SSE."""
+    from fastapi.responses import StreamingResponse
+    from src.services import team_command
+
+    lang = "en" if (body.lang or http_request.cookies.get(_LOCALE_COOKIE, "ar")) == "en" else "ar"
+    try:
+        command = team_command.validate(body.command)
+    except team_command.CommandError:
+        raise HTTPException(422, "command too short")
+    members = team_command.ordered_members(body.members)
+    client = await _team_client_brief(body.lead_id, lang)
+    provider = getattr(app.state, "model_provider", None)
+
+    async def events():
+        ex = None
+        try:
+            async with app.state.session_factory() as session:
+                ex = await team_command.start_record(session, command, ["director", *members, "quality"], body.lead_id, lang)
+        except Exception:  # noqa: BLE001 - history is best effort; the run still streams
+            ex = None
+        if ex is not None:
+            yield team_command_sse({"type": "run", "id": str(ex.id)})
+        async for event in team_command.run(command, provider=provider, selected=members, client=client, lang=lang):
+            if ex is not None:
+                try:
+                    async with app.state.session_factory() as session:
+                        ex = await session.merge(ex)
+                        await team_command.record_event(session, ex, event)
+                except Exception:  # noqa: BLE001
+                    pass
+            yield team_command_sse(event)
+
+    return StreamingResponse(events(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+
+def team_command_sse(event: dict) -> str:
+    import json as _json
+    return f"data: {_json.dumps(event, ensure_ascii=False)}\n\n"
+
+
+@app.get("/api/owner/team/runs", dependencies=[Depends(require_owner_api)])
+async def owner_team_runs(limit: int = 20):
+    from sqlalchemy import desc, select
+    from src.models import WorkflowExecution
+    from src.services import team_command
+
+    async with app.state.session_factory() as session:
+        rows = (await session.execute(
+            select(WorkflowExecution).where(WorkflowExecution.workflow_id == team_command.WORKFLOW_ID)
+            .order_by(desc(WorkflowExecution.created_at)).limit(max(1, min(limit, 50)))
+        )).scalars().all()
+    return {"runs": [team_command.run_summary(r) for r in rows]}
+
+
+@app.get("/api/owner/team/runs/{run_id}", dependencies=[Depends(require_owner_api)])
+async def owner_team_run(run_id: str):
+    from uuid import UUID
+    from sqlalchemy import select
+    from src.models import StepExecution, WorkflowExecution
+    from src.services import team_command
+
+    try:
+        key = UUID(run_id)
+    except ValueError:
+        raise HTTPException(404, "Run not found")
+    async with app.state.session_factory() as session:
+        ex = (await session.execute(select(WorkflowExecution).where(
+            WorkflowExecution.id == key, WorkflowExecution.workflow_id == team_command.WORKFLOW_ID))).scalar_one_or_none()
+        if not ex:
+            raise HTTPException(404, "Run not found")
+        steps = (await session.execute(select(StepExecution).where(StepExecution.workflow_execution_id == key)
+                                       .order_by(StepExecution.started_at))).scalars().all()
+        return team_command.run_detail(ex, steps)
+
+
 class SupportTicketRequest(BaseModel):
     name: str = ""
     email: str = ""

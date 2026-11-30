@@ -1,65 +1,89 @@
-<!DOCTYPE html>
+{% extends "dashboard.html" %}
+{# Owner studio = the full classic dashboard plus the team-of-seven and the
+   client desk (prep kit + sending), in the AGENTIC theme. Nothing from the
+   classic dashboard is removed: its content renders below via super(). #}
 {% set _lang = page_lang(request) %}
 {% set ar = _lang == 'ar' %}
-<html lang="{{ _lang }}" dir="{{ 'rtl' if ar else 'ltr' }}">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="robots" content="noindex,nofollow">
-    <title>{% if ar %}لوحة المالك | النرجس{% else %}Owner studio | Al Narjis{% endif %}</title>
-    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400&family=IBM+Plex+Sans:wght@300&family=IBM+Plex+Sans+Arabic:wght@300;400&family=Courier+Prime:wght@400;700&display=swap">
-    <link rel="stylesheet" href="/static/css/agentic.css?v=20261129b">
-</head>
+{% block title %}{% if ar %}لوحة المالك | النرجس{% else %}Owner studio | Al Narjis{% endif %}{% endblock %}
+{% block page_title %}{% if ar %}لوحة المالك{% else %}Owner studio{% endif %}{% endblock %}
 {% macro eyebrow(label) -%}
 <div class="mt-4"><span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-black/40 bg-black/[0.04]">{{ label }}</span></div>
 {%- endmacro %}
 {% macro px(name) -%}
 <img src="/static/img/agentic/{{ name }}.png" alt="" aria-hidden="true" width="40" height="40" style="width:40px;height:40px;image-rendering:pixelated;display:block;flex-shrink:0">
 {%- endmacro %}
-<body class="ag is-loaded" data-lang="{{ _lang }}">
-<div class="bg-[#F5F4F0] text-[#111] min-h-screen font-sans antialiased">
-
-<!-- Nav -->
-<div class="fixed top-4 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
-  <div class="pointer-events-auto w-full max-w-3xl">
-    <nav class="flex items-center justify-between px-5 py-3 rounded-2xl border border-black/[0.06]" style="backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);background:rgba(245,244,240,0.30);box-shadow:0 8px 32px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.06)" aria-label="{% if ar %}أقسام لوحة المالك{% else %}Owner studio sections{% endif %}">
-      <span class="font-pixel text-xs tracking-[0.25em] text-black/70" dir="ltr" lang="en">AL-NARJIS / OWNER</span>
-      <div class="hidden md:flex items-center gap-7 ag-sys">
-        <a href="#overview" class="text-[11px] text-black/60 hover:text-black transition-colors duration-200 tracking-wide">{% if ar %}نظرة عامة{% else %}Overview{% endif %}</a>
-        <a href="#team" class="text-[11px] text-black/60 hover:text-black transition-colors duration-200 tracking-wide">{% if ar %}الفريق{% else %}Team{% endif %}</a>
-        <a href="#clients" class="text-[11px] text-black/60 hover:text-black transition-colors duration-200 tracking-wide">{% if ar %}العملاء{% else %}Clients{% endif %}</a>
-        <a href="#send" class="text-[11px] text-black/60 hover:text-black transition-colors duration-200 tracking-wide">{% if ar %}الإرسال{% else %}Send{% endif %}</a>
-      </div>
-      <a href="/owner/classic" class="text-[11px] px-4 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:border-black/20 hover:bg-black/[0.03] transition-all duration-200 tracking-wide ag-sys">{% if ar %}اللوحة الكاملة{% else %}FULL CONSOLE{% endif %}</a>
-    </nav>
-  </div>
-</div>
-
-<main>
-<!-- Overview -->
-<section id="overview" class="pt-40 pb-24 px-6 md:px-12 lg:px-20">
-  <div class="max-w-6xl mx-auto">
-    {{ px("px-a") }}
-    {{ eyebrow("لوحة المالك" if ar else "OWNER STUDIO") }}
-    <h1 class="ag-display mt-5 text-5xl md:text-7xl font-light tracking-tight leading-[1.0]">{% if ar %}فريقك جاهز. <br>عملاؤك بانتظارك.{% else %}Your team is ready. <br>Your clients are waiting.{% endif %}</h1>
-    <div class="mt-12 grid grid-cols-2 md:grid-cols-4 gap-3" id="ownerStats">
-      {% for key, label_ar, label_en in [("total", "عملاء محتملون", "Leads"), ("due", "متابعات اليوم", "Follow-ups due"), ("warm", "ردّوا أو مهتمون", "Replied / interested"), ("revenue", "إيرادات مدفوعة (ر.س)", "Paid revenue (SAR)")] %}
-      <div class="rounded-2xl border border-black/[0.07] bg-white p-6">
-        <div class="ag-display ag-num text-3xl sm:text-4xl font-light tracking-tight" data-stat="{{ key }}">—</div>
-        <div class="text-xs text-black/40 tracking-widest mt-1">{{ label_ar if ar else label_en }}</div>
-      </div>
-      {% endfor %}
+{% block content %}
+<link rel="stylesheet" href="/static/css/owner-studio.css?v=20261130">
+<div id="ownerStudio" class="ag-studio" data-lang="{{ _lang }}">
+<nav class="mb-6 flex flex-wrap gap-2" aria-label="{% if ar %}أقسام اللوحة{% else %}Sections{% endif %}">
+  <a href="#command" class="text-[11px] px-4 py-2 rounded-xl bg-[#111] text-white hover:bg-[#333]">{% if ar %}مركز الأوامر{% else %}Command center{% endif %}</a>
+  <a href="#team" class="text-[11px] px-4 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:bg-black/[0.03]">{% if ar %}الفريق السبعة{% else %}Team of seven{% endif %}</a>
+  <a href="#clients" class="text-[11px] px-4 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:bg-black/[0.03]">{% if ar %}العملاء والتحضير{% else %}Clients & prep{% endif %}</a>
+  <a href="#send" class="text-[11px] px-4 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:bg-black/[0.03]">{% if ar %}الإرسال{% else %}Send{% endif %}</a>
+  <a href="#operations" class="text-[11px] px-4 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:bg-black/[0.03]">{% if ar %}التشغيل والمدفوعات{% else %}Operations & payments{% endif %}</a>
+</nav>
+<!-- Command center: run the team on one command, chained -->
+<section id="command" class="py-10" aria-labelledby="cmdTitle">
+  <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-8">
+    <div>
+      {{ px("px-d") }}
+      {{ eyebrow("مركز الأوامر" if ar else "COMMAND CENTER") }}
+      <h2 id="cmdTitle" class="mt-5 text-4xl md:text-5xl font-light tracking-tight leading-[1.05]">{% if ar %}أعطِ أمرًا واحدًا. <br>والفريق يكمّل بعضه.{% else %}One command. <br>The team builds on itself.{% endif %}</h2>
     </div>
-    <p class="mt-4 text-[11px] text-black/30" id="ownerStatsNote" hidden></p>
+    <p class="text-sm text-black/45 leading-relaxed max-w-xs">{% if ar %}المدير يوزّع المهام، وكل عضو يستلم عمل من قبله ويبني عليه، والجودة تراجع، ثم يصلك ملخص نهائي. كله مسودات لك، ولا يُرسل شيء لأي عميل.{% else %}The director assigns tasks, each member builds on the one before, quality reviews, then you get a final brief. All drafts for you; nothing is sent to any client.{% endif %}</p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">
+    <form id="cmdForm" class="rounded-2xl border border-black/[0.07] bg-white p-6 space-y-4">
+      <label class="block">
+        <span class="text-[11px] text-black/40 tracking-widest">{% if ar %}الأمر{% else %}Command{% endif %}</span>
+        <textarea id="cmdText" rows="5" maxlength="2000" required class="mt-1.5 w-full bg-[#F5F4F0] border border-black/[0.06] rounded-xl px-4 py-3 text-sm leading-relaxed focus:outline-none focus:border-black/25" placeholder="{% if ar %}مثال: جهّزوا خطة إطلاق لعميل متجر عطور على سلة: عرض، وردود واتساب، ونطاق عمل، وفاتورة.{% else %}e.g. Prepare a launch plan for a perfume store on Salla: offer, WhatsApp replies, scope and invoice.{% endif %}"></textarea>
+      </label>
+      <fieldset class="border-0 p-0 m-0 min-w-0">
+        <legend class="text-[11px] text-black/40 tracking-widest mb-2 p-0">{% if ar %}من يشتغل (المدير والجودة دائمًا معهم){% else %}Who works (director and quality always join){% endif %}</legend>
+        <div class="flex flex-wrap gap-1.5" id="cmdMembers">
+          {% for role in owner_specialists if role.key not in ('director', 'quality') %}
+          <label class="ag-chip inline-flex items-center gap-2 text-[11px] px-3 py-2 rounded-lg border border-black/[0.08] text-black/60 cursor-pointer has-[:checked]:bg-[#111] has-[:checked]:text-white has-[:checked]:border-[#111]">
+            <input type="checkbox" value="{{ role.key }}" checked class="sr-only"><span dir="ltr" class="font-pixel opacity-60">{{ role.role }}</span> {{ role.ar if ar else role.en }}
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <label class="flex items-start gap-2 text-xs text-black/55">
+        <input type="checkbox" id="cmdUseLead" class="mt-0.5 accent-[#111]">
+        <span>{% if ar %}اربط الأمر بالعميل المفتوح في قسم العملاء{% else %}Link to the client open in the Clients section{% endif %} <b id="cmdLeadName" class="font-normal text-black/80"></b></span>
+      </label>
+      <button type="submit" id="cmdRun" class="w-full py-3 bg-[#111] text-white text-sm rounded-xl hover:bg-[#333] transition-colors tracking-widest disabled:opacity-40">{% if ar %}شغّل الفريق{% else %}RUN THE TEAM{% endif %}</button>
+      <p id="cmdStatus" class="text-[11px] text-black/45" role="status" aria-live="polite"></p>
+    </form>
+
+    <div class="lg:col-span-2 space-y-3">
+      <div id="cmdBoard" class="rounded-2xl border border-black/[0.07] bg-white p-6 min-h-[220px]">
+        <div class="flex items-center justify-between mb-4">
+          <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] tracking-widest text-black/40 bg-black/[0.04]">{% if ar %}سير العمل المباشر{% else %}LIVE RUN{% endif %}</span>
+          <span id="cmdVerdict" class="text-[11px] text-black/40"></span>
+        </div>
+        <ol id="cmdSteps" class="space-y-2"><li class="text-sm text-black/35">{% if ar %}اكتب أمرًا واضغط «شغّل الفريق» لترى كل عضو وهو يشتغل ويسلّم للي بعده.{% else %}Write a command and press Run to watch each member work and hand off to the next.{% endif %}</li></ol>
+        <div id="cmdFinal" hidden class="mt-5 rounded-xl p-5 bg-[#F0EEE8] border border-black/[0.08]">
+          <div class="text-[11px] text-black/40 tracking-widest mb-2">{% if ar %}الملخص النهائي من المدير{% else %}Director's final brief{% endif %}</div>
+          <div id="cmdFinalText" class="text-sm text-black/75 leading-relaxed whitespace-pre-line"></div>
+          <button type="button" id="cmdCopy" class="mt-4 text-[11px] px-3 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black">{% if ar %}نسخ الملخص{% else %}Copy brief{% endif %}</button>
+        </div>
+      </div>
+      <div class="rounded-2xl border border-black/[0.07] bg-white p-6">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs text-black/30 tracking-widest uppercase">{% if ar %}سجل الأوامر{% else %}Command log{% endif %}</span>
+          <button type="button" id="cmdRefresh" class="text-[11px] text-black/40 hover:text-black">{% if ar %}تحديث{% else %}Refresh{% endif %}</button>
+        </div>
+        <div id="cmdLog" class="space-y-2"></div>
+      </div>
+    </div>
   </div>
 </section>
 
 <!-- Team of seven -->
-<section id="team" class="py-24 px-6 md:px-12 lg:px-20 border-t border-black/[0.06]">
-  <div class="max-w-6xl mx-auto">
+<section id="team" class="py-10">
+  <div>
     <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-12">
       <div>
         {{ px("px-b") }}
@@ -106,8 +130,8 @@
 </section>
 
 <!-- Clients: list + prep + send -->
-<section id="clients" class="py-24 px-6 md:px-12 lg:px-20 border-t border-black/[0.06]">
-  <div class="max-w-6xl mx-auto">
+<section id="clients" class="py-10">
+  <div>
     <div class="mb-12">
       {{ px("px-c") }}
       {{ eyebrow("العملاء" if ar else "CLIENTS") }}
@@ -116,7 +140,7 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">
       <!-- List -->
-      <div class="rounded-2xl border border-black/[0.07] bg-white p-4 lg:sticky" style="top:96px">
+      <div class="rounded-2xl border border-black/[0.07] bg-white p-4 lg:sticky" style="top:88px">
         <label class="sr-only" for="clientSearch">{% if ar %}بحث{% else %}Search{% endif %}</label>
         <input id="clientSearch" type="search" autocomplete="off" placeholder="{% if ar %}ابحث بالاسم أو الرقم…{% else %}Search name or phone…{% endif %}" class="w-full bg-[#F5F4F0] border border-black/[0.06] rounded-xl px-4 py-3 text-sm placeholder:text-black/25 focus:outline-none focus:border-black/25 transition-colors">
         <div class="mt-3 flex flex-wrap gap-1.5" id="clientFilters" role="group" aria-label="{% if ar %}تصفية{% else %}Filter{% endif %}">
@@ -235,22 +259,14 @@
     </div>
   </div>
 </section>
-</main>
-
-<footer class="py-10 px-6 md:px-12 lg:px-20 border-t border-black/[0.06]">
-  <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-    <span class="font-pixel text-xs tracking-[0.25em] text-black/50" dir="ltr" lang="en">AL-NARJIS</span>
-    <div class="flex flex-wrap items-center gap-x-8 gap-y-3">
-      <a href="/agents" class="text-xs text-black/35 hover:text-black/70 transition-colors tracking-widest">{% if ar %}فريقي (التفاصيل){% else %}My team (detail){% endif %}</a>
-      <a href="/acquisition" class="text-xs text-black/35 hover:text-black/70 transition-colors tracking-widest">{% if ar %}المبيعات{% else %}Sales{% endif %}</a>
-      <a href="/owner/command" class="text-xs text-black/35 hover:text-black/70 transition-colors tracking-widest">{% if ar %}مركز القيادة{% else %}Command center{% endif %}</a>
-      <a href="/owner/classic" class="text-xs text-black/35 hover:text-black/70 transition-colors tracking-widest">{% if ar %}اللوحة الكاملة{% else %}Full console{% endif %}</a>
-      <a href="/{{ _lang }}/home" class="text-xs text-black/35 hover:text-black/70 transition-colors tracking-widest">{% if ar %}الموقع{% else %}Website{% endif %}</a>
-    </div>
-  </div>
-</footer>
 </div>
+<div id="operations" class="mt-12 pt-10 border-t border-black/[0.06]">
+{{ super() }}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
 <script type="application/json" id="studioData">{{ studio_data | tojson }}</script>
-<script src="/static/js/narjis-owner-studio.js?v=20261129" defer></script>
-</body>
-</html>
+<script src="/static/js/narjis-owner-studio.js?v=20261130" defer></script>
+{% endblock %}
