@@ -103,6 +103,7 @@
       var v = d.suggested_variant;
       setVariant(v, d.draft && d.draft.lang === state.lang ? d.draft : null);
       loadPrep();
+      loadBrand(id);
       if (window.matchMedia('(max-width: 1023px)').matches) $('clientPanel').scrollIntoView({ block: 'start' });
     }).catch(function () { say(T('تعذّر فتح العميل.', 'Could not open this client.')); });
   }
@@ -343,6 +344,8 @@
     }
     function handle(ev) {
       var n;
+      if (ev.type === 'clarify') { showClarify($('cmdText').value.trim(), ev.questions || []); return; }
+      if (ev.type === 'run' && $('cmdStatus').textContent) $('cmdStatus').textContent = T('المدير يوزّع المهام…', 'The director is assigning tasks…');
       if (ev.type === 'plan') {
         (ev.tasks || []).forEach(function (t) { var x = stepNode(t.role, t.code, t.name); x.task.hidden = false; x.task.textContent = T('المهمة: ', 'Task: ') + t.task; });
         return;
@@ -381,14 +384,44 @@
     }
     setInterval(syncLead, 1500); syncLead();
 
+    // The request converter may ask a few questions first; the owner answers
+    // them together (or skips) and the same command runs with the answers.
+    function showClarify(text, questions) {
+      stepsBox.textContent = '';
+      var li = el('li', 'rounded-xl border border-black/[0.08] bg-[#F0EEE8] px-5 py-4');
+      li.appendChild(el('p', 'text-sm text-black/80', T('قبل ما يبدأ الفريق، عندي أسئلة سريعة عشان يطلع الشغل مضبوط:', 'Before the team starts, a few quick questions so the work lands right:')));
+      var ol = el('ol', 'mt-3 space-y-1.5 list-decimal ps-5 text-sm text-black/70');
+      questions.forEach(function (q) { ol.appendChild(el('li', '', q)); });
+      li.appendChild(ol);
+      var lab = el('label', 'block mt-4 text-[11px] text-black/45', T('إجاباتك (كلها مع بعض، بأسلوبك)', 'Your answers (all together, in your own words)'));
+      var ta = el('textarea', 'mt-1.5 w-full bg-white border border-black/[0.08] rounded-xl px-4 py-3 text-sm leading-relaxed focus:outline-none focus:border-black/25');
+      ta.rows = 3; ta.maxLength = 2000; ta.id = 'cmdAnswers'; lab.htmlFor = ta.id;
+      li.appendChild(lab); li.appendChild(ta);
+      var row = el('div', 'mt-3 flex flex-wrap gap-2');
+      var go = el('button', 'px-5 py-2.5 bg-[#111] text-white text-sm rounded-xl hover:bg-[#333] transition-colors', T('أرسل الإجابات وشغّل', 'Answer and run'));
+      var skip = el('button', 'px-4 py-2.5 border border-black/10 text-black/60 text-sm rounded-xl hover:text-black', T('شغّل بدون إجابات', 'Run without answers'));
+      go.type = 'button'; skip.type = 'button';
+      go.addEventListener('click', function () { runCommand(text, ta.value.trim() || '—'); });
+      skip.addEventListener('click', function () { runCommand(text, '—'); });
+      row.appendChild(go); row.appendChild(skip); li.appendChild(row);
+      stepsBox.appendChild(li);
+      $('cmdStatus').textContent = '';
+      ta.focus();
+    }
+
     cmdForm.addEventListener('submit', function (e) {
       e.preventDefault();
       var text = $('cmdText').value.trim();
       if (text.length < 8) { $('cmdStatus').textContent = T('اكتب أمرًا أوضح.', 'Write a clearer command.'); return; }
+      runCommand(text, null);
+    });
+
+    function runCommand(text, answers) {
       stepsBox.textContent = ''; nodes = {}; $('cmdFinal').hidden = true; $('cmdVerdict').textContent = '';
       var btn = $('cmdRun'); btn.disabled = true;
-      $('cmdStatus').textContent = T('المدير يوزّع المهام…', 'The director is assigning tasks…');
+      $('cmdStatus').textContent = answers ? T('المدير يوزّع المهام…', 'The director is assigning tasks…') : T('أفهم الأمر وأرتّبه…', 'Understanding the command…');
       var body = { command: text, members: selectedMembers(), lang: AR ? 'ar' : 'en' };
+      if (answers) body.answers = answers;
       if ($('cmdUseLead').checked && state.current) body.lead_id = state.current;
       fetch('/api/owner/team/command', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
         .then(function (r) {
@@ -411,7 +444,7 @@
         })
         .catch(function () { $('cmdStatus').textContent = T('تعذّر تشغيل الفريق.', 'Could not run the team.'); })
         .then(function () { btn.disabled = false; loadRuns(); });
-    });
+    }
     $('cmdCopy').addEventListener('click', function () {
       var t = $('cmdFinalText').textContent; if (navigator.clipboard) navigator.clipboard.writeText(t);
       this.textContent = T('تم النسخ', 'Copied');
@@ -453,6 +486,66 @@
     }
     $('cmdRefresh').addEventListener('click', loadRuns);
     loadRuns();
+  }
+
+  // ---------------------------------------------------------------- client brand
+  var brandColorTouched = false;
+  function showBrand(view, brand) {
+    var box = $('bPreview'); if (!box) return;
+    box.textContent = '';
+    box.style.background = view && view.has ? view.color : '';
+    if (view && view.logo_url) {
+      var img = document.createElement('img');
+      img.src = view.logo_url; img.alt = ''; img.referrerPolicy = 'no-referrer';
+      img.className = 'w-full h-full object-contain bg-white';
+      img.addEventListener('error', function () { img.remove(); box.textContent = (view.name || '?').charAt(0); });
+      box.appendChild(img);
+    } else {
+      box.textContent = view && view.name ? view.name.charAt(0) : '؟';
+    }
+    $('bName').textContent = view && view.has ? view.name : T('هوية العميل', 'Client brand');
+    $('bMeta').textContent = view && view.has
+      ? [view.color, brand && brand.site_url ? brand.site_url.replace(/^https?:\/\//, '').replace(/\/$/, '') : ''].filter(Boolean).join(' · ')
+      : T('أضف رابط متجره، فيظهر شعاره ولونه في الديمو وعرض السعر.', 'Add their store link; the logo and colour appear on the demo and proposal.');
+    if (brand && brand.site_url) $('bUrl').value = brand.site_url;
+    if (view && view.has) $('bColor').value = view.color;
+    brandColorTouched = false;
+  }
+  function loadBrand(id) {
+    if (!$('bForm')) return;
+    $('cDemo').href = '/acquisition/leads/' + encodeURIComponent(id) + '/demo';
+    $('cProposal').href = '/acquisition/leads/' + encodeURIComponent(id) + '/proposal';
+    $('bUrl').value = ''; $('bStatus').textContent = '';
+    showBrand(null, null);
+    api('/api/acquisition/leads/' + encodeURIComponent(id) + '/brand').then(function (r) { if (state.current === id) showBrand(r.view, r.brand); }).catch(function () {});
+  }
+  if ($('bForm')) {
+    $('bColor').addEventListener('input', function () { brandColorTouched = true; });
+    $('bForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!state.current) return;
+      var url = $('bUrl').value.trim();
+      var body = {};
+      if (url) body.url = url;
+      if (brandColorTouched) body.color = $('bColor').value;
+      if (!body.url && !body.color) { $('bStatus').textContent = T('اكتب رابط المتجر أو اختر لونًا.', 'Enter the store link or pick a colour.'); return; }
+      var b = $('bFetch'); b.disabled = true;
+      $('bStatus').textContent = url ? T('أقرأ متجر العميل…', 'Reading the client store…') : T('أحفظ…', 'Saving…');
+      var id = state.current;
+      api('/api/acquisition/leads/' + encodeURIComponent(id) + '/brand', body).then(function (r) {
+        b.disabled = false;
+        if (state.current !== id) return;
+        showBrand(r.view, r.brand);
+        $('bStatus').textContent = r.warning
+          ? T('ما قدرت أقرأ المتجر، حفظت اللون فقط.', 'Could not read the store; saved the colour only.')
+          : T('تم. الديمو وعرض السعر صاروا بهوية العميل.', 'Done. The demo and proposal now use the client brand.');
+      }).catch(function (err) {
+        b.disabled = false;
+        $('bStatus').textContent = /422/.test(err.message || '')
+          ? T('ما قدرت أقرأ هذا الرابط. تأكد منه، أو اختر لون العميل يدويًا.', 'Could not read this link. Check it, or pick the colour manually.')
+          : T('تعذّر الحفظ.', 'Could not save.');
+      });
+    });
   }
 
   // ---------------------------------------------------------------- approval queue

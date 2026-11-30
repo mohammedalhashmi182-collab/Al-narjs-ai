@@ -2760,6 +2760,17 @@ async def _portal_run_agent(project_id: str, slug: str, request: PortalAnswers, 
         base_system = (
             rendered.system_prompt + "\n\n" + agent_brief.SAUDI_CONTEXT + "\n\n" + lang_instruction
         ).strip()
+        from src.services import prompt_refiner
+
+        _answers_text = "\n".join(
+            f"{k}: {v}" for k, v in (request.answers or {}).items() if isinstance(v, (str, int, float)) and str(v).strip()
+        )
+        refined = await prompt_refiner.refine(
+            _answers_text, provider=app.state.model_provider, audience="client",
+            lang="en" if locale == "en" else "ar", context=project.client_name or "", allow_questions=False,
+        )
+        if refined["brief"]:
+            brief = brief + "\n\n— Structured brief —\n" + refined["brief"]
         try:
             response = await agent_runtime.execute(
                 app.state.model_provider,
@@ -2928,7 +2939,11 @@ async def ceo_consult(request: CeoConsultRequest, http_request: Request):
 
     lang = "en" if str(locale).startswith("en") else "ar"
     await funnel.track("ceo_problem_submitted", http_request, {"lang": lang})
-    result = await ceo_advisor.diagnose(problem, provider=provider, locale=locale)
+    from src.services import prompt_refiner
+
+    refined = await prompt_refiner.refine(problem, provider=provider, audience="visitor", lang=lang,
+                                          allow_questions=False)
+    result = await ceo_advisor.diagnose(problem, provider=provider, locale=locale, brief=refined["brief"])
     plan = result.get("plan") if isinstance(result, dict) else None
     if isinstance(plan, dict) and result.get("offer", True):
         await funnel.track("ceo_plan_recommended", http_request,
@@ -2988,6 +3003,9 @@ class TeamCommandRequest(BaseModel):
     members: Optional[list[str]] = None
     lead_id: Optional[str] = None
     lang: Optional[str] = None
+    # Owner's answers to the converter's clarifying questions; when present no
+    # new questions are asked and the run starts.
+    answers: Optional[str] = None
 
 
 async def _team_client_brief(lead_id: Optional[str], lang: str) -> str:
@@ -3037,6 +3055,19 @@ async def owner_team_command(body: TeamCommandRequest, http_request: Request):
     provider = getattr(app.state, "model_provider", None)
 
     async def events():
+        from src.services import prompt_refiner
+
+        raw_answers = (body.answers or "").strip()[:2000]
+        answered = bool(raw_answers)  # "—" = the owner chose to run without answering
+        answers = "" if raw_answers in ("—", "-") else raw_answers
+        refined = await prompt_refiner.refine(
+            command + (f"\n\nإجابات المالك على الأسئلة:\n{answers}" if answers else ""),
+            provider=provider, audience="owner", lang=lang, context=client, allow_questions=not answered,
+        )
+        if refined["questions"]:
+            yield team_command_sse({"type": "clarify", "questions": refined["questions"]})
+            return
+        brief = refined["brief"] or (f"إجابات المالك:\n{answers}" if answers else "")
         ex = None
         try:
             async with app.state.session_factory() as session:
@@ -3045,7 +3076,7 @@ async def owner_team_command(body: TeamCommandRequest, http_request: Request):
             ex = None
         if ex is not None:
             yield team_command_sse({"type": "run", "id": str(ex.id)})
-        async for event in team_command.run(command, provider=provider, selected=members, client=client, lang=lang):
+        async for event in team_command.run(command, provider=provider, selected=members, client=client, lang=lang, brief=brief):
             if ex is not None:
                 try:
                     async with app.state.session_factory() as session:

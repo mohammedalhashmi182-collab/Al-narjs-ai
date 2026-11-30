@@ -195,13 +195,20 @@ async def run(
     selected: Optional[list[str]] = None,
     client: str = "",
     lang: str = "ar",
+    brief: str = "",
 ) -> AsyncIterator[dict]:
-    """Yield events: plan, member_start, member_done, review, final, error, unavailable."""
+    """Yield events: plan, member_start, member_done, review, final, error, unavailable.
+
+    ``brief`` is the hidden professional rewrite from prompt_refiner; agents
+    read it after the owner's own words, which stay the recorded command.
+    """
     try:
-        text = validate(command)
+        owner_text = validate(command)
     except CommandError:
         yield {"type": "error", "message": "command too short"}
         return
+    brief = (brief or "").strip()[:2400]
+    text = f"{owner_text}\n\n— صياغة احترافية للطلب / Structured brief —\n{brief}" if brief else owner_text
     if not model_ready(provider):
         yield {"type": "unavailable"}
         return
@@ -216,7 +223,7 @@ async def run(
     except Exception:  # noqa: BLE001 - the run continues with the owner's command as the task
         raw_plan = ""
     plan = parse_plan(raw_plan, members)
-    tasks = {m: plan.get(m) or text for m in members}
+    tasks = {m: plan.get(m) or owner_text for m in members}
     yield {"type": "plan", "tasks": [{"role": m, "code": DEPS[m], "name": _name(m, lang), "task": tasks[m]} for m in members]}
     yield {"type": "member_done", "role": "director", "code": DEPS["director"], "name": _name("director", lang),
            "text": "\n".join(f"• {_name(m, lang)}: {tasks[m]}" for m in members)}
