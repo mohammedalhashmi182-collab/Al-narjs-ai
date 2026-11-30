@@ -1832,31 +1832,34 @@ async def consult_page(request: Request):
 
 @app.get("/start", response_class=HTMLResponse)
 async def saas_start_page(request: Request):
-    """Self-serve landing (SAR credit plans via Moyasar/PayPal + live demo). /ar/start and /en/start."""
-    from src.services import saas_offer
+    """Landing with the live demo. Plans are the same three paid plans as /pricing
+    (catalog.PACKAGES), with the portal's Moyasar checkout links. There is no free plan."""
+    from src.services import catalog, checkout_link, saas_offer
 
     lang = _page_lang(request)
     plans = []
-    for p in saas_offer.PLANS:
+    for key, p in catalog.PACKAGES.items():
+        monthly = catalog.plan_amount(key, "monthly") // 100
+        annual_total = catalog.plan_amount(key, "annual") // 100
         plans.append({
-            "key": p.key,
-            "name": p.name_ar if lang == "ar" else p.name_en,
-            "monthly": p.monthly_sar,
-            "annual": p.annual_monthly_sar,
-            "annual_total": p.annual_total_sar,
-            "usd_monthly": p.usd(p.monthly_sar),
-            "usd_annual": p.usd(p.annual_monthly_sar),
-            "credits": p.credits,
-            "features": p.features_ar if lang == "ar" else p.features_en,
-            "popular": p.popular,
-            "href_monthly": saas_offer.checkout_href(p, "monthly", lang),
-            "href_annual": saas_offer.checkout_href(p, "annual", lang),
+            "key": key,
+            "name": p["name"] if lang == "ar" else p["name_en"],
+            "monthly": monthly,
+            "annual": annual_total // 12,
+            "annual_total": annual_total,
+            "setup": catalog.setup_fee(key) // 100,
+            "features": list(p["scope"] if lang == "ar" else p["scope_en"])[:5],
+            "popular": key == "numuw",
+            "href_monthly": checkout_link.subscribe_path(key),
+            "href_annual": checkout_link.subscribe_path(key, billing="annual"),
         })
+    saving = 0
+    if plans and plans[0]["monthly"]:
+        saving = round(100 - plans[0]["annual_total"] * 100 / (plans[0]["monthly"] * 12))
     return templates.TemplateResponse(request, "saas.html", {
         "ar": lang == "ar",
         "plans": plans,
-        "topups": saas_offer.TOPUPS,
-        "credit_costs": saas_offer.CREDIT_COSTS,
+        "annual_saving": saving,
         "whatsapp": saas_offer.PUBLIC_WHATSAPP,
     })
 

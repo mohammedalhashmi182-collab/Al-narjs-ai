@@ -9,12 +9,12 @@
 {{ seo.head(
     "النرجس | موظف ذكي يكتب منتجات متجرك ويرد على عملائك",
     "Al-Narjis | AI that writes your product pages and answers your customers",
-    "وصف منتجات احترافي وردود ذكية على عملاء متجرك بالعربي والإنجليزي. جرّبه مجاناً الحين بدون تسجيل.",
-    "Professional product copy and smart customer replies in Arabic and English. Try it free now, no sign-up.",
+    "وصف منتجات احترافي وردود ذكية على عملاء متجرك بالعربي والإنجليزي. جرّب العرض المباشر الحين، والباقات من 790 ريال شهرياً.",
+    "Professional product copy and smart customer replies in Arabic and English. Try the live demo now; plans from SAR 790 a month.",
     _base_path, 'website',
     {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Al Narjis AI",
      "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "url": "https://alnarjisai.com/" ~ _lang ~ "/start",
-     "offers": {"@type": "AggregateOffer", "priceCurrency": "SAR", "lowPrice": "0", "highPrice": "489", "offerCount": "4"}}
+     "offers": {"@type": "AggregateOffer", "priceCurrency": "SAR", "lowPrice": "{{ plans[0].monthly }}", "highPrice": "{{ plans[-1].monthly }}", "offerCount": "{{ plans|length }}"}}
 ) }}
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
@@ -40,7 +40,7 @@
     <div class="sx-actions">
       {% if ar %}<a class="sx-lang" href="/en{{ _base_path }}" hreflang="en" lang="en">EN</a>{% else %}<a class="sx-lang" href="/ar{{ _base_path }}" hreflang="ar" lang="ar">ع</a>{% endif %}
       <a class="sx-btn sx-btn-ghost" href="/portal">{{ 'دخول' if ar else 'Log in' }}</a>
-      <a class="sx-btn sx-btn-dark" href="#demo">{{ 'ابدأ مجاناً' if ar else 'Start free' }}</a>
+      <a class="sx-btn sx-btn-dark" href="#pricing">{{ 'اشترك الحين' if ar else 'Subscribe' }}</a>
     </div>
   </nav>
 </header>
@@ -53,10 +53,10 @@
       <h1 id="hero-h">{% if ar %}متجرك يبيع<br><span class="sx-mark">وأنت نايم.</span>{% else %}Your store sells<br><span class="sx-mark">while you sleep.</span>{% endif %}</h1>
       <p class="sx-lead">{{ 'النرجس يكتب وصف منتجاتك، ويرد على عملائك خلال دقيقة، ويجهّز محتواك التسويقي، بالعربي والإنجليزي.' if ar else 'Al-Narjis writes your product pages, answers customers within a minute and drafts your marketing, in Arabic and English.' }}</p>
       <div class="sx-ctas">
-        <a class="sx-btn sx-btn-dark sx-btn-lg" href="#demo">{{ 'ابدأ مجاناً' if ar else 'Start free' }} <span aria-hidden="true">{{ '←' if ar else '→' }}</span></a>
-        <a class="sx-btn sx-btn-glass sx-btn-lg" href="#pricing">{{ 'شوف الأسعار' if ar else 'See pricing' }}</a>
+        <a class="sx-btn sx-btn-dark sx-btn-lg" href="#pricing">{{ 'شوف الباقات' if ar else 'See plans' }} <span aria-hidden="true">{{ '←' if ar else '→' }}</span></a>
+        <a class="sx-btn sx-btn-glass sx-btn-lg" href="#demo">{{ 'جرّب العرض المباشر' if ar else 'Try the live demo' }}</a>
       </div>
-      <p class="sx-note">{{ '30 مهمة مجانية كل شهر · بدون بطاقة' if ar else '30 free tasks every month · no card' }}</p>
+      <p class="sx-note">{{ 'الدفع بمدى والبطاقات وApple Pay عبر ميسّر' if ar else 'Pay with mada, cards and Apple Pay via Moyasar' }}</p>
     </div>
     <div class="sx-hero-cards" aria-hidden="true">
       <div class="sx-glass sx-float sx-float-a"><b>{{ 'وصف منتج' if ar else 'Product copy' }}</b><p>{{ 'عطر عود ملكي: ثبات يدوم طول اليوم، بلمسة شرقية تفرق.' if ar else 'Royal Oud perfume: lasts all day, with an Eastern touch that stands out.' }}</p><small>{{ 'مثال توضيحي' if ar else 'Illustrative example' }}</small></div>
@@ -88,7 +88,7 @@
     <div class="sx-demo-out" aria-live="polite">
       <div class="sx-out-head"><b>{{ 'النتيجة' if ar else 'Result' }}</b><button type="button" class="sx-copy" id="demoCopy" data-done="{{ 'تم النسخ' if ar else 'Copied' }}" hidden>{{ 'نسخ' if ar else 'Copy' }}</button></div>
       <pre id="demoOut" class="sx-out">{{ 'اضغط «ولّد» وشوف موظفك الذكي يكتب.' if ar else 'Press “Generate” and watch your AI employee write.' }}</pre>
-      <p class="sx-demo-msg" id="demoMsg" role="alert" hidden data-error="{{ 'تعذّر التوليد الحين. جرّب بعد شوي.' if ar else 'Could not generate right now. Try again shortly.' }}" data-limit="{{ 'خلصت تجارب اليوم. سجّل مجاناً وخذ 30 مهمة كل شهر.' if ar else 'You used today’s tries. Sign up free for 30 tasks a month.' }}"></p>
+      <p class="sx-demo-msg" id="demoMsg" role="alert" hidden data-error="{{ 'تعذّر التوليد الحين. جرّب بعد شوي.' if ar else 'Could not generate right now. Try again shortly.' }}" data-limit="{{ 'خلصت تجارب اليوم. اختر باقتك وكمّل مع فريق النرجس.' if ar else 'You used today’s tries. Pick a plan to continue with the Al-Narjis team.' }}"></p>
     </div>
   </div>
 </section>
@@ -119,10 +119,10 @@
 
 <section id="pricing" class="sx-wrap sx-sec" aria-labelledby="price-h">
   <h2 id="price-h">{{ 'أسعار واضحة' if ar else 'Simple pricing' }}</h2>
-  <p class="sx-sub">{{ 'كل مهمة = رصيد واحد. ابدأ مجاناً، وارقَ لما تحتاج.' if ar else 'One task = one credit. Start free, upgrade when you need to.' }}</p>
+  <p class="sx-sub">{{ 'نفس باقات النرجس: ادفع شهرياً أو سنوياً، ورسوم الإعداد لمرة واحدة واضحة على كل باقة.' if ar else 'The same Al-Narjis plans: pay monthly or yearly, with a clear one-time setup fee on each plan.' }}</p>
   <div class="sx-toggle" role="group" aria-label="{{ 'فترة الدفع' if ar else 'Billing period' }}">
     <button type="button" data-period="monthly" aria-pressed="true">{{ 'شهري' if ar else 'Monthly' }}</button>
-    <button type="button" data-period="annual" aria-pressed="false">{{ 'سنوي' if ar else 'Yearly' }} <span class="sx-save">−20%</span></button>
+    <button type="button" data-period="annual" aria-pressed="false">{{ 'سنوي' if ar else 'Yearly' }} {% if annual_saving %}<span class="sx-save">−{{ annual_saving }}%</span>{% endif %}</button>
   </div>
   <div class="sx-plans">
     {% for p in plans %}
@@ -130,26 +130,14 @@
       {% if p.popular %}<span class="sx-badge">{{ 'الأكثر طلباً' if ar else 'Most popular' }}</span>{% endif %}
       <h3>{{ p.name }}</h3>
       <div class="sx-price"><b data-monthly="{{ p.monthly }}" data-annual="{{ p.annual }}">{{ p.monthly }}</b><span>{{ 'ريال / شهرياً' if ar else 'SAR / month' }}</span></div>
-      {% if p.monthly %}<p class="sx-usd" data-monthly="{{ '≈ $' ~ p.usd_monthly }}" data-annual="{{ '≈ $' ~ p.usd_annual }}">≈ ${{ p.usd_monthly }}</p>{% endif %}
-      <p class="sx-billed" data-monthly="{{ ('بدون التزام' if ar else 'No commitment') if p.monthly else ('مجاني دائماً' if ar else 'Free forever') }}" data-annual="{{ (('يُدفع سنوياً ' ~ '{:,}'.format(p.annual_total) ~ ' ريال') if ar else ('Billed SAR ' ~ '{:,}'.format(p.annual_total) ~ ' yearly')) if p.monthly else ('مجاني دائماً' if ar else 'Free forever') }}">{{ ('بدون التزام' if ar else 'No commitment') if p.monthly else ('مجاني دائماً' if ar else 'Free forever') }}</p>
+      <p class="sx-usd">{% if p.setup %}{{ ('+ ' ~ '{:,}'.format(p.setup) ~ ' ريال رسوم إعداد لمرة واحدة') if ar else ('+ SAR ' ~ '{:,}'.format(p.setup) ~ ' one-time setup') }}{% else %}{{ 'بدون رسوم إعداد' if ar else 'No setup fee' }}{% endif %}</p>
+      <p class="sx-billed" data-monthly="{{ 'يُدفع شهرياً' if ar else 'Billed monthly' }}" data-annual="{{ ('يُدفع سنوياً ' ~ '{:,}'.format(p.annual_total) ~ ' ريال') if ar else ('Billed SAR ' ~ '{:,}'.format(p.annual_total) ~ ' yearly') }}">{{ 'يُدفع شهرياً' if ar else 'Billed monthly' }}</p>
       <ul>{% for f in p.features %}<li>{{ f }}</li>{% endfor %}</ul>
-      {% if p.monthly == 0 %}
-      <a class="sx-btn sx-btn-line" href="#demo">{{ 'ابدأ مجاناً' if ar else 'Start free' }}</a>
-      {% else %}
       <a class="sx-btn {{ 'sx-btn-accent' if p.popular else 'sx-btn-line' }}" href="{{ p.href_monthly }}" data-href-monthly="{{ p.href_monthly }}" data-href-annual="{{ p.href_annual }}">{{ 'اشترك' if ar else 'Subscribe' }}</a>
-      {% endif %}
     </article>
     {% endfor %}
   </div>
-  <div class="sx-glass sx-topup">
-    <div><b>{{ 'شحن رصيد إضافي، ما ينتهي' if ar else 'Extra credits that never expire' }}</b>
-      <p>{% for c, sar in topups %}{{ '{:,}'.format(c) }} {{ 'رصيد' if ar else 'credits' }} = {{ sar }} {{ 'ريال' if ar else 'SAR' }}{% if not loop.last %} · {% endif %}{% endfor %}</p></div>
-    <div class="sx-costs">{% for a, e, n in credit_costs %}<span>{{ a if ar else e }}: <b>{{ n }}</b></span>{% endfor %}</div>
-  </div>
-  <div class="sx-glass sx-managed">
-    <div><b>{{ 'تبينا نشغّل كل شي عنك؟' if ar else 'Want us to run it all for you?' }}</b><p>{{ 'النرجس المُدار: فريقنا يركّب ويشغّل ويراجع، بباقات بالريال للمنشآت في السعودية والخليج.' if ar else 'Al-Narjis Managed: our team sets up, runs and reviews everything, with SAR plans for businesses in Saudi Arabia and the Gulf.' }}</p></div>
-    <a class="sx-btn sx-btn-dark" href="/{{ _lang }}/home#pricing">{{ 'شوف الباقات المُدارة' if ar else 'See managed plans' }}</a>
-  </div>
+  <p class="sx-sub"><a href="/{{ _lang }}/pricing">{{ 'كل تفاصيل الباقات والإضافات في صفحة الأسعار' if ar else 'Full plan details and add-ons on the pricing page' }}</a></p>
 </section>
 
 <section id="faq" class="sx-wrap sx-sec" aria-labelledby="faq-h">
@@ -162,14 +150,13 @@
   </div>
   <div class="sx-faq">
     {% set faqs = [
-      ('هل أحتاج بطاقة للباقة المجانية؟', 'لا. 30 مهمة كل شهر بدون بطاقة.', 'Do I need a card for the free plan?', 'No. 30 tasks every month, no card.'),
-      ('وش يصير لو خلص رصيدي؟', 'تشحن رصيد إضافي ما ينتهي، أو ترقّي الباقة.', 'What if I run out of credits?', 'Top up with credits that never expire, or upgrade your plan.'),
+      ('وش الفرق بين الباقات؟', 'حد المحادثات الشهري ورسوم ميتا المشمولة وعدد الموظفين الأذكياء. التفاصيل كاملة في صفحة الأسعار.', 'What is the difference between plans?', 'The monthly conversation cap, the Meta fees covered and the number of AI staff. Full details are on the pricing page.'),
       ('هل يكتب باللهجة السعودية؟', 'نعم، وتختار النبرة اللي تناسب علامتك.', 'Can it write in Saudi dialect?', 'Yes, and you choose the tone that fits your brand.'),
       ('هل يرد على واتساب؟', 'نعم من باقة النمو. رسوم رسائل واتساب اللي تأخذها ميتا تكون على حسابك.', 'Does it answer on WhatsApp?', 'Yes, from the Growth plan. WhatsApp message fees charged by Meta are billed to your account.'),
       ('وين تنحفظ بياناتي؟', 'في خوادم مشفّرة، وتقدر تحذفها من صفحة حذف البيانات.', 'Where is my data stored?', 'On encrypted servers, and you can delete it from the data deletion page.'),
       ('أقدر ألغي بأي وقت؟', 'نعم، ويظل الاشتراك شغال لين نهاية الفترة المدفوعة.', 'Can I cancel anytime?', 'Yes. Your plan stays active until the end of the paid period.'),
       ('هل يشتغل مع سلة وزد وشوبيفاي؟', 'يمكنك إدخال النص أو رفع ملف CSV. الربط المباشر غير مشمول في هذه التجربة.', 'Does it work with Salla, Zid and Shopify?', 'Enter text or upload a CSV. Direct integrations are not included in this demo.'),
-      ('وش طرق الدفع؟', 'مدى والبطاقات وApple Pay عبر ميسّر بالريال، أو PayPal بالدولار بسعر الصرف الثابت 3.75.', 'How can I pay?', 'mada, cards and Apple Pay via Moyasar in SAR, or PayPal in USD at the fixed 3.75 rate.')
+      ('وش طرق الدفع؟', 'مدى والبطاقات وApple Pay عبر ميسّر بالريال.', 'How can I pay?', 'mada, cards and Apple Pay via Moyasar in SAR.')
     ] %}
     {% for qa, aa, qe, ae in faqs %}
     <details class="sx-glass"><summary>{{ qa if ar else qe }}</summary><p>{{ aa if ar else ae }}</p></details>
@@ -179,8 +166,8 @@
 
 <section class="sx-wrap sx-sec" aria-labelledby="end-h">
   <div class="sx-glass sx-end">
-    <div><h2 id="end-h">{{ 'جرّب قبل ما تقرر' if ar else 'Try before you decide' }}</h2><p>{{ 'ثلاث تجارب مجانية الحين، و30 مهمة كل شهر بعد التسجيل.' if ar else 'Three free tries now, and 30 tasks a month after sign-up.' }}</p></div>
-    <div class="sx-ctas"><a class="sx-btn sx-btn-dark sx-btn-lg" href="#demo">{{ 'ابدأ مجاناً' if ar else 'Start free' }}</a><a class="sx-btn sx-btn-glass sx-btn-lg" href="{{ whatsapp }}" target="_blank" rel="noopener noreferrer">{{ 'واتساب' if ar else 'WhatsApp' }}</a></div>
+    <div><h2 id="end-h">{{ 'جرّب قبل ما تقرر' if ar else 'Try before you decide' }}</h2><p>{{ 'جرّب العرض المباشر فوق، وبعدها اختر باقتك.' if ar else 'Try the live demo above, then pick your plan.' }}</p></div>
+    <div class="sx-ctas"><a class="sx-btn sx-btn-dark sx-btn-lg" href="#pricing">{{ 'اختر باقتك' if ar else 'Pick your plan' }}</a><a class="sx-btn sx-btn-glass sx-btn-lg" href="{{ whatsapp }}" target="_blank" rel="noopener noreferrer">{{ 'واتساب' if ar else 'WhatsApp' }}</a></div>
   </div>
 </section>
 </main>
@@ -197,7 +184,7 @@
   </nav>
 </footer>
 
-<a class="sx-btn sx-btn-dark sx-mobile-cta" href="#demo">{{ 'ابدأ مجاناً' if ar else 'Start free' }}</a>
+<a class="sx-btn sx-btn-dark sx-mobile-cta" href="#pricing">{{ 'اشترك الحين' if ar else 'Subscribe' }}</a>
 
 <script src="/static/js/narjis-saas.js" defer></script>
 </body>
