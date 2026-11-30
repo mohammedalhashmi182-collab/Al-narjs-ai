@@ -71,11 +71,11 @@ def test_favicon_ico_route(client):
 
 def test_landing_uses_new_logo(client):
     html = client.get("/ar/home").text
-    assert "/static/brand/diamond-2026-11-30/mark.webp" in html
+    assert "/static/brand/approved-2026-11-27/mark.webp" in html
     assert "/static/logo.svg" not in html
     assert 'rel="manifest"' in html
-    assert "/static/brand/diamond-2026-11-30/favicon.png" in html
-    assert "/static/brand/diamond-2026-11-30/og-image.jpg" in html
+    assert "/static/brand/approved-2026-11-27/favicon.png" in html
+    assert "/static/brand/approved-2026-11-27/og-image.jpg" in html
     assert "/static/logo.png" not in html
 
 

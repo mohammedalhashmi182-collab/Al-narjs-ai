@@ -10,7 +10,6 @@
 <html lang="{{ _lang }}" dir="{{ 'rtl' if ar else 'ltr' }}">
 <head>
 {{ doc.head(('عرض تجريبي · ' if ar else 'Demo · ') ~ brand.name ~ ' × ' ~ ('النرجس' if ar else 'Al-Narjis AI')) }}
-<link rel="stylesheet" href="/static/css/narjis-role-icons.css">
 </head>
 <body style="{{ doc.body_style(brand) }}">
 {{ doc.bar(ar, '/acquisition/leads/' ~ lead.id, ('نسخة العميل بهويته' if brand.has else 'أضف رابط متجر العميل من بطاقته لتظهر هويته هنا') ~ ' · اعرضها أو اطبعها PDF.', ('Client copy in their brand' if brand.has else 'Add the client store link on their card to show their brand') ~ ' · show it or print to PDF.') }}
