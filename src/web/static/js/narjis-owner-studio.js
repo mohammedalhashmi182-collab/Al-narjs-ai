@@ -103,6 +103,7 @@
       var v = d.suggested_variant;
       setVariant(v, d.draft && d.draft.lang === state.lang ? d.draft : null);
       loadPrep();
+      loadBrand(id);
       if (window.matchMedia('(max-width: 1023px)').matches) $('clientPanel').scrollIntoView({ block: 'start' });
     }).catch(function () { say(T('تعذّر فتح العميل.', 'Could not open this client.')); });
   }
@@ -453,6 +454,66 @@
     }
     $('cmdRefresh').addEventListener('click', loadRuns);
     loadRuns();
+  }
+
+  // ---------------------------------------------------------------- client brand
+  var brandColorTouched = false;
+  function showBrand(view, brand) {
+    var box = $('bPreview'); if (!box) return;
+    box.textContent = '';
+    box.style.background = view && view.has ? view.color : '';
+    if (view && view.logo_url) {
+      var img = document.createElement('img');
+      img.src = view.logo_url; img.alt = ''; img.referrerPolicy = 'no-referrer';
+      img.className = 'w-full h-full object-contain bg-white';
+      img.addEventListener('error', function () { img.remove(); box.textContent = (view.name || '?').charAt(0); });
+      box.appendChild(img);
+    } else {
+      box.textContent = view && view.name ? view.name.charAt(0) : '؟';
+    }
+    $('bName').textContent = view && view.has ? view.name : T('هوية العميل', 'Client brand');
+    $('bMeta').textContent = view && view.has
+      ? [view.color, brand && brand.site_url ? brand.site_url.replace(/^https?:\/\//, '').replace(/\/$/, '') : ''].filter(Boolean).join(' · ')
+      : T('أضف رابط متجره، فيظهر شعاره ولونه في الديمو وعرض السعر.', 'Add their store link; the logo and colour appear on the demo and proposal.');
+    if (brand && brand.site_url) $('bUrl').value = brand.site_url;
+    if (view && view.has) $('bColor').value = view.color;
+    brandColorTouched = false;
+  }
+  function loadBrand(id) {
+    if (!$('bForm')) return;
+    $('cDemo').href = '/acquisition/leads/' + encodeURIComponent(id) + '/demo';
+    $('cProposal').href = '/acquisition/leads/' + encodeURIComponent(id) + '/proposal';
+    $('bUrl').value = ''; $('bStatus').textContent = '';
+    showBrand(null, null);
+    api('/api/acquisition/leads/' + encodeURIComponent(id) + '/brand').then(function (r) { if (state.current === id) showBrand(r.view, r.brand); }).catch(function () {});
+  }
+  if ($('bForm')) {
+    $('bColor').addEventListener('input', function () { brandColorTouched = true; });
+    $('bForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!state.current) return;
+      var url = $('bUrl').value.trim();
+      var body = {};
+      if (url) body.url = url;
+      if (brandColorTouched) body.color = $('bColor').value;
+      if (!body.url && !body.color) { $('bStatus').textContent = T('اكتب رابط المتجر أو اختر لونًا.', 'Enter the store link or pick a colour.'); return; }
+      var b = $('bFetch'); b.disabled = true;
+      $('bStatus').textContent = url ? T('أقرأ متجر العميل…', 'Reading the client store…') : T('أحفظ…', 'Saving…');
+      var id = state.current;
+      api('/api/acquisition/leads/' + encodeURIComponent(id) + '/brand', body).then(function (r) {
+        b.disabled = false;
+        if (state.current !== id) return;
+        showBrand(r.view, r.brand);
+        $('bStatus').textContent = r.warning
+          ? T('ما قدرت أقرأ المتجر، حفظت اللون فقط.', 'Could not read the store; saved the colour only.')
+          : T('تم. الديمو وعرض السعر صاروا بهوية العميل.', 'Done. The demo and proposal now use the client brand.');
+      }).catch(function (err) {
+        b.disabled = false;
+        $('bStatus').textContent = /422/.test(err.message || '')
+          ? T('ما قدرت أقرأ هذا الرابط. تأكد منه، أو اختر لون العميل يدويًا.', 'Could not read this link. Check it, or pick the colour manually.')
+          : T('تعذّر الحفظ.', 'Could not save.');
+      });
+    });
   }
 
   // ---------------------------------------------------------------- approval queue

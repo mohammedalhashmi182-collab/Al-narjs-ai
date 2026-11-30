@@ -17,7 +17,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 
 from src.config.settings import get_settings
@@ -30,7 +30,7 @@ from src.models import (
     CampaignLead,
     LeadEvent,
 )
-from src.services import demo_content, lead_importer
+from src.services import client_brand, demo_content, lead_importer
 from src.services.lead_campaigns import (
     DEFAULT_BATCH_SIZE,
     build_campaign,
@@ -199,13 +199,14 @@ async def sales_lead_demo_page(request: Request, lead_id: str):
         if not lead:
             raise HTTPException(404, "Lead not found")
         lead_dict = _lead_dict(lead)
+        brand = client_brand.brand_view(lead.raw_data, lead.company_name)
 
     package_key = lead_dict.get("suggested_package") or "social"
     detail = demo_content.get_package_detail(package_key) or demo_content.get_package_detail("social")
     return templates.TemplateResponse(
         request,
         "sales_demo.html",
-        {"lead": lead_dict, "detail": detail, "package_key": package_key},
+        {"lead": lead_dict, "detail": detail, "package_key": package_key, "brand": brand},
     )
 
 
@@ -222,6 +223,7 @@ async def sales_lead_proposal_page(request: Request, lead_id: str):
         if not lead:
             raise HTTPException(404, "Lead not found")
         lead_dict = _lead_dict(lead)
+        brand = client_brand.brand_view(lead.raw_data, lead.company_name)
 
     package_key = lead_dict.get("suggested_package") or "social"
     detail = demo_content.get_package_detail(package_key) or demo_content.get_package_detail("social")
@@ -243,6 +245,7 @@ async def sales_lead_proposal_page(request: Request, lead_id: str):
         "sales_proposal.html",
         {
             "lead": lead_dict,
+            "brand": brand,
             "detail": detail,
             "package_key": package_key,
             "price": price,
@@ -568,6 +571,56 @@ async def sales_do_not_contact(request: Request, lead_id: str):
 class ProfileRequest(BaseModel):
     system: Optional[str] = None
     segment: Optional[str] = None
+
+
+class BrandRequest(BaseModel):
+    url: Optional[str] = Field(None, max_length=500)
+    name: Optional[str] = Field(None, max_length=80)
+    logo_url: Optional[str] = Field(None, max_length=1000)
+    color: Optional[str] = Field(None, max_length=7)
+
+
+@router.get("/api/acquisition/leads/{lead_id}/brand", dependencies=[Depends(require_owner)])
+async def sales_get_brand(request: Request, lead_id: str):
+    async with _session_factory(request)() as session:
+        lead = (
+            await session.execute(select(AcquisitionLead).where(AcquisitionLead.id == _uuid(lead_id)))
+        ).scalar_one_or_none()
+        if not lead:
+            raise HTTPException(404, "Lead not found")
+        raw = lead.raw_data if isinstance(lead.raw_data, dict) else {}
+        return {"brand": raw.get("brand") or None, "view": client_brand.brand_view(raw, lead.company_name)}
+
+
+@router.post("/api/acquisition/leads/{lead_id}/brand", dependencies=[Depends(require_owner)])
+async def sales_set_brand(request: Request, lead_id: str, body: BrandRequest):
+    """Pull the client's name, logo and colour from their store link; manual values win."""
+    async with _session_factory(request)() as session:
+        lead = (
+            await session.execute(select(AcquisitionLead).where(AcquisitionLead.id == _uuid(lead_id)))
+        ).scalar_one_or_none()
+        if not lead:
+            raise HTTPException(404, "Lead not found")
+        raw = dict(lead.raw_data) if isinstance(lead.raw_data, dict) else {}
+        brand = dict(raw.get("brand")) if isinstance(raw.get("brand"), dict) else {}
+        warning = None
+        try:
+            if body.url:
+                try:
+                    brand = await client_brand.fetch_brand(body.url)
+                except client_brand.BrandFetchError as exc:
+                    if not (body.name or body.logo_url or body.color):
+                        raise HTTPException(422, f"brand_fetch_failed:{exc}") from exc
+                    warning = str(exc)
+                    brand["site_url"] = body.url
+            brand = client_brand.merge_manual(brand, name=body.name, logo_url=body.logo_url, color=body.color)
+        except client_brand.BrandFetchError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        raw["brand"] = brand
+        lead.raw_data = raw
+        await _log_event(session, lead, "brand_updated", note=brand.get("source"))
+        await session.commit()
+        return {"brand": brand, "view": client_brand.brand_view(raw, lead.company_name), "warning": warning}
 
 
 @router.post("/api/acquisition/leads/{lead_id}/profile", dependencies=[Depends(require_owner)])

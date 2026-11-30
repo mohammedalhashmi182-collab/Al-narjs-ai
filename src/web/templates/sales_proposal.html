@@ -1,125 +1,149 @@
 {% import "partials/_client_doc.html" as doc %}
+{% import "partials/_role_icon.html" as ri %}
 {% set _lang = page_lang(request) %}
 {% set ar = _lang == 'ar' %}
 {% set seg = lead.segment_label or lead.segment or '' %}
+{% set cur = 'ر.س' if ar else 'SAR' %}
 <!DOCTYPE html>
 <html lang="{{ _lang }}" dir="{{ 'rtl' if ar else 'ltr' }}">
 <head>
-{{ doc.head(('عرض سعر · ' if ar else 'Proposal · ') ~ lead.company_name ~ ' | ' ~ ('النرجس' if ar else 'Al-Narjis AI')) }}
+{{ doc.head(('عرض سعر · ' if ar else 'Proposal · ') ~ brand.name ~ ' × ' ~ ('النرجس' if ar else 'Al-Narjis AI')) }}
 </head>
-<body>
+<body style="{{ doc.body_style(brand) }}">
 {{ doc.bar(ar, '/acquisition/leads/' ~ lead.id, 'نسخة العميل: الملاحظات الداخلية أسفل الصفحة لا تظهر في الطباعة.', 'Client copy: the internal notes at the bottom never print.') }}
-<main class="cd-doc">
-  <div class="cd-wrap">
-    <div class="cd-head">
-      <div class="cd-brand" dir="ltr" lang="en">AL-NARJIS AI</div>
-      <div class="cd-muted">{% if ar %}المرجع{% else %}Ref{% endif %} <span class="cd-num">{{ reference_id }}</span></div>
-    </div>
+<main class="cd-wrap">
 
-    <div class="cd-head" style="margin-top:28px">
+  <section class="cd-hero" aria-labelledby="heroH">
+    {{ doc.pixels() }}
+    {{ doc.lockup(brand) }}
+    <div class="cd-hero-grid">
       <div>
-        <span class="cd-eyebrow"><span class="dot" aria-hidden="true"></span>{% if ar %}عرض سعر مخصص{% else %}Personalised proposal{% endif %}</span>
-        <h1 class="cd-h1">{{ lead.company_name }}</h1>
-        <p class="cd-lead">{% if ar %}مقدَّم من النرجس للذكاء الاصطناعي{% if seg %} لنشاطكم في {{ seg }}{% endif %}.{% else %}Prepared by Al-Narjis AI{% if seg %} for your {{ seg }} business{% endif %}.{% endif %}</p>
+        <span class="cd-chip cd-rise d1"><span class="dot" aria-hidden="true"></span>{% if ar %}عرض سعر{% else %}Proposal{% endif %} · <span class="cd-num">{{ reference_id }}</span></span>
+        <h1 id="heroH" class="cd-rise d1">{% if ar %}عرض {{ brand.name }}<br><span class="soft">فريق جاهز، بسعر ثابت.</span>{% else %}{{ brand.name }}<br><span class="soft">a ready team, a fixed price.</span>{% endif %}</h1>
+        <p class="lead cd-rise d2">{% if ar %}مقدَّم من النرجس للذكاء الاصطناعي{% if seg %} لنشاطكم في {{ seg }}{% endif %}.{% else %}Prepared by Al-Narjis AI{% if seg %} for your {{ seg }} business{% endif %}.{% endif %}</p>
       </div>
-      <div class="cd-card cd-card--ink" style="min-width:240px">
-        <div class="cd-label">{% if ar %}الباقة{% else %}Plan{% endif %}</div>
-        <div class="cd-stat" style="margin-top:8px">{{ detail.name if ar else (detail.name_en or detail.name) }}</div>
-        <div class="cd-muted" style="margin-top:6px"><span class="cd-num">{{ price }}</span> {% if ar %}ر.س / شهر{% else %}SAR / month{% endif %}{% if vat_enabled() %} + {% if ar %}الضريبة{% else %}VAT{% endif %}{% endif %}</div>
+      <div class="cd-glass cd-rise d3">
+        <div class="k">{% if ar %}الباقة{% else %}Plan{% endif %}</div>
+        <div class="v">{{ detail.name if ar else (detail.name_en or detail.name) }}</div>
+        <div class="s"><span class="cd-num">{{ total }}</span> {{ cur }} {% if ar %}شهريًا{% else %}per month{% endif %}{% if vat_enabled() %} {% if ar %}شامل الضريبة{% else %}incl. VAT{% endif %}{% endif %}</div>
       </div>
     </div>
+    <div class="cd-kpis cd-rise d3">
+      <div><div class="v cd-num">{{ detail.team_size }}</div><div class="k">{% if ar %}وكيل متخصص{% else %}specialist agents{% endif %}</div></div>
+      <div><div class="v cd-num">24/7</div><div class="k">{% if ar %}تشغيل مستمر{% else %}always on{% endif %}</div></div>
+      <div><div class="v">{% if ar %}<span class="cd-num">7</span> أيام{% else %}<span class="cd-num">7</span> days{% endif %}</div><div class="k">{% if ar %}للبدء{% else %}to start{% endif %}</div></div>
+      <div><div class="v">{% if ar %}شهري{% else %}Monthly{% endif %}</div><div class="k">{% if ar %}بلا التزام توظيف{% else %}no hiring commitment{% endif %}</div></div>
+    </div>
+  </section>
 
-    <section class="cd-section" aria-labelledby="needH">
-      <div class="cd-grid">
-        <div class="cd-card cd-col-6">
-          <div class="cd-label">{% if ar %}ما فهمناه{% else %}What we understood{% endif %}</div>
-          <h2 class="cd-h2" id="needH" style="margin-top:8px">{% if ar %}الحاجة{% else %}The need{% endif %}</h2>
-          <p class="cd-lead">
-            {% if lead.quotation_without_purchase %}
-              {% if ar %}سبق أن طلبتم عرض سعر ولم يكتمل. هذا العرض يكمل من حيث توقفنا، بنطاق واضح وسعر ثابت.{% else %}You asked for a quote before and it did not complete. This picks up from there, with a clear scope and a fixed price.{% endif %}
-            {% elif lead.historical_customer %}
-              {% if ar %}عملتم معنا سابقًا، فنستأنف الخدمة بأقل وقت تجهيز.{% else %}You have worked with us before, so we can resume with minimal setup.{% endif %}
-            {% else %}
-              {% if ar %}نشاط{% if seg %} في {{ seg }}{% endif %} يحتاج تنفيذًا احترافيًا مستمرًا دون أعباء التوظيف الشهري.{% else %}A {{ seg or 'business' }} that needs steady professional execution without the overhead of monthly hiring.{% endif %}
-            {% endif %}
-          </p>
-        </div>
-        <div class="cd-card cd-col-6">
-          <div class="cd-label">{% if ar %}ما نقترحه{% else %}What we propose{% endif %}</div>
-          <h2 class="cd-h2" style="margin-top:8px">{% if ar %}فريق جاهز من {{ detail.team_size }} أعضاء{% else %}A ready team of {{ detail.team_size }}{% endif %}</h2>
-          <p class="cd-lead">{% if ar %}وكلاء ذكاء اصطناعي متخصصون يتولون التنفيذ طوال الأسبوع، بتكلفة شهرية ثابتة، دون التزام توظيف، والبدء خلال أيام.{% else %}Specialised AI agents running the work all week, at a fixed monthly cost, with no hiring commitment, starting within days.{% endif %}</p>
-        </div>
+  <section class="cd-section" aria-labelledby="needH">
+    <div class="cd-grid cd-grid--2">
+      <div class="cd-card">
+        <div class="cd-eyebrow">{% if ar %}ما فهمناه{% else %}What we understood{% endif %}</div>
+        <h3 id="needH">{% if ar %}الحاجة{% else %}The need{% endif %}</h3>
+        <p class="cd-sub" style="font-size:14px">
+          {% if lead.quotation_without_purchase %}
+            {% if ar %}سبق أن طلبتم عرض سعر ولم يكتمل. هذا العرض يكمل من حيث توقفنا، بنطاق واضح وسعر ثابت.{% else %}You asked for a quote before and it did not complete. This picks up from there, with a clear scope and a fixed price.{% endif %}
+          {% elif lead.historical_customer %}
+            {% if ar %}عملتم معنا سابقًا، فنستأنف الخدمة بأقل وقت تجهيز.{% else %}You have worked with us before, so we can resume with minimal setup.{% endif %}
+          {% else %}
+            {% if ar %}نشاط{% if seg %} في {{ seg }}{% endif %} يحتاج تنفيذًا احترافيًا مستمرًا دون أعباء التوظيف الشهري.{% else %}A {{ seg or 'business' }} that needs steady professional execution without the overhead of monthly hiring.{% endif %}
+          {% endif %}
+        </p>
       </div>
-    </section>
+      <div class="cd-card cd-card--tint">
+        <div class="cd-eyebrow">{% if ar %}ما نقترحه{% else %}What we propose{% endif %}</div>
+        <h3>{% if ar %}فريق من {{ detail.team_size }} وكلاء بهوية {{ brand.name }}{% else %}A team of {{ detail.team_size }} agents in {{ brand.name }}'s voice{% endif %}</h3>
+        <p class="cd-sub" style="font-size:14px">{% if ar %}وكلاء ذكاء اصطناعي متخصصون يتولون التنفيذ طوال الأسبوع، بتكلفة شهرية ثابتة، والبدء خلال أيام.{% else %}Specialised AI agents running the work all week, at a fixed monthly cost, starting within days.{% endif %}</p>
+      </div>
+    </div>
+  </section>
 
-    {% if detail.team %}
-    <section class="cd-section" aria-labelledby="teamH">
-      <header>
-        <div class="cd-label">{% if ar %}النطاق{% else %}Scope{% endif %}</div>
-        <h2 class="cd-h2" id="teamH" style="margin-top:8px">{% if ar %}الفريق والتسليمات{% else %}Team and deliverables{% endif %}</h2>
-      </header>
-      <div class="cd-grid">
-        {% for member in detail.team %}
-        <div class="cd-card cd-col-6" style="padding:22px">
-          <div class="cd-member-top">
-            <div class="cd-avatar" aria-hidden="true">{{ (member.no or '').replace('AG-', '') or loop.index }}</div>
-            <div>
-              <h3 class="cd-h3">{{ member.title_ar if ar else member.title_en }}</h3>
-              <div class="cd-muted">{{ member.title_en if ar else member.dept }}</div>
-            </div>
+  {% if detail.team %}
+  <section class="cd-section" aria-labelledby="teamH">
+    <div class="cd-eyebrow">{% if ar %}النطاق{% else %}Scope{% endif %}</div>
+    <h2 class="cd-h2" id="teamH">{% if ar %}الفريق والتسليمات{% else %}Team and deliverables{% endif %}</h2>
+    <ol class="cd-chain cd-chain--cols">
+      {% for member in detail.team %}
+      <li class="cd-link">
+        <div class="cd-node">{{ ri.role_icon(member.dept) }}</div>
+        <div class="cd-link-card">
+          <div class="cd-link-head">
+            <h3>{{ member.title_ar if ar else member.title_en }}</h3>
+            <span class="no cd-num">{{ '%02d' | format(loop.index) }}</span>
           </div>
-          {% set _s = member.sample_ar if ar else member.sample_en %}
-          {% if _s %}<p class="cd-muted" style="margin:12px 0 0;line-height:1.8">{{ _s | truncate(220) }}</p>{% endif %}
+          <div class="cd-muted">{{ member.dept if ar else member.title_ar }}</div>
         </div>
-        {% endfor %}
-      </div>
-    </section>
-    {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
 
-    <section class="cd-section" aria-labelledby="priceH">
-      <header>
-        <div class="cd-label">{% if ar %}الاستثمار{% else %}Investment{% endif %}</div>
-        <h2 class="cd-h2" id="priceH" style="margin-top:8px">{% if ar %}السعر والمدة{% else %}Price and timeline{% endif %}</h2>
-      </header>
-      <div class="cd-price-row{{ '' if vat_enabled() else ' cd-price-row--3' }}">
-        <div><div class="cd-label">{% if ar %}الاشتراك الشهري{% else %}Monthly plan{% endif %}</div><div class="cd-stat" style="margin-top:8px"><span class="cd-num">{{ price }}</span> <span class="cd-muted">{% if ar %}ر.س{% else %}SAR{% endif %}</span></div></div>
-        {% if vat_enabled() %}<div><div class="cd-label">{% if ar %}ضريبة القيمة المضافة{% else %}VAT{% endif %} <span class="cd-num">{{ vat_percent() }}%</span></div><div class="cd-stat" style="margin-top:8px"><span class="cd-num">{{ vat }}</span> <span class="cd-muted">{% if ar %}ر.س{% else %}SAR{% endif %}</span></div></div>{% endif %}
-        <div class="total"><div class="cd-label">{% if ar %}الإجمالي الشهري{% else %}Total / month{% endif %}</div><div class="cd-stat" style="margin-top:8px"><span class="cd-num">{{ total }}</span> <span style="opacity:.6;font-size:13px">{% if ar %}ر.س{% else %}SAR{% endif %}</span></div></div>
-        <div><div class="cd-label">{% if ar %}بدء التنفيذ{% else %}Start{% endif %}</div><div class="cd-stat" style="margin-top:8px">{% if ar %}خلال <span class="cd-num">7</span> أيام{% else %}<span class="cd-num">7</span> days{% endif %}</div></div>
+  <section class="cd-section" aria-labelledby="priceH">
+    <div class="cd-eyebrow">{% if ar %}الاستثمار{% else %}Investment{% endif %}</div>
+    <h2 class="cd-h2" id="priceH" style="margin-bottom:24px">{% if ar %}السعر والمدة{% else %}Price and timeline{% endif %}</h2>
+    <div class="cd-price">
+      <div class="cd-price-total">
+        <div class="k">{% if ar %}الإجمالي الشهري{% else %}Total per month{% endif %}</div>
+        <div class="big"><span class="cd-num">{{ total }}</span> <span class="cur">{{ cur }}</span></div>
+        <div class="k" style="margin-top:12px">{{ detail.name if ar else (detail.name_en or detail.name) }} · {% if ar %}يتجدد شهريًا{% else %}renews monthly{% endif %}</div>
       </div>
-    </section>
+      <div class="cd-price-lines">
+        <div class="row"><span>{% if ar %}الاشتراك الشهري{% else %}Monthly plan{% endif %}</span><b><span class="cd-num">{{ price }}</span> {{ cur }}</b></div>
+        {% if vat_enabled() %}<div class="row"><span>{% if ar %}ضريبة القيمة المضافة{% else %}VAT{% endif %} <span class="cd-num">{{ vat_percent() }}%</span></span><b><span class="cd-num">{{ vat }}</span> {{ cur }}</b></div>{% endif %}
+        <div class="row"><span>{% if ar %}بدء التنفيذ{% else %}Start{% endif %}</span><b>{% if ar %}خلال <span class="cd-num">7</span> أيام{% else %}within <span class="cd-num">7</span> days{% endif %}</b></div>
+        <div class="row"><span>{% if ar %}الرسوم الإضافية{% else %}Extra fees{% endif %}</span><b>{% if ar %}لا يوجد{% else %}None{% endif %}</b></div>
+      </div>
+    </div>
+  </section>
 
-    <section class="cd-section" aria-labelledby="nextH">
-      <div class="cd-grid">
-        <div class="cd-card cd-col-6">
-          <div class="cd-label">{% if ar %}الخطوات{% else %}Steps{% endif %}</div>
-          <h2 class="cd-h2" id="nextH" style="margin-top:8px">{% if ar %}كيف نبدأ{% else %}How we start{% endif %}</h2>
-          <ol class="cd-list" style="margin-top:18px">
-            <li><span class="n">1</span><span>{% if ar %}عرض تجريبي مخصص لشركتكم خلال 24 ساعة.{% else %}A personalised demo for your company within 24 hours.{% endif %}</span></li>
-            <li><span class="n">2</span><span>{% if ar %}عند الموافقة نرسل فاتورة الدفع، ونبدأ التنفيذ خلال 7 أيام.{% else %}On approval we send the invoice and start within 7 days.{% endif %}</span></li>
-            <li><span class="n">3</span><span>{% if ar %}تتابعون عمل الفريق عبر البوابة وتعتمدون مخرجاته.{% else %}You follow the team's work in the portal and approve its outputs.{% endif %}</span></li>
-          </ol>
+  <section class="cd-section" aria-labelledby="nextH">
+    <div class="cd-grid cd-grid--2">
+      <div class="cd-card">
+        <div class="cd-eyebrow">{% if ar %}الخطوات{% else %}Steps{% endif %}</div>
+        <h3 id="nextH">{% if ar %}كيف نبدأ{% else %}How we start{% endif %}</h3>
+        <ol class="cd-list">
+          <li><span class="n">1</span><span>{% if ar %}عرض تجريبي مخصص لشركتكم خلال 24 ساعة.{% else %}A personalised demo for your company within 24 hours.{% endif %}</span></li>
+          <li><span class="n">2</span><span>{% if ar %}عند الموافقة نرسل فاتورة الدفع، ونبدأ التنفيذ خلال 7 أيام.{% else %}On approval we send the invoice and start within 7 days.{% endif %}</span></li>
+          <li><span class="n">3</span><span>{% if ar %}تتابعون عمل الفريق عبر البوابة وتعتمدون مخرجاته.{% else %}You follow the team's work in the portal and approve its outputs.{% endif %}</span></li>
+        </ol>
+      </div>
+      <div class="cd-card">
+        <div class="cd-eyebrow">{% if ar %}الموافقة{% else %}Acceptance{% endif %}</div>
+        <h3>{% if ar %}للاعتماد{% else %}To accept{% endif %}</h3>
+        <p class="cd-muted" style="font-size:13px">{% if ar %}وقّعوا وأرسلوا الصفحة، أو ردّوا بالموافقة على البريد أو واتساب.{% else %}Sign and send this page, or reply with your approval by email or WhatsApp.{% endif %}</p>
+        <div class="cd-sign">
+          <div>{% if ar %}الاسم{% else %}Name{% endif %}</div>
+          <div>{% if ar %}التوقيع{% else %}Signature{% endif %}</div>
+          <div>{% if ar %}التاريخ{% else %}Date{% endif %}</div>
         </div>
-        <div class="cd-card cd-card--tint cd-col-6">
-          <div class="cd-label">{% if ar %}الدفع{% else %}Payment{% endif %}</div>
-          <h2 class="cd-h2" style="margin-top:8px">{% if ar %}فاتورة شهرية واضحة{% else %}A clear monthly invoice{% endif %}</h2>
-          <p class="cd-lead">{% if ar %}نرسل فاتورة شهرية، وبعد تأكيد الاستلام نفعّل الفريق. لا رسوم مخفية.{% else %}We send a monthly invoice; once payment is confirmed we activate the team. No hidden fees.{% endif %}</p>
-          <p class="cd-muted" style="margin-top:14px">{% if ar %}للموافقة أو الاستفسار: AlNarjisai@gmail.com أو واتساب ‎+966 55 297 8753‎.{% else %}To accept or ask: AlNarjisai@gmail.com or WhatsApp +966 55 297 8753.{% endif %}</p>
-        </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <aside class="cd-internal" aria-label="{% if ar %}ملاحظات داخلية{% else %}Internal notes{% endif %}">
-      <div style="margin-bottom:6px"><b>{% if ar %}للمالك فقط — لا يظهر في الطباعة{% else %}Owner only — never printed{% endif %}</b></div>
-      <div>{% if ar %}فئة الحملة{% else %}Tier{% endif %}: {{ tier }} · {% if ar %}نقاط الأدلة{% else %}evidence score{% endif %} {{ tier_score }}</div>
-      <div>{% if ar %}أساس التصنيف{% else %}Basis{% endif %}: {{ tier_reasons|join('؛ ') }}</div>
-      <div>{% if ar %}المصدر{% else %}Source{% endif %}: {{ provenance.source_file_basename }} / {{ provenance.source_sheet or '—' }} / code {{ provenance.source_customer_code or '—' }}</div>
-      {% if flags %}<div>{% if ar %}تنبيهات البيانات{% else %}Data flags{% endif %}: {{ flags|join('، ') }}</div>{% endif %}
-      <div>{% if ar %}كل ما في العرض مبني على سجل الفواتير والاتصالات، بلا نتائج أو شهادات مختلقة.{% else %}Everything above is built from invoice and contact records; no invented results or testimonials.{% endif %}</div>
-    </aside>
+  <section class="cd-band" aria-labelledby="ctaH">
+    <div>
+      <h2 id="ctaH">{% if ar %}نبدأ مع {{ brand.name }} هذا الأسبوع؟{% else %}Start with {{ brand.name }} this week?{% endif %}</h2>
+      <p>{% if ar %}للموافقة أو أي سؤال، نحن على بعد رسالة.{% else %}To accept or ask anything, we're one message away.{% endif %}</p>
+    </div>
+    <div class="acts">
+      <a class="cd-btn cd-btn--brand" href="https://api.whatsapp.com/send?phone=966552978753" target="_blank" rel="noopener noreferrer">{% if ar %}وافق عبر واتساب{% else %}Accept on WhatsApp{% endif %}</a>
+      <a class="cd-btn cd-btn--ghost-light" href="mailto:AlNarjisai@gmail.com?subject={{ ((('موافقة على العرض ' if ar else 'Proposal acceptance ') ~ reference_id) | urlencode) }}">{% if ar %}البريد{% else %}Email{% endif %}</a>
+    </div>
+  </section>
 
-    {{ doc.foot(ar) }}
-  </div>
+  <aside class="cd-internal" aria-label="{% if ar %}ملاحظات داخلية{% else %}Internal notes{% endif %}">
+    <div style="margin-bottom:6px"><b>{% if ar %}للمالك فقط — لا يظهر في الطباعة{% else %}Owner only — never printed{% endif %}</b></div>
+    <div>{% if ar %}فئة الحملة{% else %}Tier{% endif %}: {{ tier }} · {% if ar %}نقاط الأدلة{% else %}evidence score{% endif %} {{ tier_score }}</div>
+    <div>{% if ar %}أساس التصنيف{% else %}Basis{% endif %}: {{ tier_reasons|join('؛ ') }}</div>
+    <div>{% if ar %}المصدر{% else %}Source{% endif %}: {{ provenance.source_file_basename }} / {{ provenance.source_sheet or '—' }} / code {{ provenance.source_customer_code or '—' }}</div>
+    {% if flags %}<div>{% if ar %}تنبيهات البيانات{% else %}Data flags{% endif %}: {{ flags|join('، ') }}</div>{% endif %}
+    {% if not brand.has %}<div>{% if ar %}الهوية: لم يُضف رابط متجر العميل بعد، فالعرض بألوان النرجس.{% else %}Brand: no client store link yet, so the proposal uses Al-Narjis colours.{% endif %}</div>{% endif %}
+    <div>{% if ar %}كل ما في العرض مبني على سجل الفواتير والاتصالات، بلا نتائج أو شهادات مختلقة.{% else %}Everything above is built from invoice and contact records; no invented results or testimonials.{% endif %}</div>
+  </aside>
+
+  {{ doc.foot(ar) }}
 </main>
 </body>
 </html>

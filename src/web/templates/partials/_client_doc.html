@@ -1,40 +1,69 @@
 {# Shared shell for client-facing documents (demo, proposal).
    Owner-gated pages, so they stay noindex; the owner prints or shows them to
-   the client. Contact details are the company's public ones. #}
+   the client. Co-branded: the client's logo and colour (from
+   client_brand.brand_view) sit next to the Al-Narjis mark. #}
 {% macro head(title) -%}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#F5F4F0">
+<meta name="theme-color" content="#0B0B0C">
 <title>{{ title }}</title>
+<link rel="icon" href="/static/img/brand/narjis-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400&family=IBM+Plex+Sans+Arabic:wght@300;400;500&family=Courier+Prime:wght@400&display=swap">
-<link rel="stylesheet" href="/static/css/client-doc.css?v=20261130">
+<link rel="stylesheet" href="/static/css/client-doc.css?v=20261130c">
 {%- endmacro %}
 
-{% macro bar(ar, back_href, note_ar, note_en, print_label=True) -%}
+{% macro body_style(brand) -%}
+--brand:{{ brand.color }};--brand-ink:{{ brand.ink }}
+{%- endmacro %}
+
+{% macro bar(ar, back_href, note_ar, note_en) -%}
 <div class="cd-bar no-print">
   <div class="cd-wrap">
     <span class="cd-note">{{ note_ar if ar else note_en }}</span>
     <a class="cd-btn" href="{{ back_href }}">{% if ar %}رجوع لبطاقة العميل{% else %}Back to the client{% endif %}</a>
-    {% if print_label %}<button type="button" class="cd-btn cd-btn--ink" data-print>{% if ar %}طباعة / PDF{% else %}Print / PDF{% endif %}</button>{% endif %}
+    <button type="button" class="cd-btn cd-btn--ink" data-print>{% if ar %}طباعة / PDF{% else %}Print / PDF{% endif %}</button>
   </div>
+</div>
+{%- endmacro %}
+
+{% macro lockup(brand) -%}
+<div class="cd-lockup cd-rise">
+  <div class="cd-logo-tile">
+    {% if brand.logo_url %}<img src="{{ brand.logo_url }}" alt="{{ brand.name }}" referrerpolicy="no-referrer" data-initial="{{ (brand.name or '·')[:1] }}">
+    {% else %}<span class="initial">{{ (brand.name or '·')[:1] }}</span>{% endif %}
+  </div>
+  <span class="cd-x" aria-hidden="true">×</span>
+  <div class="cd-narjis-tile"><span class="cd-brandmark" dir="ltr" lang="en">AL-NARJIS AI</span></div>
+</div>
+{%- endmacro %}
+
+{% macro pixels() -%}
+<div class="cd-pixels" aria-hidden="true">
+  <img src="/static/img/agentic/px-a.png" alt=""><img src="/static/img/agentic/px-c.png" alt=""><img src="/static/img/agentic/px-e.png" alt="">
 </div>
 {%- endmacro %}
 
 {% macro foot(ar) -%}
 <footer class="cd-foot">
   <div>
-    <div class="cd-brand" dir="ltr" lang="en">AL-NARJIS AI</div>
-    <div class="mt-1">{% if ar %}النرجس للذكاء الاصطناعي · وثيقة عمل حر FL-272182297{% else %}Al-Narjis AI · Freelance licence FL-272182297{% endif %}</div>
+    <div class="cd-brandmark" dir="ltr" lang="en" style="color:var(--ink-2)">AL-NARJIS AI</div>
+    <div style="margin-top:4px">{% if ar %}النرجس للذكاء الاصطناعي · وثيقة عمل حر FL-272182297{% else %}Al-Narjis AI · Freelance licence FL-272182297{% endif %}</div>
   </div>
-  <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center">
+  <nav aria-label="{% if ar %}التواصل{% else %}Contact{% endif %}">
     <a href="https://alnarjisai.com" dir="ltr">alnarjisai.com</a>
     <a href="mailto:AlNarjisai@gmail.com" dir="ltr">AlNarjisai@gmail.com</a>
     <a href="https://api.whatsapp.com/send?phone=966552978753" dir="ltr" target="_blank" rel="noopener noreferrer">+966 55 297 8753</a>
     <a href="https://alnarjisai.com/voice">{% if ar %}تحدث مع وكيلنا الصوتي{% else %}Talk to our voice agent{% endif %}</a>
-  </div>
+  </nav>
 </footer>
-<script>document.querySelectorAll('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });</script>
+<script>
+document.querySelectorAll('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
+document.querySelectorAll('img[data-initial]').forEach(function (img) {
+  var swap = function () { var s = document.createElement('span'); s.className = 'initial'; s.textContent = img.getAttribute('data-initial'); img.replaceWith(s); };
+  if (img.complete && !img.naturalWidth) swap(); else img.addEventListener('error', swap);
+});
+</script>
 {%- endmacro %}

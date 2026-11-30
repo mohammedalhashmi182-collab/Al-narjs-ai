@@ -244,6 +244,27 @@
               </label>
             </div>
             <p class="mt-3 text-[11px] text-black/30" id="cSaved" hidden>{% if ar %}تم الحفظ وتحديث التحضير.{% else %}Saved; preparation updated.{% endif %}</p>
+            <!-- Client brand → personalised demo and proposal -->
+            <div class="mt-6 pt-6 border-t border-black/[0.06]">
+              <div class="flex flex-wrap items-center gap-3">
+                <div id="bPreview" class="w-11 h-11 rounded-xl border border-black/[0.08] bg-[#F5F4F0] grid place-items-center overflow-hidden text-sm text-black/40" aria-hidden="true">؟</div>
+                <div class="min-w-0 me-auto">
+                  <div class="text-sm" id="bName">{% if ar %}هوية العميل{% else %}Client brand{% endif %}</div>
+                  <div class="text-[11px] text-black/40" id="bMeta">{% if ar %}أضف رابط متجره، فيظهر شعاره ولونه في الديمو وعرض السعر.{% else %}Add their store link; the logo and colour appear on the demo and proposal.{% endif %}</div>
+                </div>
+                <a id="cDemo" href="/acquisition" target="_blank" rel="noopener" class="px-4 py-2.5 border border-black/10 text-black/70 text-xs rounded-xl hover:text-black hover:border-black/25 transition-colors">{% if ar %}افتح الديمو{% else %}Open demo{% endif %}</a>
+                <a id="cProposal" href="/acquisition" target="_blank" rel="noopener" class="px-4 py-2.5 bg-[#111] text-white text-xs rounded-xl hover:bg-[#333] transition-colors">{% if ar %}افتح عرض السعر{% else %}Open proposal{% endif %}</a>
+              </div>
+              <form id="bForm" class="mt-4 grid grid-cols-1 sm:grid-cols-[1fr_auto_auto] gap-2" novalidate>
+                <label class="sr-only" for="bUrl">{% if ar %}رابط متجر العميل{% else %}Client store link{% endif %}</label>
+                <input id="bUrl" type="url" inputmode="url" dir="ltr" placeholder="store.salla.sa / example.com" class="w-full bg-[#F5F4F0] border border-black/[0.06] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-black/25">
+                <label class="flex items-center gap-2 text-[11px] text-black/45 px-2">{% if ar %}اللون{% else %}Colour{% endif %}
+                  <input id="bColor" type="color" value="#111111" class="w-9 h-9 rounded-lg border border-black/10 bg-transparent cursor-pointer">
+                </label>
+                <button type="submit" id="bFetch" class="px-4 py-2.5 bg-[#111] text-white text-sm rounded-xl hover:bg-[#333] transition-colors disabled:opacity-40">{% if ar %}اسحب الهوية{% else %}Pull brand{% endif %}</button>
+              </form>
+              <p class="mt-2 text-[11px] text-black/45" id="bStatus" role="status" aria-live="polite"></p>
+            </div>
           </div>
 
           <!-- Prep kit -->
