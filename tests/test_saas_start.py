@@ -40,25 +40,39 @@ def test_start_page_renders_both_languages(client, lang, dir_, h1):
     assert "cdn.paddle.com" not in html
 
 
-def test_prices_come_from_the_catalog_in_sar(client):
+def test_start_lists_the_same_paid_plans_as_pricing(client):
+    html = client.get("/en/start").text
+    for monthly in (790, 1490, 2990):
+        assert f'data-monthly="{monthly}"' in html
+    for setup in ("990", "1,990"):
+        assert f"SAR {setup} one-time setup" in html
+    assert "SAR / month" in html
+    assert 'data-monthly="0"' not in html
+
+
+@pytest.mark.parametrize("lang", ["ar", "en"])
+def test_start_has_no_free_plan_or_free_wording(client, lang):
+    html = client.get(f"/{lang}/start").text
+    for banned in ("مجان", "Start free", "Free forever", "free plan", "free tasks", '"lowPrice": "0"'):
+        assert banned not in html, banned
+
+
+def test_paid_buttons_open_the_portal_checkout(client, monkeypatch):
+    from src.services import payments
+
+    monkeypatch.setattr(payments, "payments_open", lambda: True)
+    html = client.get("/ar/start").text
+    for key in ("bidaya", "numuw", "sharikat"):
+        assert f'href="/portal?pkg={key}&amp;checkout=1"' in html
+        assert f'data-href-annual="/portal?pkg={key}&amp;billing=annual&amp;checkout=1"' in html
+    assert "paddle" not in html.lower()
+
+
+def test_self_serve_line_has_no_free_plan():
     from src.services import saas_offer
 
-    html = client.get("/en/start").text
-    paid = [p for p in saas_offer.PLANS if p.monthly_sar]
-    assert [p.monthly_sar for p in paid] == [79, 189, 489]
-    assert [p.annual_total_sar for p in paid] == [758, 1814, 4694]  # 12 months at 20% off
-    for p in paid:
-        assert f'data-monthly="{p.monthly_sar}"' in html
-        assert f'data-annual="{p.annual_monthly_sar}"' in html
-    assert "SAR / month" in html
-
-
-def test_paid_buttons_open_the_existing_moyasar_paypal_checkout(client):
-    html = client.get("/ar/start").text
-    for key in ("ss_starter", "ss_growth", "ss_pro"):
-        assert f'href="/ar/portal?pkg={key}"' in html
-        assert f'data-href-annual="/ar/portal?pkg={key}&amp;billing=annual"' in html
-    assert "paddle" not in html.lower()
+    assert all(p.monthly_sar > 0 for p in saas_offer.PLANS)
+    assert saas_offer.get_plan("free") is None
 
 
 def test_self_serve_plans_are_billable_but_not_managed_tiers():
