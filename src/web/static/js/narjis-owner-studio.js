@@ -1,6 +1,7 @@
 /* Al-Narjis owner studio: overview, team of seven, client prep and messaging.
    Every value from the API is written with textContent. Nothing is sent
-   automatically: WhatsApp and email open on the owner's own device. */
+   automatically: a message leaves only when the owner presses "Approve & send"
+   in the approval queue, or opens WhatsApp/email on his own device. */
 (function () {
   'use strict';
   var DATA = {};
@@ -453,6 +454,168 @@
     $('cmdRefresh').addEventListener('click', loadRuns);
     loadRuns();
   }
+
+  // ---------------------------------------------------------------- approval queue
+  // The team drafts (inbound replies + outreach); the owner approves, edits or rejects.
+  if ($('queue')) {
+    var Q = { filter: 'all', drafts: [] };
+    var KIND = { outreach: T('تواصل جديد', 'Outreach'), followup: T('متابعة', 'Follow-up'), payment_link: T('رابط دفع', 'Payment link'), greeting: T('ترحيب', 'Greeting') };
+    var CH = { whatsapp: T('واتساب', 'WhatsApp'), email: T('بريد', 'Email'), telegram: T('تيليجرام', 'Telegram'), messenger: T('ماسنجر', 'Messenger') };
+    var qStatus = function (t) { $('qStatus').textContent = t; };
+    var put = function (url, body) {
+      return fetch(url, { method: 'PUT', credentials: 'same-origin', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        .then(function (r) { if (r.status === 401) { location.href = '/login'; throw new Error('auth'); } if (!r.ok) throw new Error('http ' + r.status); return r.json(); });
+    };
+    var isReply = function (d) { return !!d.inbound_text && d.kind !== 'outreach'; };
+    var waLink = function (phone, text) {
+      var digits = String(phone || '').replace(/\D/g, '');
+      return digits ? 'https://api.whatsapp.com/send?phone=' + digits + '&text=' + encodeURIComponent(text || '') : null;
+    };
+
+    function counts() {
+      var inN = Q.drafts.filter(isReply).length, outN = Q.drafts.length - inN;
+      $('qCountIn').textContent = fmt(inN); $('qCountOut').textContent = fmt(outN);
+      var nav = $('qCountNav'); if (nav) nav.textContent = Q.drafts.length ? '· ' + fmt(Q.drafts.length) : '';
+    }
+
+    function visible() {
+      return Q.drafts.filter(function (d) {
+        if (Q.filter === 'reply') return isReply(d);
+        if (Q.filter === 'outreach') return d.kind === 'outreach';
+        if (Q.filter === 'email') return d.channel === 'email';
+        return true;
+      });
+    }
+
+    function card(d) {
+      var c = el('article', 'rounded-2xl border border-black/[0.07] bg-white p-6');
+      var head = el('div', 'flex flex-wrap items-center gap-1.5 mb-4');
+      head.appendChild(pill(CH[d.channel] || d.channel, true));
+      head.appendChild(pill(isReply(d) ? T('رد على عميل', 'Reply') : (KIND[d.kind] || d.kind || T('رسالة', 'Message'))));
+      if (d.qa_score != null) head.appendChild(pill(T('الجودة ', 'QA ') + d.qa_score + '/100', false));
+      if (d.qa_flagged) head.appendChild(pill(T('راجعها بعناية', 'Check carefully'), false));
+      var who = el('bdi', 'ms-auto text-[11px] text-black/40', d.recipient || ''); who.dir = 'ltr'; head.appendChild(who);
+      c.appendChild(head);
+      if (d.inbound_text) {
+        var inb = el('div', 'mb-3 rounded-xl bg-[#F0EEE8] border border-black/[0.06] px-4 py-3');
+        inb.appendChild(el('div', 'text-[10px] text-black/35 tracking-widest mb-1', T('رسالة العميل', 'CLIENT WROTE')));
+        inb.appendChild(el('p', 'text-sm text-black/70 leading-relaxed whitespace-pre-line', d.inbound_text));
+        c.appendChild(inb);
+      }
+      var lab = el('label', 'block text-[10px] text-black/35 tracking-widest mb-1', T('مسودة الفريق — عدّلها كما تريد', 'TEAM DRAFT — EDIT FREELY'));
+      var ta = el('textarea', 'w-full bg-[#F5F4F0] border border-black/[0.06] rounded-xl px-4 py-3 text-sm leading-relaxed focus:outline-none focus:border-black/25');
+      ta.rows = 6; ta.maxLength = 4000; ta.value = d.final_text || d.draft_text || '';
+      ta.id = 'qText-' + d.id; lab.htmlFor = ta.id;
+      c.appendChild(lab); c.appendChild(ta);
+      var row = el('div', 'mt-4 flex flex-wrap items-center gap-2');
+      var ok = el('button', 'px-5 py-3 bg-[#111] text-white text-sm rounded-xl hover:bg-[#333] transition-colors tracking-widest disabled:opacity-40', T('اعتمد وأرسل', 'APPROVE & SEND'));
+      var save = el('button', 'px-4 py-3 border border-black/10 text-black/60 text-sm rounded-xl hover:text-black hover:border-black/25 transition-colors', T('حفظ التعديل', 'Save edit'));
+      var no = el('button', 'ms-auto px-4 py-3 text-black/40 text-sm rounded-xl hover:text-black/75 transition-colors', T('رفض', 'Reject'));
+      [ok, save, no].forEach(function (b) { b.type = 'button'; row.appendChild(b); });
+      var msg = el('p', 'mt-3 text-[11px] text-black/45'); msg.setAttribute('role', 'status');
+      c.appendChild(row); c.appendChild(msg);
+      var busy = function (on) { [ok, save, no].forEach(function (b) { b.disabled = on; }); };
+      var base = '/api/owner/automation/drafts/' + encodeURIComponent(d.id);
+
+      ok.addEventListener('click', function () {
+        var text = ta.value.trim();
+        if (text.length < 2) { msg.textContent = T('النص فاضي.', 'The text is empty.'); return; }
+        busy(true); msg.textContent = T('جاري الإرسال…', 'Sending…');
+        api(base + '/approve', { text: text }).then(function (r) {
+          if (r.status === 'sent') { msg.textContent = T('تم الإرسال.', 'Sent.'); setTimeout(loadQueue, 900); return; }
+          var res = r.send_result || {};
+          if (res.path === 'fallback' && d.channel === 'whatsapp') {
+            var link = waLink(res.wa_me_link || d.recipient, text);
+            msg.textContent = T('خارج نافذة ٢٤ ساعة لواتساب، ولا يوجد قالب معتمد. أرسلها من واتسابك:', 'Outside the 24h WhatsApp window with no approved template. Send it from your WhatsApp:');
+            if (link) {
+              var a = el('a', 'ms-2 inline-block px-4 py-2 rounded-xl bg-[#111] text-white', T('افتح واتساب', 'Open WhatsApp'));
+              a.href = link; a.target = '_blank'; a.rel = 'noopener noreferrer'; msg.appendChild(a);
+              if (d.lead_id) a.addEventListener('click', function () { api('/api/acquisition/leads/' + encodeURIComponent(d.lead_id) + '/status', { status: 'CONTACTED', channel: 'whatsapp' }).catch(function () {}); });
+            }
+            return;
+          }
+          if (res.error_code === 'email_unconfigured') { msg.textContent = T('البريد غير مفعّل على الخادم (SMTP). انسخ النص وأرسله من بريدك.', 'Email (SMTP) is not configured. Copy the text and send it yourself.'); busy(false); return; }
+          msg.textContent = T('تعذّر الإرسال: ', 'Could not send: ') + (res.error || res.reason || res.error_code || '');
+          busy(false);
+        }).catch(function (e) { msg.textContent = /409/.test(e.message) ? T('هذه المسودة اتخذ فيها قرار من قبل.', 'Already decided.') : T('تعذّر الإرسال.', 'Could not send.'); busy(false); });
+      });
+      save.addEventListener('click', function () {
+        busy(true);
+        api(base + '/edit', { text: ta.value.trim() }).then(function () { msg.textContent = T('تم حفظ التعديل.', 'Saved.'); busy(false); })
+          .catch(function () { msg.textContent = T('تعذّر الحفظ.', 'Could not save.'); busy(false); });
+      });
+      no.addEventListener('click', function () {
+        busy(true);
+        api(base + '/reject', {}).then(function () { c.remove(); Q.drafts = Q.drafts.filter(function (x) { return x.id !== d.id; }); counts(); if (!visible().length) render(); })
+          .catch(function () { msg.textContent = T('تعذّر الرفض.', 'Could not reject.'); busy(false); });
+      });
+      return c;
+    }
+
+    function render() {
+      var box = $('qList'); box.textContent = '';
+      var rows = visible();
+      rows.forEach(function (d) { box.appendChild(card(d)); });
+      $('qEmpty').hidden = rows.length > 0;
+      counts();
+    }
+
+    function loadQueue() {
+      return api('/api/owner/automation/drafts?status=pending&limit=200').then(function (r) {
+        Q.drafts = (r.drafts || []).sort(function (a, b) { return (isReply(b) ? 1 : 0) - (isReply(a) ? 1 : 0); });
+        render();
+      }).catch(function () { qStatus(T('تعذّر تحميل القائمة.', 'Could not load the queue.')); });
+    }
+    window.narjisLoadQueue = loadQueue;
+
+    document.querySelectorAll('#qFilters [data-qfilter]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        Q.filter = b.getAttribute('data-qfilter');
+        document.querySelectorAll('#qFilters [data-qfilter]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        render();
+      });
+    });
+    $('qRefresh').addEventListener('click', function () { qStatus(''); loadQueue(); });
+    $('qPrepare').addEventListener('click', function () {
+      var b = this; b.disabled = true; qStatus(T('الفريق يكتب الرسائل…', 'The team is drafting…'));
+      api('/api/owner/outreach/prepare', { limit: Number($('qLimit').value) || 20, lang: AR ? 'ar' : 'en' }).then(function (r) {
+        var sk = r.skipped || {}, skipped = Object.keys(sk).reduce(function (n, k) { return n + (sk[k] || 0); }, 0);
+        qStatus(T('تم تجهيز ', 'Prepared ') + fmt(r.prepared) + T(' رسالة للمراجعة', ' messages for review') + (skipped ? T(' · تخطّى ', ' · skipped ') + fmt(skipped) : '') + '.');
+        b.disabled = false; return loadQueue();
+      }).catch(function () { qStatus(T('تعذّر التجهيز.', 'Could not prepare.')); b.disabled = false; });
+    });
+
+    api('/api/owner/automation/channels').then(function (r) {
+      var modes = r.modes || {};
+      document.querySelectorAll('[data-mode-channel]').forEach(function (sel) {
+        var ch = sel.getAttribute('data-mode-channel');
+        if (modes[ch]) sel.value = modes[ch];
+        sel.addEventListener('change', function () {
+          put('/api/owner/automation/channels/' + encodeURIComponent(ch), { mode: sel.value })
+            .then(function () { qStatus(T('تم تحديث وضع ', 'Mode updated: ') + (CH[ch] || ch) + '.'); })
+            .catch(function () { qStatus(T('تعذّر تحديث الوضع.', 'Could not update the mode.')); });
+        });
+      });
+    }).catch(function () {});
+
+    loadQueue();
+  }
+
+  // Client desk → approval queue
+  function queueFromDesk(channel) {
+    if (!state.current) { say(T('افتح عميلًا أولًا.', 'Open a client first.')); return; }
+    var text = ($('msgBody').value || '').trim();
+    if (text.length < 10) { say(T('اكتب الرسالة أو اختر نوعها أولًا.', 'Write or draft the message first.')); return; }
+    api('/api/acquisition/leads/' + encodeURIComponent(state.current) + '/queue', { text: text, channel: channel, variant: state.variant }).then(function () {
+      say(T('أُضيفت لقائمة الاعتماد. راجعها واضغط «اعتمد وأرسل».', 'Added to the approval queue. Review it and press "Approve & send".'));
+      if (window.narjisLoadQueue) window.narjisLoadQueue();
+    }).catch(function (e) {
+      var m = e.message || '';
+      say(/409/.test(m) ? T('العميل طلب عدم التواصل.', 'This client opted out.') : /422/.test(m) ? (channel === 'email' ? T('لا يوجد بريد لهذا العميل.', 'No email for this client.') : T('لا يوجد رقم جوال صالح لواتساب.', 'No valid WhatsApp mobile.')) : T('تعذّرت الإضافة.', 'Could not add.'));
+    });
+  }
+  if ($('queueWa')) $('queueWa').addEventListener('click', function () { queueFromDesk('whatsapp'); });
+  if ($('queueMail')) $('queueMail').addEventListener('click', function () { queueFromDesk('email'); });
 
   loadStats();
   loadLeads();

@@ -1,0 +1,40 @@
+{# Shared shell for client-facing documents (demo, proposal).
+   Owner-gated pages, so they stay noindex; the owner prints or shows them to
+   the client. Contact details are the company's public ones. #}
+{% macro head(title) -%}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F5F4F0">
+<title>{{ title }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400&family=IBM+Plex+Sans+Arabic:wght@300;400;500&family=Courier+Prime:wght@400&display=swap">
+<link rel="stylesheet" href="/static/css/client-doc.css?v=20261130">
+{%- endmacro %}
+
+{% macro bar(ar, back_href, note_ar, note_en, print_label=True) -%}
+<div class="cd-bar no-print">
+  <div class="cd-wrap">
+    <span class="cd-note">{{ note_ar if ar else note_en }}</span>
+    <a class="cd-btn" href="{{ back_href }}">{% if ar %}رجوع لبطاقة العميل{% else %}Back to the client{% endif %}</a>
+    {% if print_label %}<button type="button" class="cd-btn cd-btn--ink" data-print>{% if ar %}طباعة / PDF{% else %}Print / PDF{% endif %}</button>{% endif %}
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro foot(ar) -%}
+<footer class="cd-foot">
+  <div>
+    <div class="cd-brand" dir="ltr" lang="en">AL-NARJIS AI</div>
+    <div class="mt-1">{% if ar %}النرجس للذكاء الاصطناعي · وثيقة عمل حر FL-272182297{% else %}Al-Narjis AI · Freelance licence FL-272182297{% endif %}</div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center">
+    <a href="https://alnarjisai.com" dir="ltr">alnarjisai.com</a>
+    <a href="mailto:AlNarjisai@gmail.com" dir="ltr">AlNarjisai@gmail.com</a>
+    <a href="https://api.whatsapp.com/send?phone=966552978753" dir="ltr" target="_blank" rel="noopener noreferrer">+966 55 297 8753</a>
+    <a href="https://alnarjisai.com/voice">{% if ar %}تحدث مع وكيلنا الصوتي{% else %}Talk to our voice agent{% endif %}</a>
+  </div>
+</footer>
+<script>document.querySelectorAll('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });</script>
+{%- endmacro %}

@@ -25,3 +25,5 @@
 .ag-studio label.ag-chip { color: rgba(0,0,0,.6) !important; }
 .ag-studio label.ag-chip:has(:checked) { color: #fff !important; background: #111 !important; border-color: #111 !important; }
 .ag-studio label.ag-chip:focus-within { outline: 2px solid rgba(0,0,0,.35); outline-offset: 2px; }
+.ag-studio textarea, .ag-studio select, .ag-studio input, .ag-studio button { font-family: inherit; }
+.ag-studio button[aria-pressed="true"].ag-chip { color: #fff; background: #111; border-color: #111; }
