@@ -1,38 +1,122 @@
-{% extends "base.html" %}
+{% import "partials/_client_doc.html" as doc %}
+{% set _lang = page_lang(request) %}
+{% set ar = _lang == 'ar' %}
+{% set seg = lead.segment_label or lead.segment or '' %}
+<!DOCTYPE html>
+<html lang="{{ _lang }}" dir="{{ 'rtl' if ar else 'ltr' }}">
+<head>
+{{ doc.head(('عرض تجريبي · ' if ar else 'Demo · ') ~ lead.company_name ~ ' | ' ~ ('النرجس' if ar else 'Al-Narjis AI')) }}
+</head>
+<body>
+{{ doc.bar(ar, '/acquisition/leads/' ~ lead.id, 'نسخة العميل: اعرضها عليه أو اطبعها PDF وأرسلها.', 'Client copy: show it or print to PDF and send.') }}
+<main class="cd-doc">
+  <div class="cd-wrap">
+    <div class="cd-brand" dir="ltr" lang="en">AL-NARJIS AI</div>
 
-{% block title %}Demo مخصص - Al Narjis AI{% endblock %}
-{% block page_title %}{% if _lang == 'ar' %}<span>عرض تجريبي مخصص</span>{% else %}<span data-inline>Personalized demo</span>{% endif %}{% endblock %}
-
-{% block content %}
-<div class="max-w-6xl mx-auto">
-    <div class="bg-white rounded-2xl shadow p-6 mb-8 border-s-4" style="border-color:#16a34a;">
-        <div class="flex items-start justify-between flex-wrap gap-3">
-            <div>
-                <div class="text-xs tracking-widest text-amber-700 mb-1">DEMO · نموذج توضيحي</div>
-                <h2 class="text-2xl font-bold text-gray-900">{{ lead.company_name }}</h2>
-                <div class="text-sm text-gray-500 mt-1">
-                    {{ lead.segment_label or lead.segment }}
-                    {% if lead.historical_customer %} · عميل سابق{% endif %}
-                    {% if lead.quotation_without_purchase %} · عرض سعر سابق{% endif %}
-                </div>
-            </div>
-            <div class="text-end text-sm text-gray-500">
-                <div>الباقة المقترحة</div>
-                <div class="text-lg font-bold" style="color:#16a34a;">{{ detail.name if detail else '-' }}</div>
-            </div>
-        </div>
-        <p class="text-sm text-gray-600 mt-3">
-            هذا عرض توضيحي لما يمكن لفريق وكلاء AI أن ينتجه لشركة
-            <b>{{ lead.company_name }}</b> في قطاع <b>{{ lead.segment_label or lead.segment }}</b>.
-            المخرجات أدناه <b>عينات تجريبية</b> وليست نتائج فعلية تم تنفيذها.
+    <div class="cd-head" style="margin-top:28px">
+      <div>
+        <span class="cd-eyebrow"><span class="dot" aria-hidden="true"></span>{% if ar %}عرض تجريبي مخصص{% else %}Personalised demo{% endif %}</span>
+        <h1 class="cd-h1">{{ lead.company_name }}</h1>
+        <p class="cd-lead">
+          {% if ar %}هكذا سيعمل فريق وكلاء النرجس داخل {% if seg %}نشاطكم في {{ seg }}{% else %}نشاطكم{% endif %}: من يتولى ماذا، وكيف يشتغل، ونماذج مما يسلّمه.{% else %}How the Al-Narjis agent team would work inside your {{ seg or 'business' }}: who does what, how they work, and samples of what they deliver.{% endif %}
         </p>
-        <a href="/acquisition/leads/{{ lead.id }}" class="inline-block mt-3 text-sm text-gray-500 hover:text-gray-800">&larr; عودة لبطاقة العميل</a>
+      </div>
+      {% if detail %}
+      <div class="cd-card cd-card--ink" style="min-width:240px">
+        <div class="cd-label">{% if ar %}الباقة المقترحة{% else %}Proposed plan{% endif %}</div>
+        <div class="cd-stat" style="margin-top:8px">{{ detail.name if ar else (detail.name_en or detail.name) }}</div>
+        <div class="cd-muted" style="margin-top:6px"><span class="cd-num">{{ detail.price }}</span> {% if ar %}ر.س / شهر{% else %}SAR / month{% endif %} · <span class="cd-num">{{ detail.team_size }}</span> {% if ar %}أعضاء{% else %}members{% endif %}</div>
+      </div>
+      {% endif %}
     </div>
 
     {% if detail %}
-        {% include "partials/_package_detail.html" %}
+    <section class="cd-section" aria-labelledby="whyH">
+      <div class="cd-grid">
+        <div class="cd-card cd-col-4">
+          <div class="cd-label">{% if ar %}الفريق{% else %}Team{% endif %}</div>
+          <div class="cd-stat" style="margin-top:10px"><span class="cd-num">{{ detail.team_size }}</span></div>
+          <p class="cd-muted" style="margin:6px 0 0">{% if ar %}وكلاء متخصصون، كل واحد بدور واضح.{% else %}Specialised agents, each with a clear role.{% endif %}</p>
+        </div>
+        <div class="cd-card cd-col-4">
+          <div class="cd-label">{% if ar %}التشغيل{% else %}Availability{% endif %}</div>
+          <div class="cd-stat" style="margin-top:10px"><span class="cd-num">24/7</span></div>
+          <p class="cd-muted" style="margin:6px 0 0">{% if ar %}يردّ ويتابع حتى خارج الدوام.{% else %}Replies and follows up after hours.{% endif %}</p>
+        </div>
+        <div class="cd-card cd-col-4">
+          <div class="cd-label">{% if ar %}المراجعة{% else %}Review{% endif %}</div>
+          <div class="cd-stat" style="margin-top:10px">{% if ar %}بإذنكم{% else %}Your call{% endif %}</div>
+          <p class="cd-muted" style="margin:6px 0 0">{% if ar %}تختارون: اعتماد كل رد قبل إرساله، أو تشغيل تلقائي.{% else %}You choose: approve each reply before it goes out, or run it automatically.{% endif %}</p>
+        </div>
+      </div>
+      {% if detail.tagline %}<p class="cd-lead" id="whyH" style="margin-top:20px">{{ detail.tagline if ar else (detail.tagline_en or detail.tagline) }}</p>{% endif %}
+    </section>
+
+    <section class="cd-section" aria-labelledby="teamH">
+      <header>
+        <div class="cd-label">{% if ar %}من يشتغل لكم{% else %}Who works for you{% endif %}</div>
+        <h2 class="cd-h2" id="teamH" style="margin-top:8px">{% if ar %}الفريق ونماذج من عمله{% else %}The team and samples of its work{% endif %}</h2>
+      </header>
+      <div class="cd-grid">
+        {% for emp in detail.team %}
+        {% set steps = emp.steps_ar if ar else emp.steps_en %}
+        {% set sample = emp.sample_ar if ar else emp.sample_en %}
+        <article class="cd-card cd-col-6">
+          <div class="cd-member">
+            <div class="cd-member-top">
+              <div class="cd-avatar" aria-hidden="true">{{ (emp.no or '').replace('AG-', '') or loop.index }}</div>
+              <div>
+                <h3 class="cd-h3">{{ emp.title_ar if ar else emp.title_en }}</h3>
+                <div class="cd-muted">{{ emp.dept }}</div>
+              </div>
+            </div>
+            {% if steps %}
+            <div>
+              <div class="cd-label" style="margin-bottom:8px">{% if ar %}كيف يعمل{% else %}How it works{% endif %}</div>
+              <ol class="cd-steps">{% for s in steps %}<li>{{ s }}</li>{% endfor %}</ol>
+            </div>
+            {% endif %}
+            {% if sample %}
+            <div>
+              <div class="cd-label" style="margin-bottom:8px">{% if ar %}نموذج من المخرجات{% else %}Sample output{% endif %}</div>
+              <pre class="cd-sample">{{ sample }}</pre>
+            </div>
+            {% endif %}
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      <p class="cd-notice" style="margin-top:16px">{% if ar %}النماذج أعلاه توضيحية لطريقة العمل، وليست نتائج منفّذة لشركتكم. بعد الاشتراك يُبنى كل مخرج على بياناتكم الفعلية.{% else %}The samples above illustrate how the team works; they are not results delivered for your company. After you subscribe, every output is built on your real data.{% endif %}</p>
+    </section>
+
+    <section class="cd-section" aria-labelledby="nextH">
+      <div class="cd-grid">
+        <div class="cd-card cd-col-6">
+          <div class="cd-label">{% if ar %}الخطوة التالية{% else %}Next step{% endif %}</div>
+          <h2 class="cd-h2" id="nextH" style="margin-top:8px">{% if ar %}نبدأ خلال أيام.{% else %}We start within days.{% endif %}</h2>
+          <ol class="cd-list" style="margin-top:18px">
+            <li><span class="n">1</span><span>{% if ar %}نتفق على النطاق والقنوات (واتساب، المتجر، البريد).{% else %}We agree the scope and channels (WhatsApp, store, email).{% endif %}</span></li>
+            <li><span class="n">2</span><span>{% if ar %}نرسل عرض السعر والفاتورة، وبعد الدفع نجهّز الفريق.{% else %}We send the proposal and invoice; after payment we set up the team.{% endif %}</span></li>
+            <li><span class="n">3</span><span>{% if ar %}تشاهدون أول مخرجات الفريق وتعتمدونها قبل أي إرسال.{% else %}You see the team's first outputs and approve them before anything is sent.{% endif %}</span></li>
+          </ol>
+        </div>
+        <div class="cd-card cd-card--tint cd-col-6">
+          <div class="cd-label">{% if ar %}تواصل معنا{% else %}Contact us{% endif %}</div>
+          <p class="cd-lead" style="margin-top:10px">{% if ar %}رد على هذه الرسالة، أو راسلنا على البريد أو واتساب، أو تحدث مع وكيلنا الصوتي مباشرة.{% else %}Reply to this message, email or WhatsApp us, or talk to our voice agent directly.{% endif %}</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:18px">
+            <a class="cd-btn cd-btn--ink" href="https://api.whatsapp.com/send?phone=966552978753" target="_blank" rel="noopener noreferrer">{% if ar %}واتساب{% else %}WhatsApp{% endif %}</a>
+            <a class="cd-btn" href="mailto:AlNarjisai@gmail.com">{% if ar %}البريد{% else %}Email{% endif %}</a>
+            <a class="cd-btn" href="https://alnarjisai.com/voice">{% if ar %}الوكيل الصوتي{% else %}Voice agent{% endif %}</a>
+          </div>
+        </div>
+      </div>
+    </section>
     {% else %}
-        <p class="text-center text-gray-500">لا يتوفر محتوى تجريبي لهذه الباقة.</p>
+    <section class="cd-section"><div class="cd-card"><p class="cd-lead" style="margin:0">{% if ar %}لا يتوفر محتوى تجريبي لهذه الباقة بعد.{% else %}No demo content for this plan yet.{% endif %}</p></div></section>
     {% endif %}
-</div>
-{% endblock %}
+
+    {{ doc.foot(ar) }}
+  </div>
+</main>
+</body>
+</html>
