@@ -1,11 +1,16 @@
 """Owner console for customer automation + the public Messenger webhook.
 
 Owner API (cookie-authenticated, ``/api/owner/automation/*``):
-  channels   GET / PUT {mode: off|review|auto}
+  channels   GET / PUT {mode: off|review}   (no automatic sending: approval is always required)
   drafts     GET ?status=pending ; POST {id}/approve {text?} ; {id}/edit {text} ; {id}/reject {reason?}
   pipeline   GET ; POST {lead_id}/stage {stage} ; POST {lead_id}/payment-link {plan_key, billing_period}
   social     GET ; POST generate-week
   setup      GET (which credentials are present, webhook URLs to register; never values)
+Unified outbox (``/api/owner/outbox``):
+  channels   GET  every outbound channel: connected or not, and exactly what is missing
+  team       GET  the seven members: all on, approval mode, never send directly
+  (root)     POST {channel, recipient, text, kind?, source?, lead_id?, subject?} -> pending draft
+             Agents and automations queue here; approve/edit/reject use the drafts API above.
 Page: GET /owner/automation
 Public: GET/POST /webhooks/messenger
 """
@@ -250,7 +255,54 @@ async def get_setup(request: Request):
     return setup_status(_base_url(request))
 
 
+class OutboxBody(BaseModel):
+    channel: str
+    recipient: str
+    text: str
+    kind: str = "agent"
+    source: str | None = None
+    lead_id: UUID | None = None
+    subject: str | None = None
+
+
+outbox_api = APIRouter(prefix="/api/owner/outbox", dependencies=[Depends(require_owner)])
+
+
+@outbox_api.get("/channels")
+async def outbox_channels():
+    from src.services import outbox
+
+    return {"channels": outbox.channel_status()}
+
+
+@outbox_api.get("/team")
+async def outbox_team():
+    """The seven members: on, approval mode (they draft; the owner approves every send)."""
+    from src.services import outbox
+
+    return {"team": outbox.team_status(), "auto_send": False}
+
+
+@outbox_api.post("")
+async def outbox_queue(body: OutboxBody, request: Request):
+    """Queue one message for the owner's approval. Never sends."""
+    from src.services import outbox
+
+    async with _factory(request)() as s:
+        try:
+            draft = await outbox.queue_message(
+                s, channel=body.channel, recipient=body.recipient, text=body.text, kind=body.kind,
+                source=body.source, lead_id=body.lead_id, subject=body.subject)
+        except PermissionError:
+            raise HTTPException(409, "العميل طلب عدم التواصل")
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        await s.commit()
+        return smart_reply.draft_to_dict(draft)
+
+
 router.include_router(api)
+router.include_router(outbox_api)
 
 
 # --------------------------------------------------------------------------- page
