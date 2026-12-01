@@ -72,3 +72,14 @@ def test_one_free_team_run_per_visitor_per_day():
     with pytest.raises(HTTPException) as blocked:
         rate_limit.rate_limit_team_run(Request(scope))
     assert blocked.value.status_code == 429
+
+
+@pytest.mark.asyncio
+async def test_run_uses_only_the_assigned_public_specialists(monkeypatch):
+    monkeypatch.setattr(ceo_live.ceo_advisor, "_has_cloud_model", lambda provider: True)
+    events = [event async for event in ceo_live.run_team(
+        "Our showroom needs quote follow-up", provider=FakeProvider("Sample reply"), lang="en",
+        assigned=["sales_closer", "policy_guardian", "sales_closer", "unknown"],
+    )]
+    assert events[0]["agents"] == [{"slug": "sales_closer", "name": ceo_live.catalog.EMPLOYEES["sales_closer"]["title_en"]}]
+    assert events[-1] == {"type": "final", "text": "Sample reply"}

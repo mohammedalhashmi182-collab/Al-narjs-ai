@@ -18,7 +18,8 @@
   var area = document.getElementById('ngHeroProblem');
   var thread = document.getElementById('ngcThread');
   var quick = document.getElementById('ngcQuick');
-  if (!root || !form || !area || !thread || !quick) return;
+  var resultHost = document.getElementById('ngcResult');
+  if (!resultHost || !root || !form || !area || !thread || !quick) return;
 
   var AR = document.body.dataset.lang !== 'en';
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -30,7 +31,8 @@
     q2: 'تمام. وش أكثر شي تبي تحلّه الحين؟',
     q3: 'آخر سؤال: تقريباً كم رسالة أو استفسار يوصلك باليوم؟',
     reading: 'الرئيس التنفيذي يجهّز عرضك المبدئي…',
-    ready: 'جهّزت لك عرضاً مبدئياً. راجعه، وأنا معك لين تقرر.',
+    ready: 'المعاينة جاهزة. جرّبها هنا ثم راجع الفريق والعرض.',
+    view: 'عرض المعاينة', retry: 'إعادة المحاولة', addons: 'وكلاء إضافيون',
     fail: 'تعذّر الوصول الآن. جرّب مرة ثانية، أو كمّل معي على واتساب.',
     offerTitle: 'عرض مبدئي',
     team: 'الفريق المرشّح',
@@ -53,14 +55,15 @@
     compose: function (a) {
       var s = a.biz || '';
       if (a.pain) s += (s ? '، ' : '') + 'وأحتاج: ' + a.pain;
-      if (a.vol) s += '. حجم الاستفسارات تقريباً: ' + a.vol + ' يومياً';
+      if (a.vol) s += '. حجم الاستفسارات تقريباً: ' + a.vol + (/يوم|أسبوع|اسبوع|شهر|ساعة/.test(a.vol) ? '' : ' يومياً');
       return s + '.';
     }
   } : {
     q2: 'Got it. What do you most want to fix right now?',
     q3: 'Last one: roughly how many messages or enquiries reach you per day?',
     reading: 'The CEO is preparing your initial offer…',
-    ready: 'Here is your initial offer. Review it — I stay with you until you decide.',
+    ready: 'Your preview is ready. Try it here, then review your team and offer.',
+    view: 'View preview', retry: 'Try again', addons: 'Additional agents',
     fail: 'Could not reach the CEO right now. Try again, or continue with me on WhatsApp.',
     offerTitle: 'Initial offer',
     team: 'Proposed team',
@@ -83,7 +86,7 @@
     compose: function (a) {
       var s = a.biz || '';
       if (a.pain) s += (s ? ', and I need: ' : 'I need: ') + a.pain;
-      if (a.vol) s += '. Roughly ' + a.vol + ' enquiries per day';
+      if (a.vol) s += '. Roughly ' + a.vol + (/day|week|month|hour|daily/i.test(a.vol) ? '' : ' enquiries per day');
       return s + '.';
     }
   };
@@ -146,7 +149,43 @@
     else consult(T.compose(state.answers));
   }
 
+  function reveal() {
+    resultHost.focus({ preventScroll: true });
+    resultHost.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  function resultActions() {
+    setQuick([]);
+    if (state.result && state.result.preview) {
+      var view = el('button', 'ngc-chip', T.view);
+      view.type = 'button';
+      view.addEventListener('click', reveal);
+      quick.appendChild(view);
+      quick.hidden = false;
+    }
+  }
+
+  // For pre-preview sessions, recover the visitor's original input from their own turns.
+  function priorProblem() {
+    if (state.result && state.result.offer === false && state.result.notice !== 'clarify') return '';
+    if (state.problem) return state.problem;
+    return state.log.filter(function (entry) { return entry[0] === 'me'; })
+      .map(function (entry) { return entry[1]; }).join(' · ');
+  }
+
+  function appendDetail(original, detail) {
+    var limit = 2000;
+    var text = original + '\n' + detail;
+    if (text.length <= limit) return text;
+    return original.slice(0, limit / 2 - 1) + '\n' + text.slice(-limit / 2);
+  }
+
+  var teamController;
+
   function consult(problem) {
+    if (teamController) teamController.abort();
+    state.pendingProblem = problem;
+    save();
     state.busy = true; setQuick([]);
     var wait = bubble('ceo', T.reading, false); wait.classList.add('is-typing');
     form.setAttribute('aria-busy', 'true');
@@ -158,25 +197,50 @@
     }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(function (r) {
         wait.remove();
+        state.problem = problem;
+        state.pendingProblem = null;
         state.result = r; state.step = 3; save();
-        bubble('ceo', T.ready);
+        if (r.preview) bubble('ceo', T.ready);
         offer(r);
+        resultActions();
+        reveal();
+        if (r.team_run_available && r.preview) {
+          teamController = new AbortController();
+          window.runConsultTeam(resultHost.querySelector('.ngc-preview'), r, problem, teamController.signal, save);
+        }
         if (window.NarjisCEO && window.NarjisCEO.render) {
           try { window.NarjisCEO.render(r, { quiet: true }); } catch (e) {}
         }
       })
-      .catch(function () { wait.remove(); bubble('ceo', T.fail, false); setQuick(state.step < 3 ? STEPS[Math.min(state.step, 2)] : []); })
+      .catch(function () { wait.remove(); bubble('ceo', T.fail, false); retryAction(); })
       .finally(function () { state.busy = false; form.removeAttribute('aria-busy'); save(); });
+  }
+
+  function retryAction() {
+    setQuick([]);
+    var retry = el('button', 'ngc-chip', T.retry);
+    retry.type = 'button';
+    retry.addEventListener('click', function () { if (!state.busy) consult(state.pendingProblem); });
+    quick.appendChild(retry);
+    quick.hidden = false;
   }
 
   function waHref(r) { return WA ? WA + '?text=' + encodeURIComponent(T.waText(r)) : ''; }
 
   function offer(r) {
+    resultHost.replaceChildren();
+    if (r.offer !== false && r.preview) {
+      var preview = el('section', 'ngc-preview');
+      window.renderConsultPreview(preview, r.preview);
+      if (r.teamDraft) window.showConsultTeamDraft(preview, r.teamDraft, r.preview.lang);
+      resultHost.appendChild(preview);
+    }
     var p = r.plan || {};
     var card = el('section', 'ngc-offer');
-    card.setAttribute('aria-label', T.offerTitle);
+    var title = r.offer === false ? (AR ? 'رد الرئيس التنفيذي' : 'CEO response') : T.offerTitle;
+    card.setAttribute('aria-label', title);
     var head = el('header', 'ngc-offer-head');
-    head.appendChild(el('span', 'ngc-offer-kicker', T.offerTitle));
+    head.appendChild(el('span', 'ngc-offer-kicker', title));
     head.appendChild(el('p', 'ngc-offer-diag', AR ? r.diagnosis_ar : r.diagnosis_en));
     card.appendChild(head);
 
@@ -198,18 +262,19 @@
       var rgt = el('div', 'ngc-offer-price');
       rgt.appendChild(el('strong', null, num(p.monthly_price || p.price) + T.perMonth));
       if (p.total_sar) rgt.appendChild(el('small', null, T.total + p.total_sar));
+      if (p.addons) l.appendChild(el('small', null, T.addons + ': ' + p.addons + ' × ' + num(p.addon_price)));
       plan.appendChild(l); plan.appendChild(rgt);
       card.appendChild(plan);
     }
-    card.appendChild(el('p', 'ngc-offer-note', T.note));
+    if (r.offer !== false) card.appendChild(el('p', 'ngc-offer-note', T.note));
 
     var acts = el('div', 'ngc-offer-actions');
     var closedPay = r.offer === false || r.notice === 'payments_closed';
     var sub = el('a', 'btn ngc-primary', closedPay ? T.request : T.subscribe);
     sub.href = closedPay ? '/consult' : ((r.cta && r.cta.subscribe) || '/portal');
     sub.addEventListener('click', close);
-    acts.appendChild(sub);
-    var w = waHref(r);
+    if (r.offer !== false || r.notice === 'payments_closed') acts.appendChild(sub);
+    var w = r.offer !== false ? waHref(r) : '';
     if (w) {
       var wa = el('a', 'btn-sec ngc-wa', T.wa);
       wa.href = w; wa.target = '_blank'; wa.rel = 'noopener noreferrer';
@@ -223,23 +288,24 @@
       window.addEventListener('afterprint', done);
       window.print();
     });
-    acts.appendChild(sv);
+    if (r.offer !== false) acts.appendChild(sv);
     var rs = el('button', 'ngc-link', T.restart); rs.type = 'button';
-    rs.addEventListener('click', restart);
+    rs.addEventListener('click', function () { if (!state.busy) restart(); });
     acts.appendChild(rs);
     card.appendChild(acts);
 
-    thread.appendChild(card);
-    scrollThread();
+    resultHost.appendChild(card);
     dock();
   }
 
   function close() { state.closed = true; save(); var d = document.getElementById('ngcDock'); if (d) d.hidden = true; }
 
   function restart() {
+    if (teamController) teamController.abort();
     try { sessionStorage.removeItem(KEY); } catch (e) {}
     state = { step: 0, answers: {}, log: [], result: null, closed: false, dockHidden: false };
     thread.querySelectorAll('.ngc-msg:not([data-static]), .ngc-offer').forEach(function (n) { n.remove(); });
+    resultHost.replaceChildren();
     quick.replaceChildren.apply(quick, firstChips);
     quick.hidden = false;
     var d = document.getElementById('ngcDock'); if (d) d.hidden = true;
@@ -248,8 +314,11 @@
 
   // Docked CEO: appears once an offer exists and the hero is out of view.
   function dock() {
-    if (state.closed || state.dockHidden || !state.result) return;
     var d = document.getElementById('ngcDock');
+    if (state.closed || state.dockHidden || !state.result || state.result.offer === false) {
+      if (d) d.hidden = true;
+      return;
+    }
     if (!d) {
       d = el('div', 'ngc-dock'); d.id = 'ngcDock'; d.hidden = true;
       var open = el('button', 'ngc-dock-open'); open.type = 'button';
@@ -261,11 +330,20 @@
       d.appendChild(open); d.appendChild(x);
       document.body.appendChild(d);
     }
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (es) {
-        es.forEach(function (e) { d.hidden = state.closed || state.dockHidden || e.isIntersecting; });
-      }, { threshold: 0.15 }).observe(root);
-    } else { d.hidden = false; }
+    if ('IntersectionObserver' in window && !d._observer) {
+      d._observer = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { d.hidden = state.closed || state.dockHidden || !state.result || state.result.offer === false || e.isIntersecting; });
+      }, { threshold: 0.15 });
+      d._observer.observe(root);
+    } else if (!('IntersectionObserver' in window)) { d.hidden = false; }
+  }
+
+  function hasBrief(text) {
+    if (text.length < MIN_DIRECT) return false;
+    // A business introduction alone still needs a goal, even if its name is long.
+    var introduction = /^(?:(?:أنا|انا) )?(?:عندي|أدير|ادير|نحن|صاحب)|^I (?:run|own|manage)|^we (?:are|run|own)/i;
+    var need = /أحتاج|احتاج|نحتاج|نبي|نبغى|أبي|أبغى|أريد|مشكلة|مشكلتي|تأخر|تتأخر|تضيع|أعاني|نعاني|ضعيف|متابعة|\b(?:want|need|late|lose|losing|slow|help|follow)[ -]?/i;
+    return text.length >= 85 || !introduction.test(text) || need.test(text);
   }
 
   // Composer: free text answers the current step; a full description goes straight to the CEO.
@@ -274,10 +352,16 @@
     var text = (area.value || '').trim();
     if (!text || state.busy) { area.focus(); return; }
     area.value = '';
-    if (state.step >= 3 || text.length >= MIN_DIRECT) {
+    if (state.result && state.result.preview &&
+        /^(?:(?:أبغى|اريد|أريد|ابي|أبي)\s+)?(?:(?:أ?شوف|أ?جرب|اعرض|وريني)\s+)?(?:ال)?(?:ديمو|معاينة)(?:\s+الآن)?[.!؟ ]*$|^(?:(?:show|open|view|try) (?:me )?(?:the |my )?)?(?:demo|preview)[.!? ]*$/i.test(text)) {
+      reveal();
+      return;
+    }
+    if (state.result || state.pendingProblem || (state.step === 0 && hasBrief(text))) {
+      var original = state.pendingProblem || priorProblem();
       bubble('me', text);
       state.step = Math.max(state.step, 2);
-      consult(state.step >= 3 && state.answers.biz ? T.compose(state.answers) + ' ' + text : text);
+      consult(original ? appendDetail(original, text) : text);
       return;
     }
     answer(text);
@@ -292,8 +376,9 @@
   // Restore an in-progress conversation (same tab, until the visitor closes).
   if (state.log && state.log.length) {
     state.log.forEach(function (m) { bubble(m[0], m[1], false); });
-    if (state.result) offer(state.result);
-    else if (state.step === 1) setQuick(STEPS[1]);
+    if (state.result) { offer(state.result); resultActions(); }
+    if (state.pendingProblem) retryAction();
+    else if (!state.result && state.step === 1) setQuick(STEPS[1]);
     else if (state.step === 2) setQuick(STEPS[2]);
   }
   state.busy = false;

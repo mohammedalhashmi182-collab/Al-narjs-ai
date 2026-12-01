@@ -20,21 +20,21 @@ FINAL_TOKENS = 600
 STEP_TIMEOUT_SECONDS = 25
 
 
-def select_agents(problem: str) -> list[str]:
+def select_agents(problem: str, assigned: list[str] | None = None) -> list[str]:
     """Pick up to MAX_AGENTS real catalog agents for the problem, in rule order."""
-    diagnosis = ceo_advisor.diagnose_rules(problem)
+    candidates = ceo_advisor.diagnose_rules(problem).agents if assigned is None else assigned
     chosen: list[str] = []
-    for slug in diagnosis.agents:
-        if slug in catalog.EMPLOYEES and slug not in chosen:
+    for slug in candidates:
+        if ceo_advisor.public_specialist(slug) and slug not in chosen:
             chosen.append(slug)
         if len(chosen) == MAX_AGENTS:
             break
     return chosen
 
 
-def _agent_name(slug: str) -> str:
+def _agent_name(slug: str, lang: str) -> str:
     info = catalog.EMPLOYEES.get(slug, {}) or {}
-    return str(info.get("name") or slug)
+    return str(info.get("title_en" if lang == "en" else "title_ar") or slug)
 
 
 def _model_ready(provider: Any) -> bool:
@@ -68,15 +68,16 @@ def _final_system(lang: str) -> str:
     if lang == "en":
         return (
             "You are the AI CEO of Al-Narjis AI. Combine the agents' work into one clear answer "
-            "for the visitor, with the next step. Do not invent prices or results."
+            "as a short, usable sample for the visitor to try. Use fictional examples and produce the requested draft. Do not invent prices or claim external actions."
         )
     return (
         "أنت الرئيس التنفيذي للنرجس للذكاء الاصطناعي. ادمج عمل الوكلاء في جواب واحد واضح "
-        "للزائر مع الخطوة التالية. لا تخترع أسعاراً ولا نتائج."
+        "للزائر على شكل عينة عمل قصيرة يمكن تجربتها. استخدم أمثلة افتراضية وقدّم المسودة المطلوبة. لا تخترع أسعاراً ولا تدّعِ تنفيذ إجراءات خارجية."
     )
 
 
-async def run_team(problem: str, *, provider: Any, lang: str = "ar") -> AsyncIterator[dict]:
+async def run_team(problem: str, *, provider: Any, lang: str = "ar",
+                   assigned: list[str] | None = None) -> AsyncIterator[dict]:
     """Yield run events: team, agent_start, agent_done, final, or unavailable."""
     try:
         text = ceo_advisor.validate_problem(problem)
@@ -88,16 +89,16 @@ async def run_team(problem: str, *, provider: Any, lang: str = "ar") -> AsyncIte
         yield {"type": "unavailable"}
         return
 
-    slugs = select_agents(text)
+    slugs = select_agents(text, assigned)
     if not slugs:
         yield {"type": "no_agents"}
         return
 
-    yield {"type": "team", "agents": [{"slug": s, "name": _agent_name(s)} for s in slugs]}
+    yield {"type": "team", "agents": [{"slug": s, "name": _agent_name(s, lang)} for s in slugs]}
 
     outputs: list[tuple[str, str]] = []
     for slug in slugs:
-        name = _agent_name(slug)
+        name = _agent_name(slug, lang)
         yield {"type": "agent_start", "slug": slug, "name": name}
         try:
             answer = await _ask(provider, _agent_system(name, lang), text, AGENT_TOKENS)

@@ -41,9 +41,13 @@ class Need:
     agents: tuple[str, ...]
 
 
+QUOTE_STEMS = ("عرض سعر", "عروض أسعار", "quote", "quotation", "estimate")
+QUOTE_FOLLOWUP = Need("quote_followup", "متابعة عروض الأسعار", "following up quotations", (),
+                      ("customer_manager", "sales_closer"))
+
 NEEDS: tuple[Need, ...] = (
     Need("social", "حضور ضعيف على السوشيال ميديا", "a weak social-media presence",
-         ("سوشيال", "انستقرام", "إنستغرام", "انستغرام", "تيك توك", "تيكتوك", "سناب", "متابع", "تفاعل", "منشور",
+         ("سوشيال", "انستقرام", "إنستغرام", "انستغرام", "تيك توك", "تيكتوك", "سناب", "متابعين", "متابعون", "تفاعل", "منشور",
           "social", "instagram", "tiktok", "snapchat", "followers", "engagement", "posts"),
          ("social_media", "content_ideas")),
     Need("ads", "إعلانات لا تحقق نتائج", "ads that do not convert",
@@ -175,6 +179,10 @@ def diagnose_rules(problem: str) -> Diagnosis:
     """Deterministic diagnosis: no key, no network."""
     tokens = tokenize(problem)
     needs = [n for n in NEEDS if any(stem_matches(tokens, stem) for stem in n.stems)]
+    if (any(stem_matches(tokens, word) for word in QUOTE_STEMS)
+            and any(stem_matches(tokens, word) for word in
+                    ("متابعة", "نتابع", "تابع", "متأخر", "تتأخر", "نرسل", "إرسال", "follow", "overdue", "pending", "stale", "send", "sent"))):
+        needs.insert(0, QUOTE_FOLLOWUP)
     full = any(stem_matches(tokens, stem) for stem in FULL_COMPANY_STEMS)
 
     agents: list[str] = []
@@ -342,18 +350,25 @@ def build_result(d: Diagnosis) -> dict:
     }
 
 
+def public_specialist(slug: str) -> bool:
+    return slug in catalog.EMPLOYEES and slug != catalog.CEO_SLUG and slug not in _NON_PUBLIC_AGENTS
+
+
 def _llm_prompt(problem: str, rules: Diagnosis, locale: str) -> tuple[str, str]:
     roster = "\n".join(
         f"- {slug}: {e['title_en']} / {e['title_ar']} ({e['dept_en']})"
-        for slug, e in catalog.EMPLOYEES.items() if slug != catalog.CEO_SLUG
+        for slug, e in catalog.EMPLOYEES.items() if public_specialist(slug)
     )
     system = (
         "You are the Virtual CEO of Al-Narjis AI, a Saudi platform of AI agents. "
         "Diagnose the visitor's business problem and staff it with the FEWEST agents "
         "that solve it, chosen ONLY from this roster (use the slug):\n" + roster +
         "\nNever invent numbers, results or prices.\n" + policies.POLICY_PROMPT +
-        "\nReply with JSON only: "
-        '{"diagnosis_ar": "...", "diagnosis_en": "...", "agents": ["slug", ...], "full_company": false}'
+        "\nInclude one short fictional, usable work sample in the visitor's language. "
+        "Adapt it to the business and request. No contact details or external actions. "
+        "Reply with JSON only: "
+        '{"diagnosis_ar": "...", "diagnosis_en": "...", "agents": ["slug", ...], "full_company": false, '
+        '"sample": {"title":"...", "draft":"..."}}'
     )
     hint = ", ".join(rules.agents)
     prompt = f"Visitor problem ({locale}):\n{problem}\n\nA keyword pre-screen suggested: {hint}\nJSON:"
@@ -389,6 +404,7 @@ async def diagnose(problem: str, *, provider=None, locale: str = "ar", brief: st
     """
     rules = diagnose_rules(problem)
     final = rules
+    sample = None
     if provider is not None and _has_cloud_model(provider):
         try:
             from src.core.model_provider import ModelRequest
@@ -398,7 +414,7 @@ async def diagnose(problem: str, *, provider=None, locale: str = "ar", brief: st
             )
             response = await asyncio.wait_for(
                 provider.complete_with_fallback(
-                    "gemini", ModelRequest(prompt=prompt, system_prompt=system, temperature=0.2, max_tokens=600)
+                    "gemini", ModelRequest(prompt=prompt, system_prompt=system, temperature=0.2, max_tokens=950)
                 ),
                 timeout=LLM_TIMEOUT_SECONDS,
             )
@@ -406,9 +422,10 @@ async def diagnose(problem: str, *, provider=None, locale: str = "ar", brief: st
             data = json.loads(match.group(0)) if match else {}
             slugs = [
                 s for s in dict.fromkeys(data.get("agents") or [])
-                if isinstance(s, str) and s in catalog.EMPLOYEES and s != catalog.CEO_SLUG
+                if isinstance(s, str) and public_specialist(s)
             ]
             if slugs:
+                sample = data.get("sample")
                 final = Diagnosis(
                     needs=rules.needs,
                     agents=slugs,
@@ -419,7 +436,21 @@ async def diagnose(problem: str, *, provider=None, locale: str = "ar", brief: st
                 )
         except Exception:  # noqa: BLE001 - any model failure falls back to rules
             final = rules
-    return public_output_check(build_result(final), problem)
+    # Price only the roles that the visitor can actually see and approve.
+    final.agents = [slug for slug in final.agents if slug not in _NON_PUBLIC_AGENTS]
+    result = public_output_check(build_result(final), problem)
+    if not result["offer"]:
+        return result
+    if not result["agents"]:
+        return _no_offer(result, "ما المهمة التي تريد تجربتها أولاً؟",
+                         "Which task would you like to try first?", "clarify")
+    from src.services.consult_preview import make_preview
+
+    if isinstance(sample, dict) and any(_PUBLIC_LEAK.search(_fold(str(value))) for value in sample.values()):
+        sample = None
+    result["preview"] = make_preview(problem, result, sample, locale)
+    result["team_run_available"] = provider is not None and _has_cloud_model(provider)
+    return result
 
 
 # ------------------------------------------------------- public output check
