@@ -113,6 +113,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400&family=IBM+Plex+Sans:wght@300&family=IBM+Plex+Sans+Arabic:wght@300;400&family=Courier+Prime:wght@400;700&display=swap">
+    <link rel="stylesheet" href="/static/css/consult-preview.css?v=1">
     <link rel="stylesheet" href="/static/css/agentic.css?v=20261129">
 </head>
 {# Headline words reveal one by one, as in the template. "|" breaks the line. #}
@@ -197,7 +198,7 @@
       {{ px("px-a") }}
       {{ eyebrow("الرئيس التنفيذي الذكي" if ar else "AI CEO") }}
       <h2 class="mt-5 text-4xl md:text-5xl lg:text-6xl font-light tracking-tight leading-[1.05]" data-ag-words>{{ words("ناقش هدفك.|نقترح فريقك." if ar else "Tell us the goal.|We propose the team.") }}</h2>
-      <p class="mt-6 text-base text-black/40 leading-relaxed max-w-sm">{% if ar %}اختر نشاطك أو اشرح احتياجك، ويرشّح لك الرئيس التنفيذي الذكي الوكلاء والباقة المناسبة من أسعارنا الفعلية. عرض مبدئي غير ملزم، ولا تنفيذ قبل موافقتك.{% else %}Pick your business or describe the need. The AI CEO proposes the agents and the plan, from our real prices. A non-binding initial offer: nothing runs until you approve.{% endif %}</p>
+      <p class="mt-6 text-base text-black/40 leading-relaxed max-w-sm">{% if ar %}اختر نشاطك أو اشرح احتياجك، ويجهّز لك الرئيس التنفيذي معاينة تجرّبها هنا، ثم يعرض الفريق والباقة المقترحة. عرض مبدئي غير ملزم، ولا تنفيذ قبل موافقتك.{% else %}Pick your business or describe the need. Try a preview here, then review the recommended team and plan. A non-binding initial offer: nothing runs until you approve.{% endif %}</p>
       <div class="mt-8 flex flex-wrap gap-2">
         <a id="heroWhatsapp" href="{{ wa }}" target="_blank" rel="noopener noreferrer" class="text-[11px] px-4 py-2.5 rounded-xl border border-black/10 text-black/60 hover:text-black hover:border-black/20 hover:bg-black/[0.03] transition-all duration-200 tracking-wide">{% if ar %}تواصل معنا عبر واتساب{% else %}Chat with us on WhatsApp{% endif %}</a>
         <a href="/{{ 'ar' if ar else 'en' }}/voice" class="text-[11px] px-4 py-2.5 rounded-xl border border-black/10 text-black/60 hover:text-black hover:border-black/20 hover:bg-black/[0.03] transition-all duration-200 tracking-wide">{% if ar %}تحدث بالصوت مع النرجس{% else %}TALK TO AL-NARJIS{% endif %}</a>
@@ -235,6 +236,7 @@
           <button type="button" class="ngc-chip" data-ng-example="I run a restaurant or cafe">Restaurant</button>
           {% endif %}
         </div>
+        <div id="ngcResult" class="ngc-result" tabindex="-1"></div>
         <p class="text-[11px] text-black/35">{% if ar %}عرض مبدئي غير ملزم. لا تنفيذ ولا إرسال رسائل قبل موافقتك والربط.{% else %}A non-binding initial offer. No integrations or messages until you approve.{% endif %}</p>
       </div>
     </div>
@@ -321,6 +323,14 @@
       {% set shown.i = shown.i + 1 %}
       {% endfor %}{% endfor %}
     </div>
+    <details class="mt-6" id="agent-directory">
+      <summary class="cursor-pointer">{% if ar %}تصفّح جميع الوكلاء{% else %}Browse all agents{% endif %} ({{ agent_count }})</summary>
+      <ul class="grid md:grid-cols-3 gap-4 mt-6">
+        {% for slug, agent in catalog_employees.items() %}
+        <li><a class="underline" href="/{{ _lang }}/ai-agent/{{ slug }}">{{ agent.title_ar if ar else agent.title_en }}</a></li>
+        {% endfor %}
+      </ul>
+    </details>
   </div>
 </section>
 
@@ -651,6 +661,7 @@
 })();
 </script>
 <script src="/static/js/narjis-agentic-home.js?v=20261129" defer></script>
-<script src="/static/js/narjis-ceo-concierge.js" defer></script>
+<script src="/static/js/consult-preview.js?v=1" defer></script>
+<script src="/static/js/narjis-ceo-concierge.js?v=2" defer></script>
 </body>
 </html>

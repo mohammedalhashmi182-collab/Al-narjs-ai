@@ -2983,6 +2983,7 @@ async def demo_generate(body: DemoGenerateRequest, http_request: Request):
 class CeoTeamRunRequest(BaseModel):
     problem: str = ""
     lang: Optional[str] = None
+    agents: list[str] | None = Field(default=None, max_length=4)
 
 
 @app.post("/api/ceo/team-run", dependencies=[Depends(rate_limit_consult), Depends(rate_limit_team_run)])
@@ -2995,7 +2996,7 @@ async def ceo_team_run(body: CeoTeamRunRequest, http_request: Request):
     provider = getattr(app.state, "model_provider", None)
 
     async def events():
-        async for event in ceo_live.run_team(body.problem, provider=provider, lang=lang):
+        async for event in ceo_live.run_team(body.problem, provider=provider, lang=lang, assigned=body.agents):
             yield ceo_live.sse_line(event)
 
     return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-store"})
