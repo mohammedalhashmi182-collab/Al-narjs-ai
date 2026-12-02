@@ -8,13 +8,13 @@ import time
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Generic, TypeVar
 
 import httpx
 from pydantic import BaseModel, ValidationError
-from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
+from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
 
 from src.utils.logger import get_logger
 
@@ -100,6 +100,43 @@ class CircuitBreakerOpen(Exception):
     pass
 
 
+# Free tier is 8_000 tokens per minute (prompt + completion). Cap the
+# completion budget so one Groq call cannot reserve the whole minute.
+GROQ_MAX_OUTPUT_TOKENS = 1024
+
+
+def groq_output_tokens(requested: int) -> int:
+    return min(requested, GROQ_MAX_OUTPUT_TOKENS)
+
+
+def groq_error_should_fall_through(exc: BaseException | None) -> bool:
+    """429, 5xx, timeout, and request-too-large move on to the next provider."""
+    if exc is None:
+        return False
+    if isinstance(exc, (httpx.TimeoutException, TimeoutError)):
+        return True
+    response = getattr(exc, "response", None)
+    status = getattr(response, "status_code", None)
+    if status in (413, 429) or (isinstance(status, int) and status >= 500):
+        return True
+    if response is None:
+        return False
+    try:
+        payload = response.json()
+    except Exception:
+        return False
+    error = payload.get("error") if isinstance(payload, dict) else None
+    code = str(error.get("code") or "") if isinstance(error, dict) else ""
+    return code == "request_too_large"
+
+
+def _retry_completion(exc: BaseException) -> bool:
+    if isinstance(exc, ModelProviderError) and exc.provider == ModelProviderType.GROQ:
+        if groq_error_should_fall_through(exc.original_error or exc):
+            return False
+    return isinstance(exc, (httpx.TimeoutException, httpx.NetworkError, ModelProviderError))
+
+
 class CircuitBreaker:
     def __init__(self, failure_threshold: int = 5, recovery_timeout: float = 60.0):
         self.failure_threshold = failure_threshold
@@ -183,7 +220,7 @@ class BaseModelClient(ABC):
     @retry(
         wait=wait_exponential(multiplier=1, min=2, max=30),
         stop=stop_after_attempt(3),
-        retry=retry_if_exception_type((httpx.TimeoutException, httpx.NetworkError, ModelProviderError)),
+        retry=retry_if_exception(_retry_completion),
     )
     async def complete(self, request: ModelRequest) -> ModelResponse:
         async with self.circuit_breaker:
@@ -409,6 +446,17 @@ class GroqClient(OpenAICompatibleClient):
 
     def _get_base_url(self) -> str:
         return self.config.get("base_url", "https://api.groq.com/openai/v1")
+
+    def _capped(self, request: ModelRequest) -> ModelRequest:
+        # Do not mutate the shared request: the fallback chain reuses it.
+        return replace(request, max_tokens=groq_output_tokens(request.max_tokens))
+
+    async def _complete_raw(self, request: ModelRequest) -> dict:
+        return await super()._complete_raw(self._capped(request))
+
+    async def _stream_raw(self, request: ModelRequest) -> AsyncIterator[str]:
+        async for chunk in super()._stream_raw(self._capped(request)):
+            yield chunk
 
 
 class GeminiClient(OpenAICompatibleClient):
@@ -733,6 +781,14 @@ class ModelProvider:
         })
 
         gemini_chain: list[ModelSpec] = []
+        # Groq is first when configured. 429, 5xx, timeout and request-too-large
+        # are not retried, so complete_with_fallback moves to the next spec.
+        if getattr(self.settings, "groq_api_key", None):
+            gemini_chain.append(ModelSpec(
+                provider=ModelProviderType.GROQ,
+                model_name=self.settings.groq_default_model,
+                priority=5,
+            ))
         if self.settings.gemini_api_key:
             gemini_chain.append(ModelSpec(
                 provider=ModelProviderType.GEMINI,
