@@ -53,10 +53,13 @@ async def test_malformed_login_body_returns_400(client, payload, _label):
     assert r.json()["error"] == "wrong_password"
 
 
-async def test_wrong_password_returns_error_shape(client):
+async def test_wrong_password_returns_401_without_a_session(client):
     r = await client.post("/login", json={"password": "definitely-not-the-owner-password"})
-    assert r.status_code == 200
+    assert r.status_code == 401
     assert r.json() == {"error": "wrong_password"}
+    assert "narjis_owner=" not in r.headers.get("set-cookie", "")
+    denied = await client.get("/api/company/queue")
+    assert denied.status_code in (401, 403)
 
 
 async def test_correct_password_sets_owner_cookie_and_redirects(client):
