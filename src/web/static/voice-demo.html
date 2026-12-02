@@ -100,14 +100,14 @@ KAFD_4_jpg.jpg | File:KAFD 4.jpg | Kolaiel | CC0 | https://commons.wikimedia.org
 <p class="cap">تصور تجريبي — الصوت مولّد بصوت صاحب النرجس (HeyGen)</p>
 <audio id="au" preload="auto" playsinline></audio>
 <script>
-const A={"greeting": "/static/voice-demo/greeting.mp3", "about": "/static/voice-demo/about.mp3", "start": "/static/voice-demo/start.mp3", "prices": "/static/voice-demo/prices.mp3", "pay": "/static/voice-demo/pay.mp3", "contact": "/static/voice-demo/contact.mp3", "salla": "/static/voice-demo/salla.mp3", "delivery": "/static/voice-demo/delivery.mp3", "fallback": "/static/voice-demo/fallback.mp3"};
+const A={"greeting": "/static/voice-demo/greeting.mp3", "about": "/static/voice-demo/about.mp3", "start": "/static/voice-demo/start.mp3", "prices": "/static/voice-demo/prices.mp3", "pay": "/static/voice-demo/pay.mp3", "contact": "/static/voice-demo/contact.mp3", "channels": "/static/voice-demo/contact.mp3", "delivery": "/static/voice-demo/delivery.mp3", "fallback": "/static/voice-demo/fallback.mp3"};
 const Q=[
  {id:'about',chip:'وش هي النرجس؟',t:'النرجس شركة سعودية في الرياض تقدم خدمات الذكاء الاصطناعي: بوتات، أتمتة، وكلاء ذكيين، تصميم، ومحتوى.',k:['النرجس','نرجس','شركه','مين انتم','من انتم','وش انتم','تعريف','عنكم']},
  {id:'start',chip:'كيف أبدأ؟',t:'سهلة، اكتب للمساعد الذكي في الموقع وش تحتاج، ونرسل لك الشغل على إيميلك.',k:['ابدا','بدايه','اطلب','طلب خدمه','خدمات','خدمه','وش تقدمون','تسوون','كيف اشتغل']},
  {id:'prices',chip:'كم الأسعار؟',t:'عندنا ثلاث باقات: 790 ريال، و1,490 ريال، و2,990 ريال.',k:['سعر','اسعار','كم','باقه','باقات','تكلفه','ريال','خطه','خطط']},
  {id:'pay',chip:'كيف أدفع؟',t:'الدفع بالبطاقة (مدى أو فيزا أو ماستركارد) من صفحة الدفع في الموقع. لا نطلب رقم البطاقة في المكالمة، ولا يوجد تحويل بنكي.',k:['دفع','ادفع','الدفع','فيزا','مدى','بطاقه','تحويل','سداد']},
  {id:'contact',chip:'كيف أتواصل معكم؟',t:'تقدر تتواصل معنا عن طريق المساعد الذكي في الموقع، أو على الإيميل: AlNarjisai@gmail.com',k:['تواصل','اتواصل','ايميل','بريد','رقم','جوال','واتس','اكلمكم','اتصل']},
- {id:'salla',chip:'فيه ربط مع سلة وزد؟',t:'الربط مع سلة وزد قريباً، لسه مو متاح.',k:['سله','سلة','زد','متجر','ربط','تكامل']},
+ {id:'channels',chip:'وش القنوات المتاحة؟',t:'المتاح الآن: واتساب، بوت المحادثة في الموقع، والدفع بالبطاقة عبر ميسر.',k:['واتس','واتساب','موقع','بوت','دفع','بطاقه','مدى','فيزا','ميسر']},
  {id:'delivery',chip:'كيف يوصلني الشغل؟',t:'بعد ما يتأكد طلبك، نسلّمك الشغل على إيميلك.',k:['تسليم','يوصل','توصيل','استلم','استلام','متى يجهز','يوصلني']}
 ];
 const FB={id:'fallback',t:'سؤال حلو، ما عندي جواب جاهز له في هذي النسخة التجريبية. اكتبه للمساعد في الموقع وبرد عليك.'};

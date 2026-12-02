@@ -17,11 +17,11 @@ from src.services.capabilities.config import forecast_default_vat, forecast_max_
 
 ESTIMATE_NOTE_AR = (
     "كل السيناريوهات تقديرات مبنية على الأرقام التي أدخلتها، وليست نتائج فعلية "
-    "ولا توقعاً مضموناً. ضريبة القيمة المضافة تُحسب على الإيراد قبل الضريبة ولا تُعد ربحاً."
+    "ولا توقعاً مضموناً."
 )
 ESTIMATE_NOTE_EN = (
     "Every scenario is an estimate built from the figures you entered, not an actual "
-    "result and not a guaranteed forecast. VAT is calculated on pre-tax revenue and is not profit."
+    "result and not a guaranteed forecast."
 )
 
 # Relative to the caller's growth and churn. Documented as estimate factors.

@@ -38,7 +38,7 @@
     <form id="cmdForm" class="rounded-2xl border border-black/[0.07] bg-white p-6 space-y-4">
       <label class="block">
         <span class="text-[11px] text-black/40 tracking-widest">{% if ar %}الأمر{% else %}Command{% endif %}</span>
-        <textarea id="cmdText" rows="5" maxlength="2000" required class="mt-1.5 w-full bg-[#F5F4F0] border border-black/[0.06] rounded-xl px-4 py-3 text-sm leading-relaxed focus:outline-none focus:border-black/25" placeholder="{% if ar %}مثال: جهّزوا خطة إطلاق لعميل متجر عطور على سلة: عرض، وردود واتساب، ونطاق عمل، وفاتورة.{% else %}e.g. Prepare a launch plan for a perfume store on Salla: offer, WhatsApp replies, scope and invoice.{% endif %}"></textarea>
+        <textarea id="cmdText" rows="5" maxlength="2000" required class="mt-1.5 w-full bg-[#F5F4F0] border border-black/[0.06] rounded-xl px-4 py-3 text-sm leading-relaxed focus:outline-none focus:border-black/25" placeholder="{% if ar %}مثال: جهّزوا خطة إطلاق لعميل متجر عطور: عرض، وردود واتساب، ونطاق عمل، وفاتورة.{% else %}e.g. Prepare a launch plan for a perfume store: offer, WhatsApp replies, scope and invoice.{% endif %}"></textarea>
       </label>
       <fieldset class="border-0 p-0 m-0 min-w-0">
         <legend class="text-[11px] text-black/40 tracking-widest mb-2 p-0">{% if ar %}من يشتغل (المدير والجودة دائمًا معهم){% else %}Who works (director and quality always join){% endif %}</legend>
@@ -266,7 +266,7 @@
               </div>
               <form id="bForm" class="mt-4 grid grid-cols-1 sm:grid-cols-[1fr_auto_auto] gap-2" novalidate>
                 <label class="sr-only" for="bUrl">{% if ar %}رابط متجر العميل{% else %}Client store link{% endif %}</label>
-                <input id="bUrl" type="url" inputmode="url" dir="ltr" placeholder="store.salla.sa / example.com" class="w-full bg-[#F5F4F0] border border-black/[0.06] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-black/25">
+                <input id="bUrl" type="url" inputmode="url" dir="ltr" placeholder="example.com" class="w-full bg-[#F5F4F0] border border-black/[0.06] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-black/25">
                 <label class="flex items-center gap-2 text-[11px] text-black/45 px-2">{% if ar %}اللون{% else %}Colour{% endif %}
                   <input id="bColor" type="color" value="#111111" class="w-9 h-9 rounded-lg border border-black/10 bg-transparent cursor-pointer">
                 </label>

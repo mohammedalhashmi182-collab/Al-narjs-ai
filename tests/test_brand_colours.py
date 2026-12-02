@@ -37,21 +37,6 @@ _DATA_URI = re.compile(r"data:[a-zA-Z0-9.+-]+/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+
 _INTEGRATION = re.compile(
     r"(?i:\b(?:Salla|Zid)\b)|(?<!غ)سلة(?! متروكة)|(?<![\u0600-\u06FF])زد(?![\u0600-\u06FF])"
 )
-# Claim kinds already present on main. Any other kind in that file still fails.
-_SCOPED_ON_MAIN: dict[str, frozenset[str]] = {
-    "templates/saas.html": frozenset({"integration"}),
-    "templates/portal.html": frozenset({"integration", "before_tax"}),
-    "templates/refund_policy.html": frozenset({"integration"}),
-    "templates/terms.html": frozenset({"integration"}),
-    "templates/landing.html": frozenset({"integration"}),
-    "templates/guide.html": frozenset({"integration"}),
-    "templates/invoice.html": frozenset({"before_tax"}),
-    "templates/capability_workspace.html": frozenset({"before_tax"}),
-    "templates/partials/_pricing_section.html": frozenset({"before_tax"}),
-    "static/voice-demo.html": frozenset({"integration"}),
-    "static/js/narjis-client-workspace.js": frozenset({"integration"}),
-    "static/brand-narjis-gate.svg": frozenset({"brand"}),
-}
 
 
 def _channels(raw: str) -> tuple[int, int, int] | None:
@@ -94,21 +79,22 @@ def _claim_kinds(line: str) -> set[str]:
 
 
 def test_public_surfaces_have_no_forbidden_claims():
-    """New public text must not add a forbidden claim.
+    """Public templates, static text, and owner_studio carry no forbidden claim.
 
-    Scoped kinds are phrases already on main: Salla/Zid wording, the logo
-    title «النرجس AI», and invoice or price lines that say «قبل الضريبة».
-    Colours are not checked.
+    That is a Salla/Zid integration mention, the brand form «النرجس AI», or
+    «قبل الضريبة». Colours are not checked. Owner-console templates other
+    than owner_studio stay out of this scan.
     """
     hits = []
     for path in _public_files():
-        if not path.is_file() or path.name.startswith("owner_"):
+        if not path.is_file():
+            continue
+        if path.name.startswith("owner_") and path.name != "owner_studio.html":
             continue
         text = _DATA_URI.sub("", path.read_text(encoding="utf-8", errors="replace"))
         rel = path.relative_to(ROOT).as_posix()
-        allowed = _SCOPED_ON_MAIN.get(rel, frozenset())
         for number, line in enumerate(text.splitlines(), 1):
-            fresh = _claim_kinds(line) - allowed
+            fresh = _claim_kinds(line)
             if fresh:
                 hits.append(f"{rel}:{number} {','.join(sorted(fresh))}")
     assert not hits, hits

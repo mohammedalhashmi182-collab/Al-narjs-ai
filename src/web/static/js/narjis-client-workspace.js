@@ -34,7 +34,7 @@
   function sectorFor(problem) {
     var value = String(problem || '').toLowerCase();
     if (/عياد|طبي|طبيب|مريض|موعد|حجز|clinic|patient|appointment|medical/.test(value)) return 'clinic';
-    if (/متجر|سلة|زد|سلات|منتج|طلبية|shop|store|ecommerce|salla|zid|cart/.test(value)) return 'store';
+    if (/متجر|منتج|طلبية|shop|store|ecommerce|cart/.test(value)) return 'store';
     if (/عقار|مكتب عقار|property|real estate/.test(value)) return 'property';
     return 'services';
   }
