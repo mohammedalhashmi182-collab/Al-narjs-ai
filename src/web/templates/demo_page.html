@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F5F4F0">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>مثال محادثة — {{ demo.business_name }} | النرجس للذكاء الاصطناعي</title>
+  <link rel="canonical" href="https://alnarjisai.com/demo/{{ demo.slug }}">
+  <link rel="icon" href="/static/brand/approved-2026-11-27/favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=IBM+Plex+Sans+Arabic:wght@300;400;500&display=swap">
+  <style>
+    :root {
+      --paper: #F5F4F0;
+      --ink: #111111;
+      --muted: rgba(17, 17, 17, 0.62);
+      --line: rgba(17, 17, 17, 0.08);
+      --card: #ffffff;
+      --shadow: 0 10px 30px rgba(17, 17, 17, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "IBM Plex Sans Arabic", "Geist", sans-serif;
+      font-weight: 400;
+      line-height: 1.7;
+    }
+    a { color: inherit; }
+    .demo-page { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+    .demo-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .demo-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      min-width: 0;
+    }
+    .demo-brand img { width: 36px; height: 36px; border-radius: 10px; }
+    .demo-brand strong { display: block; font-size: 15px; font-weight: 500; }
+    .demo-brand span { display: block; font-size: 12px; color: var(--muted); }
+    .demo-home {
+      flex-shrink: 0;
+      text-decoration: none;
+      border: 1px solid var(--line);
+      background: var(--card);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .demo-hero, .demo-block {
+      background: var(--card);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 24px;
+      margin-bottom: 16px;
+    }
+    .demo-kicker {
+      margin: 0 0 8px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    h1 { margin: 0 0 12px; font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 500; line-height: 1.35; }
+    .demo-note { margin: 0; color: var(--muted); font-size: 15px; }
+    .demo-flag {
+      background: #111;
+      color: #fff;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin: 16px 0 0;
+      font-size: 15px;
+      font-weight: 500;
+    }
+    h2 { margin: 0 0 12px; font-size: 1.05rem; font-weight: 500; }
+    .demo-services { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+    .demo-services li {
+      background: var(--paper);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .demo-thread { display: flex; flex-direction: column; gap: 10px; }
+    .demo-bubble {
+      max-width: min(85%, 520px);
+      padding: 12px 14px;
+      border-radius: 20px;
+      border-start-start-radius: 8px;
+      font-size: 15px;
+    }
+    .demo-bubble.visitor { background: #eceae4; align-self: flex-start; }
+    .demo-bubble.employee { background: #111; color: #fff; align-self: flex-end; border-start-start-radius: 20px; border-start-end-radius: 8px; }
+    .demo-who { display: block; font-size: 11px; opacity: 0.7; margin-bottom: 4px; }
+    .demo-summary {
+      margin: 14px 0 0;
+      padding: 12px 14px;
+      border: 1px dashed rgba(17, 17, 17, 0.25);
+      border-radius: 14px;
+      font-size: 14px;
+    }
+    .demo-foot {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 8px 4px 0;
+    }
+    .demo-foot a { text-underline-offset: 3px; }
+    @media (max-width: 640px) {
+      .demo-page { padding: 16px 12px 40px; }
+      .demo-bar { align-items: flex-start; }
+      .demo-hero, .demo-block { padding: 18px 16px; border-radius: 20px; }
+      .demo-bubble { max-width: 100%; }
+      .demo-home { padding: 10px 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="demo-page">
+    <header class="demo-bar">
+      <a class="demo-brand" href="https://alnarjisai.com">
+        <img src="/static/brand/approved-2026-11-27/mark.webp" alt="" width="36" height="36">
+        <span>
+          <strong>النرجس للذكاء الاصطناعي</strong>
+          <span>Al Narjis AI</span>
+        </span>
+      </a>
+      <a class="demo-home" href="https://alnarjisai.com">الموقع</a>
+    </header>
+
+    <section class="demo-hero">
+      <p class="demo-kicker">معاينة لعميل محتمل</p>
+      <h1>موظف {{ demo.business_name }} الذكي — مثال محادثة</h1>
+      <p class="demo-flag">هذا مثال محادثة مكتوب مسبقاً، وليس بوت مباشر. المحادثات توضيحية وليست لعملاء حقيقيين.</p>
+      <p class="demo-note">نسخة تجريبية من النرجس للذكاء الاصطناعي. {{ demo.source_note }}</p>
+    </section>
+
+    <section class="demo-block">
+      <h2>الخدمات في المثال</h2>
+      <ul class="demo-services">
+        {% for service in demo.services %}
+        <li>{{ service }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    {% for scene in demo.scenes %}
+    <section class="demo-block">
+      <h2>{{ scene.title }}</h2>
+      <div class="demo-thread">
+        {% for turn in scene.turns %}
+        <div class="demo-bubble {{ turn.side }}">
+          <span class="demo-who">{{ turn.speaker }}</span>
+          {{ turn.text }}
+        </div>
+        {% endfor %}
+      </div>
+      {% if scene.summary %}
+      <p class="demo-summary"><strong>ملخص للفريق:</strong> {{ scene.summary }}</p>
+      {% endif %}
+    </section>
+    {% endfor %}
+
+    <footer class="demo-foot">
+      الصفحة للمعاينة فقط، وغير مدرجة في نتائج البحث. الحقائق من المصدر المذكور أعلاه؛ أي تفصيل غير منشور هناك يأكده الفريق.
+      النرجس للذكاء الاصطناعي — Al Narjis AI.
+      <a href="mailto:AlNarjisai@gmail.com">AlNarjisai@gmail.com</a>
+    </footer>
+  </main>
+</body>
+</html>

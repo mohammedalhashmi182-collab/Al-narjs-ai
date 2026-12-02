@@ -49,3 +49,24 @@ def test_washout_demo_page_renders_arabic_example(client: TestClient, path: str)
     # Do not invent Wash Out prices; Al-Narjis plan prices also do not belong here.
     for price in ("790", "1,490", "1490", "2,990", "2990"):
         assert price not in html
+    assert "النرجس للذكاء الاصطناعي" in html
+    assert "Al Narjis AI" in html
+    assert "IBM+Plex+Sans+Arabic" in html
+    assert "غسيل سيارات متنقل" in html
+    assert "tel:" not in html
+    assert "wa.me" not in html
+    assert "demo-page" in html
+
+
+def test_unknown_demo_is_404(client: TestClient) -> None:
+    assert client.get("/demo/does-not-exist", follow_redirects=False).status_code == 404
+
+
+def test_a_demo_is_one_data_entry() -> None:
+    from src.services.demo_pages import DEMOS, get_demo
+
+    page = get_demo("washout")
+    assert page is DEMOS["washout"]
+    assert page.business_name == "واش أوت"
+    assert page.services
+    assert page.scenes
