@@ -39,7 +39,8 @@ class Settings(BaseSettings):
     openai_default_model: str = Field(default="gpt-4o-mini", alias="OPENAI_DEFAULT_MODEL")
 
     groq_api_key: str | None = Field(default=None, alias="GROQ_API_KEY")
-    groq_default_model: str = Field(default="llama-3.1-70b-versatile", alias="GROQ_DEFAULT_MODEL")
+    # Free-tier Groq model. llama-3.1-70b-versatile is retired.
+    groq_default_model: str = Field(default="qwen/qwen3.8-27b", alias="GROQ_DEFAULT_MODEL")
 
     anthropic_api_key: str | None = Field(default=None, alias="ANTHROPIC_API_KEY")
     anthropic_default_model: str = Field(default="claude-3-5-sonnet-20241022", alias="ANTHROPIC_DEFAULT_MODEL")
