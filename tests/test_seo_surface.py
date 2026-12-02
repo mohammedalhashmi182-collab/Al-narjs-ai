@@ -206,6 +206,27 @@ GOOGLE_SITE_VERIFICATION_BODY = "google-site-verification: googlefb84d00839a6c89
 GOOGLE_SITE_VERIFICATION_CONTENT = "HfORhUYzb2HPu9VQm7N8KzgVm6ZeIbpbYp0sXwtLBGU"
 
 
+@pytest.mark.parametrize(
+    "path,canonical",
+    [
+        ("/", "https://alnarjisai.com/"),
+        ("/ar/home", "https://alnarjisai.com/ar/home"),
+        ("/en/home", "https://alnarjisai.com/en/home"),
+        ("/ar/pricing", "https://alnarjisai.com/ar/pricing"),
+        ("/en/pricing", "https://alnarjisai.com/en/pricing"),
+        ("/ar/contact", "https://alnarjisai.com/ar/contact"),
+        ("/en/about", "https://alnarjisai.com/en/about"),
+    ],
+)
+def test_indexable_pages_emit_a_self_canonical_in_the_head(client: TestClient, path: str, canonical: str) -> None:
+    response = client.get(path, follow_redirects=False)
+    assert response.status_code == 200, path
+    assert response.headers.get("link") is None
+    head, body = response.text.split("</head>", 1)
+    assert f'<link rel="canonical" href="{canonical}">' in head
+    assert 'rel="canonical"' not in body
+
+
 def test_google_site_verification_file_is_public(client: TestClient) -> None:
     """Google fetches the HTML file at the site root, with no locale redirect."""
     response = client.get(GOOGLE_SITE_VERIFICATION_PATH, follow_redirects=False)

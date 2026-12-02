@@ -68,10 +68,13 @@ def test_testimonials_only_load_approved_real_entries(tmp_path):
     assert testimonials.load() == []
 
 
-def test_root_is_a_permanent_redirect_and_favicon_exists(client):
+def test_root_is_the_homepage_and_favicon_exists(client):
     r = client.get("/", follow_redirects=False)
-    assert r.status_code == 301 and r.headers["location"].endswith("/home")
+    assert r.status_code == 200
+    head = r.text.split("</head>", 1)[0]
+    assert '<link rel="canonical" href="https://alnarjisai.com/">' in head
     assert client.get("/favicon.ico").status_code == 200
+    assert client.head("/", follow_redirects=False).status_code == 200
 
 
 def test_security_headers(client):

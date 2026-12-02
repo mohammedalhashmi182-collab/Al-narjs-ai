@@ -378,6 +378,13 @@ class LocaleMiddleware:
             return
 
         path = scope.get("path") or ""
+        # The public apex is the only request whose path stays "/" and should
+        # render the homepage. /ar and /en are stripped to "/" too, so mark the
+        # original path before that rewrite. Drop a client-supplied copy first.
+        headers = [(k, v) for k, v in (scope.get("headers") or []) if k.lower() != b"x-narjis-apex"]
+        if path == "/":
+            headers.append((b"x-narjis-apex", b"1"))
+        scope["headers"] = headers
         if scope.get("method", "GET") in ("GET", "HEAD"):
             from src.services.public_status import status_host_home
 
@@ -1118,13 +1125,18 @@ class ScheduleCreateRequest(BaseModel):
     max_runs: Optional[int] = None
 
 
-@app.get("/", response_class=HTMLResponse)
+@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def dashboard(request: Request):
     from src.core.owner_auth import check_owner
     if not check_owner(request):
-        # permanent: the public root is /home for every visitor
-        # no-store so a browser never caches the 301 for the owner, who gets
-        # the dashboard on "/" once signed in
+        # /ar and /en still redirect so each language keeps its own URL.
+        # The bare apex answers with the Arabic homepage, so the canonical
+        # can sit in <head>. no-store: this path is the owner studio once
+        # signed in, and that response must not be cached.
+        if request.headers.get("x-narjis-apex") == "1":
+            page = await landing_page(request)
+            page.headers["Cache-Control"] = "private, no-store"
+            return page
         return RedirectResponse("/ar/home", status_code=301, headers={"Cache-Control": "no-store"})
     report = None
     factory = getattr(request.app.state, "session_factory", None)

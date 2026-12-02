@@ -65,7 +65,9 @@ async def _lead(maker, **kw) -> str:
 
 async def test_studio_is_owner_only(anon) -> None:
     r = await anon.get("/", follow_redirects=False)
-    assert r.status_code in (301, 302, 307) and "/home" in r.headers["location"]
+    assert r.status_code == 200
+    assert "owner-studio.css" not in r.text
+    assert '<link rel="canonical" href="https://alnarjisai.com/">' in r.text.split("</head>", 1)[0]
     r = await anon.get("/owner/classic", follow_redirects=False)
     assert r.status_code in (302, 307) and r.headers["location"] == "/login"
     for path in ("/api/acquisition/leads/x/prep", "/api/acquisition/leads/x/profile"):
