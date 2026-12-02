@@ -111,18 +111,19 @@ def test_ceo_visual_blueprint_in_real_browser(lang, width, problem):
         page.on("pageerror", lambda err: errors.append(str(err)))
         page.goto(f"http://testserver/{lang}/home")
         assert page.locator("#ngHeroForm").is_visible()
+        assert page.locator("#ceoWorkspace").count() == 0
         page.locator("#ngHeroProblem").fill(problem)
         page.locator("#ngHeroForm button[type=submit]").click()
-        page.locator("#ceoWorkspace svg").wait_for(timeout=12000)
-        assert page.locator("#ceoWorkspace .ng-preview-card").count() == 3
-        assert page.locator("#ceoWorkspace .ng-agent-chips").inner_text()
-        assert page.locator("#ceoWorkspace .ng-preview-disclaimer").is_visible()
-        assert page.locator("#ceoWorkspace svg").evaluate(
-            "(el) => el.getAttribute('role') === 'img'"
-        )
-        with page.expect_download() as download_info:
-            page.locator("#ceoWorkspace .ng-download-blueprint").click()
-        assert download_info.value.suggested_filename.endswith(".svg")
+        offer = page.locator("#ngcThread .ngc-offer")
+        offer.wait_for(timeout=12000)
+        text = offer.inner_text()
+        assert "790" in text
+        if lang == "ar":
+            assert "وكيل المبيعات" in text
+            assert "ترتيب الاستفسارات" in text
+        else:
+            assert "Sales agent" in text
+            assert "enquiry triage" in text
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
         assert not errors, errors
         ctx.close()
@@ -142,7 +143,7 @@ def test_crystal_motion_scroll_and_keyboard_pause(lang, width, reduce):
     import os
     from urllib.parse import urlsplit
 
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import sync_playwright
 
     from src.main import app
 
@@ -164,29 +165,10 @@ def test_crystal_motion_scroll_and_keyboard_pause(lang, width, reduce):
         page.on("pageerror", lambda err: errors.append(str(err)))
         assert page.goto(f"http://testserver/{lang}/home").status == 200
         paths = page.locator("main > section[id]").evaluate_all("(els) => els.slice(0,6).map(e => e.id)")
-        assert paths == ["top", "services", "team", "how", "integrations", "pricing"]
-        motion = page.locator("#agGlassMotion")
-        glow = page.locator(".ag-glass-refraction")
-        if reduce == "reduce":
-            expect(motion).to_be_hidden()
-            expect(glow).to_have_css("animation-name", "none")
-        else:
-            expect(motion).to_be_visible()
-            expect(glow).to_have_css("animation-iteration-count", "infinite")
-            motion.focus()
-            motion.press("Enter")
-            expect(motion).to_have_attribute("aria-pressed", "true")
-            expect(glow).to_have_css("animation-play-state", "paused")
-            motion.press("Space")
-            expect(motion).to_have_attribute("aria-pressed", "false")
-            expect(glow).to_have_css("animation-play-state", "running")
-            page.wait_for_timeout(3150)  # past the old all-sections timer
-            section = page.locator("#how .rv").first
-            assert section.evaluate("(el) => !el.classList.contains('in')")
-            expect(section).to_have_css("opacity", "1")
-            page.evaluate("window.scrollTo({top:document.querySelector('#how').offsetTop-130,behavior:'instant'})")
-            page.wait_for_function("document.querySelector('#how .rv').classList.contains('in')")
-            expect(glow).to_have_css("animation-play-state", "paused")
+        assert paths == ["start-ceo", "platform", "agents", "workflow", "integrations", "security"]
+        assert page.locator("#agGlassMotion").count() == 0
+        assert page.locator("#how").count() == 0
+        assert page.locator("#ceoWorkspace").count() == 0
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         assert page.evaluate("location.pathname") == f"/{lang}/home"
         assert not errors, errors

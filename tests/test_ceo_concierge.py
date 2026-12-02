@@ -49,6 +49,16 @@ def test_concierge_script_is_safe_and_never_invents_prices():
     assert "window.NarjisCEO" in js
 
 
+def test_whatsapp_handoff_names_add_on_agents():
+    """Starter 790 + 2 add-ons is 1,088: without the breakdown the WhatsApp
+    assistant reads the total as a wrong Starter price."""
+    js = JS.read_text(encoding="utf-8")
+    hand_off = js[js.index("waText"):]
+    assert "p.addons" in hand_off and "p.addon_price" in hand_off
+    assert "وكيل إضافي" in hand_off and "add-on agent" in hand_off
+    assert "الإجمالي" in hand_off and "total SAR" in hand_off
+
+
 def test_landing_exposes_render_for_the_concierge():
     landing = (WEB / "templates" / "landing.html").read_text(encoding="utf-8")
     assert "window.NarjisCEO = { render: render };" in landing

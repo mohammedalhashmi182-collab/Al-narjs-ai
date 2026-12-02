@@ -94,27 +94,25 @@ def test_mobile_pages_and_language_switch(context, width, path):
         expect(page.locator('body')).to_have_attribute('data-lang', lang)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
         assert page.locator('a[href="#"]').count() == 0
-        if path == '/home' and width <= 980:
-            menu = page.locator('.mobile-nav')
-            summary = menu.locator('summary')
-            summary.click()
-            expect(menu).to_have_attribute('open', '')
-            item = menu.get_by_role('link').first
-            item.focus()
-            item.press('Escape')
-            expect(menu).not_to_have_attribute('open', '')
-            expect(summary).to_be_focused()
+        if path == '/home' and width < 768:
+            btn = page.locator('#agMenuBtn')
+            menu = page.locator('#agMenu')
+            btn.click()
+            expect(btn).to_have_attribute('aria-expanded', 'true')
+            assert 'is-open' in (menu.get_attribute('class') or '')
+            menu.get_by_role('link').first.click()
+            expect(btn).to_have_attribute('aria-expanded', 'false')
     if path == '/home':
-        tag = page.locator('[data-plan="bidaya"] .tag').bounding_box()
-        card = page.locator('[data-plan="bidaya"]').bounding_box()
-        assert tag['y'] >= card['y'] and tag['x'] >= card['x']
-        assert tag['x'] + tag['width'] <= card['x'] + card['width'] + 1
-        # every v2 subscription plan has a /portal?pkg= link; Enterprise is
-        # by quote and links to /consult instead
+        card = page.locator('[data-plan="bidaya"]')
+        tag = card.locator('[data-vat]')
+        tag_box = tag.bounding_box()
+        card_box = card.bounding_box()
+        assert tag_box['y'] >= card_box['y'] and tag_box['x'] >= card_box['x']
+        assert tag_box['x'] + tag_box['width'] <= card_box['x'] + card_box['width'] + 1
         from src.services import catalog
-        assert page.locator('.plans a[href^="/portal?pkg="]').count() == len(catalog.PACKAGE_ORDER)
+        assert page.locator('#pricing a[href*="/portal?pkg="]').count() == len(catalog.PACKAGE_ORDER)
         for key in catalog.PACKAGE_ORDER:
-            assert page.locator('.plans a[href="/portal?pkg=' + key + '"]').count() == 1
+            assert page.locator('#pricing a[href*="/portal?pkg=' + key + '"]').count() == 1
         # the consent banner (shown while META_PIXEL_ID is set) is fixed to the
         # bottom of the viewport; answer it the way a visitor would first
         if page.locator('#cookieReject').count():
@@ -123,7 +121,7 @@ def test_mobile_pages_and_language_switch(context, width, path):
         failed = []
         page.on('requestfailed', lambda req: failed.append(req.url) if 'testserver' in req.url else None)
         page.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' and 'net::ERR_FAILED' not in msg.text else None)
-        page.locator('#heroCeo').click()
+        page.locator('a[href="#start-ceo"]').last.click()
         expect(page.locator('#start-ceo')).to_be_visible()
         assert urlsplit(page.url).fragment == 'start-ceo'
         expect(page.locator('body')).to_be_visible()
@@ -172,14 +170,9 @@ def test_home_without_javascript(browser):
         page.route('**/*', lambda route: route.abort())
         page.route('http://testserver/**', serve)
         page.goto('http://testserver/home')
-        counters = page.locator('#team .facts b[data-target]').all()
-        assert len(counters) >= 2
-        for counter in counters:
-            assert int(counter.inner_text()) > 0
-        assert page.locator('#team').is_visible()
-        assert page.locator('#team details.dv').count() > 0
-        assert page.locator('#pricing .plan').count() == 3
-        assert page.locator('#team .rv').first.evaluate('(el) => getComputedStyle(el).opacity') == '1'
+        assert page.locator('#start-ceo').is_visible()
+        assert page.locator('#pricing [data-plan]').count() == 3
+        assert '790' in page.locator('#pricing').inner_text()
         page.close()
 
 

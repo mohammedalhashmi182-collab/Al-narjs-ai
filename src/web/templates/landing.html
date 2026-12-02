@@ -102,7 +102,7 @@
       "@type": "FAQPage",
       "mainEntity": [
         {"@type": "Question", "name": "What is Al Narjis AI?", "acceptedAnswer": {"@type": "Answer", "text": "Al Narjis AI is a Riyadh-based platform. Its AI CEO helps diagnose your business problem and proposes a team from a roster of {{ agent_count }} agents including the AI CEO, across {{ division_count }} departments."}},
-        {"@type": "Question", "name": "How much do the plans cost?", "acceptedAnswer": {"@type": "Answer", "text": "{% for plan in plans %}{{ plan.name_en }}: SAR {{ '{:,}'.format(plan.price|int) }}/month{% if not loop.last %}; {% endif %}{% endfor %}. Annual billing is available. Extra agents: SAR {{ addon.price }} per agent per month.{% if vat_enabled() %} {{ vat_percent() }}% VAT is added at checkout.{% else %}{% endif %}"}},
+        {"@type": "Question", "name": "How much do the plans cost?", "acceptedAnswer": {"@type": "Answer", "text": "{% for plan in plans %}{{ plan.name_en }}: SAR {{ '{:,}'.format(plan.price|int) }}/month{% if not loop.last %}; {% endif %}{% endfor %}. Annual billing is available. Extra agents: SAR {{ addon.price }} per agent per month. Prices are the final monthly amount in SAR."}},
         {"@type": "Question", "name": "How does the CEO choose my agents?", "acceptedAnswer": {"@type": "Answer", "text": "You describe the problem; the CEO maps it to the departments involved, picks the agents from the live roster and recommends the smallest plan that covers that team."}},
         {"@type": "Question", "name": "Can I cancel?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Subscriptions are monthly or annual and can be cancelled at any time before renewal. A renewal invoice is issued a few days before the period ends; unpaid subscriptions pause 3 days after it ends. We do not promise a refund outcome here. Refund questions are reviewed through our contact channels."}},
         {"@type": "Question", "name": "Is my data safe?", "acceptedAnswer": {"@type": "Answer", "text": "We never sell your data, and you can request deletion at any time via the data deletion page."}}
@@ -447,13 +447,13 @@
         <div class="flex-1 rounded-xl p-6 overflow-hidden" style="background:rgba(0,0,0,0.03);border:1px solid rgba(0,0,0,0.06)">
           {% if ar %}
           {% set panes = [
-            ("alnarjis/brief.txt", ["// ما تكتبه للرئيس التنفيذي", "عندي متجر عطور على سلة،", "والرسائل على واتساب تتأخر.", "", "أبغى رد فوري على الأسئلة المتكررة،", "ومتابعة الطلبات المتروكة."]),
+            ("alnarjis/brief.txt", ["// ما تكتبه للرئيس التنفيذي", "عندي متجر عطور،", "والرسائل على واتساب تتأخر.", "", "أبغى رد فوري على الأسئلة المتكررة،", "ومتابعة الطلبات المتروكة."]),
             ("alnarjis/team.txt", ["// فريق مقترح — مثال توضيحي", "الرئيس التنفيذي الذكي  ← ينسق", "خدمة العملاء           ← يرد على واتساب", "التجارة الإلكترونية     ← السلال المتروكة", "المحتوى                ← وصف المنتجات"]),
             ("alnarjis/channel.txt", ["// القناة", "واتساب: رقم متجرك", "الموقع: نموذج التواصل", "", "التحويل لك: الشكاوى والطلبات الخاصة"]),
             ("alnarjis/report.txt", ["// تقرير أسبوعي — مثال توضيحي", "محادثات تم الرد عليها", "طلبات تم تحويلها لك", "أسئلة متكررة جديدة", "", "اقتراح الأسبوع القادم"])] %}
           {% else %}
           {% set panes = [
-            ("alnarjis/brief.txt", ["// what you tell the AI CEO", "I sell perfume on Salla,", "and WhatsApp replies are slow.", "", "I want instant answers to repeat questions,", "and follow-up on abandoned orders."]),
+            ("alnarjis/brief.txt", ["// what you tell the AI CEO", "I sell perfume,", "and WhatsApp replies are slow.", "", "I want instant answers to repeat questions,", "and follow-up on abandoned orders."]),
             ("alnarjis/team.txt", ["// proposed team — example", "AI CEO            → coordinates", "Customer care     → answers WhatsApp", "E-commerce        → abandoned carts", "Content           → product copy"]),
             ("alnarjis/channel.txt", ["// channel", "whatsapp: your store number", "website: contact form", "", "handoff to you: complaints, special orders"]),
             ("alnarjis/report.txt", ["// weekly report — example", "conversations answered", "orders handed to you", "new repeat questions", "", "next week's suggestion"])] %}
@@ -539,8 +539,8 @@
         <div class="mb-8">
           <div class="flex items-center justify-between mb-4"><div class="font-pixel text-[11px] tracking-widest text-black/40">{{ plan.name if ar else plan.name_en }}</div>{% if plan.recommended %}<span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] tracking-widest text-black/40 bg-black/[0.05]">{% if ar %}الأكثر اختيارًا{% else %}RECOMMENDED{% endif %}</span>{% endif %}</div>
           <div class="flex items-baseline gap-1 mb-1" data-price data-monthly="{{ '{:,}'.format(plan.price|int) }}" data-annual="{{ '{:,}'.format(plan.annual_price|int) }}"><span class="ag-num text-4xl font-light" data-amt>{{ '{:,}'.format(plan.price|int) }}</span><span class="text-black/40 text-sm" data-unit data-monthly="{% if ar %}ر.س / شهريًا{% else %}SAR /mo{% endif %}" data-annual="{% if ar %}ر.س / سنويًا{% else %}SAR /yr{% endif %}">{% if ar %}ر.س / شهريًا{% else %}SAR /mo{% endif %}</span></div>
-          {% set vm %}{% if ar %}{% if vat_enabled() %}الإجمالي مع الضريبة: {% else %}الإجمالي: {% endif %}{{ '{:,.2f}'.format(plan.total_halalas / 100) }} ر.س{% else %}{% if vat_enabled() %}Total incl. VAT: {% else %}Total: {% endif %}SAR {{ '{:,.2f}'.format(plan.total_halalas / 100) }}{% endif %}{% endset %}
-          {% set va %}{% if ar %}{% if vat_enabled() %}الإجمالي مع الضريبة: {% else %}الإجمالي: {% endif %}{{ '{:,.2f}'.format(plan.annual_total_halalas / 100) }} ر.س{% else %}{% if vat_enabled() %}Total incl. VAT: {% else %}Total: {% endif %}SAR {{ '{:,.2f}'.format(plan.annual_total_halalas / 100) }}{% endif %}{% endset %}
+          {% set vm %}{% if ar %}السعر الشهري النهائي: {{ '{:,.2f}'.format(plan.total_halalas / 100) }} ر.س{% else %}Final monthly price: SAR {{ '{:,.2f}'.format(plan.total_halalas / 100) }}{% endif %}{% endset %}
+          {% set va %}{% if ar %}السعر السنوي النهائي: {{ '{:,.2f}'.format(plan.annual_total_halalas / 100) }} ر.س{% else %}Final annual price: SAR {{ '{:,.2f}'.format(plan.annual_total_halalas / 100) }}{% endif %}{% endset %}
           <p class="text-[11px] text-black/30 mb-2" data-vat data-monthly="{{ vm }}" data-annual="{{ va }}">{{ vm }}</p>
           <p class="text-xs text-black/35 tracking-wide">{{ plan.tagline if ar else plan.tagline_en }}</p>
         </div>
@@ -553,7 +553,7 @@
       {% endfor %}
     </div>
     <p class="mt-8 text-center text-xs text-black/35 leading-relaxed">
-      {% if ar %}الفوترة السنوية متاحة، والوكيل الإضافي بـ{{ addon.price }} ر.س شهريًا.{% if vat_enabled() %} تُضاف ضريبة القيمة المضافة {{ vat_percent() }}٪ عند الدفع.{% endif %} <a href="/pricing" class="underline hover:text-black/60">تفاصيل الباقات والمقارنة</a>{% else %}Annual billing is available; an extra agent is SAR {{ addon.price }}/month.{% if vat_enabled() %} {{ vat_percent() }}% VAT is added at checkout.{% endif %} <a href="/pricing" class="underline hover:text-black/60">Full plan details</a>{% endif %}
+      {% if ar %}الفوترة السنوية متاحة، والوكيل الإضافي بـ{{ addon.price }} ر.س شهريًا. الأسعار شهرية ونهائية بالريال السعودي. <a href="/pricing" class="underline hover:text-black/60">تفاصيل الباقات والمقارنة</a>{% else %}Annual billing is available; an extra agent is SAR {{ addon.price }}/month. Prices are the final monthly amount in SAR. <a href="/pricing" class="underline hover:text-black/60">Full plan details</a>{% endif %}
     </p>
   </div>
 </section>

@@ -69,12 +69,12 @@ def test_catalog_lists_it_under_coming_only():
     assert not any("سلة" in s for s in g["scope"]) and not any("Salla" in s for s in g["scope_en"])
 
 
-def test_terms_and_refund_list_it_as_coming():
+def test_terms_and_refund_do_not_name_store_platforms():
     for page in ("terms.html", "refund_policy.html"):
         html = (ROOT / "src/web/templates" / page).read_text(encoding="utf-8")
-        assert "الوكيل الصوتي وربط سلة أو زد" in html, page
-    refund = (ROOT / "src/web/templates/refund_policy.html").read_text(encoding="utf-8")
-    assert "the voice agent and the Salla or Zid connection" in refund
+        assert "سلة" not in html and "زد" not in html, page
+        assert "Salla" not in html and "Zid" not in html, page
+        assert "الوكيل الصوتي" in html
 
 
 def test_draft_qa_flags_live_store_claims_but_allows_coming_soon():

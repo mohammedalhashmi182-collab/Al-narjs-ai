@@ -1,16 +1,16 @@
 # Al-Narjis Design System — ODSF v0.3
 
-The vNext homepage and shared brand assets use [Modern Najdi Intelligence](vnext/design-system.md). This document records the design rules for the existing platform and printed documents.
+**Owner directive (strict, 2 Dec 2026):** This file describes the *current* live implementation of [alnarjisai.com](https://alnarjisai.com), not a frozen or approved brand law. Al-Narjis has no fixed colours, no single required geometric shape, and no frozen code except that the main site remains alnarjisai.com. The team must adapt to every new lawful and secure development and aim for the highest quality of implementation, execution and output.
 
-Single source of truth for the visual identity of [alnarjisai.com](https://alnarjisai.com).
-`tests/test_design_system.py` enforces this file. If a test fails, fix the CSS — not the test.
+**توجيه المالك (صارم):** لا ألوان ثابتة، لا اقتصار على شكل هندسي واحد، لا كود ثابت غير أن الموقع الرئيسي يبقى alnarjisai.com.
 
-**ODSF v0.4** keeps Cairo as the only type family (sections 2–7 below), uses vermilion
-`#FF5A36` as the only action hue, and adds the
+The vNext homepage and shared brand assets use [Modern Najdi Intelligence](vnext/design-system.md). The sections below record how the existing platform and printed documents look today. `tests/test_design_system.py` currently encodes this implementation; it is not a forever brand law. Visual changes belong in a separate owner-approved PR that may update CSS and tests together — do not change CSS in a docs-only PR.
+
+**ODSF v0.4** currently uses Cairo (sections 2–7 below), uses vermilion
+`#FF5A36` as the live action hue, and adds the
 **Luxury Dark** public presentation (section 8): the whole public site is a cinematic,
 near-black, glassmorphic storefront inspired by premium product films. The light palette in
-section 2 remains the canonical neutral reference (printed invoices) and the single source
-of the brand hues.
+section 2 remains the current neutral reference (printed invoices) and documents the live hues.
 
 ---
 
@@ -24,11 +24,12 @@ Arabic is the primary language and the layout is RTL. Type is **Cairo** (see §5
 
 ---
 
-## 2. Core colors (canonical brand tokens)
+## 2. Core colors (current live tokens)
 
-The light values below are the canonical brand palette — the single source of the brand hue
-(vermilion accent) and the neutral surfaces for printed invoices. Public pages present them in the
-Luxury Dark mode of §8. Visible colour is black, white, and `#FF5A36`, plus the darker text orange
+The light values below are the current live palette — they document the hues in use today
+(vermilion accent) and the neutral surfaces for printed invoices; they are not an approved or
+frozen brand law. Public pages present them in the
+Luxury Dark mode of §8. Visible colour today is black, white, and `#FF5A36`, plus the darker text orange
 and the status red documented below.
 
 | Token | Value | Role |
