@@ -213,6 +213,10 @@ async def queue_message(
         raise ValueError("recipient required")
     if not text:
         raise ValueError("empty text")
+    from src.services.suppression import is_suppressed
+
+    if await is_suppressed(session, recipient):
+        raise PermissionError("recipient suppressed")
     lead_id = _as_uuid(lead_id)
     if lead_id is not None:
         from src.models import AcquisitionLead
