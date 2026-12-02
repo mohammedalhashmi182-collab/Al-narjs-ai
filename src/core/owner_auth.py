@@ -56,6 +56,29 @@ def require_owner(request: Request):
         raise HTTPException(status_code=401, detail="Owner access required")
 
 
+def tool_token_matches(request: Request) -> bool:
+    """True when Authorization Bearer matches ORCHESTRATION_API_TOKEN. The value is not logged."""
+    import hashlib
+
+    expected = (getattr(settings, "orchestration_api_token", None) or "").strip()
+    if not expected:
+        return False
+    header = request.headers.get("authorization") or ""
+    scheme, _, presented = header.partition(" ")
+    if scheme.lower() != "bearer" or not presented.strip():
+        return False
+    left = hashlib.sha256(presented.strip().encode("utf-8")).digest()
+    right = hashlib.sha256(expected.encode("utf-8")).digest()
+    return hmac.compare_digest(left, right)
+
+
+def require_pipeline_read_or_insert(request: Request):
+    """Owner session or the scoped tool token. Does not authorize approve or send."""
+    if check_owner(request) or tool_token_matches(request):
+        return
+    raise HTTPException(status_code=401, detail="Owner access required")
+
+
 def set_owner_cookie(response: Response) -> Response:
     response.set_cookie(
         _COOKIE_NAME,

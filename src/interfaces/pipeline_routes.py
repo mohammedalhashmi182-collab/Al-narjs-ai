@@ -7,7 +7,10 @@ from datetime import date
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core.owner_auth import require_owner
+from pydantic import BaseModel, Field
+
+from src.core.owner_auth import require_owner, require_pipeline_read_or_insert
+from src.services.opportunity_pipeline import open_opportunity
 from src.services.pipeline_report import daily_report
 from src.services.suppression import parse_suppression_csv, store_fingerprints
 
@@ -50,6 +53,52 @@ async def pipeline_daily(
     day: date | None = None,
     session: AsyncSession = Depends(_session),
 ):
-    require_owner(request)
+    require_pipeline_read_or_insert(request)
     report = await daily_report(session, day)
     return report
+
+
+class OpportunityIn(BaseModel):
+    dedupe_key: str = Field(min_length=1, max_length=160)
+    source: str = Field(min_length=1, max_length=40)
+    title: str = Field(min_length=1, max_length=200)
+    summary: str | None = None
+    url: str | None = None
+
+
+@router.get("/opportunities")
+async def list_opportunities(
+    request: Request,
+    session: AsyncSession = Depends(_session),
+):
+    require_pipeline_read_or_insert(request)
+    from sqlalchemy import select
+
+    from src.models.orchestration import MarketOpportunity
+
+    rows = (await session.scalars(select(MarketOpportunity).order_by(MarketOpportunity.created_at))).all()
+    return {
+        "opportunities": [
+            {"id": str(row.id), "dedupe_key": row.dedupe_key, "source": row.source,
+             "title": row.title, "state": row.state}
+            for row in rows
+        ]
+    }
+
+
+@router.post("/opportunities", status_code=201)
+async def create_opportunity(
+    body: OpportunityIn,
+    request: Request,
+    session: AsyncSession = Depends(_session),
+):
+    require_pipeline_read_or_insert(request)
+    row = await open_opportunity(
+        session,
+        dedupe_key=body.dedupe_key,
+        source=body.source,
+        title=body.title,
+        summary=body.summary,
+        url=body.url,
+    )
+    return {"id": str(row.id), "state": row.state}
