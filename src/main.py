@@ -1205,7 +1205,7 @@ async def login_submit(request: Request):
     ):
         resp = RedirectResponse("/", status_code=303)
         return set_owner_cookie(resp)
-    return {"error": "wrong_password"}
+    return JSONResponse({"error": "wrong_password"}, status_code=401)
 
 
 @app.get("/logout")
