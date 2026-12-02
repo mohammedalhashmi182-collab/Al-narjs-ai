@@ -20,13 +20,13 @@
 ### البايو (العربية)
 
 ```
-الباقات المنشورة تبدأ من 790 ريال شهرياً قبل الضريبة. التفاصيل ← alnarjisai.com/pricing
+عرض الإطلاق حتى 31 ديسمبر 2026 يبدأ من 450 ريال شهرياً. السعر الرسمي يبدأ من 1,500 ريال. التفاصيل ← alnarjisai.com/pricing
 ```
 
 ### البايو (الإنجليزية)
 
 ```
-Published plans start at SAR 790 a month, before VAT. See alnarjisai.com/pricing
+Launch offer through 31 December 2026 starts at SAR 450 a month. Official prices start at SAR 1,500. See alnarjisai.com/pricing
 ```
 
 ### الصورة الشخصية (Profile Photo)
@@ -55,7 +55,7 @@ Published plans start at SAR 790 a month, before VAT. See alnarjisai.com/pricing
 ✍️ يكتبون المحتوى
 📞 يردّون على عملائك
 📊 يديرون حملاتك التسويقية
-💰 الباقات من 790 ريال شهرياً قبل الضريبة
+💰 عرض الإطلاق من 450 ريال شهرياً حتى 31 ديسمبر 2026. السعر الرسمي من 1,500 ريال
 
 التفاصيل ← alnarjisai.com/pricing
 
@@ -144,7 +144,7 @@ Published plans start at SAR 790 a month, before VAT. See alnarjisai.com/pricing
 📱 إيجنت إدارة السوشيال ميديا
 🎯 إيجنت الحملات الإعلانية
 
-كلها تعمل باللغة العربية. الباقات المنشورة تبدأ من 790 ريال شهرياً قبل الضريبة: alnarjisai.com/pricing.
+كلها تعمل باللغة العربية. عرض الإطلاق حتى 31 ديسمبر 2026 يبدأ من 450 ريال شهرياً. السعر الرسمي يبدأ من 1,500 ريال: alnarjisai.com/pricing.
 
 تأسست المنصة عام 2026 على يد محمد الهاشمي، بهدف محو الخرافات حول الذكاء الاصطناعي وتقديمه كأداة عملية يومية لأعمالنا في المنطقة.
 
@@ -166,7 +166,7 @@ Our platform alnarjisai.com provides 5 pre-built AI agents:
 📱 Social Media Manager Agent
 🎯 Ad Campaign Agent
 
-All operate in Arabic. Published plans start at SAR 790 a month, before VAT: alnarjisai.com/pricing.
+All operate in Arabic. Launch offer through 31 December 2026 starts at SAR 450 a month. Official prices start at SAR 1,500: alnarjisai.com/pricing.
 
 Founded in 2026 by Mohammed Al-Hashmi with a clear mission: demystify AI and make it a daily tool for businesses in the region.
 
@@ -254,7 +254,7 @@ Founded in 2026 by Mohammed Al-Hashmi with a clear mission: demystify AI and mak
 📱 إيجنت السوشيال ميديا
 🎯 إيجنت الحملات الإعلانية
 
-كلها بالعربية. الباقات من 790 ريال شهرياً قبل الضريبة.
+كلها بالعربية. عرض الإطلاق من 450 ريال شهرياً حتى 31 ديسمبر 2026. السعر الرسمي من 1,500 ريال.
 
 التفاصيل ← alnarjisai.com/pricing
 

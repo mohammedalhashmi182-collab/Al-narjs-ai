@@ -63,6 +63,24 @@ async def _lead(maker, **kw) -> str:
         return str(lead.id)
 
 
+async def test_owner_session_still_sees_the_public_homepage(owner, anon) -> None:
+    """Typing the site while logged in must not open the owner dashboard."""
+    for path in ("/", "/ar/home", "/en/home"):
+        page = await owner.get(path, follow_redirects=False)
+        assert page.status_code == 200, path
+        assert "owner-studio.css" not in page.text, path
+        assert "لوحة المالك" in page.text, path
+        assert 'href="/owner"' in page.text
+    anonymous = await anon.get("/", follow_redirects=False)
+    assert "لوحة المالك" not in anonymous.text
+    desk = await owner.get("/owner", follow_redirects=False)
+    assert desk.status_code == 200
+    assert "owner-studio.css" in desk.text
+    locked = await anon.get("/owner", follow_redirects=False)
+    assert locked.status_code in (302, 303, 307)
+    assert locked.headers["location"] == "/login"
+
+
 async def test_studio_is_owner_only(anon) -> None:
     r = await anon.get("/", follow_redirects=False)
     assert r.status_code == 200
@@ -76,7 +94,7 @@ async def test_studio_is_owner_only(anon) -> None:
 
 
 async def test_studio_shows_all_seven_members_and_the_client_desk(owner) -> None:
-    r = await owner.get("/")
+    r = await owner.get("/owner")
     assert r.status_code == 200
     html = r.text
     assert "/static/css/owner-studio.css" in html and "narjis-owner-studio.js" in html
@@ -91,7 +109,7 @@ async def test_studio_shows_all_seven_members_and_the_client_desk(owner) -> None
 
 
 async def test_training_run_renders_on_the_studio(owner) -> None:
-    html = (await owner.get("/?specialist=sales")).text
+    html = (await owner.get("/owner?specialist=sales")).text
     assert 'id="team-result"' in html and 'ring-1' in html
 
 
@@ -208,7 +226,7 @@ async def test_team_command_endpoints_are_owner_only_and_record_history(owner, a
 
 
 async def test_studio_keeps_the_full_classic_dashboard_and_the_command_box(owner) -> None:
-    html = (await owner.get("/")).text
+    html = (await owner.get("/owner")).text
     for anchor in ('id="command"', 'id="cmdForm"', 'id="operations"', 'id="usage-card"', 'id="ocProviders"'):
         assert anchor in html, anchor
     assert 'class="n-sidebar' in html or 'id="sidebar"' in html  # the owner shell with navigation

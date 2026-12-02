@@ -68,7 +68,7 @@ def test_compare_pages_return_200_in_both_languages(client: TestClient, slug: st
     assert 'hreflang="en"' in ar.text and 'hreflang="ar"' in ar.text
     assert policies.REFUND_CONSENT_AR in ar.text
     assert policies.REFUND_CONSENT_EN in en.text
-    for price in ("790", "1,490", "2,990"):
+    for price in ("450", "900", "1,500"):
         assert price in ar.text and price in en.text
     assert "mailto:AlNarjisai@gmail.com" in ar.text
     assert 'href="/ar/voice"' in ar.text

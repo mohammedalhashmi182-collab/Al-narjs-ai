@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
 # =====================================================================
 #  Al-Narjis AI — Client Catalog
 #  - Employee identity (number + job title) for every agent
@@ -73,8 +76,8 @@ PACKAGES = {
     "bidaya": {
         "name": "البداية",
         "name_en": "Starter",
-        "amount": 79000,
-        "price": "790",
+        "amount": 150000,
+        "price": "1500",
         "agents": 5,
         "display_agents": 5,
         "setup_fee": 0,
@@ -101,8 +104,8 @@ PACKAGES = {
     "numuw": {
         "name": "النمو",
         "name_en": "Growth",
-        "amount": 149000,
-        "price": "1490",
+        "amount": 300000,
+        "price": "3000",
         "agents": 15,
         "display_agents": 15,
         "setup_fee": 99000,
@@ -131,8 +134,8 @@ PACKAGES = {
     "sharikat": {
         "name": "الشركات",
         "name_en": "Enterprise",
-        "amount": 299000,
-        "price": "2990",
+        "amount": 500000,
+        "price": "5000",
         # Specialists the CEO can staff. Not printed on public pages.
         "agents": 34,
         "display_agents": 35,
@@ -413,10 +416,47 @@ def is_legacy_tier(key: str | None) -> bool:
     return (key or "") in LEGACY_TIERS
 
 
-def plan_amount(package_key: str, billing_period: str = "monthly", addons: int = 0) -> int:
-    """Pre-VAT halalas for one billing period of a tier plus add-on agents.
+# Black Friday launch offer. Official prices stay on PACKAGES. While this is
+# on, and the Riyadh date is on or before ends_on, checkout charges the
+# launch amount. LAUNCH_OFFER_ENABLED=0 turns it off immediately.
+LAUNCH_OFFER_ENDS_ON = date(2026, 12, 31)
+LAUNCH_PRICES_HALALAS = {
+    "bidaya": 45000,
+    "numuw": 90000,
+    "sharikat": 150000,
+}
 
-    Legacy tiers price at their grandfathered amount and add-on rate.
+
+def launch_offer_active(today: date | None = None) -> bool:
+    """True only when the flag is on and today is not past the end date."""
+    import os
+
+    flag = os.getenv("LAUNCH_OFFER_ENABLED", "1").strip().lower()
+    if flag in {"0", "false", "no", "off"}:
+        return False
+    if today is None:
+        today = datetime.now(ZoneInfo("Asia/Riyadh")).date()
+    return today <= LAUNCH_OFFER_ENDS_ON
+
+
+def payable_monthly_halalas(package_key: str, today: date | None = None) -> int:
+    """Halalas a new month of this public plan costs today."""
+    official = int(PACKAGES[package_key]["amount"])
+    if launch_offer_active(today):
+        return int(LAUNCH_PRICES_HALALAS.get(package_key, official))
+    return official
+
+
+def quoted_price(package_key: str, today: date | None = None) -> str:
+    """SAR display string for the amount checkout charges, without grouping."""
+    return str(payable_monthly_halalas(package_key, today) // 100)
+
+
+def plan_amount(package_key: str, billing_period: str = "monthly", addons: int = 0) -> int:
+    """Halalas for one billing period of a tier plus add-on agents.
+
+    Public plans use the launch price while that offer is active, then the
+    official amount. Legacy tiers stay at their grandfathered amount.
     """
     if package_key in SELF_SERVE:
         pkg = SELF_SERVE[package_key]
@@ -425,12 +465,13 @@ def plan_amount(package_key: str, billing_period: str = "monthly", addons: int =
             return pkg["annual_amount"] + addons * ADDON_AGENT["amount"] * BILLING_PERIODS["annual"]["months_billed"]
         return pkg["amount"] + addons * ADDON_AGENT["amount"]
     if package_key in PACKAGES:
-        pkg, addon_amount = PACKAGES[package_key], ADDON_AGENT["amount"]
+        base, addon_amount = payable_monthly_halalas(package_key), ADDON_AGENT["amount"]
     else:
         pkg = LEGACY_TIERS[package_key]
+        base = int(pkg["amount"])
         addon_amount = int(pkg.get("addon_amount", LEGACY_ADDON_AMOUNT))
     addons = max(0, int(addons or 0))
-    monthly = pkg["amount"] + addons * addon_amount
+    monthly = base + addons * addon_amount
     return monthly * BILLING_PERIODS[resolve_billing_period(billing_period)]["months_billed"]
 
 
@@ -1216,9 +1257,11 @@ def resolve_tier(key: str | None) -> str:
 
 
 def tier_price_sar(key: str | None) -> int:
-    """Pre-VAT monthly price in SAR for a tier or domain key."""
+    """Monthly price in SAR for a tier or domain key, launch price while it is on."""
     tier = resolve_tier(key)
-    return (PACKAGES.get(tier) or SELF_SERVE.get(tier) or LEGACY_TIERS[tier])["amount"] // 100
+    if tier in PACKAGES:
+        return payable_monthly_halalas(tier) // 100
+    return (SELF_SERVE.get(tier) or LEGACY_TIERS[tier])["amount"] // 100
 
 
 def plan_agent_count(key: str) -> int:
@@ -1231,13 +1274,15 @@ def addon_quote(package_key: str, addons: int) -> dict:
     """Billing figures for a tier plus ``addons`` extra agents (monthly, pre-VAT)."""
     pkg = PACKAGES.get(package_key) or LEGACY_TIERS[package_key]
     addons = max(0, int(addons or 0))
+    base = payable_monthly_halalas(package_key) if package_key in PACKAGES else int(pkg["amount"])
+    monthly = plan_amount(package_key, "monthly", addons)
     return {
         "package": package_key,
         "addons": addons,
         "agents": plan_agent_count(package_key) + addons,
-        "tier_halalas": pkg["amount"],
-        "addons_halalas": plan_amount(package_key, "monthly", addons) - pkg["amount"],
-        "monthly_halalas": plan_amount(package_key, "monthly", addons),
+        "tier_halalas": base,
+        "addons_halalas": monthly - base,
+        "monthly_halalas": monthly,
     }
 
 

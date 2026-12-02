@@ -48,8 +48,8 @@ def test_ceo_consultation_is_reachable_and_posts_to_the_endpoint(page: str) -> N
 def test_every_tier_renders_with_vat_inclusive_total_and_a_checkout_cta(page: str) -> None:
     for key, pkg in catalog.PACKAGES.items():
         assert f'data-plan="{key}"' in page
-        assert f"{int(pkg['price']):,}" in page
-        total = payments.total_with_vat(pkg["amount"]) / 100
+        assert f"{int(catalog.quoted_price(key)):,}" in page
+        total = payments.total_with_vat(catalog.payable_monthly_halalas(key)) / 100
         assert f"{total:,.2f}" in page, f"{key} total incl. VAT missing"
         assert f'href="/portal?pkg={key}"' in page
     assert page.count("is-rec") >= 1

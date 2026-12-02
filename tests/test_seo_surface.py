@@ -144,7 +144,9 @@ def test_intent_page(client: TestClient) -> None:
     assert body.count("/ai-agent/") >= 20
     # no invented prices: every printed price must exist in the catalog
     printed = set(re.findall(r'<div class="price">([\d,]+)', body))
-    catalog_prices = {p["price"] for p in catalog.PACKAGES.values()}
+    catalog_prices = {p["price"] for p in catalog.PACKAGES.values()} | {
+        catalog.quoted_price(key) for key in catalog.PACKAGE_ORDER
+    }
     assert printed <= catalog_prices, printed - catalog_prices
 
 

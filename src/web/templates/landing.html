@@ -101,7 +101,7 @@
       "@type": "FAQPage",
       "mainEntity": [
         {"@type": "Question", "name": "What is Al Narjis AI?", "acceptedAnswer": {"@type": "Answer", "text": "Al Narjis AI is a Riyadh-based platform. Its AI CEO helps diagnose your business problem and proposes a team from a roster of {{ agent_count }} agents including the AI CEO, across {{ division_count }} departments."}},
-        {"@type": "Question", "name": "How much do the plans cost?", "acceptedAnswer": {"@type": "Answer", "text": "{% for plan in plans %}{{ plan.name_en }}: SAR {{ '{:,}'.format(plan.price|int) }}/month{% if not loop.last %}; {% endif %}{% endfor %}. Annual billing is available. Extra agents: SAR {{ addon.price }} per agent per month. Prices are the final monthly amount in SAR."}},
+        {"@type": "Question", "name": "How much do the plans cost?", "acceptedAnswer": {"@type": "Answer", "text": "{% for plan in plans %}{{ plan.name_en }}: SAR {{ '{:,}'.format(plan.price|int) }}/month{% if plan.launch_active %} (Black Friday launch offer until 31 December 2026; official price SAR {{ '{:,}'.format(plan.official_price|int) }}){% endif %}{% if not loop.last %}; {% endif %}{% endfor %}. Annual billing is available. Extra agents: SAR {{ addon.price }} per agent per month. Prices are the final monthly amount in SAR."}},
         {"@type": "Question", "name": "How does the CEO choose my agents?", "acceptedAnswer": {"@type": "Answer", "text": "You describe the problem; the CEO maps it to the departments involved, picks the agents from the live roster and recommends the smallest plan that covers that team."}},
         {"@type": "Question", "name": "Can I cancel?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Subscriptions are monthly or annual and can be cancelled at any time before renewal. A renewal invoice is issued a few days before the period ends; unpaid subscriptions pause 3 days after it ends. We do not promise a refund outcome here. Refund questions are reviewed through our contact channels."}},
         {"@type": "Question", "name": "Is my data safe?", "acceptedAnswer": {"@type": "Answer", "text": "We never sell your data, and you can request deletion at any time via the data deletion page."}}
@@ -145,6 +145,7 @@
         <a href="#workflow" class="text-[11px] text-black/60 hover:text-black transition-colors duration-200 tracking-wide">{% if ar %}سير العمل{% else %}Workflow{% endif %}</a>
         <a href="#integrations" class="text-[11px] text-black/60 hover:text-black transition-colors duration-200 tracking-wide">{% if ar %}التكاملات{% else %}Integrations{% endif %}</a>
         <a href="#pricing" class="text-[11px] text-black/60 hover:text-black transition-colors duration-200 tracking-wide">{% if ar %}الأسعار{% else %}Pricing{% endif %}</a>
+        {% if owner_session %}<a href="/owner" class="text-[11px] text-black/60 hover:text-black transition-colors duration-200 tracking-wide">لوحة المالك</a>{% endif %}
         <a href="/{{ 'en' if ar else 'ar' }}/home" lang="{{ 'en' if ar else 'ar' }}" class="text-[11px] text-black/60 hover:text-black transition-colors duration-200 tracking-wide">{% if ar %}English{% else %}العربية{% endif %}</a>
       </div>
       <div class="flex items-center gap-2">
@@ -163,6 +164,7 @@
         <a href="#workflow" class="px-4 py-3 text-sm text-black/60 hover:text-black hover:bg-black/[0.03] rounded-xl transition-colors tracking-wide">{% if ar %}سير العمل{% else %}Workflow{% endif %}</a>
         <a href="#integrations" class="px-4 py-3 text-sm text-black/60 hover:text-black hover:bg-black/[0.03] rounded-xl transition-colors tracking-wide">{% if ar %}التكاملات{% else %}Integrations{% endif %}</a>
         <a href="#pricing" class="px-4 py-3 text-sm text-black/60 hover:text-black hover:bg-black/[0.03] rounded-xl transition-colors tracking-wide">{% if ar %}الأسعار{% else %}Pricing{% endif %}</a>
+        {% if owner_session %}<a href="/owner" class="px-4 py-3 text-sm text-black/60 hover:text-black hover:bg-black/[0.03] rounded-xl transition-colors tracking-wide">لوحة المالك</a>{% endif %}
         <a href="/{{ 'en' if ar else 'ar' }}/home" lang="{{ 'en' if ar else 'ar' }}" class="px-4 py-3 text-sm text-black/60 hover:text-black hover:bg-black/[0.03] rounded-xl transition-colors tracking-wide">{% if ar %}English{% else %}العربية{% endif %}</a>
         <div class="mt-1 px-2 pb-1"><a href="#start-ceo" class="block text-center w-full text-[11px] px-4 py-2.5 rounded-xl border border-black/10 text-black/60 hover:text-black hover:border-black/20 hover:bg-black/[0.03] transition-all duration-200 tracking-wide">{% if ar %}ابدأ الآن{% else %}START BUILDING{% endif %}</a></div>
       </div>
@@ -526,6 +528,9 @@
       {{ px("px-e") }}
       {{ eyebrow("الأسعار" if ar else "PRICING") }}
       <h2 class="mt-5 text-4xl md:text-5xl font-light tracking-tight leading-[1.05]" style="display:block;overflow:hidden" data-ag-words>{{ words("ادفع على قدر|نمو فريقك." if ar else "Pay as your|team grows.") }}</h2>
+      {% if launch_active %}
+      <p class="mt-6 text-sm text-black/50 max-w-xl leading-relaxed">{% if ar %}نعرف أن أصحاب المنشآت الصغيرة تعبوا من الرد على كل رسالة عميل يدوياً، ونبي نساعدهم يبدؤون.{% else %}We know small business owners are tired of answering every customer message by hand, and we want to help them start.{% endif %}</p>
+      {% endif %}
       <div class="mt-8 inline-flex items-center gap-1 p-1 rounded-xl border border-black/[0.07] bg-white" id="billingToggle" role="group" aria-label="{% if ar %}دورة الفوترة{% else %}Billing period{% endif %}">
         <button type="button" data-billing="monthly" aria-pressed="true" class="text-[11px] px-4 py-2 rounded-lg tracking-widest transition-all duration-200 text-black/60 aria-pressed:bg-[#111] aria-pressed:text-white">{% if ar %}شهري{% else %}MONTHLY{% endif %}</button>
         <button type="button" data-billing="annual" aria-pressed="false" class="text-[11px] px-4 py-2 rounded-lg tracking-widest transition-all duration-200 text-black/60 aria-pressed:bg-[#111] aria-pressed:text-white">{% if ar %}سنوي{% else %}ANNUAL{% endif %}</button>
@@ -541,6 +546,10 @@
           {% set vm %}{% if ar %}السعر الشهري النهائي: {{ '{:,.2f}'.format(plan.total_halalas / 100) }} ر.س{% else %}Final monthly price: SAR {{ '{:,.2f}'.format(plan.total_halalas / 100) }}{% endif %}{% endset %}
           {% set va %}{% if ar %}السعر السنوي النهائي: {{ '{:,.2f}'.format(plan.annual_total_halalas / 100) }} ر.س{% else %}Final annual price: SAR {{ '{:,.2f}'.format(plan.annual_total_halalas / 100) }}{% endif %}{% endset %}
           <p class="text-[11px] text-black/30 mb-2" data-vat data-monthly="{{ vm }}" data-annual="{{ va }}">{{ vm }}</p>
+          {% if plan.launch_active %}
+          <p class="text-[12px] text-black/55 leading-relaxed">{% if ar %}عرض الإطلاق — الجمعة البيضاء: {{ '{:,}'.format(plan.price|int) }} ريال لفترة محدودة، حتى 31 ديسمبر 2026{% else %}Black Friday launch offer: SAR {{ '{:,}'.format(plan.price|int) }} for a limited time, until 31 December 2026 — official price SAR {{ '{:,}'.format(plan.official_price|int) }}{% endif %}</p>
+          {% if ar %}<p class="text-[12px] text-black/55 leading-relaxed">السعر الرسمي {{ '{:,}'.format(plan.official_price|int) }} ريال</p>{% endif %}
+          {% endif %}
           <p class="text-xs text-black/35 tracking-wide">{{ plan.tagline if ar else plan.tagline_en }}</p>
         </div>
         <ul class="space-y-3 flex-1 mb-8">

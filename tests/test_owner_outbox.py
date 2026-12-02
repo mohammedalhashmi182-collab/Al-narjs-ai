@@ -153,7 +153,7 @@ async def test_scheduled_lead_followup_is_drafted_not_sent(maker, mail):
 
 async def test_studio_renders_outbox_in_arabic_without_banner_or_auto(maker):
     async with _client(maker) as api:
-        r = await api.get("/", cookies={"narjis_lang": "ar"})
+        r = await api.get("/owner", cookies={"narjis_lang": "ar"})
     assert r.status_code == 200
     html = r.text
     assert 'id="queue"' in html and 'id="qChannels"' in html and 'id="qTeam"' in html

@@ -132,7 +132,7 @@ class TestTierScoring:
         from src.services import catalog
 
         for pkg, meta in catalog.PACKAGES.items():
-            assert meta["amount"] // 100 == PRICE_SAR[pkg], pkg
+            assert PRICE_SAR[pkg] == catalog.payable_monthly_halalas(pkg) // 100, pkg
 
 
 # ---------------------------------------------------------------------------
@@ -296,7 +296,7 @@ async def test_radar_payloads_have_evidence_and_no_secrets(api, maker):
     payload = wave["wave"][0]
     assert payload["tier"] in ("A", "B")
     assert payload["reference_id"]
-    assert payload["price_sar"] == catalog.tier_price_sar("growth") == 790
+    assert payload["price_sar"] == catalog.tier_price_sar("growth") == 450
     assert payload["insight"]
     assert payload["message_draft"]
     assert "C:" not in str(payload)

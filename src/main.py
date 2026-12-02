@@ -1125,19 +1125,7 @@ class ScheduleCreateRequest(BaseModel):
     max_runs: Optional[int] = None
 
 
-@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
-async def dashboard(request: Request):
-    from src.core.owner_auth import check_owner
-    if not check_owner(request):
-        # /ar and /en still redirect so each language keeps its own URL.
-        # The bare apex answers with the Arabic homepage, so the canonical
-        # can sit in <head>. no-store: this path is the owner studio once
-        # signed in, and that response must not be cached.
-        if request.headers.get("x-narjis-apex") == "1":
-            page = await landing_page(request)
-            page.headers["Cache-Control"] = "private, no-store"
-            return page
-        return RedirectResponse("/ar/home", status_code=301, headers={"Cache-Control": "no-store"})
+async def _studio_response(request: Request):
     report = None
     factory = getattr(request.app.state, "session_factory", None)
     if factory is not None:
@@ -1149,6 +1137,15 @@ async def dashboard(request: Request):
         except Exception:
             report = None
     return _owner_studio(request, report)
+
+
+@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
+async def dashboard(request: Request):
+    # The public apex is always the marketing homepage, even with an owner
+    # cookie. /ar and /en still redirect so each language keeps its own URL.
+    if request.headers.get("x-narjis-apex") == "1":
+        return await landing_page(request)
+    return RedirectResponse("/ar/home", status_code=301, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/owner/classic", response_class=HTMLResponse)
@@ -1213,7 +1210,7 @@ def _owner_studio(request: Request, pipeline_report: dict | None = None):
 async def login_page(request: Request):
     from src.core.owner_auth import check_owner
     if check_owner(request):
-        return RedirectResponse("/")
+        return RedirectResponse("/owner")
     return templates.TemplateResponse(request, "login.html")
 
 
@@ -1234,7 +1231,7 @@ async def login_submit(request: Request):
     if isinstance(password, str) and settings.owner_password and _hmac.compare_digest(
         password.encode("utf-8"), settings.owner_password.encode("utf-8")
     ):
-        resp = RedirectResponse("/", status_code=303)
+        resp = RedirectResponse("/owner", status_code=303)
         return set_owner_cookie(resp)
     return JSONResponse({"error": "wrong_password"}, status_code=401)
 
@@ -1251,8 +1248,8 @@ async def logout(request: Request):
 async def owner_entry(request: Request):
     from src.core.owner_auth import check_owner
     if not check_owner(request):
-        return RedirectResponse("/login")
-    return RedirectResponse("/")
+        return RedirectResponse("/login", headers={"Cache-Control": "no-store"})
+    return await _studio_response(request)
 
 
 async def _pricing_context() -> dict:
@@ -1267,7 +1264,10 @@ async def _pricing_context() -> dict:
             {
                 "key": key,
                 **catalog.PACKAGES[key],
-                "total_halalas": _pm.total_with_vat(catalog.PACKAGES[key]["amount"]),
+                "official_price": catalog.PACKAGES[key]["price"],
+                "price": catalog.quoted_price(key),
+                "launch_active": catalog.launch_offer_active(),
+                "total_halalas": _pm.total_with_vat(catalog.payable_monthly_halalas(key)),
                 "annual_halalas": catalog.plan_amount(key, "annual"),
                 "annual_total_halalas": _pm.total_with_vat(catalog.plan_amount(key, "annual")),
                 "annual_price": str(catalog.plan_amount(key, "annual") // 100),
@@ -1275,6 +1275,7 @@ async def _pricing_context() -> dict:
             }
             for key in catalog.PACKAGE_ORDER
         ],
+        "launch_active": catalog.launch_offer_active(),
         "addon": catalog.ADDON_AGENT,
         "usage_addons": catalog.USAGE_ADDONS,
         "enterprise": None,
@@ -1317,6 +1318,7 @@ async def landing_page(request: Request):
             "services": public_services.SERVICES,
             "internal_tests": __import__("src.services.internal_tests", fromlist=["load"]).load(),
             "ceo": catalog.EMPLOYEES[catalog.CEO_SLUG],
+            "owner_session": __import__("src.core.owner_auth", fromlist=["check_owner"]).check_owner(request),
             "contact_prefilled": transfer.contact_channels(
                 "مرحباً، أريد التحدث مع الرئيس التنفيذي الذكي عن مشروعي"
             ),
@@ -1597,7 +1599,8 @@ async def intent_page(request: Request):
                 "key": key,
                 "name": pkg["name"],
                 "name_en": pkg["name_en"],
-                "price": pkg["price"],
+                "price": catalog.quoted_price(key),
+                "official_price": pkg["price"],
                 "tagline": pkg["tagline"],
                 "tagline_en": pkg["tagline_en"],
                 "members": members,
@@ -1714,7 +1717,8 @@ async def sla_page(request: Request):
             "key": key,
             "name": pkg["name"],
             "name_en": pkg["name_en"],
-            "price": pkg["price"],
+            "price": catalog.quoted_price(key),
+            "official_price": pkg["price"],
             "response_ar": reply["ar"],
             "response_en": reply["en"],
         })
@@ -2419,11 +2423,13 @@ async def portal_packages(line: str = ""):
             "key": key,
             "name": p["name"],
             "name_en": p["name_en"],
-            "price": p["price"],
+            "price": catalog.quoted_price(key) if key in catalog.PACKAGES else p["price"],
+            "official_price": p["price"],
+            "launch_active": bool(catalog.launch_offer_active() and key in catalog.PACKAGES),
             "tagline": p["tagline"],
             "tagline_en": p["tagline_en"],
             "icon": icons.get(key, "fa-robot"),
-            "amount": p["amount"],
+            "amount": catalog.payable_monthly_halalas(key) if key in catalog.PACKAGES else p["amount"],
             "annual_amount": catalog.plan_amount(key, "annual"),
             "setup_fee": p["setup_fee"],
             "limits": p["limits"],
@@ -3303,6 +3309,7 @@ def _consult_grounded(reply: str, hits: list[dict], packages_text: str, visitor_
     # No public phone or email in the grounding facts: contact is via the site
     # assistant and work is delivered by email.
     facts = " ".join([packages_text, "https://alnarjisai.com", "/portal", "15",
+                      " ".join(str(_cat.payable_monthly_halalas(k) // 100) for k in _cat.PACKAGE_ORDER),
                       repr(_cat.PACKAGES), repr(_cat.ADDON_AGENT), repr(_cat.USAGE_ADDONS),
                       repr(_cat.SETUP_GUARANTEE), str(_cat.MAX_ADDON_AGENTS),
                       _CONSULT_SMALL_NUMBERS, visitor_numbers])
@@ -3337,8 +3344,10 @@ async def consult_chat(request: ConsultRequest, http_request: Request):
     from src.services import catalog as _catalog
 
     _pkgs = " | ".join(
-        f"{p['name']} ({p['name_en']}): {p['price']} SAR/month"
-        f"{' before VAT' if _vat_pm.vat_enabled() else ' (no VAT; operator not VAT-registered)'}, "
+        f"{p['name']} ({p['name_en']}): {_catalog.quoted_price(k)} SAR/month"
+        + (f" Launch offer through 31 December 2026; official price {p['price']} SAR."
+           if _catalog.launch_offer_active() else "")
+        + f"{' before VAT' if _vat_pm.vat_enabled() else ' (no VAT; operator not VAT-registered)'}, "
         + (f"plus a separate one-time setup fee of {int(p.get('setup_fee') or 0) // 100} SAR on the first "
            f"order (not part of the monthly price), charged on monthly and annual billing alike. "
            if int(p.get("setup_fee") or 0) else "no setup fee. ")

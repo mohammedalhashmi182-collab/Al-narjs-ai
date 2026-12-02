@@ -69,14 +69,14 @@ def test_invented_integrations_removed_unless_in_sources():
 # 5) less over-refusal, grounded in catalog ---------------------------------------------------
 def test_plan_question_with_visitor_numbers_is_grounded():
     history = [{"role": "user", "content": "عندي 50 رسالة يومياً، أي باقة؟"}]
-    reply = "50 رسالة يومياً تعني نحو 1,500 محادثة شهرياً، فباقة النمو 1,490 ريال مناسبة. 3 خطوات للبدء."
-    assert _consult_grounded(reply, [], "النمو: 1490 SAR, 1,000 conversations", _consult_visitor_numbers(history))
-    assert not _consult_grounded("السعر 1,250 ريال", [], "1490", _consult_visitor_numbers(history))
+    reply = "50 رسالة يومياً تعني نحو 1,500 محادثة شهرياً، فباقة النمو 3,000 ريال مناسبة. 3 خطوات للبدء."
+    assert _consult_grounded(reply, [], "النمو: 3000 SAR, 1,000 conversations", _consult_visitor_numbers(history))
+    assert not _consult_grounded("السعر 1,250 ريال", [], "3000", _consult_visitor_numbers(history))
 
 
 def test_consult_endpoint_answers_plan_question_and_cleans_reply(monkeypatch):
     class _R:
-        content = ("### الباقة المناسبة\n- **النمو** 1,490 ريال\n- دعم فني عبر البريد والهاتف\n"
+        content = ("### الباقة المناسبة\n- **النمو** 3,000 ريال\n- دعم فني عبر البريد والهاتف\n"
                    "ما هو بريدك الإلكتروني أو رقم هاتفك المفضل؟")
 
     class _M:
@@ -94,11 +94,11 @@ def test_consult_endpoint_answers_plan_question_and_cleans_reply(monkeypatch):
         r = c.post("/api/consult", json={"messages": [{"role": "user", "content": "أي باقة لـ50 رسالة يومياً؟"}]})
     body = r.json()
     assert r.status_code == 200 and "handoff" not in body, body
-    assert "1,490" in body["reply"] and "الهاتف" not in body["reply"] and "بريدك" not in body["reply"]
+    assert "3,000" in body["reply"] and "الهاتف" not in body["reply"] and "بريدك" not in body["reply"]
     sp = _M.req.system_prompt
     assert "Email and phone support" not in sp and "Email support" in sp
     assert "one-time setup fee of 990 SAR" in sp and "charged on monthly and annual billing alike" in sp and "waived" not in sp.lower()
-    assert "790" in sp and "1490" in sp and "2990" in sp
+    assert "1500" in sp and "3000" in sp and "5000" in sp
 
 
 # 6) CEO plan really includes the agents ------------------------------------------------------

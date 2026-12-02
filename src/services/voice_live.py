@@ -33,7 +33,7 @@ from urllib.parse import quote, urlsplit
 
 import httpx
 
-from src.services.catalog import PACKAGE_ORDER, PACKAGES
+from src.services.catalog import PACKAGE_ORDER, PACKAGES, payable_monthly_halalas
 from src.services.support import (
     COMPANY_PHONE_DISPLAY,
     COMPANY_PHONE_E164,
@@ -174,7 +174,7 @@ def spoken_system_prompt(lang: str = "ar") -> str:
         + "Do not use filler introductions or repeat the question. "
         "No markdown, no lists, and no emojis.\n"
         "Do not mention VAT, tax, or ضريبة. Say only the monthly price in SAR.\n"
-        "Write every number and price with digits (790, 1,490, 2,990), never spelled out in words: "
+        "Write every number and price with digits (450, 900, 1,500), never spelled out in words: "
         "the same text is shown in the text chat, and the browser reads digits aloud correctly.\n"
         "Do not say Salla or Zid is connected, included, or available.\n"
         "Do not invent clients, results, logos, or testimonials.\n"
@@ -223,7 +223,7 @@ def approved_monthly_price_rules() -> str:
     labels = []
     for key in PACKAGE_ORDER:
         plan = PACKAGES[key]
-        amount = plan["amount"]
+        amount = payable_monthly_halalas(key)
         if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
             raise ValueError("Invalid canonical package amount")
         sar = f"{amount / 100:,.2f}".removesuffix(".00")

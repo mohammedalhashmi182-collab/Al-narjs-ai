@@ -24,9 +24,9 @@ def test_spoken_prompt_keeps_prices_and_drops_vat_and_store_claims() -> None:
     assert "مستشار النرجس الذكي" in prompt
     assert "The initial diagnosis is free" in prompt
     assert "Do not present private trials as public offers" in prompt
-    assert "790 SAR per month" in prompt
-    assert "1,490 SAR per month" in prompt
-    assert "2,990 SAR per month" in prompt
+    assert "450 SAR per month" in prompt
+    assert "900 SAR per month" in prompt
+    assert "1,500 SAR per month" in prompt
     assert "before any applicable VAT" not in prompt
     assert "Do not mention VAT" in prompt
     assert "Do not say Salla or Zid" in prompt
@@ -34,7 +34,7 @@ def test_spoken_prompt_keeps_prices_and_drops_vat_and_store_claims() -> None:
     assert "Saudi-friendly Arabic" in prompt
     assert "clear, neutral conversational Arabic" in prompt
     # Text chat shows the same reply: prices as digits, never spelled out.
-    assert "with digits (790, 1,490, 2,990), never spelled out in words" in prompt
+    assert "with digits (450, 900, 1,500), never spelled out in words" in prompt
     assert "at most two short sentences" in prompt
 
 
@@ -53,7 +53,7 @@ def test_voice_reply_endpoint_uses_the_chat_model(client: TestClient, monkeypatc
             seen["prompt"] = request.prompt
             seen["system"] = request.system_prompt
             seen["max_tokens"] = request.max_tokens
-            return SimpleNamespace(content="باقة البداية 790 ريال شهرياً.")
+            return SimpleNamespace(content="باقة البداية 450 ريال شهرياً.")
 
     monkeypatch.setattr(app.state, "model_provider", Provider())
     response = client.post(
@@ -67,11 +67,11 @@ def test_voice_reply_endpoint_uses_the_chat_model(client: TestClient, monkeypatc
     assert response.status_code == 200
     body = response.json()
     assert body["ok"] is True
-    assert "790" in body["reply"]
+    assert "450" in body["reply"]
     assert seen["chain"] == "gemini"
     assert "كم سعر البداية؟" in seen["prompt"]
     assert "مرحبا" in seen["prompt"]
-    assert "790 SAR per month" in seen["system"]
+    assert "450 SAR per month" in seen["system"]
     # 220 tokens cut thinking-model replies mid-sentence ("أسعار باقات").
     assert seen["max_tokens"] >= 800
     assert "sk-" not in response.text

@@ -11,6 +11,9 @@
             <span class="eyebrow">{% if ar %}الباقات{% else %}Plans{% endif %}</span>
             <h2>{% if ar %}ادفع حسب حد الاستخدام الذي تحتاجه{% else %}Pay for the usage limit you need{% endif %}</h2>
             <p>{% if ar %}الفرق بين الباقات في حد المحادثات الشهري ورسوم ميتا المشمولة. ادفع شهرياً أو سنوياً. الأسعار شهرية ونهائية بالريال السعودي.{% else %}Plans differ by the monthly conversation cap and the Meta fees we cover. Pay monthly or yearly. Prices are the final monthly amount in SAR.{% endif %}</p>
+            {% if launch_active %}
+            <p>{% if ar %}نعرف أن أصحاب المنشآت الصغيرة تعبوا من الرد على كل رسالة عميل يدوياً، ونبي نساعدهم يبدؤون.{% else %}We know small business owners are tired of answering every customer message by hand, and we want to help them start.{% endif %}</p>
+            {% endif %}
         </div>
         <div class="billing-toggle rv" id="billingToggle" role="group" aria-label="{% if ar %}دورة الفوترة{% else %}Billing period{% endif %}">
             <div class="seg">
@@ -30,6 +33,10 @@
                 <div class="price" data-monthly="{{ '{:,}'.format(plan.price|int) }}" data-annual="{{ '{:,}'.format(plan.annual_price|int) }}"><span class="amt">{{ '{:,}'.format(plan.price|int) }}</span> <small data-monthly="{% if ar %}ر.س / شهرياً{% else %}SAR / month{% endif %}" data-annual="{% if ar %}ر.س / سنوياً{% else %}SAR / year{% endif %}">{% if ar %}ر.س / شهرياً{% else %}SAR / month{% endif %}</small></div>
                 <div class="period-note" data-monthly="" data-annual="{% if ar %}فوترة سنوية{% else %}Annual billing{% endif %}"></div>
                 <div class="vat" data-monthly="{% if ar %}السعر الشهري النهائي: {{ '{:,.2f}'.format(plan.total_halalas / 100) }} ر.س{% else %}Final monthly price: SAR {{ '{:,.2f}'.format(plan.total_halalas / 100) }}{% endif %}" data-annual="{% if ar %}السعر السنوي النهائي: {{ '{:,.2f}'.format(plan.annual_total_halalas / 100) }} ر.س{% else %}Final annual price: SAR {{ '{:,.2f}'.format(plan.annual_total_halalas / 100) }}{% endif %}">{% if ar %}السعر الشهري النهائي: {{ '{:,.2f}'.format(plan.total_halalas / 100) }} ر.س{% else %}Final monthly price: SAR {{ '{:,.2f}'.format(plan.total_halalas / 100) }}{% endif %}</div>
+                {% if plan.launch_active %}
+                <p class="tag">{% if ar %}عرض الإطلاق — الجمعة البيضاء: {{ '{:,}'.format(plan.price|int) }} ريال لفترة محدودة، حتى 31 ديسمبر 2026{% else %}Black Friday launch offer: SAR {{ '{:,}'.format(plan.price|int) }} for a limited time, until 31 December 2026 — official price SAR {{ '{:,}'.format(plan.official_price|int) }}{% endif %}</p>
+                {% if ar %}<p class="tag">السعر الرسمي {{ '{:,}'.format(plan.official_price|int) }} ريال</p>{% endif %}
+                {% endif %}
                 <p class="feat-h">{% if ar %}متاح الآن{% else %}Available now{% endif %}</p>
                 <ul class="feat-now">
                     {% for line in (plan.scope if ar else plan.scope_en) %}<li>{{ line }}</li>{% endfor %}
@@ -44,7 +51,7 @@
         <table class="compare">
             <thead><tr><th>{% if ar %}المقارنة{% else %}Compare{% endif %}</th>{% for plan in plans %}<th{% if plan.recommended %} class="is-rec"{% endif %}>{% if ar %}{{ plan.name }}{% else %}{{ plan.name_en }}{% endif %}</th>{% endfor %}</tr></thead>
             <tbody>
-                <tr><td>{% if ar %}السعر الشهري{% else %}Monthly price{% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>{{ '{:,}'.format(plan.price|int) }}</td>{% endfor %}</tr>
+                <tr><td>{% if ar %}السعر الشهري{% else %}Monthly price{% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>{{ '{:,}'.format(plan.price|int) }}{% if plan.launch_active %}{% if ar %} — السعر الرسمي {{ '{:,}'.format(plan.official_price|int) }}{% else %} — official price {{ '{:,}'.format(plan.official_price|int) }}{% endif %}{% endif %}</td>{% endfor %}</tr>
                 <tr><td>{% if ar %}السعر السنوي{% else %}Annual price{% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>{{ '{:,}'.format(plan.annual_price|int) }}</td>{% endfor %}</tr>
                 <tr><td>{% if ar %}وكيل إضافي (شهرياً){% else %}Extra agent (monthly){% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}><span dir="ltr">+{{ addon.price }}</span></td>{% endfor %}</tr>
                 <tr><td>{% if ar %}المحادثات شهرياً{% else %}Conversations / month{% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>{{ '{:,}'.format(plan.limits.conversations) }}</td>{% endfor %}</tr>

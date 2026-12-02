@@ -86,7 +86,7 @@ def get_package_detail(package_key: str) -> dict | None:
         "key": package_key,
         "name": pkg["name"],
         "name_en": pkg["name_en"],
-        "price": pkg["price"],
+        "price": catalog.quoted_price(package_key if package_key in catalog.PACKAGES else catalog.resolve_tier(package_key)),
         "tagline": pkg["tagline"],
         "tagline_en": pkg["tagline_en"],
         "amount": pkg["amount"],

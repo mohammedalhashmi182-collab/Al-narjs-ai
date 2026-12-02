@@ -171,13 +171,8 @@ def test_voice_instructions_name_al_narjis_and_forbid_grok():
     assert "Do not mention a bank transfer, an IBAN" in text
     assert "bank transfer exists" not in text
     assert "bots, automation, agents, design, and content" in text
-    prices = {
-        "bidaya": "790",
-        "numuw": "1,490",
-        "sharikat": "2,990",
-    }
-    for key, shown in prices.items():
-        assert f"{int(catalog.PACKAGES[key]['price']):,}" == shown
+    for key in catalog.PACKAGE_ORDER:
+        shown = f"{catalog.payable_monthly_halalas(key) // 100:,}"
         assert f"{shown} SAR per month" in text
     assert "discount" in text.lower()
     assert voice_live.status_payload("203.0.113.5")["instructions"] == text
