@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     groq_api_key: str | None = Field(default=None, alias="GROQ_API_KEY")
     # Free-tier Groq model. llama-3.1-70b-versatile is retired.
     groq_default_model: str = Field(default="qwen/qwen3.8-27b", alias="GROQ_DEFAULT_MODEL")
+    # Scoped tool token: read and insert on the pipeline only. Never a real value here.
+    orchestration_api_token: str | None = Field(default=None, alias="ORCHESTRATION_API_TOKEN")
 
     anthropic_api_key: str | None = Field(default=None, alias="ANTHROPIC_API_KEY")
     anthropic_default_model: str = Field(default="claude-3-5-sonnet-20241022", alias="ANTHROPIC_DEFAULT_MODEL")
