@@ -17,12 +17,23 @@ def fingerprint(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
+# A full Saudi national number: mobile 5XXXXXXXX or landline 1XXXXXXXX.
+_KSA_NATIONAL = re.compile(r"^[15]\d{8}$")
+
+
 def normalize_phone(raw: str) -> str | None:
+    """Digits only, Saudi numbers as 966XXXXXXXXX (the stored form; do not change it)."""
     digits = re.sub(r"\D", "", raw or "")
     if digits.startswith("00"):
         digits = digits[2:]
     if digits.startswith("0") and len(digits) == 10:
         digits = "966" + digits[1:]
+    elif _KSA_NATIONAL.match(digits):
+        # Excel drops the leading zero: 551234567 is 0551234567.
+        digits = "966" + digits
+    elif digits.startswith("9660") and len(digits) == 13:
+        # "+966 0551234567": the trunk zero typed after the country code.
+        digits = "966" + digits[4:]
     if len(digits) < 8:
         return None
     return digits
@@ -38,6 +49,22 @@ def normalize_email(raw: str) -> str | None:
     return text
 
 
+def normalize_domain(raw: str) -> str | None:
+    """Bare host: ``https://www.Example.com/x``, ``@example.com`` and
+    ``info@example.com`` all become ``example.com`` (the stored form)."""
+    text = (raw or "").strip().lower()
+    if "@" in text:
+        text = text.rsplit("@", 1)[1]
+    if "://" in text:
+        text = text.split("://", 1)[1]
+    text = text.split("/", 1)[0].split("?", 1)[0].split(":", 1)[0].strip(".")
+    if text.startswith("www."):
+        text = text[4:]
+    if not text or "." not in text or any(ch.isspace() for ch in text):
+        return None
+    return text
+
+
 def fingerprints_for(recipient: str) -> list[tuple[str, str]]:
     found: list[tuple[str, str]] = []
     phone = normalize_phone(recipient)
@@ -46,7 +73,9 @@ def fingerprints_for(recipient: str) -> list[tuple[str, str]]:
     email = normalize_email(recipient)
     if email:
         found.append(("email", fingerprint(email)))
-        found.append(("domain", fingerprint(email.split("@", 1)[1])))
+        domain = normalize_domain(email)
+        if domain:
+            found.append(("domain", fingerprint(domain)))
     return found
 
 
@@ -83,9 +112,7 @@ def parse_suppression_csv(text: str) -> list[tuple[str, str]]:
         elif kind == "email":
             value = normalize_email(raw)
         elif kind == "domain":
-            value = raw.strip().lower().lstrip("@")
-            if "." not in value or " " in value:
-                value = None
+            value = normalize_domain(raw)
         else:
             raise ValueError("kind")
         if not value:
