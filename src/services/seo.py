@@ -6,9 +6,9 @@ or a host that redirects.
 
 from __future__ import annotations
 
+import re
+from datetime import date
 from xml.sax.saxutils import escape
-
-from src.config.settings import get_settings
 
 # Paths that must never be indexed or advertised.
 PRIVATE_PREFIXES = (
@@ -88,11 +88,28 @@ COMPARE_SLUGS = (
 )
 
 
+# Search Console treats a second host as a duplicate. Sitemap, robots, and
+# llms.txt stay on the apex even when DOMAIN still names the old host.
+CANONICAL_ORIGIN = "https://alnarjisai.com"
+_LASTMOD = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
 def site_origin() -> str:
-    """Canonical origin. The apex domain is canonical; www redirects to it."""
-    domain = (get_settings().domain or "alnarjisai.com").strip()
-    domain = domain.removeprefix("https://").removeprefix("http://").strip("/")
-    return f"https://{domain}"
+    """Canonical origin. Always the apex, never DOMAIN and never www."""
+    return CANONICAL_ORIGIN
+
+
+def published_lastmod(value: str | None) -> str | None:
+    """A real publication date, or nothing. Never a placeholder or a future day."""
+    if not value or not _LASTMOD.fullmatch(value.strip()):
+        return None
+    try:
+        published = date.fromisoformat(value.strip())
+    except ValueError:
+        return None
+    if published > date.today():
+        return None
+    return published.isoformat()
 
 
 def is_public_path(path: str) -> bool:
@@ -265,7 +282,7 @@ def build_sitemap(agent_slugs: list[str], articles: list[dict]) -> str:
                 f"{BLOG_PREFIX}/{article['slug']}",
                 "monthly",
                 0.6,
-                lastmod=article.get("date"),
+                lastmod=published_lastmod(article.get("date")),
             )
         )
     body = "\n".join(entries)

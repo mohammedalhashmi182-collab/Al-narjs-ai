@@ -72,7 +72,7 @@ def test_public_base_url_builds_the_redirect_and_ignores_host(monkeypatch):
 
 def test_allowlisted_host_is_used_only_when_public_base_url_is_unset(monkeypatch):
     monkeypatch.setattr(settings, "public_base_url", None)
-    assert _https_redirect_origin(_host_scope("www.alnarjisai.com")) == "https://www.alnarjisai.com"
+    assert _https_redirect_origin(_host_scope("www.alnarjisai.com")) == "https://alnarjisai.com"
     assert _https_redirect_origin(_host_scope("AlNarjisAI.com:443")) == "https://alnarjisai.com"
     with TestClient(app, follow_redirects=False) as client:
         response = client.get(
@@ -80,7 +80,7 @@ def test_allowlisted_host_is_used_only_when_public_base_url_is_unset(monkeypatch
             headers={"X-Forwarded-Proto": "http", "Host": "www.alnarjisai.com"},
         )
         assert response.status_code == 301
-        assert response.headers["location"] == "https://www.alnarjisai.com/ar/home"
+        assert response.headers["location"] == "https://alnarjisai.com/ar/home"
 
 
 def test_proxy_header_rules_still_apply(monkeypatch):
