@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 {% from "partials/_telegram_mark.html" import tg_plane, tg_plane_cls, tg_badge %}
 {% from "components/brand_lockup.html" import lockup %}
-{% set _lang = page_lang(request) %}
+{% set _path = request.url.path %}
+{% set _lang = 'ar' if _path == '/' else page_lang(request) %}
 {% set locale_path = '/' ~ _lang %}
 {% set ar = _lang == 'ar' %}
 {% set glass_brand = '/static/brand/approved-2026-11-27' %}
@@ -23,9 +24,7 @@
     <meta name="description" content="{{ _desc }}">
     <meta name="robots" content="{{ 'noindex,nofollow' if is_render_preview else 'index,follow' }}">
     {% if not is_render_preview %}<meta name="google-site-verification" content="HfORhUYzb2HPu9VQm7N8KzgVm6ZeIbpbYp0sXwtLBGU" />{% endif %}
-    {% set _path = request.url.path %}
-    {% if _path.startswith('/ar/') or _path.startswith('/en/') %}{% set _base_path = _path[3:] %}{% else %}{% set _base_path = _path %}{% endif %}
-    {% set _canon_path = '/' ~ _lang ~ _base_path %}
+    {% if _path == '/' %}{% set _base_path = '/home' %}{% set _canon_path = '/' %}{% elif _path.startswith('/ar/') or _path.startswith('/en/') %}{% set _base_path = _path[3:] %}{% set _canon_path = '/' ~ _lang ~ _base_path %}{% else %}{% set _base_path = _path %}{% set _canon_path = '/' ~ _lang ~ _base_path %}{% endif %}
     {% set _city = "الرياض" if ar else "Riyadh" %}
     <link rel="canonical" href="https://alnarjisai.com{{ _canon_path }}">
     <link rel="alternate" hreflang="ar" href="https://alnarjisai.com/ar{{ _base_path }}">
