@@ -710,8 +710,8 @@ _OWN_HTTPS_HOSTS = frozenset({
     "alnarjisai.com",
     "www.alnarjisai.com",
     "status.alnarjisai.com",
-    # Previous domain. Still served, and 301'd to the canonical origin by
-    # LegacyDomainRedirectMiddleware.
+    # Previous domain. GET/HEAD 301 to the apex; the host stays on the
+    # allowlist so an http hop can be recognized before that redirect.
     "karmaai.online",
     "www.karmaai.online",
     "status.karmaai.online",
@@ -726,6 +726,8 @@ _LEGACY_HOSTS = frozenset({
     "www.karmaai.online",
     "n9.karmaai.online",
 })
+# www of the apex is the same site. It must not be a second indexable host.
+_WWW_APEX_HOSTS = frozenset({"www.alnarjisai.com"})
 
 
 def _header_safe(raw: bytes) -> bytes:
@@ -762,11 +764,17 @@ def _redirect_location_bytes(scope) -> bytes:
 
 
 def _https_redirect_origin(scope) -> str:
-    """https origin for the redirect. Never the raw Host header."""
+    """https origin for the redirect. Never the raw Host header.
+
+    www and the previous domain hop straight to the apex. Status hosts keep
+    their own hostname. PUBLIC_BASE_URL, when set, still wins for the http hop.
+    """
     configured = _origin_from_public_base(settings.public_base_url)
     if configured:
         return configured
     hostname = _hostname_from_host_header(_first_header(scope, b"host"))
+    if hostname in _LEGACY_HOSTS or hostname in _WWW_APEX_HOSTS:
+        return _CANONICAL_HTTPS_ORIGIN
     if hostname in _OWN_HTTPS_HOSTS:
         return "https://" + hostname
     return _CANONICAL_HTTPS_ORIGIN
@@ -813,16 +821,6 @@ def _first_header(scope, name: bytes) -> str:
 app.add_middleware(HTTPSRedirectByProxyMiddleware)
 
 
-def _legacy_redirect_enabled() -> bool:
-    """Switch for the move: on once DOMAIN no longer names the old domain.
-
-    While Render still has DOMAIN=karmaai.online the old host is served as
-    before, so deploying this code cannot send visitors to a domain whose
-    certificate is not ready yet.
-    """
-    return (settings.domain or "").strip().rstrip(".").lower() not in _LEGACY_HOSTS
-
-
 def _is_render_fallback_host(hostname: str) -> bool:
     """True for Render's default hostname (and any other *.onrender.com host).
 
@@ -841,26 +839,32 @@ def _legacy_redirect_disabled() -> bool:
 
 
 def _should_canonical_host_redirect(hostname: str, method: str, path: str) -> bool:
-    """GET/HEAD on a leftover host, except health checks and webhooks."""
-    if _legacy_redirect_disabled():
-        return False
+    """GET/HEAD on a non-canonical host goes to https://alnarjisai.com.
+
+    karmaai.online redirects even while DOMAIN is still that host. Serving
+    both hosts was the Search Console duplicate. www.alnarjisai.com redirects
+    too. /health and /webhooks/* stay put. DISABLE_LEGACY_REDIRECT skips only
+    the *.onrender.com preview host.
+    """
     if method not in {"GET", "HEAD"}:
         return False
     if path == "/health" or path.startswith("/webhooks/"):
         return False
-    if hostname in _LEGACY_HOSTS:
-        return _legacy_redirect_enabled()
+    if hostname in _LEGACY_HOSTS or hostname in _WWW_APEX_HOSTS:
+        return True
+    if _legacy_redirect_disabled():
+        return False
     return _is_render_fallback_host(hostname)
 
 
 class LegacyDomainRedirectMiddleware:
     """301 leftover hosts to https://alnarjisai.com.
 
-    Covers the previous domain (karmaai.online) once DOMAIN is the new
-    domain, and Render's *.onrender.com fallback hostname. GET and HEAD
-    only, so payment, Telegram, and store webhooks that still POST to an
-    old host keep working. ``/health`` and ``/webhooks/`` are never moved.
-    Path and query are kept, percent-encoded, exactly as received.
+    Covers karmaai.online (always), www.alnarjisai.com, and Render's
+    *.onrender.com fallback hostname. GET and HEAD only, so payment,
+    Telegram, and store webhooks that still POST to an old host keep
+    working. ``/health`` and ``/webhooks/`` are never moved. Path and
+    query are kept, percent-encoded, exactly as received.
     """
 
     def __init__(self, app):

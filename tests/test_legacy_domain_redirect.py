@@ -87,15 +87,43 @@ def test_new_domain_and_other_hosts_are_not_redirected(monkeypatch):
             assert r.status_code == 200, host
 
 
-def test_redirect_waits_until_domain_setting_moves(monkeypatch):
+def test_old_domain_redirects_even_when_domain_setting_is_still_legacy(monkeypatch):
+    """DOMAIN=karmaai.online used to serve the old host. That was the duplicate."""
     monkeypatch.setattr(settings, "domain", "karmaai.online")
     with TestClient(app, follow_redirects=False) as client:
-        r = client.get("/ar/home", headers={"Host": "karmaai.online"})
-        assert r.status_code == 200
-        # The Render hostname still 301s; it is not the previous custom domain.
+        r = client.get("/ar/home?src=ad", headers={"Host": "karmaai.online"})
+        assert r.status_code == 301
+        assert r.headers["location"] == "https://alnarjisai.com/ar/home?src=ad"
         render = client.get("/ar/home", headers={"Host": "al-narjs-ai-1.onrender.com"})
         assert render.status_code == 301
         assert render.headers["location"] == "https://alnarjisai.com/ar/home"
+
+
+def test_www_apex_redirects_with_path_and_query(monkeypatch):
+    monkeypatch.setattr(settings, "domain", "alnarjisai.com")
+    with TestClient(app, follow_redirects=False) as client:
+        for host in ("www.alnarjisai.com", "WWW.AlNarjisAI.com:443"):
+            page = client.get("/ar/pricing?plan=team", headers={"Host": host})
+            assert page.status_code == 301, host
+            assert page.headers["location"] == "https://alnarjisai.com/ar/pricing?plan=team"
+        head = client.head("/en/home", headers={"Host": "www.alnarjisai.com"})
+        assert head.status_code == 301
+        assert head.headers["location"] == "https://alnarjisai.com/en/home"
+        # The apex itself is not redirected.
+        apex = client.get("/ar/home", headers={"Host": "alnarjisai.com"})
+        assert apex.status_code == 200
+
+
+def test_disable_legacy_redirect_still_sends_public_hosts_to_the_apex(monkeypatch):
+    monkeypatch.setattr(settings, "domain", "alnarjisai.com")
+    monkeypatch.setenv("DISABLE_LEGACY_REDIRECT", "1")
+    with TestClient(app, follow_redirects=False) as client:
+        old = client.get("/ar/home?x=1", headers={"Host": "www.karmaai.online"})
+        assert old.status_code == 301
+        assert old.headers["location"] == "https://alnarjisai.com/ar/home?x=1"
+        www = client.get("/en/pricing", headers={"Host": "www.alnarjisai.com"})
+        assert www.status_code == 301
+        assert www.headers["location"] == "https://alnarjisai.com/en/pricing"
 
 
 def test_disable_legacy_redirect_serves_the_render_preview(monkeypatch):

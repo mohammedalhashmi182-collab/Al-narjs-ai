@@ -11,6 +11,9 @@
     <title>{% if _lang == 'ar' %}{{ detail.name }} | النرجس للذكاء الاصطناعي{% else %}{{ detail.name_en }} | Al Narjis AI{% endif %}</title>
     <meta name="description" content="{% if _lang == 'ar' %}{{ detail.tagline }}{% else %}{{ detail.tagline_en }}{% endif %}">
     <link rel="canonical" href="https://alnarjisai.com/{% if _lang == 'en' %}en{% else %}ar{% endif %}/packages/{{ detail.key }}">
+    <link rel="alternate" hreflang="ar" href="https://alnarjisai.com/ar/packages/{{ detail.key }}">
+    <link rel="alternate" hreflang="en" href="https://alnarjisai.com/en/packages/{{ detail.key }}">
+    <link rel="alternate" hreflang="x-default" href="https://alnarjisai.com/ar/packages/{{ detail.key }}">
     <meta property="og:title" content="{% if _lang == 'ar' %}{{ detail.name }} | النرجس للذكاء الاصطناعي{% else %}{{ detail.name_en }} | Al Narjis AI{% endif %}">
     <meta property="og:description" content="{% if _lang == 'ar' %}{{ detail.tagline }}{% else %}{{ detail.tagline_en }}{% endif %}">
     <meta property="og:url" content="https://alnarjisai.com/{% if _lang == 'en' %}en{% else %}ar{% endif %}/packages/{{ detail.key }}">
