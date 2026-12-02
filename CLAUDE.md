@@ -41,17 +41,20 @@ For local coding agents only, `opencode.json` exposes the optional **Genspark LL
 
 ## Visual identity
 
-`docs/design-system.md` is the contract. Summary:
+**Owner directive (strict, 2 Dec 2026):** Al-Narjis has no fixed design rules. There are no approved or fixed brand colours (do not treat `#FF5A36` or any other hex as an official or approved colour), no requirement to use a single geometric shape, and no frozen code except that the main production site remains **https://alnarjisai.com**. The team must keep adapting to every new lawful and secure development, keep improving its skills and creativity while working, and aim for the highest quality in implementation, execution and output, keeping up with what is newest and secure in the world and on the web.
 
-- The public site is **black, white, and orange `#FF5A36`**. Do not restore gold `#F4C430` or green `#4F7942` as the action colours. Tokens live in `src/web/static/css/narjis.css`.
-- The owner console is the dark counterpart (`narjis-dark-admin.css`): dark surfaces, with `#FF5A36` reserved for the single primary action.
-- Fonts are **Cairo** only. `Tajawal`, `Almarai`, `Manrope` and the previous IBM Plex/Inter pairing are retired.
-- Layout is an 8pt grid. Cards use a soft radius with one quiet shadow step; gold is never a large background field.
-- Conversation surfaces use `--r-bubble: 20px` with one `8px` corner, on purpose. Do not flatten them.
+**توجيه المالك (صارم وبأمر منه):** لا ألوان ثابتة، لا اقتصار على شكل هندسي واحد، لا كود ثابت غير أن الموقع الرئيسي يبقى alnarjisai.com. المطلوب مواكبة كل تطور نظامي وآمن، وتطوير المهارات والإبداع أثناء العمل، وأعلى جودة في التطبيق والتنفيذ والإخراج.
+
+`docs/design-system.md` and the live CSS describe the site as it is today, not a frozen brand law. Do not change CSS, templates, or visual-enforcement tests in a docs-only change. Visual evolution happens in a separate owner-approved PR and may update tokens, CSS, and tests together.
+
+- The live public CSS currently uses black, white, and orange `#FF5A36` (tokens in `src/web/static/css/narjis.css`). That is the present implementation, not an approved palette.
+- The owner console is currently the dark counterpart (`narjis-dark-admin.css`).
+- The live site currently uses **Cairo**. `Tajawal`, `Almarai`, `Manrope` and the previous IBM Plex/Inter pairing are retired on the current pages, unless a later owner-approved visual PR changes typography.
+- Layout currently uses an 8pt grid and soft card radii; conversation surfaces currently use `--r-bubble: 20px` with one `8px` corner. These are present implementation notes, not a mandate to keep a single geometry.
 - The paper plane and the brand disc come from `src/web/templates/partials/_telegram_mark.html` (`tg_plane`, `tg_plane_cls`, `tg_badge`). The disc takes its colour from `var(--green)`, never a hard-coded hex, and never an icon-font glyph.
 - Department role icons live in `src/web/templates/partials/_role_icon.html` with their animation in `src/web/static/css/narjis-role-icons.css`. Every path carries `pathLength="1"` so one draw-on animation works for any geometry. The Jinja `ROLE_ICONS` map and the client's `ROLE_ICONS`/`DEPT_EN` maps in `landing.html` must list the same departments as `src/services/catalog.py`.
 - All motion honours `prefers-reduced-motion: reduce`.
-- `tests/test_design_system.py` enforces all of the above. If it fails, fix the CSS, not the test.
+- `tests/test_design_system.py` currently encodes the live implementation. It is not a forever brand law. If you change visuals, update CSS and tests together in an owner-approved PR; do not "fix" the CSS solely to preserve a frozen colour or shape.
 ## Front-end rules
 
 - Arabic-first, RTL. All public copy is Arabic; keep it professional and consistent.
