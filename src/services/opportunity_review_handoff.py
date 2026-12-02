@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -24,6 +25,9 @@ _FAILED_REVIEW = "proposal review checks did not pass"
 _QA_UNAVAILABLE = "proposal QA unavailable"
 _QA_ISSUES = "proposal QA found issues"
 _UNKNOWN_OPPORTUNITY = "unknown proposal opportunity"
+# ASCII only: suppression fingerprints other digit scripts differently, and any
+# extra text would be folded into the number.
+_PHONE_TEXT = re.compile(r"\+?[0-9][0-9 -]*")
 
 
 class ProposalHandoffRejected(ValueError):
@@ -51,16 +55,17 @@ class ProposalDraft:
             or not self.creator_id.strip()
             or not _exact_text(self.recipient, 64)
             or not _exact_text(self.text, 4000)
-            or (self.subject is not None and (
-                self.channel != "email" or not _exact_text(self.subject, 200)
-            ))
+            or (
+                self.subject is not None
+                and (self.channel != "email" or not _exact_text(self.subject, 200))
+            )
         ):
             raise ProposalHandoffRejected(_INVALID_PAYLOAD)
 
         # Only channels covered by the outbox's phone/email suppression checks.
         if self.channel == "email":
             recipient_key = suppression.normalize_email(self.recipient)
-        elif self.channel == "whatsapp":
+        elif self.channel == "whatsapp" and _PHONE_TEXT.fullmatch(self.recipient):
             recipient_key = suppression.normalize_phone(self.recipient)
         else:
             recipient_key = None
@@ -68,8 +73,13 @@ class ProposalDraft:
             raise ProposalHandoffRejected(_INVALID_PAYLOAD)
 
         payload = (
-            "opportunity-proposal:v1", str(self.opportunity_id), self.creator_id,
-            self.channel, self.recipient, self.subject, self.text,
+            "opportunity-proposal:v1",
+            str(self.opportunity_id),
+            self.creator_id,
+            self.channel,
+            self.recipient,
+            self.subject,
+            self.text,
         )
         try:
             encoded = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -142,8 +152,10 @@ async def queue_reviewed_proposal(
         kind="outreach",
         source="opportunity_proposal",
         subject=proposal.subject,
-        meta={"opportunity_review": {
-            "opportunity_id": str(proposal.opportunity_id),
-            "draft_digest": digest,
-        }},
+        meta={
+            "opportunity_review": {
+                "opportunity_id": str(proposal.opportunity_id),
+                "draft_digest": digest,
+            }
+        },
     )
