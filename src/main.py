@@ -1019,6 +1019,10 @@ from src.interfaces.ai_routes import router as ai_ask_router  # noqa: E402
 
 app.include_router(ai_ask_router)
 
+from src.interfaces.pipeline_routes import router as pipeline_router  # noqa: E402
+
+app.include_router(pipeline_router)
+
 
 async def get_session() -> AsyncSession:
     async with app.state.session_factory() as session:
