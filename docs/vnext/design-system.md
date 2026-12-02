@@ -1,5 +1,9 @@
 # الهوية البصرية للنرجس | Modern Najdi Intelligence
 
+**توجيه المالك (صارم، 2 ديسمبر 2026):** لا ألوان ثابتة، لا اقتصار على شكل هندسي واحد، لا كود ثابت غير أن الموقع الرئيسي يبقى alnarjisai.com. هذا الملف يصف التنفيذ الحالي وليس قانون هوية مجمّد. لا تغيّر CSS في تعديل وثائقي فقط.
+
+**Owner directive (strict):** No fixed or approved brand colours, no single required geometric shape, and no frozen code except that the main site remains alnarjisai.com. This document records the current implementation, not a forever brand law.
+
 تستخدم الصفحة الرئيسية الجديدة `/ar/home` و`/en/home` هوية نجدية معاصرة. تتكون العلامة من خط بوابة متدرّجة مستوحاة من الشرفات النجدية وزهرة نرجس هندسية حول فراغ معيّن. يتصل مدخل الصوت بالمستشار الحالي، وتبقى الاستشارة النصية متاحة من الصفحة الرئيسية. يظل رابط الترخيص مسار استفسار يعرض الخيارات القائمة في صفحة الشراكات.
 
 ## الأصول البصرية

@@ -21,7 +21,8 @@ python -m pytest
 - Public pages are Arabic at `/ar/...` and English at `/en/...`. Use the SEO head
   the other public pages use, and add the path to `src/services/seo.py` so the
   sitemap and hreflang stay in sync.
-- Brand colors are black, white, and orange `#FF5A36`.
+- **Owner directive (strict):** Al-Narjis has no fixed or approved brand colours, no single required geometric shape, and no frozen code except that the main site remains https://alnarjisai.com. Keep adapting to lawful, secure developments; keep improving skills and quality in implementation, execution and output.
+- **توجيه المالك (صارم):** لا ألوان ثابتة، لا شكل هندسي واحد، لا كود ثابت غير الموقع الرئيسي alnarjisai.com.
 
 ## Adding a testimonial or a case study
 
