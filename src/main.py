@@ -1122,7 +1122,17 @@ async def dashboard(request: Request):
         # no-store so a browser never caches the 301 for the owner, who gets
         # the dashboard on "/" once signed in
         return RedirectResponse("/ar/home", status_code=301, headers={"Cache-Control": "no-store"})
-    return _owner_studio(request)
+    report = None
+    factory = getattr(request.app.state, "session_factory", None)
+    if factory is not None:
+        try:
+            from src.services.pipeline_report import daily_report
+
+            async with factory() as session:
+                report = await daily_report(session)
+        except Exception:
+            report = None
+    return _owner_studio(request, report)
 
 
 @app.get("/owner/classic", response_class=HTMLResponse)
@@ -1148,7 +1158,7 @@ _EVENT_LABELS = {
 _VARIANT_LABELS_EN = {"quote_followup": "Quote follow-up", "customer_reengage": "Past client", "cold_intro": "First intro"}
 
 
-def _owner_studio(request: Request):
+def _owner_studio(request: Request, pipeline_report: dict | None = None):
     """Owner studio: AGENTIC layout over the team, clients, prep and messaging."""
     import json
     from src.services.client_prep import SEGMENT_LABELS_EN, SYSTEMS
@@ -1179,6 +1189,7 @@ def _owner_studio(request: Request):
         "specialist_json": json.dumps(result, ensure_ascii=False, indent=2) if result else None,
         "segments": segments, "systems": SYSTEMS, "variants": variants,
         "studio_data": studio_data,
+        "pipeline_report": pipeline_report,
     }, headers={"Cache-Control": "private, no-store"})
 
 
