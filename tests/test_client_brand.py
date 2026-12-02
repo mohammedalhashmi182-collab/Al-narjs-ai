@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import socket
+
 import httpx
 import pytest
 
@@ -69,7 +71,17 @@ def test_bad_urls_are_refused(url):
         cb.normalize_url(url)
 
 
-async def test_private_hosts_are_refused():
+async def test_private_hosts_are_refused(monkeypatch):
+    """Private addresses are refused without a real DNS lookup.
+
+    pytest-socket blocks socket.getaddrinfo. The stub returns the literal
+    host so the production private-address check still runs.
+    """
+
+    def fake_getaddrinfo(host, port, *args, **kwargs):
+        return [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (host, 0))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", fake_getaddrinfo)
     with pytest.raises(cb.BrandFetchError):
         await cb._assert_public("127.0.0.1")
     with pytest.raises(cb.BrandFetchError):
