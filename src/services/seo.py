@@ -308,14 +308,14 @@ def build_robots() -> str:
 
 def build_llms(employees: list[tuple[str, dict]]) -> str:
     """Public /llms.txt. Prices and names are read from the catalog, not typed here."""
-    from src.services.catalog import ADDON_AGENT, PACKAGES, PACKAGE_ORDER
+    from src.services.catalog import ADDON_AGENT, PACKAGES, PACKAGE_ORDER, quoted_price
 
     origin = site_origin()
     plans = []
     for key in PACKAGE_ORDER:
         pkg = PACKAGES[key]
         plans.append(
-            f"- {pkg['name_en']} ({pkg['name']}): {pkg['price']} SAR per month. {pkg['tagline_en']}"
+            f"- {pkg['name_en']} ({pkg['name']}): {quoted_price(key)} SAR per month during the launch offer through 31 December 2026. Official price {pkg['price']} SAR. {pkg['tagline_en']}"
         )
     agent_lines = []
     for slug, employee in employees:

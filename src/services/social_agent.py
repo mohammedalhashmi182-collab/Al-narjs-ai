@@ -40,17 +40,17 @@ def compose_post(theme: str, plan_key: str | None = None) -> str:
     if theme == "plan_spotlight" and plan_key in catalog.PACKAGES:
         pkg = catalog.PACKAGES[plan_key]
         return (f"باقة «{pkg['name']}» 🌟\n"
-                f"{_sar(pkg['amount'])} ريال شهرياً، أو {_sar(catalog.plan_amount(plan_key, 'annual'))} ريال سنوياً.\n"
+                f"{_sar(catalog.payable_monthly_halalas(plan_key))} ريال شهرياً، أو {_sar(catalog.plan_amount(plan_key, 'annual'))} ريال سنوياً.\n"
                 f"تشمل {pkg['limits']['conversations']:,} محادثة شهرياً، ورسوم ميتا حتى {pkg['limits']['meta_cap'] // 100} ريال.\n"
                 f"اكتب لنا مشكلتك ويرشّح لك الرئيس التنفيذي الباقة المناسبة.\n{link}")
     if theme == "problem_solution":
         pkg = catalog.PACKAGES[plan_key or catalog.PACKAGE_ORDER[0]]
         return ("ردود العملاء متأخرة؟ المحتوى متقطّع؟ الإعلانات ما تجيب نتيجة؟ 🤔\n"
-                f"ابدأ بباقة «{pkg['name']}» بـ {_sar(pkg['amount'])} ريال شهرياً.\n"
+                f"ابدأ بباقة «{pkg['name']}» بـ {_sar(catalog.payable_monthly_halalas(plan_key or catalog.PACKAGE_ORDER[0]))} ريال شهرياً.\n"
                 f"وصف مشكلتك بكلماتك على {link}")
     if theme == "vision2030":
         prices = "، ".join(
-            f"«{catalog.PACKAGES[k]['name']}» {_sar(catalog.PACKAGES[k]['amount'])} ريال"
+            f"«{catalog.PACKAGES[k]['name']}» {_sar(catalog.payable_monthly_halalas(k))} ريال"
             for k in catalog.PACKAGE_ORDER
         )
         return ("التحول الرقمي من مستهدفات رؤية 2030 🇸🇦\n"

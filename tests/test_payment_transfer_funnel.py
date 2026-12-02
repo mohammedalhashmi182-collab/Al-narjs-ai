@@ -315,7 +315,7 @@ class TestVatInclusiveCharging:
                 cookies={"narjis_owner": make_session_token()},
             )
         assert refused.status_code == 400
-        base = catalog.PACKAGES["bidaya"]["amount"]
+        base = catalog.payable_monthly_halalas("bidaya")
         assert r.json()["invoice_total"] == pm.total_with_vat(base)
         # The bank-transfer quote must match the invoice: total is VAT-inclusive
         # halalas, and the pre-VAT base stays available as "amount".

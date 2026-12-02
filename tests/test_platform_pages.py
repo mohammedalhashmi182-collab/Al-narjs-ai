@@ -153,7 +153,7 @@ def test_sla_uses_the_approved_terms(client: TestClient) -> None:
     assert "Draft for review" not in page.text
     assert "99.5" not in page.text
     assert "99.0%" in page.text
-    for price in ("790", "1,490", "2,990"):
+    for price in ("450", "900", "1,500"):
         assert price in page.text
     assert "8 business hours" in page.text
     assert "1 business day" in page.text

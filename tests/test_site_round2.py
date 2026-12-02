@@ -167,10 +167,10 @@ def test_ticket_rate_limited(client, monkeypatch):
 
 
 def test_about_service_cards_set_dark_text_on_light_background(client):
-    # Cards are a black field with white text and grey secondary copy.
     import re as _re
     for path in ("/ar/about", "/en/about"):
         html = client.get(path).text
         rule = _re.search(r"\.ab-card\{[^}]*\}", html).group(0)
-        assert "background:#0b0b0b" in rule and "color:#ffffff" in rule
-        assert _re.search(r"\.ab-card p\{[^}]*color:#b3b3b3", html)
+        assert "background:#ffffff" in rule and "color:#111111" in rule
+        assert _re.search(r"\.ab-card p\{[^}]*color:#3f3f3f", html)
+        assert "#ff5a36" not in rule.lower() and "#0b0b0b" not in rule

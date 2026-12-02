@@ -122,8 +122,8 @@ async def test_rate_15_charges_plan_price(monkeypatch, maker):
     assert pm.payment_total(p) == base and pm.expected_charge(p) == base
     from src.services import catalog
 
-    assert catalog.PACKAGES["bidaya"]["amount"] == 79_000
-    assert pm.total_with_vat(79_000) == 79_000  # 790 plan -> 790 charged
+    assert catalog.PACKAGES["bidaya"]["amount"] == 150_000
+    assert pm.total_with_vat(150_000) == 150_000
 
 
 async def test_payment_created_at_15_confirms_after_switch(monkeypatch, maker):
@@ -210,6 +210,6 @@ async def test_pricing_page_states_final_sar_without_tax(monkeypatch):
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t",
                                  follow_redirects=True, cookies={"narjis_lang": "en"}) as c:
         r = await c.get("/pricing")
-    assert "790" in r.text and "1,490" in r.text and "2,990" in r.text
+    assert "450" in r.text and "900" in r.text and "1,500" in r.text and "3,000" in r.text and "5,000" in r.text
     assert "السعر الشهري النهائي" in r.text
     assert "ضريبة" not in r.text and "VAT" not in r.text and "قبل الضريبة" not in r.text

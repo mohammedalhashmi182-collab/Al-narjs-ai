@@ -176,7 +176,7 @@ async def test_founding_disabled_by_default_no_discount_full_setup(maker, monkey
     async with maker() as s:
         for key, setup in (("bidaya", 0), ("numuw", 99000), ("sharikat", 199000)):
             m = await pm.create_payment(s, key, "a", "0555000150", None, founding=None)
-            assert not m.founding and m.amount == catalog.PACKAGES[key]["amount"] + setup
+            assert not m.founding and m.amount == catalog.payable_monthly_halalas(key) + setup
             assert "المؤسسين" not in m.description
             a = await pm.create_payment(s, key, "b", "0555000151", None, billing_period="annual", founding=None)
             assert not a.founding and a.amount == catalog.plan_amount(key, "annual") + setup  # no annual waiver
@@ -188,10 +188,11 @@ async def test_founding_auto_applies_and_waives_setup(maker, founding_on):
         monthly = await pm.create_payment(s, "numuw", "a", "0555000100", None, founding=None)
         annual = await pm.create_payment(s, "numuw", "b", "0555000101", None, billing_period="annual", founding=None)
         regular = await pm.create_payment(s, "numuw", "c", "0555000102", None)  # default: not auto
-    assert monthly.founding and monthly.amount == 149000 - 149000 * 20 // 100  # no 990 setup fee
-    assert annual.founding and annual.amount == 1490000 - 1490000 * 30 // 100
+    numuw = catalog.payable_monthly_halalas("numuw")
+    assert monthly.founding and monthly.amount == numuw - numuw * 20 // 100  # no 990 setup fee
+    assert annual.founding and annual.amount == numuw * 10 - (numuw * 10) * 30 // 100
     assert "المؤسسين" in monthly.description
-    assert not regular.founding and regular.amount == 149000 + 99000
+    assert not regular.founding and regular.amount == catalog.payable_monthly_halalas("numuw") + 99000
 
 
 async def test_founding_stops_at_15_seats_and_revoke_frees_one(maker, founding_on):
@@ -208,7 +209,7 @@ async def test_founding_stops_at_15_seats_and_revoke_frees_one(maker, founding_o
         assert await founding.seats_remaining(s) == 0
         assert all(p.founding and p.founding_commitment_until is not None for p in projects)
         late = await pm.create_payment(s, "bidaya", "late", "0555000300", None, founding=None)
-        assert not late.founding and late.amount == 79000
+        assert not late.founding and late.amount == catalog.payable_monthly_halalas("bidaya")
         result = await founding.revoke(s, projects[0])
         assert result["revoked"] and result["seats_remaining"] == 1
         nxt = await pm.create_payment(s, "bidaya", "next", "0555000301", None, founding=None)
@@ -249,7 +250,8 @@ async def test_seats_rechecked_at_activation_price_honoured_without_exceeding(ma
             await s.commit()
             await pm.activate_subscription(s, pay)
         assert p1.founding and not p2.founding  # never more than the seat count
-        assert pay2.founding and pay2.amount == 79000 - 79000 * 20 // 100  # price honoured
+        bidaya = catalog.payable_monthly_halalas("bidaya")
+        assert pay2.founding and pay2.amount == bidaya - bidaya * 20 // 100  # price honoured
         assert p2.status == "active"
         assert await founding.seats_remaining(s) == 0
 
@@ -261,11 +263,12 @@ async def test_founding_renewal_keeps_price_until_locked_and_not_after_revoke(ma
         out = await renewals.run_renewals(s, now=NOW, days_before=5, use_gateway=False)
         assert len(out["invoiced"]) == 1
         pay = (await s.execute(select(Payment).where(Payment.project_id == proj.id))).scalar_one()
-        assert pay.founding and pay.amount == 149000 - 149000 * 20 // 100
+        numuw = catalog.payable_monthly_halalas("numuw")
+        assert pay.founding and pay.amount == numuw - numuw * 20 // 100
         await founding.revoke(s, proj)
         again = await pm.create_payment(s, "numuw", "c", "0555000009", None, project_id=proj.id,
                                         is_renewal=True, founding=None)
-        assert not again.founding and again.amount == 149000
+        assert not again.founding and again.amount == catalog.payable_monthly_halalas("numuw")
 
 
 async def test_legacy_renewal_never_gets_founding(maker):
@@ -283,7 +286,8 @@ async def test_usage_packs_are_billed_and_carried_to_the_project(maker, monkeypa
         proj = await _project(s, package="numuw", status="pending")
         pay = await pm.create_payment(s, "numuw", "x", "0555000500", None, project_id=proj.id,
                                       billing_period="annual", conversation_packs=2, voice_packs=1)
-        assert pay.amount == 1490000 + 3 * 9900 * 10 + 99000  # + setup fee (no annual waiver)
+        numuw = catalog.payable_monthly_halalas("numuw")
+        assert pay.amount == numuw * 10 + 3 * 9900 * 10 + 99000  # + setup fee (no annual waiver)
         assert "محادثة إضافية" in pay.description and "دقيقة صوت" in pay.description
         pay.status = "paid"
         await s.commit()
@@ -316,7 +320,7 @@ async def test_checkout_api_has_no_founding_and_refuses_packs(maker, monkeypatch
                                                   "voice_packs": 99})
     body = plain.json()
     assert body["founding_applied"] is False and body["discount"] == 0
-    assert body["amount"] == 149000 + 99000  # plan + setup; conversation packs are not for sale
+    assert body["amount"] == catalog.payable_monthly_halalas("numuw") + 99000  # plan + setup; conversation packs are not for sale
     assert packs.status_code == 400
     assert fnd == {"enabled": False}
     assert bad.status_code == 400

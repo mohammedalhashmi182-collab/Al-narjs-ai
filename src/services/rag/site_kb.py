@@ -31,7 +31,7 @@ def docs() -> list[tuple[str, str]]:
         p = catalog.PACKAGES[key]
         setup = int(p.get("setup_fee") or 0) // 100
         out.append((f"باقة {p['name']} ({p['name_en']})",
-                    f"سعر باقة {p['name']} ({p['name_en']} plan): {p['price']} ريال شهريًا{_vat_note()}. "
+                    f"سعر باقة {p['name']} ({p['name_en']} plan): {catalog.quoted_price(key)} ريال شهريًا{_vat_note()}. "
                     f"رسوم الإعداد: {setup} ريال لمرة واحدة، تُدفع في الاشتراك الشهري والسنوي.\n"
                     + "\n".join(p.get("scope", []))))
     a = catalog.ADDON_AGENT

@@ -9,7 +9,7 @@ copy those prices, name customers, or state a result.
 
 from __future__ import annotations
 
-from src.services.catalog import PACKAGE_ORDER, PACKAGES
+from src.services.catalog import PACKAGE_ORDER, PACKAGES, quoted_price
 
 
 def _sec(heading: str, paragraphs: list[str], bullets: list[str] | None = None) -> dict:
@@ -29,7 +29,8 @@ def public_plans() -> list[dict]:
                 "key": key,
                 "name": pkg["name"],
                 "name_en": pkg["name_en"],
-                "price": pkg["price"],
+                "price": quoted_price(key),
+                "official_price": pkg["price"],
             }
         )
     return plans

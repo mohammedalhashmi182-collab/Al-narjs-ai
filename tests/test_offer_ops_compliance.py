@@ -89,7 +89,7 @@ def test_salla_zid_scope_line_stays_coming_soon():
 
 
 def test_prices_and_limits_unchanged():
-    assert [catalog.PACKAGES[k]["amount"] for k in catalog.PACKAGE_ORDER] == [79000, 149000, 299000]
+    assert [catalog.PACKAGES[k]["amount"] for k in catalog.PACKAGE_ORDER] == [150000, 300000, 500000]
     assert [catalog.PACKAGES[k]["limits"]["conversations"] for k in catalog.PACKAGE_ORDER] == [1000, 4000, 10000]
 
 

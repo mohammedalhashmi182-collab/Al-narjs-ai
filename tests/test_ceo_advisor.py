@@ -8,7 +8,7 @@ from src.services import catalog, ceo_advisor, payments
 
 def test_tiers_are_the_owner_prices_in_halalas():
     assert {k: p["amount"] for k, p in catalog.PACKAGES.items()} == {
-        "bidaya": 79000, "numuw": 149000, "sharikat": 299000,
+        "bidaya": 150000, "numuw": 300000, "sharikat": 500000,
     }
     for p in catalog.PACKAGES.values():
         assert p["amount"] == int(p["price"]) * 100

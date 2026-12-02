@@ -84,7 +84,7 @@ async def test_probe9_price_question_gets_closed_notice_and_real_prices(monkeypa
     assert r["cta"]["subscribe"] == ""
     assert r["diagnosis_ar"].startswith(pm.REQUEST_FOLLOWUP_AR)
     assert "آيبان" not in r["diagnosis_ar"]
-    for fact in ("790", "1,490", "2,990", "990", "1,990", "10 أشهر", "12"):
+    for fact in ("1,500", "3,000", "5,000", "990", "1,990", "10 أشهر", "12"):
         assert fact in r["diagnosis_ar"]
 
 

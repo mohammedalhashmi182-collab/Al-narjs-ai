@@ -151,17 +151,16 @@ def build_spec() -> dict[str, Any]:
                 tag="Catalog",
                 summary="Subscription plans",
                 description=(
-                    "The three public plans. price is SAR per month before VAT. "
-                    "amount is the same price in halalas. VAT is not charged "
-                    "while the operator is not VAT-registered."
+                    "The three public plans. price is the SAR amount charged per month. "
+                    "amount is that price in halalas."
                 ),
                 example={
                     "packages": [{
                         "key": "bidaya",
                         "name": "البداية",
                         "name_en": "Starter",
-                        "price": "790",
-                        "amount": 79000,
+                        "price": "450",
+                        "amount": 45000,
                     }],
                 },
             ),
@@ -310,7 +309,7 @@ def build_spec() -> dict[str, Any]:
                     "lang": "en",
                 },
                 example={
-                    "plan": {"key": "bidaya", "name_en": "Starter", "price": "790"},
+                    "plan": {"key": "bidaya", "name_en": "Starter", "price": "450"},
                 },
                 responses={
                     "200": {"description": "A diagnosis and a recommended plan."},
@@ -386,7 +385,7 @@ def build_spec() -> dict[str, Any]:
                 description=(
                     "Starts a guest card payment. method is mada, creditcard, or "
                     "stcpay. refund_consent must be true. amount in the response "
-                    "is halalas (790 SAR is 79000). The reply may include a "
+                    "is halalas (450 SAR is 45000 while the launch offer is active). The reply may include a "
                     "checkout URL. It never includes the Moyasar secret key."
                 ),
                 body={
@@ -403,9 +402,9 @@ def build_spec() -> dict[str, Any]:
                     "status": "pending",
                     "gateway": "moyasar",
                     "redirect_url": "https://checkout.moyasar.com/invoices/example",
-                    "amount": 79000,
+                    "amount": 45000,
                     "vat": 0,
-                    "total": 79000,
+                    "total": 45000,
                 },
                 responses={
                     "200": {"description": "Payment started. Send the buyer to redirect_url."},
@@ -439,9 +438,10 @@ def build_spec() -> dict[str, Any]:
             "version": __version__,
             "description": (
                 "Customer API for Al-Narjis AI (النرجس), the Arabic-first platform at "
-                "https://alnarjisai.com. Plans are 790, 1,490, and 2,990 SAR per month "
-                "before VAT.\n\n"
-                "واجهة العميل لمنصة النرجس. الباقات 790 و1490 و2990 ريال شهرياً قبل الضريبة.\n\n"
+                "https://alnarjisai.com. Launch prices through 31 December 2026 are "
+                "450, 900, and 1,500 SAR per month. Official prices are 1,500, 3,000, and 5,000 SAR.\n\n"
+                "واجهة العميل لمنصة النرجس للذكاء الاصطناعي. عرض الإطلاق حتى 31 ديسمبر 2026: "
+                "450 و900 و1,500 ريال. السعر الرسمي 1,500 و3,000 و5,000 ريال.\n\n"
                 "Authentication is the portal session cookie after signup or a one-time "
                 "code. This API does not issue API keys. Owner, admin, webhook, and "
                 "payment-test routes are not in this document."

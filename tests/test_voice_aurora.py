@@ -50,6 +50,7 @@ def test_voice_published_agent_override_is_honest_and_intake_oriented():
 def test_voice_prices_always_come_from_checkout_catalog(monkeypatch):
     from src.services.catalog import PACKAGE_ORDER, PACKAGES
 
+    monkeypatch.setenv("LAUNCH_OFFER_ENABLED", "0")
     script = voice_live.session_instructions("ar")
     for key in PACKAGE_ORDER:
         plan = PACKAGES[key]
@@ -59,12 +60,13 @@ def test_voice_prices_always_come_from_checkout_catalog(monkeypatch):
     monkeypatch.setitem(PACKAGES["bidaya"], "amount", 82500)
     revised = voice_live.session_instructions("en")
     assert "البداية (Starter) 825 SAR per month" in revised
-    assert "البداية (Starter) 790 SAR per month" not in revised
+    assert "البداية (Starter) 1,500 SAR per month" not in revised
 
 
 def test_invalid_catalog_price_fails_closed_for_voice(monkeypatch):
     from src.services.catalog import PACKAGES
 
+    monkeypatch.setenv("LAUNCH_OFFER_ENABLED", "0")
     monkeypatch.setitem(PACKAGES["bidaya"], "amount", -100)
     with pytest.raises(ValueError, match="canonical package"):
         voice_live.session_instructions("ar")

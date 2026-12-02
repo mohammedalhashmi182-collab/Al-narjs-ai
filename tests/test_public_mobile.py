@@ -172,7 +172,7 @@ def test_home_without_javascript(browser):
         page.goto('http://testserver/home')
         assert page.locator('#start-ceo').is_visible()
         assert page.locator('#pricing [data-plan]').count() == 3
-        assert '790' in page.locator('#pricing').inner_text()
+        assert '450' in page.locator('#pricing').inner_text()
         page.close()
 
 

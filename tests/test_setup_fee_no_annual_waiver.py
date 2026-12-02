@@ -50,11 +50,11 @@ def test_annual_total_is_ten_months_plus_setup_fee(key):
     assert catalog.BILLING_PERIODS["annual"]["months_billed"] == 10
     assert catalog.BILLING_PERIODS["annual"]["months_granted"] == 12
     total = catalog.plan_amount(key, "annual") + catalog.setup_fee(key, "annual")
-    assert total == pkg["amount"] * 10 + pkg["setup_fee"]
+    assert total == catalog.payable_monthly_halalas(key) * 10 + pkg["setup_fee"]
 
 
 def test_monthly_prices_unchanged():
-    assert [catalog.PACKAGES[k]["amount"] for k in catalog.PACKAGE_ORDER] == [79000, 149000, 299000]
+    assert [catalog.PACKAGES[k]["amount"] for k in catalog.PACKAGE_ORDER] == [150000, 300000, 500000]
 
 
 def test_ecommerce_tagline_copy_fixed():

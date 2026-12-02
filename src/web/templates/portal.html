@@ -299,6 +299,7 @@
                             {% if _lang == 'ar' %}<span>${p.name}</span>{% else %}<span data-inline>${p.name_en}</span>{% endif %}
                         </h3>
                         <div class="price mt-1">${p.price} {% if _lang == 'ar' %}<small>ريال/شهر</small>{% else %}<small data-inline>SAR/mo</small>{% endif %}</div>
+                        ${p.launch_active ? '<div class="text-xs mt-2" style="color:var(--n-brown-2);">' + (isAr() ? ('عرض الإطلاق — الجمعة البيضاء: ' + Number(p.price).toLocaleString('en') + ' ريال لفترة محدودة، حتى 31 ديسمبر 2026. السعر الرسمي ' + Number(p.official_price).toLocaleString('en') + ' ريال') : ('Black Friday launch offer: SAR ' + Number(p.price).toLocaleString('en') + ' for a limited time, until 31 December 2026 — official price SAR ' + Number(p.official_price).toLocaleString('en'))) + '</div>' : ''}
                         <div class="text-xs mt-2" style="color:var(--n-brown-2);">
                             {% if _lang == 'ar' %}<span>${p.tagline}</span>{% else %}<span data-inline>${p.tagline_en}</span>{% endif %}
                         </div>
