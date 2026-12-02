@@ -201,7 +201,7 @@ async def test_public_pages_have_no_vat_wording_at_zero(vat0, path, lang):
         assert bad not in r.text, (path, bad)
 
 
-async def test_pricing_page_shows_configured_percent(monkeypatch):
+async def test_pricing_page_states_final_sar_without_tax(monkeypatch):
     import httpx
 
     from src.main import app
@@ -210,4 +210,6 @@ async def test_pricing_page_shows_configured_percent(monkeypatch):
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t",
                                  follow_redirects=True, cookies={"narjis_lang": "en"}) as c:
         r = await c.get("/pricing")
-    assert "ضريبة القيمة المضافة 5٪" in r.text and "15٪" not in r.text and "15% VAT" not in r.text
+    assert "790" in r.text and "1,490" in r.text and "2,990" in r.text
+    assert "السعر الشهري النهائي" in r.text
+    assert "ضريبة" not in r.text and "VAT" not in r.text and "قبل الضريبة" not in r.text
