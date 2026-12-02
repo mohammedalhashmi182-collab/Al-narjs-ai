@@ -57,8 +57,8 @@ def test_compact_in_page_wordmark_never_blocks_hero(browser, client, lang, width
         assert not page.evaluate("document.documentElement.classList.contains('nj-intro-on')")
         # The glowing hero wordmark was removed at the owner's request.
         assert page.locator('.nj-wordmark').count() == 0
-        assert page.locator('.nj-voice-inline').is_visible()
-        page.locator('#heroCeo').click(trial=True, timeout=5000)
+        assert page.locator('a[href$="/voice"]').first.is_visible()
+        page.locator('#ngHeroForm button[type=submit]').click(trial=True, timeout=5000)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     assert not errs
     ctx.close()
@@ -70,7 +70,7 @@ def test_wordmark_respects_reduced_motion(browser, client, lang):
     page = ctx.new_page()
     page.goto(f'http://testserver/{lang}/home')
     assert page.locator('.nj-wordmark').count() == 0
-    assert page.locator('.nj-voice-inline').is_visible()
+    assert page.locator('a[href$="/voice"]').first.is_visible()
     assert page.locator('#njIntro').count() == 0
-    page.locator('#heroCeo').click(trial=True, timeout=5000)
+    page.locator('#ngHeroForm button[type=submit]').click(trial=True, timeout=5000)
     ctx.close()
