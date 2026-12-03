@@ -1143,20 +1143,6 @@ html.cine-fallback body.nj .foot-brand img {
   width: 36px;
   height: 36px;
 }
-body.nj #cookieConsent {
-  background: rgba(255, 255, 255, .9);
-  color: #1a1a1a;
-  border: 1px solid rgba(90, 70, 130, .18);
-  box-shadow: 0 12px 30px rgba(40, 30, 70, .08);
-  z-index: 80;
-}
-body.nj #cookieConsent a { color: #5c4d86; }
-body.nj #cookieConsent button,
-body.nj #cookieConsent button.pri {
-  background: rgba(255, 255, 255, .9);
-  color: #1a1a1a;
-  border: 1px solid rgba(26, 26, 26, .22);
-}
 @media (max-width: 980px) {
   html.cine-on .nj .mbar #mbarWhatsapp,
   html.cine-fallback .nj .mbar #mbarWhatsapp {

@@ -416,7 +416,6 @@ html{scroll-behavior:smooth;scroll-padding-top:84px}
   .nj .mbar .btn{flex:1}
   .nj .mbar .btn-sec{padding:13px 14px}
   body.nj{padding-bottom:84px}
-  .nj #cookieConsent{bottom:84px!important}
 }
 @media (max-width:600px){
   .nj .wrap{padding:0 18px}
