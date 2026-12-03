@@ -80,18 +80,23 @@ html[lang="ar"] h1 { letter-spacing: normal; }
   justify-items: center;
   align-content: center;
   min-width: 0;
-  isolation: isolate;
-  background: radial-gradient(ellipse at 50% 57%, rgba(255, 90, 54, .12), transparent 67%);
 }
-.voice-diamond {
+.voice-bubbles {
   display: block;
-  width: min(100%, 400px);
+  width: min(100%, 460px);
   height: auto;
   aspect-ratio: 1;
-  filter: grayscale(.95) sepia(.12) contrast(1.11) drop-shadow(0 18px 30px rgba(65, 38, 26, .2));
+  mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent),
+    linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-composite: intersect;
 }
-main:has(.card.speaking) .voice-diamond {
-  filter: grayscale(.82) sepia(.18) contrast(1.11) drop-shadow(0 14px 40px rgba(255, 90, 54, .34));
+@media (prefers-reduced-motion: no-preference) {
+  main:has(.card.speaking) .voice-bubbles {
+    animation: voice-bubble-drift 3s ease-in-out infinite;
+  }
+  @keyframes voice-bubble-drift {
+    50% { transform: translateY(-5px) scale(1.025); }
+  }
 }
 .wave {
   display: flex;
@@ -217,7 +222,7 @@ main:has(.card.speaking, .card.listening) .wave i { background: var(--voice-acce
     gap: 14px;
     padding-block-start: 18px;
   }
-  .voice-diamond { width: min(44vw, 185px); }
+  .voice-bubbles { width: min(68vw, 260px); }
   .wave { height: 28px; }
   .sub { margin-block: 10px 16px; }
   main:has(.chat-open) { grid-template-areas: "advisor"; }
