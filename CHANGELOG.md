@@ -11,6 +11,17 @@ The public copy of these notes is [https://alnarjisai.com/changelog](https://aln
 on `main`. The owner publishes the GitHub release after this pull request is merged.
 Do not tag it from a pull request.
 
+## [Unreleased]
+
+### Added
+
+- Automation phase 1. A missed CEO daily / 6-hour run or daily digest is run once after a
+  restart (uses `schedules.last_run_at`; no new table). A 10:00 (Riyadh) Telegram digest for the
+  owner in Arabic, plus a throttled Telegram alert when a scheduled job fails. Owner kill switch
+  (`AUTOMATION_PAUSED` env var or the button on `/owner/automation`) that pauses every scheduled
+  job except uptime monitoring and the digest. `GET /api/owner/automation/keys` reports yes/no
+  per channel key and never returns a value. Sending still needs the owner's approval.
+
 ## [1.0.0] - 2026-11-12
 
 ### Added
