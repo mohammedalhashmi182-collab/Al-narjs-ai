@@ -63,6 +63,7 @@ CORE_PAGES: list[tuple[str, str, float]] = [
     ("/changelog", "weekly", 0.5),
     ("/sla", "monthly", 0.4),
     ("/partnerships", "monthly", 0.6),
+    ("/portfolio", "monthly", 0.7),
 ]
 
 PACKAGE_PREFIX = "/packages"
@@ -345,6 +346,7 @@ def build_llms(employees: list[tuple[str, dict]]) -> str:
         ("What's new", "/changelog"),
         ("Service level", "/sla"),
         ("Partnerships", "/partnerships"),
+        ("Our work: demo stores", "/portfolio"),
         ("Compare with Tidio", "/compare/tidio"),
         ("Compare with ManyChat", "/compare/manychat"),
         ("Compare with Intercom Fin", "/compare/intercom-fin"),

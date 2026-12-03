@@ -1315,6 +1315,7 @@ async def landing_page(request: Request):
             "testimonials": _testimonials.load(),
             "case_studies": __import__("src.services.case_studies", fromlist=["load"]).load(),
             "services": public_services.SERVICES,
+            "portfolio_stores": __import__("src.services.portfolio", fromlist=["demo_stores"]).demo_stores(),
             "internal_tests": __import__("src.services.internal_tests", fromlist=["load"]).load(),
             "ceo": catalog.EMPLOYEES[catalog.CEO_SLUG],
             "contact_prefilled": transfer.contact_channels(
@@ -1736,6 +1737,13 @@ async def sla_page(request: Request):
         "review_cycle_ar": sla.REVIEW_CYCLE_AR,
         "review_cycle_en": sla.REVIEW_CYCLE_EN,
     })
+
+
+@app.get("/portfolio", response_class=HTMLResponse, include_in_schema=False)
+async def portfolio_page(request: Request):
+    from src.services import portfolio
+
+    return _public_page(request, "portfolio.html", {"stores": portfolio.demo_stores()})
 
 
 @app.get("/partnerships", response_class=HTMLResponse, include_in_schema=False)
