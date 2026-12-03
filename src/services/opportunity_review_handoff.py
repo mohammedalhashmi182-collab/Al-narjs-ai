@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 from src.models.orchestration import MarketOpportunity
-from src.services import draft_qa, outbox, suppression
+from src.services import draft_qa, outbox
 from src.services.output_quality_gate import CheckEvidence, passes_output_quality_gate
 
 if TYPE_CHECKING:
@@ -25,9 +25,16 @@ _FAILED_REVIEW = "proposal review checks did not pass"
 _QA_UNAVAILABLE = "proposal QA unavailable"
 _QA_ISSUES = "proposal QA found issues"
 _UNKNOWN_OPPORTUNITY = "unknown proposal opportunity"
-# ASCII only: suppression fingerprints other digit scripts differently, and any
-# extra text would be folded into the number.
-_PHONE_TEXT = re.compile(r"\+?[0-9][0-9 -]*")
+# Validate the exact address that the reviewer, suppression check, and outbox
+# receive. The suppression normalizers alone do not validate a single address.
+_MAILBOX_ATOM = r"[a-z0-9!#$%&'*+/=?^_`{|}~-]+"
+_DOMAIN_LABEL = r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+_MAILBOX = re.compile(
+    rf"{_MAILBOX_ATOM}(?:\.{_MAILBOX_ATOM})*@{_DOMAIN_LABEL}(?:\.{_DOMAIN_LABEL})+"
+)
+# Keep the 8-digit minimum because shorter numbers have no suppression key.
+_E164 = re.compile(r"\+[1-9][0-9]{7,14}")
+_RECIPIENT_PATTERNS = {"email": _MAILBOX, "whatsapp": _E164}
 
 
 class ProposalHandoffRejected(ValueError):
@@ -63,13 +70,8 @@ class ProposalDraft:
             raise ProposalHandoffRejected(_INVALID_PAYLOAD)
 
         # Only channels covered by the outbox's phone/email suppression checks.
-        if self.channel == "email":
-            recipient_key = suppression.normalize_email(self.recipient)
-        elif self.channel == "whatsapp" and _PHONE_TEXT.fullmatch(self.recipient):
-            recipient_key = suppression.normalize_phone(self.recipient)
-        else:
-            recipient_key = None
-        if recipient_key is None:
+        pattern = _RECIPIENT_PATTERNS.get(self.channel) if isinstance(self.channel, str) else None
+        if pattern is None or pattern.fullmatch(self.recipient) is None:
             raise ProposalHandoffRejected(_INVALID_PAYLOAD)
 
         payload = (

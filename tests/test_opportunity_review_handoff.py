@@ -58,7 +58,7 @@ def _reviews(proposal) -> tuple[handoff.VerifiedProposalCheck, ...]:
     [
         pytest.param({}, id="email"),
         pytest.param(
-            {"channel": "whatsapp", "recipient": "+966 55 000 0000", "subject": None},
+            {"channel": "whatsapp", "recipient": "+966550000000", "subject": None},
             id="whatsapp",
         ),
     ],
@@ -177,6 +177,11 @@ async def test_each_fixed_check_needs_an_independent_pass_from_same_version(
         {"subject": ""},
         {"recipient": "x" * 64 + "@example.invalid"},
         {"recipient": " recipient@example.invalid"},
+        {"recipient": "Recipient@example.invalid"},
+        {"recipient": "recipient@example.invalid,second@example.invalid"},
+        {"recipient": "recipient@example..invalid"},
+        {"recipient": "recipient@-example.invalid"},
+        {"recipient": "récipient@example.invalid"},
         {"recipient": "+966550000000"},
         {"creator_id": " "},
         {"opportunity_id": "not-a-uuid"},
@@ -190,6 +195,10 @@ async def test_each_fixed_check_needs_an_independent_pass_from_same_version(
             "recipient": "\u0660\u0665\u0665" + "\u0660" * 7,
         },  # Arabic-Indic 0550000000
         {"channel": "whatsapp", "subject": None, "recipient": "966550000000 ext 12"},
+        {"channel": "whatsapp", "subject": None, "recipient": "+966 55 000 0000"},
+        {"channel": "whatsapp", "subject": None, "recipient": "0550000000"},
+        {"channel": "whatsapp", "subject": None, "recipient": "+1234567"},
+        {"channel": "whatsapp", "subject": None, "recipient": "+1234567890123456"},
     ],
 )
 async def test_rejects_invalid_or_lossy_outbox_payload(proposal, changes, monkeypatch) -> None:
@@ -233,7 +242,7 @@ async def test_qa_unavailable_is_not_fail_open(maker, proposal, monkeypatch) -> 
     [
         pytest.param({}, "other@example.invalid", id="email-domain"),
         pytest.param(
-            {"channel": "whatsapp", "recipient": "+966 55 000 0000", "subject": None},
+            {"channel": "whatsapp", "recipient": "+966550000000", "subject": None},
             "0550000000",
             id="whatsapp-local-form",
         ),
