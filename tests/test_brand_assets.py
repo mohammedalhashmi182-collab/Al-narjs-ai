@@ -113,9 +113,11 @@ def test_render_glass_preview_does_not_index_or_track_but_keeps_canonical(client
     assert 'name="robots" content="index,follow"' in primary.text
     for page in (preview, primary):
         assert 'rel="canonical" href="https://alnarjisai.com/ar/home"' in page.text
-    for marker in ("google-site-verification", "cookieConsent", "sendBeacon('/api/events'"):
+    for marker in ("google-site-verification", "sendBeacon('/api/events'"):
         assert marker not in preview.text
         assert marker in primary.text
+    assert "cookieConsent" not in preview.text
+    assert "cookieConsent" not in primary.text
 
 
 
