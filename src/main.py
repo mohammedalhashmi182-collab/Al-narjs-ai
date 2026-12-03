@@ -164,6 +164,8 @@ async def lifespan(app: FastAPI):
         steps.append(ensure_weekly_report_schedule)
         from src.services.live_demo import ensure_schedule as ensure_demo_purge_schedule
         steps.append(ensure_demo_purge_schedule)
+        from src.services.daily_digest import ensure_digest_schedule
+        steps.append(ensure_digest_schedule)
         for step in steps:
             if threaded:
                 try:
@@ -175,6 +177,18 @@ async def lifespan(app: FastAPI):
             else:
                 await step(scheduler)
         logger.info("Scheduler jobs registered: %s jobs in %.1fs", scheduler.job_count(), time.monotonic() - started)
+        if threaded:
+            # Production only: run any CEO/digest firing that a restart skipped (once).
+            try:
+                from src.services.schedule_catchup import run_catchup
+
+                caught = await run_catchup(session_factory)
+                if caught:
+                    logger.info("Catch-up after restart: %s", caught)
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001 - never crash the app
+                logger.exception("schedule catch-up failed")
 
     scheduler_task = None
     if not background_sync:
@@ -1315,6 +1329,7 @@ async def landing_page(request: Request):
             "testimonials": _testimonials.load(),
             "case_studies": __import__("src.services.case_studies", fromlist=["load"]).load(),
             "services": public_services.SERVICES,
+            "portfolio_stores": __import__("src.services.portfolio", fromlist=["demo_stores"]).demo_stores(),
             "internal_tests": __import__("src.services.internal_tests", fromlist=["load"]).load(),
             "ceo": catalog.EMPLOYEES[catalog.CEO_SLUG],
             "contact_prefilled": transfer.contact_channels(
@@ -1736,6 +1751,13 @@ async def sla_page(request: Request):
         "review_cycle_ar": sla.REVIEW_CYCLE_AR,
         "review_cycle_en": sla.REVIEW_CYCLE_EN,
     })
+
+
+@app.get("/portfolio", response_class=HTMLResponse, include_in_schema=False)
+async def portfolio_page(request: Request):
+    from src.services import portfolio
+
+    return _public_page(request, "portfolio.html", {"stores": portfolio.demo_stores()})
 
 
 @app.get("/partnerships", response_class=HTMLResponse, include_in_schema=False)

@@ -113,6 +113,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400&family=IBM+Plex+Sans:wght@300&family=IBM+Plex+Sans+Arabic:wght@300;400&family=Courier+Prime:wght@400;700&display=swap">
     <link rel="stylesheet" href="/static/css/agentic.css?v=20261129">
+    <link rel="stylesheet" href="/static/css/narjis-portfolio.css">
 </head>
 {# Headline words reveal one by one, as in the template. "|" breaks the line. #}
 {% macro words(text) -%}
@@ -145,6 +146,7 @@
         <a href="#workflow" class="text-[11px] text-black/60 hover:text-black transition-colors duration-200 tracking-wide">{% if ar %}سير العمل{% else %}Workflow{% endif %}</a>
         <a href="#integrations" class="text-[11px] text-black/60 hover:text-black transition-colors duration-200 tracking-wide">{% if ar %}التكاملات{% else %}Integrations{% endif %}</a>
         <a href="#pricing" class="text-[11px] text-black/60 hover:text-black transition-colors duration-200 tracking-wide">{% if ar %}الأسعار{% else %}Pricing{% endif %}</a>
+        <a href="{{ locale_path }}/portfolio" class="text-[11px] text-black/60 hover:text-black transition-colors duration-200 tracking-wide">{% if ar %}نماذج من شغلنا{% else %}Our work{% endif %}</a>
         <a href="/{{ 'en' if ar else 'ar' }}/home" lang="{{ 'en' if ar else 'ar' }}" class="text-[11px] text-black/60 hover:text-black transition-colors duration-200 tracking-wide">{% if ar %}English{% else %}العربية{% endif %}</a>
       </div>
       <div class="flex items-center gap-2">
@@ -163,6 +165,7 @@
         <a href="#workflow" class="px-4 py-3 text-sm text-black/60 hover:text-black hover:bg-black/[0.03] rounded-xl transition-colors tracking-wide">{% if ar %}سير العمل{% else %}Workflow{% endif %}</a>
         <a href="#integrations" class="px-4 py-3 text-sm text-black/60 hover:text-black hover:bg-black/[0.03] rounded-xl transition-colors tracking-wide">{% if ar %}التكاملات{% else %}Integrations{% endif %}</a>
         <a href="#pricing" class="px-4 py-3 text-sm text-black/60 hover:text-black hover:bg-black/[0.03] rounded-xl transition-colors tracking-wide">{% if ar %}الأسعار{% else %}Pricing{% endif %}</a>
+        <a href="{{ locale_path }}/portfolio" class="px-4 py-3 text-sm text-black/60 hover:text-black hover:bg-black/[0.03] rounded-xl transition-colors tracking-wide">{% if ar %}نماذج من شغلنا{% else %}Our work{% endif %}</a>
         <a href="/{{ 'en' if ar else 'ar' }}/home" lang="{{ 'en' if ar else 'ar' }}" class="px-4 py-3 text-sm text-black/60 hover:text-black hover:bg-black/[0.03] rounded-xl transition-colors tracking-wide">{% if ar %}English{% else %}العربية{% endif %}</a>
         <div class="mt-1 px-2 pb-1"><a href="#start-ceo" class="block text-center w-full text-[11px] px-4 py-2.5 rounded-xl border border-black/10 text-black/60 hover:text-black hover:border-black/20 hover:bg-black/[0.03] transition-all duration-200 tracking-wide">{% if ar %}ابدأ الآن{% else %}START BUILDING{% endif %}</a></div>
       </div>
@@ -557,6 +560,19 @@
   </div>
 </section>
 
+<!-- Portfolio teaser: demo design samples, not client results -->
+<section id="portfolio" class="py-32 px-6 md:px-12 lg:px-20 border-t border-black/[0.06]" aria-label="{% if ar %}نماذج من شغلنا{% else %}Our work{% endif %}">
+  <div class="max-w-5xl mx-auto pf-teaser">
+    <span class="pf-badge">{% if ar %}نماذج تصميم تجريبية{% else %}Demo design samples{% endif %}</span>
+    <h2 class="text-4xl md:text-5xl font-light tracking-tight leading-[1.15]">{% if ar %}نماذج من شغلنا{% else %}Our work{% endif %}</h2>
+    <p class="text-sm text-black/50">{% if ar %}صممنا خمسة متاجر شوبيفاي تجريبية لمجالات مختلفة، عشان تشوف مستوى شغلنا. هذي نماذج تصميم وليست نتائج عملاء.{% else %}We designed five demo Shopify stores for different niches so you can see our level of work. These are design samples, not client results.{% endif %}</p>
+    <div class="pf-strip">
+      {% for s in portfolio_stores[:3] %}<a href="{{ locale_path }}/portfolio" tabindex="-1"><img src="{{ s.image }}" width="1200" height="750" loading="lazy" decoding="async" alt="{{ s.alt_ar if ar else s.alt_en }}"></a>{% endfor %}
+    </div>
+    <a class="pf-btn" href="{{ locale_path }}/portfolio">{% if ar %}شوف نماذج من شغلنا{% else %}See our work{% endif %}</a>
+  </div>
+</section>
+
 <!-- Closing CTA -->
 <section class="relative py-32 px-6 md:px-12 lg:px-20 border-t border-black/[0.06] overflow-hidden">
   <img src="{{ tpl }}/images/footer.png" alt="" aria-hidden="true" loading="lazy" class="absolute bottom-0 left-0 w-full object-cover object-bottom pointer-events-none select-none" style="opacity:0.85">
@@ -583,6 +599,7 @@
       <a href="#integrations" class="text-xs text-black/35 hover:text-black/70 transition-colors tracking-widest">{% if ar %}التكاملات{% else %}Integrations{% endif %}</a>
       <a href="#live" class="text-xs text-black/35 hover:text-black/70 transition-colors tracking-widest">{% if ar %}مباشر{% else %}Live{% endif %}</a>
       <a href="#pricing" class="text-xs text-black/35 hover:text-black/70 transition-colors tracking-widest">{% if ar %}الأسعار{% else %}Pricing{% endif %}</a>
+      <a href="{{ locale_path }}/portfolio" class="text-xs text-black/35 hover:text-black/70 transition-colors tracking-widest">{% if ar %}نماذج من شغلنا{% else %}Our work{% endif %}</a>
       <a href="/portal" class="text-xs text-black/35 hover:text-black/70 transition-colors tracking-widest">{% if ar %}دخول العملاء{% else %}Client portal{% endif %}</a>
       <a href="/{{ 'ar' if ar else 'en' }}/voice" class="text-xs text-black/35 hover:text-black/70 transition-colors tracking-widest">{% if ar %}المستشار الصوتي{% else %}Voice advisor{% endif %}</a>
     </div>
@@ -625,7 +642,7 @@
         });
     });
     // First-party anonymous funnel beacon: event name + lang/page only, never text.
-    // Skipped under Do-Not-Track/GPC or a refused cookie banner; failures are ignored.
+    // Skipped under Do-Not-Track/GPC or a refused measurement preference; failures are ignored.
     function narjsBeacon(name) {
         {% if not is_render_preview %}
         try {
