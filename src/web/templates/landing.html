@@ -625,7 +625,7 @@
         });
     });
     // First-party anonymous funnel beacon: event name + lang/page only, never text.
-    // Skipped under Do-Not-Track/GPC or a refused cookie banner; failures are ignored.
+    // Skipped under Do-Not-Track/GPC or a refused measurement preference; failures are ignored.
     function narjsBeacon(name) {
         {% if not is_render_preview %}
         try {
