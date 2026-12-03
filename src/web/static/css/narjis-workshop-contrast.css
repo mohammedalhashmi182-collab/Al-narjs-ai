@@ -1,6 +1,6 @@
 /* Light Agentic landing: never inherit old charcoal/ivory defaults for light UI. */
 html body.nj.ag-glass-refined {
-  --work-ink: #222331;
+  --work-ink: #263d5a;
   --work-muted: #42495d;
   --work-border: #9399ae;
   --work-accent: #473b73;
@@ -76,7 +76,7 @@ html body.nj .nj-inline-detail {
   box-shadow:0 24px 80px #24293940;
   overflow:auto;
 }
-.nj-inline-detail::backdrop {background:#171a2a65}
+.nj-inline-detail::backdrop {background:#263d5a65}
 .nj-inline-detail section {padding:clamp(20px,5vw,32px)}
 .nj-inline-detail .nj-detail-kicker {font-size:.85rem;color:var(--work-accent);margin:0 0 12px}
 html body.nj .nj-inline-detail h2 {font-size:clamp(1.4rem,4vw,2rem);color:var(--work-ink);margin:0 0 10px}

@@ -1,6 +1,6 @@
 /* Owner console in the AGENTIC theme (same language as the homepage and the
    owner studio): warm paper #F5F4F0, white cards with a 1px hairline, ink
-   #111 for text and the one primary action, glass navigation, light type.
+   #2d4968 for text and the one primary action, glass navigation, light type.
    Loaded after narjis.css and remaps both token sets (--n-*, --ad-*) so the
    existing templates follow without being rewritten. */
 :root {
@@ -8,24 +8,24 @@
   --ag-paper-2: #F0EEE8;
   --ag-card: #ffffff;
   --ag-card-2: #faf9f7;
-  --ag-ink: #111111;
-  --ag-ink-2: rgba(0, 0, 0, 0.6);
-  --ag-muted: rgba(0, 0, 0, 0.45);
-  --ag-faint: rgba(0, 0, 0, 0.3);
-  --ag-line: rgba(0, 0, 0, 0.07);
-  --ag-line-2: rgba(0, 0, 0, 0.14);
-  --ag-action: #111111;
+  --ag-ink: #2d4968;
+  --ag-ink-2: rgba(45, 73, 104, 0.6);
+  --ag-muted: rgba(45, 73, 104, 0.45);
+  --ag-faint: rgba(45, 73, 104, 0.3);
+  --ag-line: rgba(45, 73, 104, 0.07);
+  --ag-line-2: rgba(45, 73, 104, 0.14);
+  --ag-action: #2d4968;
   --ag-action-press: #333333;
   --ag-ok: #16a34a;
   --ag-ok-soft: rgba(22, 163, 74, 0.08);
   --ag-bad: #b42318;
   --ag-bad-soft: rgba(180, 35, 24, 0.07);
   --ag-glass: rgba(245, 244, 240, 0.72);
-  --ag-shadow: 0 8px 32px rgba(0, 0, 0, 0.06), 0 2px 8px rgba(0, 0, 0, 0.04);
+  --ag-shadow: 0 8px 32px rgba(45, 73, 104, 0.06), 0 2px 8px rgba(45, 73, 104, 0.04);
 
-  --odsf-accent: #111111;
+  --odsf-accent: #2d4968;
   --odsf-accent-deep: #333333;
-  --odsf-accent-wash: rgba(0, 0, 0, 0.04);
+  --odsf-accent-wash: rgba(45, 73, 104, 0.04);
 
   /* public token set used inside owner templates */
   --n-sand: var(--ag-paper);
@@ -40,13 +40,13 @@
   --n-line-2: var(--ag-line-2);
   --n-online: var(--ag-ok);
   --n-danger: var(--ag-bad);
-  --n-warn: #b45309;
+  --n-warn: #21665f;
   --n-accent: var(--ag-action);
   --n-accent-2: var(--ag-ink);
-  --n-accent-soft: rgba(0, 0, 0, 0.12);
+  --n-accent-soft: rgba(45, 73, 104, 0.12);
   --n-gold: var(--ag-action);
   --n-gold-2: var(--ag-ink);
-  --n-gold-soft: rgba(0, 0, 0, 0.12);
+  --n-gold-soft: rgba(45, 73, 104, 0.12);
   --n-green: var(--ag-ink);
 
   /* former dark-console token set */
@@ -58,7 +58,7 @@
   --ad-line-2: var(--ag-line-2);
   --ad-gold: var(--ag-action);
   --ad-gold-2: var(--ag-ink);
-  --ad-gold-soft: rgba(0, 0, 0, 0.12);
+  --ad-gold-soft: rgba(45, 73, 104, 0.12);
   --ad-action: var(--ag-action);
   --ad-action-press: var(--ag-action-press);
   --ad-text: var(--ag-ink);
@@ -68,7 +68,7 @@
   --ad-red: var(--ag-bad);
   --ad-red-soft: var(--ag-bad-soft);
   --ad-green-soft: var(--ag-ok-soft);
-  --ad-gold-bg: rgba(0, 0, 0, 0.04);
+  --ad-gold-bg: rgba(45, 73, 104, 0.04);
 }
 
 html, body {
@@ -98,23 +98,23 @@ h1, h2, h3, h4 { font-weight: 300 !important; letter-spacing: -0.01em; color: va
 .n-sidebar .brand .gem { display: none !important; }
 .n-sidebar .brand::before {
   content: "AL-NARJIS"; font-family: "Courier Prime", ui-monospace, monospace; font-size: 11px;
-  letter-spacing: .25em; color: rgba(0, 0, 0, .7); direction: ltr;
+  letter-spacing: .25em; color: rgba(45, 73, 104, .7); direction: ltr;
 }
 .n-sidebar .brand span { display: none; }
 .n-sidebar .text-xs { color: var(--ag-faint) !important; }
 .n-sidebar nav a {
-  color: rgba(0, 0, 0, 0.58) !important; border-radius: 12px !important; font-size: 13px;
+  color: rgba(45, 73, 104, 0.58) !important; border-radius: 12px !important; font-size: 13px;
   border: 1px solid transparent !important; background: transparent !important;
   transition: background-color .2s, color .2s, border-color .2s;
 }
-.n-sidebar nav a i { color: rgba(0, 0, 0, 0.35) !important; font-size: 13px; }
-.n-sidebar nav a:hover { color: var(--ag-ink) !important; background: rgba(0, 0, 0, 0.035) !important; }
+.n-sidebar nav a i { color: rgba(45, 73, 104, 0.35) !important; font-size: 13px; }
+.n-sidebar nav a:hover { color: var(--ag-ink) !important; background: rgba(45, 73, 104, 0.035) !important; }
 .n-sidebar nav a.active, .n-sidebar nav a[aria-current="page"] {
   background: var(--ag-ink) !important; color: #fff !important; box-shadow: none !important;
 }
 .n-sidebar nav a.active i, .n-sidebar nav a[aria-current="page"] i { color: rgba(255, 255, 255, .8) !important; }
 .n-sidebar nav > div { color: var(--ag-faint) !important; font-size: 10px !important; }
-.n-sidebar a[href="/logout"] { color: rgba(0, 0, 0, 0.5) !important; font-weight: 400 !important; }
+.n-sidebar a[href="/logout"] { color: rgba(45, 73, 104, 0.5) !important; font-weight: 400 !important; }
 
 .n-nav, header.n-nav, html body header.n-nav {
   position: sticky; top: 0; z-index: 40;
@@ -127,7 +127,7 @@ h1, h2, h3, h4 { font-weight: 300 !important; letter-spacing: -0.01em; color: va
 .n-nav h2 { font-weight: 300 !important; font-size: 1.125rem; color: var(--ag-ink) !important; }
 
 .lang-pill { background: #fff !important; border: 1px solid var(--ag-line) !important; border-radius: 12px !important; padding: 3px !important; box-shadow: none !important; }
-.lang-pill button { color: rgba(0, 0, 0, 0.55) !important; border-radius: 9px !important; font-size: 11px !important; background: transparent !important; }
+.lang-pill button { color: rgba(45, 73, 104, 0.55) !important; border-radius: 9px !important; font-size: 11px !important; background: transparent !important; }
 .lang-pill button.active { background: var(--ag-ink) !important; color: #fff !important; }
 
 /* ---------- surfaces ---------- */
@@ -137,7 +137,7 @@ h1, h2, h3, h4 { font-weight: 300 !important; letter-spacing: -0.01em; color: va
 }
 .n-card::before { display: none !important; }
 .n-card:hover { border-color: var(--ag-line-2) !important; }
-.bg-gray-100, .bg-gray-200 { background: rgba(0, 0, 0, 0.04) !important; }
+.bg-gray-100, .bg-gray-200 { background: rgba(45, 73, 104, 0.04) !important; }
 .rounded, .rounded-md, .rounded-lg { border-radius: 12px !important; }
 .rounded-xl, .rounded-2xl, .rounded-3xl { border-radius: 16px !important; }
 .shadow, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl { box-shadow: none !important; }
@@ -152,8 +152,8 @@ h1, h2, h3, h4 { font-weight: 300 !important; letter-spacing: -0.01em; color: va
 .n-title, .n-title .gold { color: var(--ag-ink) !important; font-weight: 300 !important; }
 .n-sub { color: var(--ag-muted) !important; }
 a { color: inherit; }
-.text-blue-600, .hover\:text-blue-600:hover, .text-blue-700 { color: var(--ag-ink) !important; text-decoration-color: rgba(0, 0, 0, .25); }
-.text-yellow-600, .hover\:text-yellow-600:hover { color: #b45309 !important; }
+.text-blue-600, .hover\:text-blue-600:hover, .text-blue-700 { color: var(--ag-ink) !important; text-decoration-color: rgba(45, 73, 104, .25); }
+.text-yellow-600, .hover\:text-yellow-600:hover { color: #21665f !important; }
 .text-green-600, .text-green-700, .text-green-800, .hover\:text-green-600:hover { color: var(--ag-ok) !important; }
 .text-red-600, .text-red-700, .text-red-800, .hover\:text-red-600:hover { color: var(--ag-bad) !important; }
 
@@ -170,16 +170,16 @@ a { color: inherit; }
 }
 .hover\:bg-blue-700:hover, .btn-primary:hover { background: var(--ag-action-press) !important; filter: none !important; transform: none !important; color: #fff !important; }
 .btn-secondary, .btn {
-  background: transparent !important; color: rgba(0, 0, 0, 0.62) !important;
-  border: 1px solid rgba(0, 0, 0, 0.1) !important; border-radius: 12px !important; box-shadow: none !important;
+  background: transparent !important; color: rgba(45, 73, 104, 0.62) !important;
+  border: 1px solid rgba(45, 73, 104, 0.1) !important; border-radius: 12px !important; box-shadow: none !important;
 }
-.btn-secondary:hover, .btn:hover { color: var(--ag-ink) !important; border-color: rgba(0, 0, 0, 0.22) !important; background: rgba(0, 0, 0, 0.03) !important; }
+.btn-secondary:hover, .btn:hover { color: var(--ag-ink) !important; border-color: rgba(45, 73, 104, 0.22) !important; background: rgba(45, 73, 104, 0.03) !important; }
 .btn.btn-primary { background: var(--ag-action) !important; color: #fff !important; border-color: var(--ag-action) !important; }
-.bg-blue-100, .bg-yellow-100 { background: rgba(0, 0, 0, 0.05) !important; }
+.bg-blue-100, .bg-yellow-100 { background: rgba(45, 73, 104, 0.05) !important; }
 .bg-green-50, .bg-green-100 { background: var(--ag-ok-soft) !important; }
 .bg-red-50, .bg-red-100 { background: var(--ag-bad-soft) !important; }
-.hover\:bg-gray-50:hover, .hover\:bg-gray-100:hover, tr:hover { background: rgba(0, 0, 0, 0.02) !important; }
-.hover\:bg-black\/5:hover, .hover\:bg-black\/10:hover { background: rgba(0, 0, 0, 0.04) !important; }
+.hover\:bg-gray-50:hover, .hover\:bg-gray-100:hover, tr:hover { background: rgba(45, 73, 104, 0.02) !important; }
+.hover\:bg-black\/5:hover, .hover\:bg-black\/10:hover { background: rgba(45, 73, 104, 0.04) !important; }
 
 /* other Tailwind accent colours used by owner pages */
 .bg-purple-600, .bg-indigo-600, .bg-green-600, .bg-emerald-600, .bg-orange-500, .bg-orange-600, .bg-teal-600 {
@@ -191,11 +191,11 @@ a { color: inherit; }
 /* ---------- forms ---------- */
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea, .n-form input, .n-form select, .n-form textarea {
   background: var(--ag-paper) !important; color: var(--ag-ink) !important;
-  border: 1px solid rgba(0, 0, 0, 0.06) !important; border-radius: 12px !important; box-shadow: none !important;
+  border: 1px solid rgba(45, 73, 104, 0.06) !important; border-radius: 12px !important; box-shadow: none !important;
 }
-input::placeholder, textarea::placeholder { color: rgba(0, 0, 0, 0.28) !important; }
-input:focus, select:focus, textarea:focus { outline: none !important; border-color: rgba(0, 0, 0, 0.25) !important; box-shadow: none !important; }
-.focus\:ring-blue-500:focus, .focus\:ring-blue-500 { --tw-ring-color: rgba(0, 0, 0, 0.15) !important; }
+input::placeholder, textarea::placeholder { color: rgba(45, 73, 104, 0.28) !important; }
+input:focus, select:focus, textarea:focus { outline: none !important; border-color: rgba(45, 73, 104, 0.25) !important; box-shadow: none !important; }
+.focus\:ring-blue-500:focus, .focus\:ring-blue-500 { --tw-ring-color: rgba(45, 73, 104, 0.15) !important; }
 select option { background: #fff; color: var(--ag-ink); }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--ag-ink); }
 label, .n-form label { color: var(--ag-muted) !important; }
@@ -204,8 +204,8 @@ label, .n-form label { color: var(--ag-muted) !important; }
 table { border-collapse: separate; border-spacing: 0; }
 th { color: var(--ag-faint) !important; font-weight: 400 !important; font-size: 11px; letter-spacing: .06em; background: transparent !important; }
 td { color: var(--ag-ink-2) !important; border-color: var(--ag-line) !important; }
-thead, thead tr { background: rgba(0, 0, 0, 0.02) !important; }
-pre, code { color: rgba(0, 0, 0, 0.7) !important; background: rgba(0, 0, 0, 0.03); border-radius: 8px; }
+thead, thead tr { background: rgba(45, 73, 104, 0.02) !important; }
+pre, code { color: rgba(45, 73, 104, 0.7) !important; background: rgba(45, 73, 104, 0.03); border-radius: 8px; }
 
 .n-footer { background: transparent !important; color: var(--ag-muted) !important; border-top: 1px solid var(--ag-line) !important; }
 .n-footer a { color: var(--ag-muted) !important; }

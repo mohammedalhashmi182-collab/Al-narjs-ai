@@ -944,9 +944,9 @@
     ending = false;
     speechActive = true;
     start.disabled = true;
-    const hello = EN ? (sessionGreeting || T.hello) : T.hello;
+    const hello = sessionGreeting || T.hello;
     startTimer();
-    add(hello, "");
+    if (!speechHistory.length && !log.querySelector(".row")) add(hello, "");
     if (!await speakAloud(hello) && version === callVersion) {
       showMicProblem(T.noAudio);
       return;

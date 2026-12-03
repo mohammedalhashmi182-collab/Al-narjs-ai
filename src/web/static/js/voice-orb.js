@@ -337,9 +337,9 @@
     const paint = sprite.getContext("2d");
     const dot = paint.createRadialGradient(16, 16, 0, 16, 16, 16);
     dot.addColorStop(0, "rgba(255,255,255,0.98)");
-    dot.addColorStop(0.22, "rgba(255,90,54,0.95)");
-    dot.addColorStop(0.55, "rgba(255,90,54,0.4)");
-    dot.addColorStop(1, "rgba(255,90,54,0)");
+    dot.addColorStop(0.22, "rgba(131,213,206,0.95)");
+    dot.addColorStop(0.55, "rgba(131,213,206,0.4)");
+    dot.addColorStop(1, "rgba(131,213,206,0)");
     paint.fillStyle = dot;
     paint.fillRect(0, 0, 32, 32);
     order = new Array(PARTICLE_COUNT);

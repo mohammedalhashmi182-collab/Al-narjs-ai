@@ -18,14 +18,14 @@
     <link rel="canonical" href="https://alnarjisai.com/{{ _lang }}/portal">
     <meta name="robots" content="noindex,nofollow">
     <title>{% if _lang == 'ar' %}بوابة العميل | النرجس للذكاء الاصطناعي{% else %}Client Portal | Al Narjis AI{% endif %}</title>
-    <link rel="stylesheet" href="/static/css/app-tw.css">
-    <link rel="stylesheet" href="/static/css/narjis.css">
+    <link rel="stylesheet" href="/static/css/app-tw.css?v=cool-20261203">
+    <link rel="stylesheet" href="/static/css/narjis.css?v=cool-20261203">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/narjis-luxury.css">
-    <link rel="stylesheet" href="/static/css/narjis-refresh.css">
-    <link rel="stylesheet" href="/static/css/portal.css">
+    <link rel="stylesheet" href="/static/css/narjis-luxury.css?v=cool-20261203">
+    <link rel="stylesheet" href="/static/css/narjis-refresh.css?v=cool-20261203">
+    <link rel="stylesheet" href="/static/css/portal.css?v=cool-20261203">
     {% include "partials/_analytics.html" %}
 </head>
 <body data-lang="{{ _lang }}" class="luxury bg-sand portal-page min-h-screen">
@@ -672,16 +672,16 @@
                 const total = after + vat;
                 $('coSummary').innerHTML =
                     '<div class="mb-1">' + txt('الباقة: ', 'Package: ') + '<b>' + (ar ? p.name : p.name_en) + '</b></div>' +
-                    (pct ? '<div class="mb-1">' + txt('كود الإطلاق ', 'Launch code ') + '<b style="color:#ff5a36;">%' + pct + '</b> ' + txt('خصم', 'off') + ' <span style="text-decoration:line-through;opacity:.6;">' + base.toLocaleString() + '</span> → <b>' + (base - disc).toLocaleString() + ' ' + cur + '</b></div>' : '<div>' + txt('المبلغ الشهري النهائي: ', 'Final monthly amount: ') + base.toLocaleString() + ' ' + cur + '</div>') +
+                    (pct ? '<div class="mb-1">' + txt('كود الإطلاق ', 'Launch code ') + '<b style="color:#21665f;">%' + pct + '</b> ' + txt('خصم', 'off') + ' <span style="text-decoration:line-through;opacity:.6;">' + base.toLocaleString() + '</span> → <b>' + (base - disc).toLocaleString() + ' ' + cur + '</b></div>' : '<div>' + txt('المبلغ الشهري النهائي: ', 'Final monthly amount: ') + base.toLocaleString() + ' ' + cur + '</div>') +
                     (setup ? '<div style="font-size:.85rem;opacity:.7;">' + txt('رسوم إعداد لمرة واحدة: ', 'One-time setup fee: ') + setup.toLocaleString() + ' ' + cur + '</div>' : '') +
                     (coAddons ? '<div style="font-size:.85rem;opacity:.7;">' + txt('وكلاء إضافيون: ', 'Extra agents: ') + coAddons + ' × ' + addonPrice + ' ' + cur + '</div>' : '') +
                     '' +
-                    (coBilling === 'annual' ? '<div style="font-size:.85rem;color:#ff5a36;">' + txt('اشتراك سنوي', 'Annual subscription') + '</div>' : '') +
+                    (coBilling === 'annual' ? '<div style="font-size:.85rem;color:#21665f;">' + txt('اشتراك سنوي', 'Annual subscription') + '</div>' : '') +
                     (setup
                         // A one-time fee is not monthly: show what is due today, then the recurring amount.
-                        ? '<div class="mt-1 text-lg" style="color:#ff5a36;">' + txt('المستحق اليوم: ', 'Due today: ') + total.toLocaleString() + ' ' + cur + '</div>' +
+                        ? '<div class="mt-1 text-lg" style="color:#21665f;">' + txt('المستحق اليوم: ', 'Due today: ') + total.toLocaleString() + ' ' + cur + '</div>' +
                           '<div style="font-size:.85rem;opacity:.8;">' + txt('ثم ', 'then ') + (base - disc).toLocaleString() + ' ' + cur + '/' + txt('شهر', 'mo') + '</div>'
-                        : '<div class="mt-1 text-lg" style="color:#ff5a36;">' + txt('الإجمالي: ', 'Total: ') + total.toLocaleString() + ' ' + cur + '/' + (coBilling === 'annual' ? txt('سنة', 'yr') : txt('شهر', 'mo')) + '</div>');
+                        : '<div class="mt-1 text-lg" style="color:#21665f;">' + txt('الإجمالي: ', 'Total: ') + total.toLocaleString() + ' ' + cur + '/' + (coBilling === 'annual' ? txt('سنة', 'yr') : txt('شهر', 'mo')) + '</div>');
                 window.NARJIS_CO = { base: base, disc: disc, after: after, vat: vat, total: total };
             }
             function openCheckout() {

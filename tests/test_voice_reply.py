@@ -44,6 +44,14 @@ def test_store_claim_is_not_spoken() -> None:
     assert "AlNarjisai@gmail.com" in blocked
 
 
+def test_spoken_reply_uses_current_site_for_an_old_narjis_link() -> None:
+    reply = voice_live.spoken_reply_text(
+        "تقدر تبدأ من https://www.karmaai.online/ar/consult، ثم تكتب احتياجك."
+    )
+    assert "https://alnarjisai.com/ar/consult" in reply
+    assert "karmaai.online" not in reply
+
+
 def test_voice_reply_endpoint_uses_the_chat_model(client: TestClient, monkeypatch) -> None:
     seen = {}
 
@@ -72,6 +80,8 @@ def test_voice_reply_endpoint_uses_the_chat_model(client: TestClient, monkeypatc
     assert "كم سعر البداية؟" in seen["prompt"]
     assert "مرحبا" in seen["prompt"]
     assert "790 SAR per month" in seen["system"]
+    assert "give a brief, clearly hypothetical example in this conversation" in seen["system"]
+    assert "do not ask for it twice" in seen["system"]
     # 220 tokens cut thinking-model replies mid-sentence ("أسعار باقات").
     assert seen["max_tokens"] >= 800
     assert "sk-" not in response.text

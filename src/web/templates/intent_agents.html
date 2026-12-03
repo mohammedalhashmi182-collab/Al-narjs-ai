@@ -35,28 +35,28 @@
     <link rel="stylesheet" href="/static/css/narjis.css">
     <link rel="stylesheet" href="/static/css/narjis-luxury.css">
     <style>
-        body { font-family: "Cairo", sans-serif; background: #060607; color: #F6F5F4; line-height: 1.95; }
+        body { font-family: "Cairo", sans-serif; background: #2d4968; color: #F6F5F4; line-height: 1.95; }
         .wrap { max-width: 980px; margin-inline: auto; padding-inline: 22px; }
         .topbar { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; border-bottom: 1px solid rgba(246,245,244,.09); }
-        .brand { font-weight: 800; font-family: "Cairo", sans-serif; color: #FF5A36; text-decoration: none; }
+        .brand { font-weight: 800; font-family: "Cairo", sans-serif; color: #83d5ce; text-decoration: none; }
         .back { color: #B9B8C0; text-decoration: none; font-size: .92rem; }
         h1 { font-family: "Cairo", sans-serif; font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.28; margin: 34px 0 14px; }
-        h2 { font-family: "Cairo", sans-serif; font-size: 1.4rem; color: #FF5A36; margin: 40px 0 12px; }
+        h2 { font-family: "Cairo", sans-serif; font-size: 1.4rem; color: #83d5ce; margin: 40px 0 12px; }
         .lead { color: #D8D6D3; font-size: 1.06rem; max-width: 760px; }
         .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin: 24px 0; }
-        .team { background: rgba(16,16,20,.92); border: 1px solid rgba(246,245,244,.1); border-radius: 22px; padding: 22px; }
+        .team { background: rgba(38,61,90,.92); border: 1px solid rgba(246,245,244,.1); border-radius: 22px; padding: 22px; }
         .team h3 { font-family: "Cairo", sans-serif; margin: 4px 0 6px; font-size: 1.1rem; }
-        .price { color: #FF5A36; font-weight: 800; }
+        .price { color: #83d5ce; font-weight: 800; }
         .team ul { padding-inline-start: 20px; margin: 12px 0 16px; }
         .team li { color: #D8D6D3; font-size: .92rem; }
         .muted { color: #B9B8C0; }
         .cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 30px 0 8px; }
         .btn { display: inline-block; padding: 12px 22px; border-radius: 16px; text-decoration: none; font-weight: 700; }
-        .btn-gold { background:linear-gradient(135deg,#D93F1E,#FF5A36); color:#000000; box-shadow: 0 0 26px rgba(255, 90, 54,.34); }
+        .btn-gold { background:linear-gradient(135deg,#21665f,#83d5ce); color:#2d4968; box-shadow: 0 0 26px rgba(131, 213, 206,.34); }
         .btn-ghost { border: 1px solid rgba(246,245,244,.16); color: #F6F5F4; }
         .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-        .links a { font-size: .88rem; color: #B9B8C0; text-decoration: none; border: 1px solid rgba(255, 90, 54,.35); border-radius: 999px; padding: 6px 14px; }
-        .links a:hover { border-color: #D93F1E; color: #FF5A36; }
+        .links a { font-size: .88rem; color: #B9B8C0; text-decoration: none; border: 1px solid rgba(131, 213, 206,.35); border-radius: 999px; padding: 6px 14px; }
+        .links a:hover { border-color: #21665f; color: #83d5ce; }
         footer { border-top: 1px solid rgba(246,245,244,.09); margin-top: 46px; padding: 22px 0 40px; color: #B9B8C0; font-size: .86rem; }
         footer a { color: #B9B8C0; }
     </style>
@@ -91,7 +91,7 @@
             <div class="price">{{ t.price }} {% if _lang == 'ar' %}ريال/شهر{% else %}SAR / month{% endif %}</div>
             <p class="muted" style="font-size:.9rem">{{ t.tagline if _lang == 'ar' else t.tagline_en }}</p>
             <ul>
-                {% for m in t.members %}<li><a href="/ai-agent/{{ m.slug }}" style="color:#FF5A36">{{ m.no }}</a> · {{ m.title_ar if _lang == 'ar' else m.title_en }}</li>{% endfor %}
+                {% for m in t.members %}<li><a href="/ai-agent/{{ m.slug }}" style="color:#83d5ce">{{ m.no }}</a> · {{ m.title_ar if _lang == 'ar' else m.title_en }}</li>{% endfor %}
             </ul>
             <a class="btn btn-ghost" href="{{ subscribe_path(t.key) }}">{% if not payments_open() %}{% if _lang == 'ar' %}اطلب الباقة{% else %}Request this plan{% endif %}{% elif _lang == 'ar' %}اشترك في الباقة{% else %}Subscribe{% endif %}</a>
         </div>

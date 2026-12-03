@@ -1,14 +1,14 @@
 /* Homepage hero: high-contrast, luxury RTL/LTR layout on top of the white-glass base.
    Scoped to the landing page. Typography, spacing and contrast only; no markup or JS changes.
-   Palette: ink #12100d on ivory #fafaf9, accent #FF5A36 (never as text on light surfaces at small sizes). */
+   Palette: ink #263d5a on ivory #fafaf9, accent #83d5ce (never as text on light surfaces at small sizes). */
 
 .nj main .hero{
-  --hl-ink:#12100d;
+  --hl-ink:#263d5a;
   --hl-ink-2:#3d3731;
   --hl-muted:#5b544c;
-  --hl-accent:#FF5A36;
-  --hl-accent-deep:#c2410c;
-  --hl-line:rgba(18,16,13,.12);
+  --hl-accent:#83d5ce;
+  --hl-accent-deep:#21665f;
+  --hl-line:rgba(38,61,90,.12);
   --hl-glass:rgba(255,255,255,.78);
   background:#fafaf9;
   color:var(--hl-ink);
@@ -66,11 +66,11 @@
 }
 .nj main .hero .btn{
   background:var(--hl-accent);color:var(--hl-ink);border:1px solid var(--hl-accent);
-  box-shadow:0 10px 28px rgba(255,90,54,.28);
+  box-shadow:0 10px 28px rgba(131,213,206,.28);
 }
-.nj main .hero .btn:hover{background:#ff7050;border-color:#ff7050;transform:translateY(-1px)}
+.nj main .hero .btn:hover{background:#83d5ce;border-color:#83d5ce;transform:translateY(-1px)}
 .nj main .hero .btn-sec{
-  background:rgba(255,255,255,.7);color:var(--hl-ink);border:1px solid rgba(18,16,13,.18);
+  background:rgba(255,255,255,.7);color:var(--hl-ink);border:1px solid rgba(38,61,90,.18);
 }
 .nj main .hero .btn-sec:hover{border-color:var(--hl-ink);background:#ffffff}
 
@@ -86,7 +86,7 @@
   border-radius:28px;
   background:var(--hl-glass);
   border:1px solid var(--hl-line);
-  box-shadow:0 1px 0 rgba(255,255,255,.95) inset,0 40px 90px rgba(18,16,13,.12);
+  box-shadow:0 1px 0 rgba(255,255,255,.95) inset,0 40px 90px rgba(38,61,90,.12);
   overflow:hidden;
 }
 .nj main .hero .ng-ceo-portal .ng-app-top{
@@ -105,14 +105,14 @@
 .nj main .hero .ngc-msg.me p{background:var(--hl-ink);color:#fafaf9;font-weight:600}
 .nj main .hero .ngc-chip{
   min-height:40px;padding:0 16px;font-size:14px;font-weight:600;color:var(--hl-ink);
-  border:1px solid rgba(18,16,13,.18);
+  border:1px solid rgba(38,61,90,.18);
 }
 .nj main .hero .ngc-chip:hover,
-.nj main .hero .ngc-chip:focus-visible{border-color:var(--hl-accent);color:var(--hl-accent-deep);background:rgba(255,90,54,.08)}
+.nj main .hero .ngc-chip:focus-visible{border-color:var(--hl-accent);color:var(--hl-accent-deep);background:rgba(131,213,206,.08)}
 .nj main .hero .ngc-composer{
-  border:1px solid rgba(18,16,13,.16);background:#ffffff;border-radius:18px;
+  border:1px solid rgba(38,61,90,.16);background:#ffffff;border-radius:18px;
 }
-.nj main .hero .ngc-composer:focus-within{border-color:var(--hl-ink);box-shadow:0 0 0 3px rgba(255,90,54,.22)}
+.nj main .hero .ngc-composer:focus-within{border-color:var(--hl-ink);box-shadow:0 0 0 3px rgba(131,213,206,.22)}
 
 /* Focus states: visible on every interactive element */
 .nj main .hero a:focus-visible,

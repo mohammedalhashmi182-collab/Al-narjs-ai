@@ -10,7 +10,7 @@ html.cine-fallback body.nj {
   background:
     radial-gradient(1200px 700px at 80% -10%, rgba(232, 228, 238, .9), transparent 60%),
     linear-gradient(180deg, #f8f2fc 0%, #f6eefb 38%, #f3eaf8 100%);
-  color: #161412;
+  color: #263d5a;
 }
 html.cine-on #cineBg,
 html.cine-fallback #cineBg,
@@ -54,13 +54,13 @@ html.cine-fallback .nj .nj-nav .wrap {
   background: rgba(255, 255, 255, .72);
   border: 1px solid rgba(255, 255, 255, .9);
   border-radius: 16px;
-  box-shadow: 0 10px 40px rgba(22, 20, 18, .08);
+  box-shadow: 0 10px 40px rgba(38, 61, 90, .08);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
 html.cine-on .nj .logo,
 html.cine-fallback .nj .logo {
-  color: #161412;
+  color: #263d5a;
   gap: 8px;
 }
 html.cine-on .nj .logo img,
@@ -92,7 +92,7 @@ html.cine-on .nj .links a:hover,
 html.cine-fallback .nj .links a:hover,
 html.cine-on .nj .links a[aria-current],
 html.cine-fallback .nj .links a[aria-current] {
-  color: #161412;
+  color: #263d5a;
   box-shadow: none;
 }
 html.cine-on .nj .navr .lang,
@@ -105,8 +105,8 @@ html.cine-fallback .nj .btn-login {
 html.cine-on .nj .nj-nav .nav-cta,
 html.cine-fallback .nj .nj-nav .nav-cta {
   background: transparent;
-  color: #161412;
-  border: 1px solid rgba(22, 20, 18, .38);
+  color: #263d5a;
+  border: 1px solid rgba(38, 61, 90, .38);
   border-radius: 999px;
   min-height: 36px;
   padding: 0 16px;
@@ -118,29 +118,29 @@ html.cine-fallback .nj .nj-nav .nav-cta {
 }
 html.cine-on .nj .nj-nav .nav-cta:hover,
 html.cine-fallback .nj .nj-nav .nav-cta:hover {
-  background: #161412;
+  background: #263d5a;
   color: #f7f6f4;
-  border-color: #161412;
+  border-color: #263d5a;
 }
 html.cine-on .nj .mobile-nav summary,
 html.cine-fallback .nj .mobile-nav summary {
-  color: #161412;
+  color: #263d5a;
   background: transparent;
 }
 html.cine-on .nj .mobile-nav nav,
 html.cine-fallback .nj .mobile-nav nav {
   background: rgba(255, 255, 255, .94);
-  border: 1px solid rgba(22, 20, 18, .08);
+  border: 1px solid rgba(38, 61, 90, .08);
   border-radius: 14px;
-  box-shadow: 0 16px 40px rgba(22, 20, 18, .1);
+  box-shadow: 0 16px 40px rgba(38, 61, 90, .1);
 }
 html.cine-on .nj .mobile-nav nav a,
 html.cine-fallback .nj .mobile-nav nav a {
-  color: #161412;
+  color: #263d5a;
 }
 html.cine-on .nj .mobile-nav nav a:hover,
 html.cine-fallback .nj .mobile-nav nav a:hover {
-  background: rgba(22, 20, 18, .04);
+  background: rgba(38, 61, 90, .04);
 }
 
 /* Hero */
@@ -148,7 +148,7 @@ html.cine-on .nj main .hero,
 html.cine-fallback .nj main .hero {
   min-height: 100svh;
   background: #f6eefb;
-  color: #161412;
+  color: #263d5a;
 }
 html.cine-on .nj .hero::after,
 html.cine-fallback .nj .hero::after {
@@ -166,7 +166,7 @@ html.cine-fallback .nj main .hero h1.display {
   letter-spacing: -.035em;
   max-width: 4.7em;
   margin: 0 0 28px;
-  color: #141311;
+  color: #263d5a;
   text-shadow: none;
 }
 html.cine-on .nj main .hero .lead,
@@ -199,7 +199,7 @@ html.cine-fallback .nj .ag-stats b {
   font-size: clamp(32px, 3.4vw, 48px);
   line-height: 1;
   letter-spacing: -.03em;
-  color: #161412;
+  color: #263d5a;
 }
 html.cine-on .nj .ag-stats span,
 html.cine-fallback .nj .ag-stats span {
@@ -241,7 +241,7 @@ html.cine-fallback .nj #results,
 html.cine-on .cine-chapter,
 html.cine-fallback .cine-chapter {
   background: transparent;
-  color: #161412;
+  color: #263d5a;
 }
 html.cine-on .nj h2,
 html.cine-fallback .nj h2,
@@ -249,7 +249,7 @@ html.cine-on .nj h3,
 html.cine-fallback .nj h3,
 html.cine-on .cine-display,
 html.cine-fallback .cine-display {
-  color: #161412;
+  color: #263d5a;
   font-weight: 300;
   letter-spacing: -.03em;
 }
@@ -284,7 +284,7 @@ html.cine-fallback .nj main section {
 }
 html.cine-on .cine-display em,
 html.cine-fallback .cine-display em {
-  color: #161412;
+  color: #263d5a;
   font-style: normal;
   font-weight: 300;
 }
@@ -309,7 +309,7 @@ html.cine-fallback .nj .facts > div {
   background: rgba(255, 255, 255, .62);
   border: 1px solid rgba(255, 255, 255, .88);
   border-radius: 22px;
-  box-shadow: 0 18px 50px rgba(22, 20, 18, .06);
+  box-shadow: 0 18px 50px rgba(38, 61, 90, .06);
 }
 html.cine-on .nj .facts span,
 html.cine-fallback .nj .facts span {
@@ -350,10 +350,10 @@ html.cine-fallback .nj .dcard {
   background: rgba(255, 255, 255, .58);
   border: 1px solid rgba(255, 255, 255, .88);
   border-radius: 22px;
-  box-shadow: 0 18px 50px rgba(22, 20, 18, .06);
+  box-shadow: 0 18px 50px rgba(38, 61, 90, .06);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  color: #161412;
+  color: #263d5a;
 }
 html.cine-on .nj .steps,
 html.cine-fallback .nj .steps {
@@ -366,7 +366,7 @@ html.cine-fallback .nj #how {
 }
 html.cine-on .nj #how .sh h2,
 html.cine-fallback .nj #how .sh h2 {
-  color: #1a1a1a;
+  color: #263d5a;
   font-weight: 300;
   font-size: clamp(32px, 3.6vw, 48px);
 }
@@ -434,7 +434,7 @@ html.cine-fallback .nj .steps.flow h3 {
   font-weight: 400;
   font-size: 22px;
   letter-spacing: 0;
-  color: #1a1a1a;
+  color: #263d5a;
 }
 html.cine-on .nj .steps.flow p,
 html.cine-fallback .nj .steps.flow p {
@@ -463,7 +463,7 @@ html.cine-fallback .nj .facts b,
 html.cine-on .nj .plan .price .amt,
 html.cine-fallback .nj .plan .price .amt {
   font-weight: 300;
-  color: #161412;
+  color: #263d5a;
 }
 html.cine-on .nj .step p,
 html.cine-fallback .nj .step p,
@@ -489,14 +489,14 @@ html.cine-on .nj .s h3,
 html.cine-fallback .nj .s h3,
 html.cine-on .nj .dv b,
 html.cine-fallback .nj .dv b {
-  color: #161412;
+  color: #263d5a;
   font-weight: 400;
 }
 html.cine-on .nj .plan.is-rec,
 html.cine-fallback .nj .plan.is-rec {
   background: rgba(255, 255, 255, .82);
-  color: #161412;
-  border-color: rgba(22, 20, 18, .18);
+  color: #263d5a;
+  border-color: rgba(38, 61, 90, .18);
 }
 html.cine-on .nj .plan.is-rec .tag,
 html.cine-fallback .nj .plan.is-rec .tag,
@@ -508,7 +508,7 @@ html.cine-fallback .nj .plan.is-rec li {
 }
 html.cine-on .nj .plan .ribbon,
 html.cine-fallback .nj .plan .ribbon {
-  background: #161412;
+  background: #263d5a;
   color: #f7f6f4;
 }
 html.cine-on .nj .track,
@@ -535,11 +535,11 @@ html.cine-on .nj .box,
 html.cine-fallback .nj .box,
 html.cine-on .nj .say,
 html.cine-fallback .nj .say {
-  color: #161412;
+  color: #263d5a;
 }
 html.cine-on .nj .faq summary,
 html.cine-fallback .nj .faq summary {
-  color: #161412;
+  color: #263d5a;
   font-weight: 400;
 }
 html.cine-on .nj .ag-grid,
@@ -570,7 +570,7 @@ html.cine-on .nj .nj-footer,
 html.cine-fallback .nj .nj-footer {
   background: transparent;
   color: #5c564e;
-  border-top: 1px solid rgba(22, 20, 18, .08);
+  border-top: 1px solid rgba(38, 61, 90, .08);
 }
 html.cine-on .nj .nj-footer a,
 html.cine-fallback .nj .nj-footer a {
@@ -579,7 +579,7 @@ html.cine-fallback .nj .nj-footer a {
 html.cine-on .nj .mbar,
 html.cine-fallback .nj .mbar {
   background: rgba(255, 255, 255, .82);
-  border-top: 1px solid rgba(22, 20, 18, .08);
+  border-top: 1px solid rgba(38, 61, 90, .08);
   backdrop-filter: blur(16px);
 }
 html.cine-on .nj .guar,
@@ -636,7 +636,7 @@ html.cine-fallback,
 html.cine-on body.nj,
 html.cine-fallback body.nj {
   background: #f6eefb;
-  color: #1a1a1a;
+  color: #263d5a;
   overflow-x: clip;
 }
 html.cine-on .nj .nj-nav .wrap,
@@ -647,7 +647,7 @@ html.cine-fallback .nj .nj-nav .wrap {
   border-radius: 999px;
   background: rgba(255, 255, 255, .78);
   border: 1px solid rgba(255, 255, 255, .95);
-  box-shadow: 0 10px 28px rgba(22, 20, 18, .06);
+  box-shadow: 0 10px 28px rgba(38, 61, 90, .06);
 }
 html.cine-on .nj .logo-txt,
 html.cine-fallback .nj .logo-txt {
@@ -704,9 +704,9 @@ html.cine-fallback .nj .btn-login {
 html.cine-on .nj .nj-nav .nav-cta,
 html.cine-fallback .nj .nj-nav .nav-cta {
   border-radius: 999px;
-  border: 1px solid rgba(22, 22, 22, .28);
+  border: 1px solid rgba(38, 61, 90, .28);
   background: transparent;
-  color: #1a1a1a;
+  color: #263d5a;
   min-height: 34px;
   padding: 0 16px;
   font-size: 11px;
@@ -785,7 +785,7 @@ html.cine-fallback .nj main .hero h1.display {
   letter-spacing: -.03em;
   max-width: 11em;
   margin: 0;
-  color: #141414;
+  color: #263d5a;
 }
 html.cine-on .nj .hero-gem,
 html.cine-fallback .nj .hero-gem {
@@ -875,7 +875,7 @@ html.cine-fallback .nj .ag-stats b {
   font-weight: 400;
   font-size: clamp(34px, 3.2vw, 46px);
   letter-spacing: -.03em;
-  color: #1a1a1a;
+  color: #263d5a;
 }
 html.cine-on .nj .ag-stats span,
 html.cine-fallback .nj .ag-stats span {
@@ -930,8 +930,8 @@ html.cine-fallback .nj main .hero .btn,
 html.cine-on .nj main .hero .btn-sec,
 html.cine-fallback .nj main .hero .btn-sec {
   background: transparent;
-  color: #1a1a1a;
-  border: 1px solid rgba(22, 22, 22, .28);
+  color: #263d5a;
+  border: 1px solid rgba(38, 61, 90, .28);
   box-shadow: none;
   border-radius: 999px;
   font-weight: 500;
@@ -941,7 +941,7 @@ html.cine-fallback .nj .btn:hover,
 html.cine-on .nj main .hero .btn:hover,
 html.cine-fallback .nj main .hero .btn:hover {
   background: rgba(255, 255, 255, .9);
-  color: #1a1a1a;
+  color: #263d5a;
   border-color: rgba(90, 70, 130, .35);
 }
 html.cine-on #heroWhatsapp,
@@ -949,8 +949,8 @@ html.cine-fallback #heroWhatsapp,
 html.cine-on #mbarWhatsapp,
 html.cine-fallback #mbarWhatsapp {
   background: transparent;
-  color: #1a1a1a;
-  border-color: rgba(22, 22, 22, .28);
+  color: #263d5a;
+  border-color: rgba(38, 61, 90, .28);
 }
 
 @media (max-width: 980px) {
@@ -1005,7 +1005,7 @@ html.cine-fallback body.nj .final,
 html.cine-on body.nj .cine-chapter,
 html.cine-fallback body.nj .cine-chapter {
   background: transparent;
-  color: #1a1a1a;
+  color: #263d5a;
 }
 html.cine-on body.nj a,
 html.cine-fallback body.nj a {
@@ -1059,8 +1059,8 @@ html.cine-fallback body.nj .btn-primary,
 html.cine-on body.nj .nav-cta,
 html.cine-fallback body.nj .nav-cta {
   background: rgba(255, 255, 255, .72);
-  color: #1a1a1a;
-  border: 1px solid rgba(26, 26, 26, .22);
+  color: #263d5a;
+  border: 1px solid rgba(38, 61, 90, .22);
   box-shadow: none;
 }
 html.cine-on body.nj .ngc-online,
@@ -1081,7 +1081,7 @@ html.cine-fallback body.nj .cine-bubble.out,
 html.cine-on body.nj .cine-bubble.missed,
 html.cine-fallback body.nj .cine-bubble.missed {
   background: rgba(255, 255, 255, .78);
-  color: #1a1a1a;
+  color: #263d5a;
   border: 1px solid rgba(255, 255, 255, .95);
 }
 html.cine-on body.nj .cine-unread,
@@ -1096,7 +1096,7 @@ html.cine-fallback body.nj #ceoBusiness,
 html.cine-on body.nj #ceoForm textarea,
 html.cine-fallback body.nj #ceoForm textarea {
   background: rgba(255, 255, 255, .82);
-  color: #1a1a1a;
+  color: #263d5a;
   border: 1px solid rgba(90, 70, 130, .2);
 }
 html.cine-on body.nj #ceoForm textarea::placeholder,
@@ -1114,7 +1114,7 @@ html.cine-fallback body.nj .compare td,
 html.cine-on body.nj .compare .is-rec,
 html.cine-fallback body.nj .compare .is-rec {
   background: rgba(255, 255, 255, .55);
-  color: #1a1a1a;
+  color: #263d5a;
 }
 html.cine-on body.nj .mbar,
 html.cine-fallback body.nj .mbar {
@@ -1127,7 +1127,7 @@ html.cine-fallback body.nj .foot-brand {
   align-items: center;
   gap: 12px;
   margin-bottom: 18px;
-  color: #1a1a1a;
+  color: #263d5a;
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
@@ -1145,7 +1145,7 @@ html.cine-fallback body.nj .foot-brand img {
 }
 body.nj #cookieConsent {
   background: rgba(255, 255, 255, .9);
-  color: #1a1a1a;
+  color: #263d5a;
   border: 1px solid rgba(90, 70, 130, .18);
   box-shadow: 0 12px 30px rgba(40, 30, 70, .08);
   z-index: 80;
@@ -1154,14 +1154,14 @@ body.nj #cookieConsent a { color: #5c4d86; }
 body.nj #cookieConsent button,
 body.nj #cookieConsent button.pri {
   background: rgba(255, 255, 255, .9);
-  color: #1a1a1a;
-  border: 1px solid rgba(26, 26, 26, .22);
+  color: #263d5a;
+  border: 1px solid rgba(38, 61, 90, .22);
 }
 @media (max-width: 980px) {
   html.cine-on .nj .mbar #mbarWhatsapp,
   html.cine-fallback .nj .mbar #mbarWhatsapp {
-    color: #1a1a1a;
-    border-color: rgba(26, 26, 26, .22);
+    color: #263d5a;
+    border-color: rgba(38, 61, 90, .22);
     background: rgba(255, 255, 255, .92);
     font-weight: 500;
   }
