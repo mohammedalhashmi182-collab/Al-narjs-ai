@@ -113,10 +113,6 @@ def test_mobile_pages_and_language_switch(context, width, path):
         assert page.locator('#pricing a[href*="/portal?pkg="]').count() == len(catalog.PACKAGE_ORDER)
         for key in catalog.PACKAGE_ORDER:
             assert page.locator('#pricing a[href*="/portal?pkg=' + key + '"]').count() == 1
-        # the consent banner (shown while META_PIXEL_ID is set) is fixed to the
-        # bottom of the viewport; answer it the way a visitor would first
-        if page.locator('#cookieReject').count():
-            page.locator('#cookieReject').click()
         # the hero CEO control stays on this page and opens the diagnosis there
         failed = []
         page.on('requestfailed', lambda req: failed.append(req.url) if 'testserver' in req.url else None)
@@ -208,8 +204,6 @@ def test_home_whatsapp_replaces_advisor_button_and_consult_keeps_voice(context, 
     page.set_viewport_size({'width': width, 'height': 844})
     page.goto(f'http://testserver/{lang}/home')
     wait_for_preloader(page)
-    if page.locator('#cookieReject').count():
-        page.locator('#cookieReject').click()
     visible_button = page.locator('#mbarWhatsapp' if width <= 980 else '#heroWhatsapp')
     expect(visible_button).to_be_visible()
     expect(visible_button).to_have_attribute('href', 'https://wa.me/966552978753')
