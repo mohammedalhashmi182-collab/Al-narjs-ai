@@ -20,9 +20,9 @@ def test_voice_page_renders_the_advisor_and_waveform(lang, name):
     with TestClient(app) as client:
         page = client.get(f"/{lang}/voice")
         css = client.get("/static/css/voice-aurora.css")
-        script = client.get("/static/js/voice-live-app.js?v=neutral-20261127")
+        script = client.get("/static/js/voice-live-app.js?v=advisor-20261203")
     assert page.status_code == css.status_code == script.status_code == 200
-    assert 'src="/static/js/voice-live-app.js?v=neutral-20261127"' in page.text
+    assert 'src="/static/js/voice-live-app.js?v=advisor-20261203"' in page.text
     disclosure = "يحوّل الرد إلى صوت عبر الإنترنت" if lang == "ar" else "read replies aloud using an online service"
     assert disclosure in page.text
     assert name in page.text
@@ -192,7 +192,7 @@ def test_arabic_voice_prefers_local_then_remote_then_silent_text(voice_catalog):
         page = context.new_page()
         errors = []
         page.on("pageerror", lambda error: errors.append(error))
-        with page.expect_response("**/static/js/voice-live-app.js?v=neutral-20261127") as asset:
+        with page.expect_response("**/static/js/voice-live-app.js?v=advisor-20261203") as asset:
             page.goto("http://testserver/ar/voice")
         assert asset.value.ok
         assert page.evaluate("window.spoken.length === 0 && window.recStarts === 0")

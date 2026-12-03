@@ -201,12 +201,17 @@ _STORE_CLAIM = re.compile(
     r"|Salla.{0,48}(available|connected|included)|Zid.{0,48}(available|connected|included)",
     re.I | re.S,
 )
+_LEGACY_SITE_URL = re.compile(
+    r"(?<![\w@./-])https?://(?:www\.|n9\.)?karmaai\.online(?=$|[/?#\s),;])",
+    re.IGNORECASE,
+)
 
 
 def spoken_reply_text(raw: str, lang: str = "ar") -> str:
     """Plain sentences safe to read aloud."""
     text = re.sub(r"[#*_`>\[\]]", " ", str(raw or ""))
     text = re.sub(r"\s+", " ", text).strip()
+    text = _LEGACY_SITE_URL.sub("https://alnarjisai.com", text)
     if _STORE_CLAIM.search(text):
         if page_lang(lang) == "en":
             return "Store connections are not part of this call. Email AlNarjisai@gmail.com."
@@ -259,7 +264,12 @@ def session_instructions(lang: str = "ar") -> str:
         "Gently understand the business problem, goal, target audience, time constraints "
         "and preferred result before suggesting which specialist agents may help. "
         "Ask one useful follow-up question at a time; keep responses brief and conversational.\n"
-        "Use /consult on https://alnarjisai.com for a structured diagnosis and next steps. "
+        "Use what the visitor already told you; do not ask for it twice. "
+        "When asked for an example or demo, give a brief, clearly hypothetical example in this conversation. "
+        "For a stock question, show how the assistant checks the product catalog and hands off an unknown result. "
+        "Do not make the visitor email us to get that explanation. "
+        "Use /consult on https://alnarjisai.com if they want a structured diagnosis or a tailored next step. "
+        "For links to Al-Narjis, use only the current site at https://alnarjisai.com. "
         "Explain the proposed roles and evidence required, but never claim an agent "
         "was assigned, a project launched, a file delivered, a message sent, or a task "
         "finished unless you have verified system evidence for that action.\n"

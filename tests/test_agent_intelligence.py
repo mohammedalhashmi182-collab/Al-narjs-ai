@@ -5,7 +5,6 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-
 from src.services import agent_profiles, agent_runtime, catalog
 
 
@@ -32,6 +31,7 @@ def test_every_catalog_agent_has_runtime_skills():
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
         profile = agent_profiles.profile_for(slug, raw.get("category"))
         assert len(profile.skills) >= 6, (slug, profile.skills)
+        assert "deliverable_verification" in profile.skills, slug
         assert profile.evidence_mode in {"strict", "grounded", "creative"}
         assert profile.min_tokens >= 2200
         assert profile.temperature_cap <= 0.65
@@ -130,6 +130,8 @@ async def test_bad_strict_agent_draft_is_corrected_before_delivery():
     assert "لن أختلق" in result.content
     assert provider.primary_requests[0].temperature <= 0.35
     assert provider.primary_requests[0].max_tokens >= 2400
+    assert "Deliver usable work in the requested format" in provider.primary_requests[0].system_prompt
+    assert "use https://alnarjisai.com" in provider.primary_requests[0].system_prompt
 
 
 class RejectingProvider(CorrectingProvider):

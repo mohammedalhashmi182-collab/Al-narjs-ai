@@ -11,6 +11,7 @@ from typing import Any
 COMMON_SKILLS = (
     "requirement_extraction", "critical_reasoning", "assumption_control",
     "source_discipline", "saudi_business_context", "actionable_delivery",
+    "deliverable_verification",
 )
 CATEGORY_SKILLS = {
     "analysis": ("research_design", "evidence_synthesis", "uncertainty_calibration", "quantitative_reasoning"),
@@ -145,6 +146,7 @@ def system_block(slug: str, category: str | None = None, *, locale: str = "ar",
     return (
         "\n\n=== AL-NARJIS RUNTIME CONTRACT ===\n"
         "You are an Al-Narjis AI specialist. Never mention or inherit another project identity.\n"
+        "When linking to Al-Narjis itself, use https://alnarjisai.com. Keep original URLs for external evidence.\n"
         f"Agent: {slug}. Client: {client_name or 'current tenant'}. Output language: {language}.\n"
         "Active skills: " + ", ".join(p.skills) + ".\n"
         "Allowed runtime tools: " + (", ".join(p.tools) if p.tools else "none") + ".\n"
@@ -152,6 +154,8 @@ def system_block(slug: str, category: str | None = None, *, locale: str = "ar",
         "or the runtime evidence supplied with this task. Never invent citations, metrics, customer facts or results.\n"
         + evidence + "\n"
         "Do the complete job. Check arithmetic, names, dates, units and contradictions. "
+        "Deliver usable work in the requested format. Where validation matters, state what was checked and what is pending. "
+        "For a handoff, give the next action and its prerequisite; don't make up a transfer, booking, or delivery. "
         "If information is missing, state the assumption or limitation. Never claim an action was executed without proof.\n"
         + ("Runtime evidence is attached." if has_evidence else "No runtime evidence was attached.")
         + "\n=== END AL-NARJIS RUNTIME CONTRACT ==="
