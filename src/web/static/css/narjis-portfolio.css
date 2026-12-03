@@ -1,0 +1,78 @@
+/* Portfolio page and homepage teaser. Scoped to .pf-* so nothing else moves. */
+.pf-page, .pf-page .pf-title, .pf-page .pf-name, .pf-page .pf-btn, .pf-page .pf-btn-alt, .pf-page .pf-cta h2 {
+  font-family: "IBM Plex Sans Arabic", Cairo, system-ui, sans-serif;
+}
+body.pf-page { margin: 0; background: #F5F4F0; color: #111; min-height: 100vh; }
+.pf-hero { padding: 56px 20px; }
+.pf-title { font-size: clamp(2rem, 5vw, 3rem); font-weight: 300; line-height: 1.2; margin: 16px 0 0; color: #111; }
+.pf-back { color: #57534e; font-size: .9rem; text-decoration: none; }
+.pf-back:hover { color: #111; }
+.pf-foot { margin-top: 28px; font-size: .85rem; color: #57534e; line-height: 2; }
+.pf-foot a { color: #57534e; }
+.pf-page a:focus-visible { outline: 3px solid #ff5a36; outline-offset: 2px; }
+.pf-page .pf-name, .pf-page .pf-cta h2 { font-weight: 400; }
+.pf-page .pf-desc, .pf-page .pf-lead, .pf-page .pf-note, .pf-page .pf-cta p { font-weight: 300; }
+.pf-wrap { max-width: 72rem; margin: 0 auto; }
+.pf-badge {
+  display: inline-block; padding: 6px 14px; border-radius: 999px;
+  background: #fff; border: 1px solid rgba(17, 17, 17, .12);
+  color: #111; font-size: .85rem; font-weight: 600;
+}
+.pf-lead { color: #57534e; line-height: 1.9; max-width: 46rem; margin-top: 14px; }
+.pf-note {
+  margin-top: 20px; padding: 16px 20px; border-radius: 16px;
+  background: #fff; border: 1px solid rgba(17, 17, 17, .08);
+  line-height: 1.9; font-size: .95rem;
+}
+.pf-grid { display: grid; gap: 20px; grid-template-columns: 1fr; margin-top: 28px; }
+@media (min-width: 700px) { .pf-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1040px) { .pf-grid { grid-template-columns: repeat(3, 1fr); } }
+.pf-card {
+  display: flex; flex-direction: column; overflow: hidden;
+  background: #fff; border: 1px solid rgba(17, 17, 17, .08); border-radius: 16px;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.pf-card:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(17, 17, 17, .08); }
+.pf-shot { display: block; aspect-ratio: 16 / 10; background: #ece9e2; overflow: hidden; }
+.pf-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+.pf-body { display: flex; flex-direction: column; gap: 10px; padding: 20px; flex: 1; }
+.pf-niche {
+  align-self: flex-start; font-size: .8rem; color: #57534e;
+  background: #f5f4f0; border-radius: 999px; padding: 3px 12px;
+}
+.pf-name { font-size: 1.25rem; font-weight: 400; color: #111; margin: 0; }
+.pf-desc { color: #57534e; line-height: 1.85; font-size: .95rem; margin: 0; flex: 1; }
+.pf-tag { font-size: .8rem; color: #57534e; margin: 0; }
+.pf-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 11px 22px; border-radius: 12px; font-weight: 400; font-size: .95rem;
+  background: #111; color: #fff !important; text-decoration: none !important;
+  border: 1px solid #111; transition: background .2s ease;
+}
+.pf-btn:hover { background: #333; }
+.pf-btn:focus-visible, .pf-btn-alt:focus-visible { outline: 3px solid #ff5a36; outline-offset: 2px; }
+.pf-btn-alt {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 11px 22px; border-radius: 12px; font-weight: 400; font-size: .95rem;
+  background: #fff; color: #111 !important; text-decoration: none !important;
+  border: 1px solid rgba(17, 17, 17, .18); transition: border-color .2s ease;
+}
+.pf-btn-alt:hover { border-color: #111; }
+.pf-cta {
+  margin-top: 36px; padding: 28px; border-radius: 16px; text-align: center;
+  background: #fff; border: 1px solid rgba(17, 17, 17, .08);
+}
+.pf-cta h2 { margin: 0 0 8px; font-size: 1.4rem; font-weight: 600; }
+.pf-cta p { margin: 0 0 18px; line-height: 1.9; color: #57534e; }
+.pf-cta-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.pf-mail { margin-top: 14px; font-size: .9rem; }
+.pf-mail a { color: #111; }
+/* Homepage teaser */
+.pf-teaser { text-align: center; }
+.pf-teaser h2 { margin: 12px 0; }
+.pf-teaser p { max-width: 38rem; margin: 0 auto 24px; line-height: 1.9; }
+.pf-strip { display: flex; gap: 12px; justify-content: center; margin: 0 auto 28px; max-width: 60rem; }
+.pf-strip a { flex: 1; min-width: 0; border-radius: 16px; overflow: hidden; border: 1px solid rgba(17, 17, 17, .08); background: #fff; }
+.pf-strip img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top center; }
+@media (max-width: 699px) { .pf-strip a:nth-child(n+3) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pf-card, .pf-btn, .pf-btn-alt { transition: none; } .pf-card:hover { transform: none; } }
