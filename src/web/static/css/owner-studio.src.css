@@ -7,6 +7,8 @@
 @source "../js/narjis-owner-studio.js";
 
 @theme {
+  --color-black: #263d5a;
+  --color-amber-700: #21665f;
   --font-sans: "Geist", "IBM Plex Sans Arabic", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
   --font-pixel: "Courier Prime", monospace;
@@ -14,16 +16,16 @@
   --radius-xl: calc(.625rem + 4px);
   --radius-2xl: 1rem;
 }
-.ag-studio { color: #111; }
+.ag-studio { color: #2d4968; }
 .ag-studio .ag-display { font-family: "IBM Plex Sans", "IBM Plex Sans Arabic", sans-serif; }
-.ag-studio .ag-glow { background: radial-gradient(400px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(0,0,0,.03), transparent 60%); }
+.ag-studio .ag-glow { background: radial-gradient(400px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(45,73,104,.03), transparent 60%); }
 [dir="rtl"] .ag-studio [class*="tracking-"] { letter-spacing: 0; }
 .ag-studio [dir="ltr"] { direction: ltr; }
 .ag-studio .ag-num { direction: ltr; unicode-bidi: isolate; }
 .ag-studio .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* The owner theme greys every label; a selected member chip is ink with white text. */
-.ag-studio label.ag-chip { color: rgba(0,0,0,.6) !important; }
-.ag-studio label.ag-chip:has(:checked) { color: #fff !important; background: #111 !important; border-color: #111 !important; }
-.ag-studio label.ag-chip:focus-within { outline: 2px solid rgba(0,0,0,.35); outline-offset: 2px; }
+.ag-studio label.ag-chip { color: rgba(45,73,104,.6) !important; }
+.ag-studio label.ag-chip:has(:checked) { color: #fff !important; background: #2d4968 !important; border-color: #2d4968 !important; }
+.ag-studio label.ag-chip:focus-within { outline: 2px solid rgba(45,73,104,.35); outline-offset: 2px; }
 .ag-studio textarea, .ag-studio select, .ag-studio input, .ag-studio button { font-family: inherit; }
-.ag-studio button[aria-pressed="true"].ag-chip { color: #fff; background: #111; border-color: #111; }
+.ag-studio button[aria-pressed="true"].ag-chip { color: #fff; background: #2d4968; border-color: #2d4968; }

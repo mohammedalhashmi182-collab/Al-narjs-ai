@@ -1,7 +1,7 @@
 """Design-system guards — ODSF v0.2 for the app pages and the v2 "Najd Night"
 layer for the public landing page (see docs/design-system.md).
 
-The visual identity is the accent (vermilion #FF5A36) for action, #C2410C for small
+The visual identity is the accent (vermilion #83D5CE) for action, #21665F for small
 text on light surfaces, on ivory (#FAFAF9) with Cairo type. These tests fail
 loudly if a template or stylesheet reintroduces the previous blue identity,
 regresses to a retired font, or drops the Telegram mark.
@@ -56,11 +56,11 @@ ALL_TEMPLATES = PUBLIC_TEMPLATES + [
 # ODSF palette. The action hue is the accent, not gold: gold was retired on
 # the owner's instruction and replaced with vermilion, chosen for contrast on
 # the dark canvas and for staying outside the AI-convergence hue band.
-ACCENT = "#ff5a36"
-ACCENT_DEEP = "#d93f1e"
-ACCENT_INK = "#c2410c"
+ACCENT = "#83d5ce"
+ACCENT_DEEP = "#21665f"
+ACCENT_INK = "#21665f"
 BG = "#fafaf9"
-INK = "#292524"
+INK = "#263d5a"
 
 # the previous Telegram-blue identity, now retired
 RETIRED_HEXES = {
@@ -205,10 +205,10 @@ V2_TOKENS = {
     "--v2-earth": "#a77b52",     # Najdi soil detail
     "--v2-ink": "#2b2340",
     "--v2-muted": "#6b6280",
-    "--v2-green": "#c2410c",     # light-theme action (token name kept; value is not green)
+    "--v2-green": "#21665f",     # light-theme action (token name kept; value is not green)
     "--v2-lavender": "#8a6fc4",  # display serif accent
     "--v2-saffron": "#c9a35b",   # gold, detail only
-    "--v2-saudi": "#c2410c",     # confirmation marks on the light layer
+    "--v2-saudi": "#21665f",     # confirmation marks on the light layer
 }
 
 
@@ -231,7 +231,7 @@ def _contrast(a: str, b: str) -> float:
 
 def test_v2_action_button_text_meets_wcag_aa() -> None:
     assert _contrast(V2_TOKENS["--v2-green"], "#ffffff") >= 4.5
-    assert "--v2-green: #c2410c" in _v2()
+    assert "--v2-green: #21665f" in _v2()
     assert ".btn-primary { background: var(--v2-green); color: #ffffff; }" in _v2()
 
 
@@ -259,7 +259,7 @@ def test_owner_console_uses_the_agentic_theme() -> None:
     homepage theme: warm paper, white cards, ink #111 for text and the one
     primary action. No vermilion, no dark surfaces."""
     body = ADMIN_CSS.read_text(encoding="utf-8").lower()
-    assert "--ag-paper: #f5f4f0" in body and "--ag-ink: #111111" in body
+    assert "--ag-paper: #f5f4f0" in body and "--ag-ink: #2d4968" in body
     assert "--ad-action: var(--ag-action)" in body and "--n-accent: var(--ag-action)" in body
     for hexv in ("#ff5a36", "#1c1917", "#232020", "#c8a45e", "#3dbd7d"):
         assert hexv not in body, f"owner css still carries {hexv}"
@@ -283,7 +283,7 @@ def test_telegram_mark_partial_exists_and_is_reusable() -> None:
     assert "macro tg_plane" in body
     assert "macro tg_badge" in body
     assert "M9.78 15.6" in body, "the paper-plane path changed"
-    assert f"var(--green, {ACCENT.upper()})" in body, (
+    assert f"var(--green, {ACCENT})" in body.lower(), (
         "the brand disc must take its colour from a design token, not a hard-coded hex"
     )
 
@@ -439,13 +439,13 @@ def test_unknown_department_falls_back_to_the_same_glyph_on_both_sides() -> None
 NAJDI_CSS = CSS_DIR / "narjis-najdi.css"
 NAJDI_BRAND_CSS = CSS_DIR.parent / "brand" / "vnext" / "tokens.css"
 NAJDI_TOKENS = {
-    "--narjis-ink": "#12100d",
-    "--narjis-surface": "#1c1915",
+    "--narjis-ink": "#263d5a",
+    "--narjis-surface": "#2d4968",
     "--narjis-ivory": "#f4eee2",
     "--narjis-stone": "#b8ae9c",
-    "--narjis-gold": "#c9a27a",
+    "--narjis-gold": "#a8dfdc",
     "--narjis-action": ACCENT,
-    "--narjis-action-ink": "#9a321b",
+    "--narjis-action-ink": "#21665f",
     "--narjis-secondary-ink": "#5a5046",
 }
 

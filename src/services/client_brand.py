@@ -242,7 +242,7 @@ def ink_on(colour: Optional[str]) -> str:
         return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
 
     lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-    return "#111111" if lum > 0.45 else "#FFFFFF"
+    return "#2d4968" if lum > 0.45 else "#FFFFFF"
 
 
 # ---------------------------------------------------------------- public API
@@ -324,7 +324,7 @@ def brand_view(lead_raw: Any, fallback_name: str) -> dict:
         "name": b.get("name") or fallback_name,
         "logo_url": b.get("logo_url"),
         "image_url": b.get("image_url"),
-        "color": colour or "#111111",
+        "color": colour or "#2d4968",
         "ink": ink_on(colour) if colour else "#FFFFFF",
         "site_url": b.get("site_url"),
     }

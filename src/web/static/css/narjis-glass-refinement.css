@@ -1,9 +1,9 @@
 /* Scope: the standalone Agentic edition. Furniture uses the existing local artwork. */
 html body.nj.ag-glass-refined {
   --ag-paper: #f2f3f5;
-  --ag-ink: #151719;
+  --ag-ink: #263d5a;
   --ag-muted: #4b5058;
-  --ag-line: rgba(28, 35, 46, .23);
+  --ag-line: rgba(38, 61, 90, .23);
   background: var(--ag-paper);
 }
 html body.nj.ag-glass-refined .nj-nav .wrap {
@@ -13,7 +13,7 @@ html body.nj.ag-glass-refined .nj-nav .wrap {
   border-radius: 17px;
   border-color: rgba(38, 46, 60, .12);
   background: rgba(249, 250, 251, .82);
-  box-shadow: 0 4px 12px rgba(28, 35, 46, .10), 0 11px 28px rgba(28, 35, 46, .07);
+  box-shadow: 0 4px 12px rgba(38, 61, 90, .10), 0 11px 28px rgba(38, 61, 90, .07);
   backdrop-filter: blur(14px);
 }
 html body.nj.ag-glass-refined .nj-nav .links {font-size:12px;gap:18px}
@@ -136,9 +136,9 @@ html body.nj.ag-glass-refined .ag-glass-refraction {
   inset:-10% -12% 2%;
   opacity:.58;
   background:linear-gradient(122deg,transparent 26%,rgba(157,213,246,.28) 39%,rgba(255,255,255,.88) 44%,rgba(241,208,245,.41) 48%,rgba(248,238,222,.30) 53%,transparent 65%);
-  mask-image:radial-gradient(ellipse at 35% 42%,#000 9%,rgba(0,0,0,.75) 35%,transparent 70%);
+  mask-image:radial-gradient(ellipse at 35% 42%,#2d4968 9%,rgba(45,73,104,.75) 35%,transparent 70%);
 }
-html[dir="ltr"] body.nj.ag-glass-refined .ag-glass-refraction {mask-image:radial-gradient(ellipse at 68% 42%,#000 9%,rgba(0,0,0,.75) 35%,transparent 70%)}
+html[dir="ltr"] body.nj.ag-glass-refined .ag-glass-refraction {mask-image:radial-gradient(ellipse at 68% 42%,#2d4968 9%,rgba(45,73,104,.75) 35%,transparent 70%)}
 html.js body.nj.ag-glass-refined .rv {opacity:1;transform:none;transition:none}
 html body.nj.ag-glass-refined .ag-glass-motion {
   min-height:44px;
@@ -227,8 +227,8 @@ html body.nj.ag-glass-refined #how .steps.flow .shot img {
   height:100%;
   object-fit:contain;
   object-position:center;
-  -webkit-mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent),linear-gradient(to bottom,transparent,#000 6%,#000 92%,transparent);
-  mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent),linear-gradient(to bottom,transparent,#000 6%,#000 92%,transparent);
+  -webkit-mask-image:linear-gradient(to right,transparent,#2d4968 7%,#2d4968 93%,transparent),linear-gradient(to bottom,transparent,#2d4968 6%,#2d4968 92%,transparent);
+  mask-image:linear-gradient(to right,transparent,#2d4968 7%,#2d4968 93%,transparent),linear-gradient(to bottom,transparent,#2d4968 6%,#2d4968 92%,transparent);
   mask-composite:intersect;
 }
 html body.nj.ag-glass-refined #how .steps.flow h3 {margin:5px 0 6px}

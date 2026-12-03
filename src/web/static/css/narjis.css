@@ -1,33 +1,15 @@
-/* ==========================================================================
-   Al-Narjis AI — design system
-   Visual identity: ODSF v0.2 (see docs/design-system.md).
-   Premium SaaS restraint: gold = the action colour, green = structure and
-   Telegram, ivory = space. Cairo throughout, 8pt grid, soft radii, hairline
-   first with one quiet shadow step.
-
-   Token values verified against docs/design-system.md:
-   accent #FF5A36, page #FAFAF9, surface #FFFFFF,
-   text #292524, secondary #57534E, separator #E7E5E4.
-
-   Rules for this file:
-   - every colour, radius and font comes from a token; templates must not hard-code
-     hex values (tests/test_design_system.py enforces it)
-   - conversation surfaces stay rounder than a typical web UI on purpose: Telegram
-     bubbles use a 16-20px radius with one tight corner
-   - shadows stay almost flat; surfaces separate with hairlines, not depth
-   ========================================================================== */
+/* Al-Narjis shared palette. Marine ink and teal actions are used across
+   public and owner interfaces. See docs/design-system.md. */
 
 :root {
-  /* --- brand: gold is the action colour, never a background ------------- */
-  --tg-blue: #ff5a36;              /* fills, large type, accents */
-  /* Small text on white / #FAFAF9. #FF5A36 is 3.10:1 / 2.97:1 (fails AA).
-     #C2410C is 5.18:1 on #FFFFFF and 4.96:1 on #FAFAF9. #D93F1E is only 4.49:1. */
-  --tg-blue-ink: #c2410c;
-  --tg-blue-press: #d93f1e;
-  --tg-blue-deep: #b83316;
+  /* Brand actions and text */
+  --tg-blue: #83d5ce;              /* fills, large type, accents */
+  --tg-blue-ink: #21665f;
+  --tg-blue-press: #21665f;
+  --tg-blue-deep: #21665f;
   --tg-blue-tint: #f3f3f3;
   --tg-blue-tint-2: #f7f7f7;
-  --tg-blue-soft: rgba(255, 90, 54, 0.12);
+  --tg-blue-soft: rgba(131, 213, 206, 0.12);
 
   /* --- surfaces (light, ivory) ------------------------------------------ */
   --n-sand: #fafaf9;   /* page background */
@@ -37,36 +19,23 @@
   --n-sidebar-bg: #ffffff; /* sidebar / footer base */
 
   /* --- ink ------------------------------------------------------------- */
-  --n-brown: #292524;   /* primary text */
+  --n-brown: #263d5a;   /* primary text */
   --n-brown-2: #57534e; /* secondary text */
   --n-earth: #8a8580;   /* placeholder / tertiary */
 
   /* --- lines ----------------------------------------------------------- */
-  --n-line: rgba(41, 37, 36, 0.09);
-  --n-line-2: rgba(41, 37, 36, 0.16);
+  --n-line: rgba(38, 61, 90, 0.09);
+  --n-line-2: rgba(38, 61, 90, 0.16);
 
   /* --- status ---------------------------------------------------------- */
-  --n-online: #ff5a36;   /* online dot */
+  --n-online: #83d5ce;   /* online dot */
   --n-danger: #9b2c2c;
-  --n-warn: #d93f1e;
+  --n-warn: #21665f;
 
-  /* --- accent: the single primary action --------------------------------
-     Renamed from "gold" to "accent" on the owner's instruction. The hue is
-     vermilion, chosen for 2026 rather than taste: one saturated accent on a
-     near-black canvas, deliberately outside the 220-280 degree band that
-     research now identifies as the AI-generated convergence zone (indigo,
-     blue-to-purple gradients), and clear of the Telegram blue and green so a
-     call to action never reads as a chat link.
-
-     Measured, not eyeballed:
-       vermilion on the dark canvas  #0C0C0E .......  6.30:1   AA
-       near-black ink on vermilion .................  5.62:1   AA, body size
-       white on vermilion .........................  3.10:1   FAILS AA
-
-     That last line is why every accent-filled control uses ink, not white. */
-  --odsf-accent: #ff5a36;
-  --odsf-accent-deep: #d93f1e;
-  --odsf-accent-wash: #ffeae4;
+  /* Teal action fills carry marine text. Use deep teal for text on light surfaces. */
+  --odsf-accent: #83d5ce;
+  --odsf-accent-deep: #21665f;
+  --odsf-accent-wash: #dff2f0;
 
   /* --- legacy aliases kept so existing class names keep working ---------
      `--n-gold*` now resolves to the accent family. Retired, not deleted, so
@@ -77,7 +46,7 @@
 
   --n-accent: var(--odsf-accent);
   --n-accent-2: var(--odsf-accent-deep);
-  --n-accent-soft: rgba(255, 90, 54, 0.32);
+  --n-accent-soft: rgba(131, 213, 206, 0.32);
 
   --n-gold: var(--n-accent);
   --n-gold-2: var(--n-accent-2);
@@ -104,9 +73,9 @@
   --r-pill: 999px;
 
   /* --- elevation: hairline-first ---------------------------------------- */
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.12);
+  --shadow: 0 1px 2px rgba(45, 73, 104, 0.06);
+  --shadow-md: 0 4px 14px rgba(45, 73, 104, 0.08);
+  --shadow-lg: 0 12px 32px rgba(45, 73, 104, 0.12);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -136,9 +105,9 @@ a { text-decoration: none; color: inherit; }
 
 .n-geo {
   background-image:
-    linear-gradient(45deg, rgba(255, 90, 54, 0.05) 25%, transparent 25%),
-    linear-gradient(-45deg, rgba(255, 90, 54, 0.05) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, rgba(255, 90, 54, 0.05) 75%),
+    linear-gradient(45deg, rgba(131, 213, 206, 0.05) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(131, 213, 206, 0.05) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(131, 213, 206, 0.05) 75%),
     linear-gradient(-45deg, transparent 75%, rgba(36, 129, 204, 0.05) 75%);
   background-size: 48px 48px;
   background-position: 0 0, 0 24px, 24px -24px, -24px 0;
@@ -202,7 +171,7 @@ a { text-decoration: none; color: inherit; }
 }
 .btn-gold {
   background: var(--tg-blue);
-  color: #000000;
+  color: #2d4968;
   box-shadow: var(--shadow);
   border-color: transparent;
 }
@@ -253,7 +222,7 @@ a { text-decoration: none; color: inherit; }
 .n-sidebar nav a:hover { background: var(--tg-blue-soft); color: var(--tg-blue-ink); }
 .n-sidebar nav a.active {
   background: var(--tg-blue);
-  color: #000000;
+  color: #2d4968;
   font-weight: 600;
 }
 
@@ -285,7 +254,7 @@ a { text-decoration: none; color: inherit; }
   cursor: pointer;
   transition: all 0.15s ease;
 }
-.lang-pill button.active { background: var(--tg-blue); color: #000000; }
+.lang-pill button.active { background: var(--tg-blue); color: #2d4968; }
 [dir="ltr"] .lang-pill button.arabic { order: 1; }
 [dir="ltr"] .lang-pill button.english { order: 0; }
 
@@ -447,7 +416,7 @@ select option { background: #ffffff; color: var(--n-brown); }
   height: 56px;
   border-radius: 50%;
   background: var(--tg-blue);
-  color: #000000;
+  color: #2d4968;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -463,14 +432,14 @@ select option { background: #ffffff; color: var(--n-brown); }
 .tg-agent,
 .m-tg {
   background: var(--tg-blue);
-  color: #000000;
+  color: #2d4968;
   border-color: transparent;
 }
 .btn-tg:hover,
 .tg-agent:hover { background: var(--tg-blue-press); }
 .btn-tg .tg-icon,
 .tg-agent .tg-icon,
-.m-tg .tg-icon { color: #000000; }
+.m-tg .tg-icon { color: #2d4968; }
 
 .n-footer {
   background: var(--n-cream);
@@ -509,7 +478,7 @@ select option { background: #ffffff; color: var(--n-brown); }
   transition: 0.15s;
   font-family: var(--font-ar);
 }
-.chip:hover { background: var(--tg-blue); color: #000000; border-color: var(--tg-blue); }
+.chip:hover { background: var(--tg-blue); color: #2d4968; border-color: var(--tg-blue); }
 
 /* --- conversation surfaces: rounder, Telegram bubbles ------------------- */
 .cmsg,

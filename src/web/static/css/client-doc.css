@@ -1,19 +1,19 @@
 /* Client-facing documents (demo, proposal) in the AGENTIC theme, co-branded.
-   Al-Narjis frame: ink #111, warm paper #F5F4F0, hairlines, Geist + IBM Plex
+   Al-Narjis frame: ink #2d4968, warm paper #F5F4F0, hairlines, Geist + IBM Plex
    Sans Arabic. The client's own colour arrives as --brand / --brand-ink
    (pulled from their store) and drives the glow, the chain and the CTA band.
    Prints as a clean A4 document. */
 :root {
-  --ink: #111;
-  --ink-2: rgba(17, 17, 17, .64);
-  --ink-3: rgba(17, 17, 17, .44);
+  --ink: #2d4968;
+  --ink-2: rgba(45, 73, 104, .64);
+  --ink-3: rgba(45, 73, 104, .44);
   --paper: #F5F4F0;
   --card: #fff;
   --tint: #F0EEE8;
-  --line: rgba(17, 17, 17, .08);
-  --line-2: rgba(17, 17, 17, .16);
-  --night: #0B0B0C;
-  --brand: #111;
+  --line: rgba(45, 73, 104, .08);
+  --line-2: rgba(45, 73, 104, .16);
+  --night: #2d4968;
+  --brand: #2d4968;
   --brand-ink: #fff;
   --r: 18px;
   --ease: cubic-bezier(.2, .7, .2, 1);
@@ -36,10 +36,10 @@ img { max-width: 100%; display: block; }
 .cd-bar .cd-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; padding-bottom: 10px; }
 .cd-bar .cd-note { font-size: 11px; color: var(--ink-3); margin-inline-end: auto; }
 .cd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 20px; border-radius: 12px; border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; text-decoration: none; cursor: pointer; transition: color .2s, border-color .2s, background .2s, transform .2s var(--ease); }
-.cd-btn:hover { color: var(--ink); border-color: rgba(17, 17, 17, .32); }
+.cd-btn:hover { color: var(--ink); border-color: rgba(45, 73, 104, .32); }
 .cd-btn:active { transform: translateY(1px); }
 .cd-btn--ink { background: var(--ink); color: #fff; border-color: var(--ink); }
-.cd-btn--ink:hover { background: #2a2a2a; color: #fff; }
+.cd-btn--ink:hover { background: #263d5a; color: #fff; }
 .cd-btn--brand { background: var(--brand-ink); color: var(--brand); border-color: transparent; font-weight: 500; }
 .cd-btn--brand:hover { opacity: .9; color: var(--brand); }
 .cd-btn--ghost-light { color: var(--brand-ink); border-color: color-mix(in srgb, var(--brand-ink) 35%, transparent); }
@@ -62,10 +62,10 @@ img { max-width: 100%; display: block; }
   content: ""; position: absolute; inset: 0; z-index: -1; opacity: .5;
   background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
   background-size: 56px 56px;
-  -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%); mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #2d4968 30%, transparent 75%); mask-image: radial-gradient(ellipse at 50% 0%, #2d4968 30%, transparent 75%);
 }
 .cd-lockup { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.cd-logo-tile { width: 64px; height: 64px; border-radius: 16px; background: #fff; display: grid; place-items: center; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 10px 30px rgba(0,0,0,.35); }
+.cd-logo-tile { width: 64px; height: 64px; border-radius: 16px; background: #fff; display: grid; place-items: center; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 10px 30px rgba(45,73,104,.35); }
 .cd-logo-tile img { width: 78%; height: 78%; object-fit: contain; }
 .cd-logo-tile .initial { font-size: 28px; font-weight: 500; color: var(--ink); }
 .cd-x { color: rgba(255,255,255,.35); font-size: 18px; }
@@ -102,7 +102,7 @@ img { max-width: 100%; display: block; }
 .cd-muted { color: var(--ink-3); font-size: 12px; }
 .cd-grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
 @media (min-width: 768px) { .cd-grid--2 { grid-template-columns: 1fr 1fr; } .cd-grid--3 { grid-template-columns: repeat(3, 1fr); } }
-.cd-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 28px; box-shadow: 0 1px 2px rgba(17,17,17,.03); }
+.cd-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 28px; box-shadow: 0 1px 2px rgba(45,73,104,.03); }
 .cd-card--tint { background: var(--tint); }
 .cd-card h3 { margin: 8px 0 0; font-size: 20px; font-weight: 400; }
 .cd-label { font-size: 11px; color: var(--ink-3); }
@@ -114,7 +114,7 @@ img { max-width: 100%; display: block; }
 .cd-node { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: var(--brand); color: var(--brand-ink); box-shadow: 0 0 0 6px var(--paper); position: relative; z-index: 1; }
 .cd-node .role-ico { width: 24px; height: 24px; }
 .cd-link-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 22px; transition: border-color .25s, transform .25s var(--ease), box-shadow .25s; }
-.cd-link-card:hover { border-color: var(--line-2); transform: translateY(-1px); box-shadow: 0 8px 24px rgba(17,17,17,.05); }
+.cd-link-card:hover { border-color: var(--line-2); transform: translateY(-1px); box-shadow: 0 8px 24px rgba(45,73,104,.05); }
 .cd-link-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .cd-link-head h3 { margin: 0; font-size: 17px; font-weight: 500; }
 .cd-link-head .no { margin-inline-start: auto; font-size: 11px; color: var(--ink-3); font-family: "Geist Mono", monospace; }
@@ -131,17 +131,17 @@ img { max-width: 100%; display: block; }
 .cd-chain--cols .cd-link-card { padding: 14px 18px; }
 
 /* ---------- chat preview */
-.cd-phone { max-width: 400px; width: 100%; margin-inline: auto; border-radius: 34px; background: #ECE5DD; border: 8px solid var(--night); overflow: hidden; box-shadow: 0 30px 60px rgba(17,17,17,.18); }
+.cd-phone { max-width: 400px; width: 100%; margin-inline: auto; border-radius: 34px; background: #ECE5DD; border: 8px solid var(--night); overflow: hidden; box-shadow: 0 30px 60px rgba(45,73,104,.18); }
 .cd-phone-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--brand); color: var(--brand-ink); }
 .cd-phone-top .av { width: 34px; height: 34px; border-radius: 50%; background: #fff; display: grid; place-items: center; overflow: hidden; color: var(--ink); font-weight: 500; flex-shrink: 0; }
 .cd-phone-top .av img { width: 80%; height: 80%; object-fit: contain; }
 .cd-phone-top .nm { font-size: 14px; font-weight: 500; line-height: 1.2; }
 .cd-phone-top .st { font-size: 11px; opacity: .75; }
 .cd-phone-body { padding: 16px 12px 20px; display: flex; flex-direction: column; gap: 8px; min-height: 280px; }
-.cd-bubble { max-width: 86%; padding: 9px 12px; font-size: 13px; line-height: 1.75; border-radius: 20px; white-space: pre-wrap; box-shadow: 0 1px 1px rgba(0,0,0,.06); color: #111; }
+.cd-bubble { max-width: 86%; padding: 9px 12px; font-size: 13px; line-height: 1.75; border-radius: 20px; white-space: pre-wrap; box-shadow: 0 1px 1px rgba(45,73,104,.06); color: #2d4968; }
 .cd-bubble--in { align-self: flex-start; background: #fff; border-start-start-radius: 8px; }
 .cd-bubble--out { align-self: flex-end; background: #DCF8C6; border-start-end-radius: 8px; }
-.cd-bubble .t { display: block; font-size: 10px; color: rgba(0,0,0,.4); margin-top: 2px; text-align: end; }
+.cd-bubble .t { display: block; font-size: 10px; color: rgba(45,73,104,.4); margin-top: 2px; text-align: end; }
 .cd-split { display: grid; gap: 40px; align-items: center; grid-template-columns: 1fr; }
 @media (min-width: 900px) { .cd-split { grid-template-columns: 1fr 1fr; } }
 

@@ -1,22 +1,22 @@
 /* Consult thread — a calm, centered conversation on the Al-Narjis dark canvas.
    Assistant replies read as text. Visitor turns sit on the opposite side.
-   Accent stays vermilion #FF5A36. No foreign chat brand. */
+   Accent stays vermilion #83d5ce. No foreign chat brand. */
 
 body.consult-thread {
-  --ct-bg: #060607;
+  --ct-bg: #2d4968;
   --ct-ink: #f6f5f4;
   --ct-muted: #b9b8c0;
   --ct-faint: #8e8d96;
   --ct-line: rgba(246, 245, 244, 0.12);
-  --ct-user: #141419;
-  --ct-accent: #ff5a36;
+  --ct-user: #263d5a;
+  --ct-accent: #83d5ce;
   min-height: 100dvh;
   height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   background-color: var(--ct-bg);
-  background-image: radial-gradient(880px 420px at 50% -12%, rgba(255, 90, 54, 0.1), transparent 62%);
+  background-image: radial-gradient(880px 420px at 50% -12%, rgba(131, 213, 206, 0.1), transparent 62%);
   background-attachment: fixed;
   color: var(--ct-ink);
   font-family: Cairo, sans-serif;
@@ -49,7 +49,7 @@ html:has(body.consult-thread) {
   min-width: 0;
   padding: 12px 20px;
   border-bottom: 1px solid rgba(246, 245, 244, 0.08);
-  background: rgba(6, 6, 7, 0.88);
+  background: rgba(45, 73, 104, 0.88);
   backdrop-filter: blur(16px);
   z-index: 30;
 }
@@ -168,7 +168,7 @@ body.consult-thread .ct-avatar {
   display: grid;
   place-items: center;
   border-radius: 999px;
-  background: #101014;
+  background: #263d5a;
   border: 1px solid var(--ct-line);
   overflow: hidden;
 }
@@ -313,7 +313,7 @@ body.consult-thread .ct-dots i:nth-child(3) { animation-delay: 0.3s; }
   z-index: 20;
   flex: none;
   padding: 18px 0 calc(12px + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, rgba(6, 6, 7, 0) 0%, #060607 28px);
+  background: linear-gradient(180deg, rgba(45, 73, 104, 0) 0%, #2d4968 28px);
 }
 
 body.consult-thread .ct-chips {
@@ -341,7 +341,7 @@ body.consult-thread .chip {
 }
 
 body.consult-thread .chip:hover {
-  background: rgba(255, 90, 54, 0.12);
+  background: rgba(131, 213, 206, 0.12);
   border-color: var(--ct-accent);
   color: var(--ct-ink);
 }
@@ -352,14 +352,14 @@ body.consult-thread .ct-composer {
   gap: 8px;
   padding: 8px 8px 8px 18px;
   border-radius: 28px;
-  background: #101014;
+  background: #263d5a;
   border: 1px solid var(--ct-line);
-  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 10px 32px rgba(45, 73, 104, 0.35);
 }
 
 body.consult-thread .ct-composer:focus-within {
-  border-color: rgba(255, 90, 54, 0.7);
-  box-shadow: 0 0 0 3px rgba(255, 90, 54, 0.22);
+  border-color: rgba(131, 213, 206, 0.7);
+  box-shadow: 0 0 0 3px rgba(131, 213, 206, 0.22);
 }
 
 body.consult-thread .ct-composer textarea {
@@ -402,11 +402,11 @@ body.consult-thread .ct-send {
 body.consult-thread .ct-send svg { width: 18px; height: 18px; }
 
 body.consult-thread .ct-send.is-ready {
-  background: #ff5a36;
-  color: #000000;
+  background: #83d5ce;
+  color: #2d4968;
 }
 
-body.consult-thread .ct-send.is-ready:hover { background: #d93f1e; }
+body.consult-thread .ct-send.is-ready:hover { background: #21665f; }
 
 body.consult-thread .ct-send:disabled {
   cursor: default;
@@ -439,14 +439,14 @@ body.consult-thread .ct-send:disabled {
   min-height: 44px;
   padding: 8px 16px;
   border-radius: 999px;
-  background: #ff5a36;
-  color: #000000;
+  background: #83d5ce;
+  color: #2d4968;
   font-weight: 700;
   font-size: 0.9rem;
   text-decoration: none;
 }
 .ct-wa:hover,
-.ct-links a.ct-wa:hover { background: #d93f1e; color: #000000; }
+.ct-links a.ct-wa:hover { background: #21665f; color: #2d4968; }
 
 .ct-legal {
   margin: 10px 0 0;
@@ -457,7 +457,7 @@ body.consult-thread .ct-send:disabled {
   overflow-wrap: anywhere;
 }
 
-.ct-legal a { color: #ff5a36; text-decoration: none; }
+.ct-legal a { color: #83d5ce; text-decoration: none; }
 .ct-legal a:hover { text-decoration: underline; }
 
 body.consult-thread #cookieBar.ct-cookie {
@@ -467,12 +467,12 @@ body.consult-thread #cookieBar.ct-cookie {
   inset-inline: 16px;
   max-width: 560px;
   margin-inline: auto;
-  background: #101014;
+  background: #263d5a;
   border: 1px solid var(--ct-line);
   border-radius: 18px;
   padding: 14px 18px;
   z-index: 50;
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 18px 46px rgba(45, 73, 104, 0.55);
 }
 
 body.consult-thread .nj-voice-launch {

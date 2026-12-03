@@ -138,7 +138,7 @@ def transfer_qr_svg(
         transfer_qr_payload(bank=bank, amount_sar=amount_sar, reference=reference, plan=plan),
         error="m",
     )
-    return code.svg_inline(scale=4, dark="#000000", light="#ffffff", svgclass="xfer-qr-svg")
+    return code.svg_inline(scale=4, dark="#263d5a", light="#ffffff", svgclass="xfer-qr-svg")
 
 
 def sniff_receipt(data: bytes) -> str | None:

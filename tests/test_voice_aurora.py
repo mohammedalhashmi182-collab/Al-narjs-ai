@@ -21,11 +21,11 @@ def test_voice_page_renders_the_advisor_and_waveform(lang, name):
         page = client.get(f"/{lang}/voice")
         css = client.get("/static/css/voice-aurora.css")
         script = client.get("/static/js/voice-live-app.js?v=advisor-20261203")
-        bubbles = client.get("/static/voice-bubbles.webp")
+        bubbles = client.get("/static/voice-bubbles-cool.webp")
     assert page.status_code == css.status_code == script.status_code == 200
     assert bubbles.status_code == 200
     assert bubbles.headers["content-type"] == "image/webp"
-    assert 'src="/static/voice-bubbles.webp"' in page.text
+    assert 'src="/static/voice-bubbles-cool.webp"' in page.text
     assert 'src="/static/js/voice-live-app.js?v=advisor-20261203"' in page.text
     disclosure = "يحوّل الرد إلى صوت عبر الإنترنت" if lang == "ar" else "read replies aloud using an online service"
     assert disclosure in page.text

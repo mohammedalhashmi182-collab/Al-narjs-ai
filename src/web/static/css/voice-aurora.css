@@ -86,8 +86,8 @@ html[lang="ar"] h1 { letter-spacing: normal; }
   width: min(100%, 460px);
   height: auto;
   aspect-ratio: 1;
-  mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent),
-    linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(transparent, #2d4968 12%, #2d4968 88%, transparent),
+    linear-gradient(90deg, transparent, #2d4968 12%, #2d4968 88%, transparent);
   mask-composite: intersect;
 }
 @media (prefers-reduced-motion: no-preference) {

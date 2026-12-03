@@ -1,13 +1,4 @@
-"""Public-copy claims, plus the payment-page blue check.
-
-Owner directive (2 Dec 2026): there is no fixed brand palette, so this file
-does not reject green, purple, gold, or beige. Public templates and static
-text are checked for new forbidden claims only. A phrase that already exists
-on main is scoped for that file and that claim kind; live copy, invoices,
-and the logo title are not edited to satisfy the test.
-
-Payment templates still reject a blue failure state.
-"""
+"""Public claims and the current Al-Narjis colour restrictions."""
 import colorsys
 import re
 from pathlib import Path
@@ -100,32 +91,24 @@ def test_public_surfaces_have_no_forbidden_claims():
     assert not hits, hits
 
 
-def _is_blue(red: int, green: int, blue: int) -> bool:
-    chroma = max(red, green, blue) - min(red, green, blue)
-    if chroma < 18:
-        return False
-    hue, _light, sat = colorsys.rgb_to_hls(red / 255, green / 255, blue / 255)
-    return 185 <= hue * 360 <= 255 and sat >= 0.15
+def _is_retired_colour(red: int, green: int, blue: int) -> bool:
+    if max(red, green, blue) <= 50:
+        return True
+    hue, saturation, _ = colorsys.rgb_to_hsv(red / 255, green / 255, blue / 255)
+    return 10 <= hue * 360 <= 49 and red > green and saturation >= 0.24
 
 
-def test_payment_pages_have_no_blue():
-    """Failure state is neutral grey. Blue, including #8eb4ff and #10233f, is not allowed."""
-    pages = sorted((ROOT / "templates").glob("payment*.html"))
-    assert pages, "payment templates disappeared"
+def test_narjis_visual_sources_exclude_orange_and_black():
+    paths = set(_public_files())
+    paths.update((ROOT / "templates").rglob("*.html"))
+    paths.update((ROOT / "static" / "css").rglob("*.css"))
+    paths.update((ROOT / "static" / "brand").rglob("*.css"))
     hits = []
-    for path in pages:
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            colours: list[tuple[int, int, int]] = []
-            for match in HEX.finditer(line):
-                channels = _channels(match.group(1))
-                if channels:
-                    colours.append(channels)
-            for match in RGB.finditer(line):
-                channels = tuple(int(part) for part in match.groups())
-                if all(0 <= channel <= 255 for channel in channels):
-                    colours.append(channels)  # type: ignore[arg-type]
-            for red, green, blue in colours:
-                if _is_blue(red, green, blue):
-                    hits.append(f"{path.name}:{number} blue rgb({red},{green},{blue})")
-                    break
+    for path in sorted(paths):
+        body = _DATA_URI.sub("", path.read_text(encoding="utf-8"))
+        for number, line in enumerate(body.splitlines(), 1):
+            colours = [_channels(m.group(1)) for m in HEX.finditer(line)]
+            colours += [tuple(map(int, m.groups())) for m in RGB.finditer(line)]
+            if any(c and max(c) <= 255 and _is_retired_colour(*c) for c in colours):
+                hits.append(f"{path.name}:{number}")
     assert not hits, hits

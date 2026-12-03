@@ -97,7 +97,7 @@ def test_winning_column_text_is_high_contrast_on_dark(css: str) -> None:
 
 def test_winning_column_header_is_the_accent(css: str) -> None:
     head = rule_body(css, "body.luxury .why thead th.us", occurrence=0)
-    assert re.search(r"color:\s*#ff5a36", head, re.I), (
+    assert re.search(r"color:\s*#83d5ce", head, re.I), (
         "the winning header lost the action accent"
     )
 

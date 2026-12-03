@@ -17,28 +17,28 @@
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
     <div class="bg-white rounded-2xl shadow p-5">
         <div class="flex items-center gap-3">
-            <div class="p-3 rounded-full" style="background:rgba(0,0,0,.14);"><i class="fas fa-robot" style="color:#111111;"></i></div>
+            <div class="p-3 rounded-full" style="background:rgba(45,73,104,.14);"><i class="fas fa-robot" style="color:#2d4968;"></i></div>
             <div>
                 <p class="text-sm" style="color:var(--n-brown-2);">{% if _lang == 'ar' %}<span>إجمالي الوكلاء</span>{% else %}<span data-inline>Total agents</span>{% endif %}</p>
-                <p id="stat-total" class="text-2xl font-bold" style="color:var(--n-text,#111111);">–</p>
+                <p id="stat-total" class="text-2xl font-bold" style="color:var(--n-text,#2d4968);">–</p>
             </div>
         </div>
     </div>
     <div class="bg-white rounded-2xl shadow p-5">
         <div class="flex items-center gap-3">
-            <div class="p-3 rounded-full" style="background:rgba(0,0,0,.14);"><i class="fas fa-heartbeat" style="color:#111111;"></i></div>
+            <div class="p-3 rounded-full" style="background:rgba(45,73,104,.14);"><i class="fas fa-heartbeat" style="color:#2d4968;"></i></div>
             <div>
                 <p class="text-sm" style="color:var(--n-brown-2);">{% if _lang == 'ar' %}<span>يعمل الآن</span>{% else %}<span data-inline>Active now</span>{% endif %}</p>
-                <p id="stat-live" class="text-2xl font-bold" style="color:var(--n-text,#111111);">–</p>
+                <p id="stat-live" class="text-2xl font-bold" style="color:var(--n-text,#2d4968);">–</p>
             </div>
         </div>
     </div>
     <div class="bg-white rounded-2xl shadow p-5">
         <div class="flex items-center gap-3">
-            <div class="p-3 rounded-full" style="background:rgba(0,0,0,.14);"><i class="fas fa-tasks" style="color:#111111;"></i></div>
+            <div class="p-3 rounded-full" style="background:rgba(45,73,104,.14);"><i class="fas fa-tasks" style="color:#2d4968;"></i></div>
             <div>
                 <p class="text-sm" style="color:var(--n-brown-2);">{% if _lang == 'ar' %}<span>الإنجازات اليوم</span>{% else %}<span data-inline>Done today</span>{% endif %}</p>
-                <p id="stat-done" class="text-2xl font-bold" style="color:var(--n-text,#111111);">–</p>
+                <p id="stat-done" class="text-2xl font-bold" style="color:var(--n-text,#2d4968);">–</p>
             </div>
         </div>
     </div>
@@ -47,7 +47,7 @@
             <div class="p-3 rounded-full" style="background:rgba(180,35,24,.12);"><i class="fas fa-exclamation-triangle" style="color:#b91c1c;"></i></div>
             <div>
                 <p class="text-sm" style="color:var(--n-brown-2);">{% if _lang == 'ar' %}<span>تنبيهات</span>{% else %}<span data-inline>Alerts</span>{% endif %}</p>
-                <p id="stat-alerts" class="text-2xl font-bold" style="color:var(--n-text,#111111);">–</p>
+                <p id="stat-alerts" class="text-2xl font-bold" style="color:var(--n-text,#2d4968);">–</p>
             </div>
         </div>
     </div>
@@ -56,7 +56,7 @@
 <!-- Toolbar -->
 <div class="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center mb-6">
     <input type="text" id="search-input" placeholder="{% if _lang == 'ar' %}ابحث عن وكيل...{% else %}Search agents...{% endif %}"
-           class="flex-1 px-4 py-2.5 rounded-2xl" style="border:1px solid var(--n-line);background:rgba(0,0,0,.035);color:var(--n-brown);"
+           class="flex-1 px-4 py-2.5 rounded-2xl" style="border:1px solid var(--n-line);background:rgba(45,73,104,.035);color:var(--n-brown);"
            dir="{{ 'rtl' if _lang == 'ar' else 'ltr' }}" oninput="filterAgents()">
     <select id="category-filter" class="px-4 py-2.5 rounded-2xl" style="border:1px solid var(--n-line);" onchange="filterAgents()">
         <option value="">كل التخصصات</option>
@@ -68,7 +68,7 @@
         <option value="general">عام</option>
     </select>
     <div class="flex rounded-2xl overflow-hidden" style="border:1px solid var(--n-line);">
-        <button id="view-grid" onclick="setView('grid')" class="px-4 py-2" style="background:#111111;color:#ffffff;"> <i class="fas fa-th-large"></i></button>
+        <button id="view-grid" onclick="setView('grid')" class="px-4 py-2" style="background:#2d4968;color:#ffffff;"> <i class="fas fa-th-large"></i></button>
         <button id="view-table" onclick="setView('table')" class="px-4 py-2" style="background:transparent;color:var(--n-brown-2);"><i class="fas fa-list-ul"></i></button>
     </div>
     <button onclick="openCreateModal()" class="btn btn-gold" style="white-space:nowrap;">
@@ -106,7 +106,7 @@
     <div class="space-y-6">
         <div class="n-card" style="padding:20px;">
             <h3 class="flex items-center gap-2 font-bold mb-1" style="color:var(--n-brown);">
-                <i class="fas fa-satellite-dish" style="color:#111111;"></i>
+                <i class="fas fa-satellite-dish" style="color:#2d4968;"></i>
                 {% if _lang == 'ar' %}<span>نشاط لحظي</span>{% else %}<span data-inline>Live activity</span>{% endif %}
                 <span class="status-dot busy ms-auto"></span>
             </h3>
@@ -116,7 +116,7 @@
 
         <div class="n-card" style="padding:20px;">
             <h3 class="flex items-center gap-2 font-bold mb-1" style="color:var(--n-brown);">
-                <i class="fas fa-quote-right" style="color:#111111;"></i>
+                <i class="fas fa-quote-right" style="color:#2d4968;"></i>
                 {% if _lang == 'ar' %}<span>أصوات العملاء</span>{% else %}<span data-inline>Client voices</span>{% endif %}
             </h3>
             <p style="font-size:.8rem;color:var(--n-brown-2);margin-bottom:12px;">{% if _lang == 'ar' %}<span>قالوا عن فريقك</span>{% else %}<span data-inline>About your team</span>{% endif %}</p>
@@ -124,37 +124,37 @@
                 <div class="rev">
                     <div class="rev-ava">ن</div>
                     <div>
-                        <div class="star" style="color:#111111;font-size:.8rem;">★★★★★</div>
+                        <div class="star" style="color:#2d4968;font-size:.8rem;">★★★★★</div>
                         <p style="font-size:.85rem;color:var(--n-brown);margin:2px 0 4px;">{% if _lang == 'ar' %}<span>أيقظتُ موظف المحتوى، وفي أول أسبوع استلمتُ خطة عربية كاملة تليق بعلامتنا — والباقي بدأ يخدموني بأنفسهم.</span>{% else %}<span data-inline>I woke the content employee — a full Arabic plan landed in week one, the rest served me on their own.</span>{% endif %}</p>
                         <div class="who" style="font-weight:800;color:var(--n-brown);font-size:.85rem;">المدير — الرياض</div>
-                        <div class="handle" style="font-size:.75rem;color:#111111;" dir="ltr">@marketing.riyadh.sa</div>
+                        <div class="handle" style="font-size:.75rem;color:#2d4968;" dir="ltr">@marketing.riyadh.sa</div>
                     </div>
                 </div>
                 <div class="rev">
                     <div class="rev-ava">ص</div>
                     <div>
-                        <div class="star" style="color:#111111;font-size:.8rem;">★★★★★</div>
+                        <div class="star" style="color:#2d4968;font-size:.8rem;">★★★★★</div>
                         <p style="font-size:.85rem;color:var(--n-brown);margin:2px 0 4px;">{% if _lang == 'ar' %}<span>صفحاتي تنشر وترد على مبيعات وأنا نائم. أول مزوّد يفهمني بالعامية السعودية.</span>{% else %}<span data-inline>My pages publish and answer sales while I sleep. First provider that gets Saudi colloquial.</span>{% endif %}</p>
                         <div class="who" style="font-weight:800;color:var(--n-brown);font-size:.85rem;">صاحبة متجر أزياء — جدة</div>
-                        <div class="handle" style="font-size:.75rem;color:#111111;" dir="ltr">@fashion.jeddah.sa</div>
+                        <div class="handle" style="font-size:.75rem;color:#2d4968;" dir="ltr">@fashion.jeddah.sa</div>
                     </div>
                 </div>
                 <div class="rev">
                     <div class="rev-ava">م</div>
                     <div>
-                        <div class="star" style="color:#111111;font-size:.8rem;">★★★★★</div>
+                        <div class="star" style="color:#2d4968;font-size:.8rem;">★★★★★</div>
                         <p style="font-size:.85rem;color:var(--n-brown);margin:2px 0 4px;">{% if _lang == 'ar' %}<span>المستشار الذكي قرأ متجرنا بجلسة واحدة ورشّح الباقة الصحيحة — خدمة أسرع وأصدق.</span>{% else %}<span data-inline>Our consultant read the store in one session and picked the right plan — faster and more honest.</span>{% endif %}</p>
                         <div class="who" style="font-weight:800;color:var(--n-brown);font-size:.85rem;">مؤسس مشروع — الدمام</div>
-                        <div class="handle" style="font-size:.75rem;color:#111111;" dir="ltr">@startup.dammam.sa</div>
+                        <div class="handle" style="font-size:.75rem;color:#2d4968;" dir="ltr">@startup.dammam.sa</div>
                     </div>
                 </div>
                 <div class="rev">
                     <div class="rev-ava">خ</div>
                     <div>
-                        <div class="star" style="color:#111111;font-size:.8rem;">★★★★★</div>
+                        <div class="star" style="color:#2d4968;font-size:.8rem;">★★★★★</div>
                         <p style="font-size:.85rem;color:var(--n-brown);margin:2px 0 4px;">{% if _lang == 'ar' %}<span>خطط النمو وصلت جاهزة وعدّلنا عليها ربع ساعة فقط. فريق صغير بإنتاجية فريق كامل.</span>{% else %}<span data-inline>Growth plans arrived ready; we tuned them in 15 minutes. A small team with full-team output.</span>{% endif %}</p>
                         <div class="who" style="font-weight:800;color:var(--n-brown);font-size:.85rem;">مستثمر فردي — الخبر</div>
-                        <div class="handle" style="font-size:.75rem;color:#111111;" dir="ltr">@investor.khobar.sa</div>
+                        <div class="handle" style="font-size:.75rem;color:#2d4968;" dir="ltr">@investor.khobar.sa</div>
                     </div>
                 </div>
             </div>
@@ -220,7 +220,7 @@
                 <div id="detail-ava" class="emp-ava" style="width:46px;height:46px;border-radius: 18px;">ن</div>
                 <div>
                     <h3 id="detail-title" class="text-lg font-bold" style="color:var(--n-brown);">Agent</h3>
-                    <div id="detail-no" style="font-size:.75rem;color:#111111;"></div>
+                    <div id="detail-no" style="font-size:.75rem;color:#2d4968;"></div>
                 </div>
             </div>
             <button onclick="closeDetailModal()" style="color:var(--n-brown-2);"><i class="fas fa-times text-xl"></i></button>
@@ -235,33 +235,33 @@
     .agent-card { padding: 20px; display: flex; flex-direction: column; gap: 13px; }
     .emp-ava {
         width: 52px; height: 52px; border-radius: 20px; flex: 0 0 auto;
-        background: linear-gradient(135deg, #111111, #111111 60%, #111111);
+        background: linear-gradient(135deg, #2d4968, #2d4968 60%, #2d4968);
         color: #ffffff; font-weight: 800; font-size: 1.2rem;
         display: grid; place-items: center;
     }
     .emp-ava.muted { background: var(--n-sand-2); color: var(--n-brown-2); border: 1px solid var(--n-line); }
     .status-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
-    .status-dot.busy { background: #111111; animation: pulseDot 1.6s ease-in-out infinite; }
-    .status-dot.idle { background: rgba(0,0,0,.6); }
-    .status-dot.done { background: #111111; }
+    .status-dot.busy { background: #2d4968; animation: pulseDot 1.6s ease-in-out infinite; }
+    .status-dot.idle { background: rgba(45,73,104,.6); }
+    .status-dot.done { background: #2d4968; }
     .status-dot.off { background: #57534E; }
     @keyframes pulseDot {
-        0%, 100% { box-shadow: 0 0 0 0 rgba(0,0,0,.45); }
-        50% { box-shadow: 0 0 0 8px rgba(0,0,0,0); }
+        0%, 100% { box-shadow: 0 0 0 0 rgba(45,73,104,.45); }
+        50% { box-shadow: 0 0 0 8px rgba(45,73,104,0); }
     }
     .tool-chip {
         display: inline-block; padding: 4px 10px; border-radius: 999px;
-        background: rgba(0,0,0,.1); border: 1px solid var(--n-line);
+        background: rgba(45,73,104,.1); border: 1px solid var(--n-line);
         color: var(--n-brown-2); font-size: .72rem; font-weight: 700; margin: 2px 2px 2px 0;
     }
     .agent-card.disabled { opacity: .5; filter: grayscale(.5); }
     .agent-card.disabled .emp-ava { background: var(--n-sand-2); color: var(--n-brown-2); }
     .task-line { display: inline-flex; align-items: center; gap: 8px; font-size: .82rem; color: var(--n-brown-2); }
-    .task-line i { color: #111111; }
+    .task-line i { color: #2d4968; }
     .feed-list { display: flex; flex-direction: column; }
     .feed-item {
         display: flex; gap: 10px; padding: 9px 0; align-items: flex-start;
-        border-bottom: 1px dashed rgba(0,0,0,.07); font-size: .85rem;
+        border-bottom: 1px dashed rgba(45,73,104,.07); font-size: .85rem;
         animation: fadeIn .45s ease; color: var(--n-brown-2);
     }
     .feed-item:last-child { border-bottom: none; }
@@ -273,7 +273,7 @@
     .rev-ava {
         width: 42px; height: 42px; border-radius: 50%; flex: 0 0 auto;
         display: grid; place-items: center; font-weight: 800; color: #ffffff;
-        background: linear-gradient(135deg, #111111, #111111 60%, #111111);
+        background: linear-gradient(135deg, #2d4968, #2d4968 60%, #2d4968);
     }
     .toggle-switch { position: relative; display: inline-block; width: 38px; height: 21px; }
     .toggle-switch input { opacity: 0; width: 0; height: 0; }
@@ -285,8 +285,8 @@
         content: ""; position: absolute; width: 15px; height: 15px; border-radius: 50%;
         left: 3px; top: 2px; background: var(--n-brown-2); transition: .2s;
     }
-    .toggle-switch input:checked + .slider { background: #111111; border-color: #111111; }
-    .toggle-switch input:checked + .slider::before { transform: translateX(17px); background: #111111; }
+    .toggle-switch input:checked + .slider { background: #2d4968; border-color: #2d4968; }
+    .toggle-switch input:checked + .slider::before { transform: translateX(17px); background: #2d4968; }
     [dir="ltr"] .toggle-switch .slider::before { left: auto; right: 3px; }
     [dir="ltr"] .toggle-switch input:checked + .slider::before { transform: translateX(-17px); }
 </style>
@@ -391,7 +391,7 @@
                 <div class="flex items-start gap-3">
                     <div class="emp-ava ${off ? 'muted' : ''}">${escapeHtml(letter)}</div>
                     <div class="min-w-0">
-                        <div style="font-size:.72rem;color:#111111;font-weight:700;">${escapeHtml(a.employee_no || 'AG-000')}</div>
+                        <div style="font-size:.72rem;color:#2d4968;font-weight:700;">${escapeHtml(a.employee_no || 'AG-000')}</div>
                         <h3 class="font-bold truncate" style="color:var(--n-brown);" title="${escapeHtml(a.title_ar || a.name)}">${escapeHtml(a.title_ar || a.name)}</h3>
                         <div style="font-size:.74rem;color:var(--n-brown-2);" class="truncate">
                             ${escapeHtml(a.dept || '')} · ${escapeHtml(CATEGORY_LABELS[a.category]?.ar || a.category)} · <code style="font-size:.7rem;">${escapeHtml((a.default_model || '').replace('gemini:gemini-', 'g-'))}</code>
@@ -411,15 +411,15 @@
                     <span class="task-line">${off ? '<span style="color:var(--n-earth);">—</span>' : `<i class="fas fa-circle-notch fa-spin"></i> ${escapeHtml(task)}`}</span>
                 </div>
                 <div class="flex flex-wrap">${tools}</div>
-                <div class="flex items-center justify-between mt-auto pt-2" style="border-top:1px dashed rgba(0,0,0,.08);">
+                <div class="flex items-center justify-between mt-auto pt-2" style="border-top:1px dashed rgba(45,73,104,.08);">
                     <div class="flex items-center gap-3" style="font-size:.78rem;color:var(--n-brown-2);">
-                        <span><i class="fas fa-tasks" style="color:#111111;"></i> ${baseDone(a) + ((i + Math.floor(tick / 15)) % 3)}</span>
-                        <span>${errors(a) ? `<i class="fas fa-exclamation-triangle" style="color:#b91c1c;"></i> ${errors(a)}` : '<i class="fas fa-check-circle" style="color:#111111;"></i>'}</span>
+                        <span><i class="fas fa-tasks" style="color:#2d4968;"></i> ${baseDone(a) + ((i + Math.floor(tick / 15)) % 3)}</span>
+                        <span>${errors(a) ? `<i class="fas fa-exclamation-triangle" style="color:#b91c1c;"></i> ${errors(a)}` : '<i class="fas fa-check-circle" style="color:#2d4968;"></i>'}</span>
                     </div>
                     <div class="flex items-center gap-2">
                         <button onclick="viewAgent('${escapeHtml(a.slug)}')" class="p-2 rounded-2xl hover:bg-black/10" style="color:var(--n-brown);" title="Inspect"><i class="fas fa-eye"></i></button>
-                        <button onclick="runAgent('${escapeHtml(a.slug)}')" class="p-2 rounded-2xl hover:bg-black/10" style="color:#111111;" title="Run"><i class="fas fa-play"></i></button>
-                        ${!a.is_system ? `<button onclick="editAgent('${escapeHtml(a.slug)}')" class="p-2 rounded-2xl hover:bg-black/10" style="color:#111111;" title="Edit"><i class="fas fa-edit"></i></button>` : ''}
+                        <button onclick="runAgent('${escapeHtml(a.slug)}')" class="p-2 rounded-2xl hover:bg-black/10" style="color:#2d4968;" title="Run"><i class="fas fa-play"></i></button>
+                        ${!a.is_system ? `<button onclick="editAgent('${escapeHtml(a.slug)}')" class="p-2 rounded-2xl hover:bg-black/10" style="color:#2d4968;" title="Edit"><i class="fas fa-edit"></i></button>` : ''}
                         ${!a.is_system ? `<button onclick="deleteAgent('${escapeHtml(a.slug)}')" class="p-2 rounded-2xl hover:bg-black/10" style="color:#b91c1c;" title="Delete"><i class="fas fa-trash"></i></button>` : ''}
                     </div>
                 </div>
@@ -450,7 +450,7 @@
                 <td class="p-4 font-mono text-sm" style="color:var(--n-brown-2);">${escapeHtml(a.default_model || '')}</td>
                 <td class="p-4">
                     <button onclick="viewAgent('${escapeHtml(a.slug)}')" class="p-2" title="View"><i class="fas fa-eye" style="color:var(--n-brown-2);"></i></button>
-                    <button onclick="runAgent('${escapeHtml(a.slug)}')" class="p-2" title="Run"><i class="fas fa-play" style="color:#111111;"></i></button>
+                    <button onclick="runAgent('${escapeHtml(a.slug)}')" class="p-2" title="Run"><i class="fas fa-play" style="color:#2d4968;"></i></button>
                 </td>
             </tr>`;
         }).join('');
@@ -481,9 +481,9 @@
 
     function setView(mode) {
         viewMode = mode;
-        document.getElementById('view-grid').style.background = mode === 'grid' ? '#111111' : 'transparent';
+        document.getElementById('view-grid').style.background = mode === 'grid' ? '#2d4968' : 'transparent';
         document.getElementById('view-grid').style.color = mode === 'grid' ? '#ffffff' : 'var(--n-brown-2)';
-        document.getElementById('view-table').style.background = mode === 'table' ? '#111111' : 'transparent';
+        document.getElementById('view-table').style.background = mode === 'table' ? '#2d4968' : 'transparent';
         document.getElementById('view-table').style.color = mode === 'table' ? '#ffffff' : 'var(--n-brown-2)';
         renderAgents(agents);
     }
@@ -519,8 +519,8 @@
             if (disabled.has(a.slug)) return;
             const st = agentState(idx);
             const who = `${a.employee_no || a.slug} · ${a.title_ar || a.name}`;
-            if (st === 'busy') addFeed('<i class="fas fa-robot"></i>', 'rgba(0,0,0,.3)', who, currentTask(a, idx), 'start');
-            if (st === 'done') addFeed('<i class="fas fa-circle-check"></i>', 'rgba(41,37,36,.14)', who, '✓ سلّم المهمة بنجاح', 'done');
+            if (st === 'busy') addFeed('<i class="fas fa-robot"></i>', 'rgba(45,73,104,.3)', who, currentTask(a, idx), 'start');
+            if (st === 'done') addFeed('<i class="fas fa-circle-check"></i>', 'rgba(38,61,90,.14)', who, '✓ سلّم المهمة بنجاح', 'done');
         });
     }
 
@@ -535,9 +535,9 @@
         if (roll < 0.12 && errors(a) > 0) {
             addFeed('<i class="fas fa-bolt"></i>', 'rgba(185,28,28,.22)', who, '✕ طلب إعادة محاولة على خطوة صغيرة', 'err');
         } else if (roll < 0.6) {
-            addFeed('<i class="fas fa-circle-notch fa-spin"></i>', 'rgba(0,0,0,.3)', who, currentTask(a, idx), 'work');
+            addFeed('<i class="fas fa-circle-notch fa-spin"></i>', 'rgba(45,73,104,.3)', who, currentTask(a, idx), 'work');
         } else {
-            addFeed('<i class="fas fa-circle-check"></i>', 'rgba(41,37,36,.14)', who, '✓ سلّم جزءاً من المهمة وجاهز للتالي', 'done');
+            addFeed('<i class="fas fa-circle-check"></i>', 'rgba(38,61,90,.14)', who, '✓ سلّم جزءاً من المهمة وجاهز للتالي', 'done');
         }
     }
 
@@ -548,7 +548,7 @@
             if (d.executions && d.executions.length > 0) {
                 d.executions.slice(0, 3).forEach(e => {
                     if (e.status === 'completed') {
-                        addFeed('<i class="fas fa-check-double"></i>', 'rgba(41,37,36,.14)', 'سير عمل', `✓ اكتمل: ${e.workflow_id}`, 'wf');
+                        addFeed('<i class="fas fa-check-double"></i>', 'rgba(38,61,90,.14)', 'سير عمل', `✓ اكتمل: ${e.workflow_id}`, 'wf');
                     } else if (e.status === 'failed') {
                         addFeed('<i class="fas fa-bolt"></i>', 'rgba(185,28,28,.22)', 'سير عمل', `✕ تعثر: ${e.workflow_id}`, 'wf');
                     }

@@ -92,7 +92,7 @@ def test_manual_values_and_view():
     b = cb.merge_manual({"name": "A", "source": "auto"}, color="#fc0", logo_url="https://x.example/l.png")
     assert b["color"] == "#FFCC00" and b["source"] == "auto+manual"
     v = cb.brand_view({"brand": b}, "Fallback")
-    assert v["has"] and v["ink"] == "#111111" and v["name"] == "A"
+    assert v["has"] and v["ink"] == "#2d4968" and v["name"] == "A"
     assert cb.brand_view({}, "شركة")["name"] == "شركة"
     with pytest.raises(cb.BrandFetchError):
         cb.merge_manual({}, color="red")

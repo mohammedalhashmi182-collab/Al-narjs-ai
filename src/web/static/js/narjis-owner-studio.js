@@ -54,7 +54,7 @@
   var list = $('clientList');
 
   function pill(text, strong) {
-    return el('span', 'inline-flex items-center px-3 py-1 rounded-full text-[10px] tracking-widest ' + (strong ? 'bg-[#111] text-white' : 'text-black/45 bg-black/[0.04]'), text);
+    return el('span', 'inline-flex items-center px-3 py-1 rounded-full text-[10px] tracking-widest ' + (strong ? 'bg-[#2d4968] text-white' : 'text-black/45 bg-black/[0.04]'), text);
   }
 
   function loadLeads() {
@@ -168,7 +168,7 @@
     k.steps.forEach(function (s, i) {
       var id = 'step-' + i;
       var li = el('li', 'flex items-start gap-3 px-3 py-2.5 rounded-lg bg-black/[0.02] border border-black/[0.04]');
-      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = id; cb.className = 'mt-1 accent-[#111]';
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = id; cb.className = 'mt-1 accent-[#2d4968]';
       cb.checked = done.indexOf(i) !== -1;
       cb.addEventListener('change', function () {
         var d = getDone().filter(function (x) { return x !== i; });
@@ -413,7 +413,7 @@
       ta.rows = 3; ta.maxLength = 2000; ta.id = 'cmdAnswers'; lab.htmlFor = ta.id;
       li.appendChild(lab); li.appendChild(ta);
       var row = el('div', 'mt-3 flex flex-wrap gap-2');
-      var go = el('button', 'px-5 py-2.5 bg-[#111] text-white text-sm rounded-xl hover:bg-[#333] transition-colors', T('أرسل الإجابات وشغّل', 'Answer and run'));
+      var go = el('button', 'px-5 py-2.5 bg-[#2d4968] text-white text-sm rounded-xl hover:bg-[#333] transition-colors', T('أرسل الإجابات وشغّل', 'Answer and run'));
       var skip = el('button', 'px-4 py-2.5 border border-black/10 text-black/60 text-sm rounded-xl hover:text-black', T('شغّل بدون إجابات', 'Run without answers'));
       go.type = 'button'; skip.type = 'button';
       go.addEventListener('click', function () { runCommand(text, ta.value.trim() || '—'); });
@@ -617,7 +617,7 @@
       ta.id = 'qText-' + d.id; lab.htmlFor = ta.id;
       c.appendChild(lab); c.appendChild(ta);
       var row = el('div', 'mt-4 flex flex-wrap items-center gap-2');
-      var ok = el('button', 'px-5 py-3 bg-[#111] text-white text-sm rounded-xl hover:bg-[#333] transition-colors tracking-widest disabled:opacity-40', T('اعتمد وأرسل', 'APPROVE & SEND'));
+      var ok = el('button', 'px-5 py-3 bg-[#2d4968] text-white text-sm rounded-xl hover:bg-[#333] transition-colors tracking-widest disabled:opacity-40', T('اعتمد وأرسل', 'APPROVE & SEND'));
       var save = el('button', 'px-4 py-3 border border-black/10 text-black/60 text-sm rounded-xl hover:text-black hover:border-black/25 transition-colors', T('حفظ التعديل', 'Save edit'));
       var no = el('button', 'ms-auto px-4 py-3 text-black/40 text-sm rounded-xl hover:text-black/75 transition-colors', T('رفض', 'Reject'));
       [ok, save, no].forEach(function (b) { b.type = 'button'; row.appendChild(b); });
@@ -637,7 +637,7 @@
             var link = waLink(res.wa_me_link || d.recipient, text);
             msg.textContent = T('خارج نافذة ٢٤ ساعة لواتساب، ولا يوجد قالب معتمد. أرسلها من واتسابك:', 'Outside the 24h WhatsApp window with no approved template. Send it from your WhatsApp:');
             if (link) {
-              var a = el('a', 'ms-2 inline-block px-4 py-2 rounded-xl bg-[#111] text-white', T('افتح واتساب', 'Open WhatsApp'));
+              var a = el('a', 'ms-2 inline-block px-4 py-2 rounded-xl bg-[#2d4968] text-white', T('افتح واتساب', 'Open WhatsApp'));
               a.href = link; a.target = '_blank'; a.rel = 'noopener noreferrer'; msg.appendChild(a);
               if (d.lead_id) a.addEventListener('click', function () { api('/api/acquisition/leads/' + encodeURIComponent(d.lead_id) + '/status', { status: 'CONTACTED', channel: 'whatsapp' }).catch(function () {}); });
             }

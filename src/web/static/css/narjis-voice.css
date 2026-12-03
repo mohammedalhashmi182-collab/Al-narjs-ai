@@ -12,11 +12,11 @@
   padding: 10px 16px;
   border-radius: 999px;
   background: rgba(255, 255, 255, .88);
-  color: #1a1a1a;
-  border: 1px solid rgba(26, 26, 26, .22);
+  color: #263d5a;
+  border: 1px solid rgba(38, 61, 90, .22);
   font: 800 15px/1.2 inherit;
   text-decoration: none;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 10px 28px rgba(45, 73, 104, 0.28);
 }
 .nj-voice-launch svg {
   width: 22px;
@@ -26,7 +26,7 @@
 .nj-voice-launch:hover,
 .nj-voice-launch:focus-visible {
   background: rgba(255, 255, 255, .96);
-  color: #1a1a1a;
+  color: #263d5a;
   outline: 2px solid #ffffff;
   outline-offset: 3px;
 }
@@ -34,14 +34,14 @@
 @media (max-width: 980px) {
   .nj #heroWhatsapp { display: none; }
   .nj .mbar #mbarWhatsapp {
-    border-color: rgba(26, 26, 26, .22);
-    color: #1a1a1a;
+    border-color: rgba(38, 61, 90, .22);
+    color: #263d5a;
     font-weight: 800;
   }
 }
 #heroWhatsapp {
-  border-color: rgba(26, 26, 26, .22);
-  color: #1a1a1a;
+  border-color: rgba(38, 61, 90, .22);
+  color: #263d5a;
   font-weight: 800;
 }
 /* Landing keeps the pill above the desktop mobile action bar. */

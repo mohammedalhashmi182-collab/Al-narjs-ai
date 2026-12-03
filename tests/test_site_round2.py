@@ -172,5 +172,5 @@ def test_about_service_cards_set_dark_text_on_light_background(client):
     for path in ("/ar/about", "/en/about"):
         html = client.get(path).text
         rule = _re.search(r"\.ab-card\{[^}]*\}", html).group(0)
-        assert "background:#0b0b0b" in rule and "color:#ffffff" in rule
+        assert "background:#2d4968" in rule and "color:#ffffff" in rule
         assert _re.search(r"\.ab-card p\{[^}]*color:#b3b3b3", html)

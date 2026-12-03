@@ -41,14 +41,10 @@ For local coding agents only, `opencode.json` exposes the optional **Genspark LL
 
 ## Visual identity
 
-**Owner directive (strict, 2 Dec 2026):** Al-Narjis has no fixed design rules. There are no approved or fixed brand colours (do not treat `#FF5A36` or any other hex as an official or approved colour), no requirement to use a single geometric shape, and no frozen code except that the main production site remains **https://alnarjisai.com**. The team must keep adapting to every new lawful and secure development, keep improving its skills and creativity while working, and aim for the highest quality in implementation, execution and output, keeping up with what is newest and secure in the world and on the web.
+**Owner directive — 3 Dec 2026.** Do not use orange, black or near-black as brand colours in any Al-Narjis-controlled output. This applies to the public site, cookie consent, checkout, invoice and receipt templates, owner tools, demos, documents, and external marketing. Use the current cool palette in `docs/design-system.md`. Keep the brand setting separate from colours controlled by external payment providers.
 
-**توجيه المالك (صارم وبأمر منه):** لا ألوان ثابتة، لا اقتصار على شكل هندسي واحد، لا كود ثابت غير أن الموقع الرئيسي يبقى alnarjisai.com. المطلوب مواكبة كل تطور نظامي وآمن، وتطوير المهارات والإبداع أثناء العمل، وأعلى جودة في التطبيق والتنفيذ والإخراج.
+**توجيه المالك — 3 ديسمبر 2026.** البرتقالي والأسود ودرجاته القريبة ممنوعة في واجهات النرجس ومخرجاتها، بما فيها الكوكيز والدفع والفواتير والديموهات والتسويق الخارجي. استخدم التركواز والأزرق البحري والخلفيات الفاتحة.
 
-`docs/design-system.md` and the live CSS describe the site as it is today, not a frozen brand law. Do not change CSS, templates, or visual-enforcement tests in a docs-only change. Visual evolution happens in a separate owner-approved PR and may update tokens, CSS, and tests together.
-
-- The live public CSS currently uses black, white, and orange `#FF5A36` (tokens in `src/web/static/css/narjis.css`). That is the present implementation, not an approved palette.
-- The owner console is currently the dark counterpart (`narjis-dark-admin.css`).
 - The live site currently uses **Cairo**. `Tajawal`, `Almarai`, `Manrope` and the previous IBM Plex/Inter pairing are retired on the current pages, unless a later owner-approved visual PR changes typography.
 - Layout currently uses an 8pt grid and soft card radii; conversation surfaces currently use `--r-bubble: 20px` with one `8px` corner. These are present implementation notes, not a mandate to keep a single geometry.
 - The paper plane and the brand disc come from `src/web/templates/partials/_telegram_mark.html` (`tg_plane`, `tg_plane_cls`, `tg_badge`). The disc takes its colour from `var(--green)`, never a hard-coded hex, and never an icon-font glyph.
