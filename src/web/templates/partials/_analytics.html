@@ -1,9 +1,9 @@
 {#
   Consent-gated analytics. Nothing non-essential (Meta pixel, Google tag) loads
-  unless a stored ``narjs_consent=granted`` preference already exists. A
-  refusal (``denied``) is remembered and nothing is loaded. Essential cookies
-  (language, session) are not affected. Page code already guards calls with
-  ``if (window.fbq)``.
+  until the visitor accepts in the cookie banner; a refusal is remembered for
+  180 days and nothing is loaded. The choice lives in the first-party cookie
+  ``narjs_consent`` (granted|denied). Essential cookies (language, session)
+  are not affected. Page code already guards calls with ``if (window.fbq)``.
 #}
 {% if settings.meta_pixel_id or settings.gtag_id %}
 <script>
@@ -33,7 +33,48 @@
         {% endif %}
     }
     window.narjsConsent = { read: read, set: function (v) { store(v); if (v === 'granted') load(); } };
-    if (read() === 'granted') load();
+    var state = read();
+    if (state === 'granted') { load(); return; }
+    if (state === 'denied') return;
+    function banner() {
+        var ar = (document.documentElement.lang || 'ar').indexOf('ar') === 0;
+        var b = document.createElement('div');
+        b.id = 'cookieConsent'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-live', 'polite');
+        b.setAttribute('lang', ar ? 'ar' : 'en'); b.setAttribute('dir', ar ? 'rtl' : 'ltr');
+        if (!document.getElementById('cookieConsentCss')) {
+            var st = document.createElement('style'); st.id = 'cookieConsentCss';
+            st.textContent = '#cookieConsent{position:fixed;inset-inline:0;left:0;right:0;bottom:0;z-index:60;max-width:none;margin:0;display:flex;align-items:center;gap:12px;background:#0b0b0b;color:#ffffff;border:0;border-top:1px solid rgba(255,255,255,.16);border-radius:0;padding:8px 16px;box-shadow:none;font:13px/1.35 system-ui,sans-serif}'
+                + '#cookieConsent p{margin:0;flex:1;min-width:0} #cookieConsent a{color:var(--nj-accent,#ff5a1f)} #cookieConsent .cc-row{display:flex;gap:8px;flex-wrap:nowrap}'
+                + '#cookieConsent button{cursor:pointer;border-radius:8px;padding:6px 12px;font:inherit;font-weight:700;border:1px solid rgba(255,255,255,.24);background:transparent;color:#ffffff;white-space:nowrap} #cookieConsent button.pri{background:var(--nj-accent,#ff5a1f);border-color:var(--nj-accent,#ff5a1f);color:#0b0b0b}'
+                + '#cookieConsent .cc-short{display:none}'
+                + '@media (max-width:640px){ #cookieConsent{padding:6px 10px;font-size:12px;gap:8px}'
+                + '#cookieConsent p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #cookieConsent .cc-long{display:none} #cookieConsent .cc-short{display:inline}'
+                + '#cookieConsent button{padding:5px 10px}}';
+            document.head.appendChild(st);
+        }
+        var p = document.createElement('p');
+        var lg = document.createElement('span'); lg.className = 'cc-long';
+        lg.textContent = ar
+            ? 'نستخدم ملفات تعريف ارتباط ضرورية لتشغيل الموقع. ونستخدم ملفات قياس وإعلانات (Meta وGoogle) فقط إذا وافقت.'
+            : 'We use essential cookies to run the site. Measurement and advertising cookies (Meta, Google) are used only if you accept.';
+        var sh = document.createElement('span'); sh.className = 'cc-short';
+        sh.textContent = ar ? 'ملفات قياس فقط بموافقتك.' : 'Analytics cookies only with consent.';
+        p.appendChild(lg); p.appendChild(sh);
+        var a = document.createElement('a'); a.href = '/privacy';
+        a.textContent = ar ? ' الخصوصية' : ' Privacy'; p.appendChild(a);
+        var row = document.createElement('div'); row.className = 'cc-row';
+        function btn(id, label, v, primary) {
+            var x = document.createElement('button'); x.type = 'button'; x.id = id; x.textContent = label;
+            if (primary) x.className = 'pri';
+            x.addEventListener('click', function () { window.narjsConsent.set(v); b.remove(); document.body.classList.remove('has-consent-banner'); });
+            row.appendChild(x);
+        }
+        btn('cookieAccept', ar ? 'موافقة' : 'Accept', 'granted', true);
+        btn('cookieReject', ar ? 'رفض' : 'Reject', 'denied', false);
+        b.appendChild(p); b.appendChild(row); document.body.appendChild(b);
+        document.body.classList.add('has-consent-banner');
+    }
+    if (document.body) banner(); else document.addEventListener('DOMContentLoaded', banner);
 })();
 </script>
 {% endif %}

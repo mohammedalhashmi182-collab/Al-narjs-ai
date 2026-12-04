@@ -33,7 +33,7 @@ def _build_message(
     attachments: Optional[list[tuple[str, bytes, str]]] = None,
 ) -> EmailMessage:
     msg = EmailMessage()
-    from_name = "النرجس للذكاء الاصطناعي | Al Narjis AI"
+    from_name = "النرجس للذكاء الاصطناعي | Al-Narjis AI"
     from_addr = settings.smtp_from or settings.smtp_username
     msg["From"] = formataddr((from_name, from_addr))
     msg["To"] = to
@@ -56,7 +56,7 @@ def _send_http_sync(
     html: Optional[str],
     attachments: Optional[list[tuple[str, bytes, str]]] = None,
 ) -> None:
-    from_name = "النرجس للذكاء الاصطناعي | Al Narjis AI"
+    from_name = "النرجس للذكاء الاصطناعي | Al-Narjis AI"
     payload = {
         "sender": {"email": settings.smtp_from or settings.smtp_username, "name": from_name},
         "to": [{"email": to}],
@@ -147,9 +147,8 @@ def _pricing_html() -> str:
 def _welcome_html(name: str) -> str:
     return f"""
     <div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #e3dcc8;border-radius:14px;overflow:hidden;">
-      <div style="background:#0b3d2e;color:#e6c665;text-align:center;padding:22px;">
-        <div style="font-size:20px;font-weight:bold;color:#fff;">النرجس للذكاء الاصطناعي</div>
-        <div style="font-size:12px;letter-spacing:2px;color:#e6c665;">AL-NARJIS AI · RIYADH</div>
+      <div style="background:#12100d;text-align:center;padding:22px 16px;">
+        <img src="https://alnarjisai.com/static/brand/alnarjis-logo.png" alt="النرجس AL-NARJIS AI" width="280" style="max-width:100%;height:auto;border:0;">
       </div>
       <div style="padding:26px;color:#3f3526;font-size:15px;line-height:1.9;">
         <p>أهلاً <b>{name}</b>،</p>
@@ -175,7 +174,7 @@ async def send_welcome(to: str, name: str) -> bool:
 شكراً لاختيارك النرجس للذكاء الاصطناعي. الدعم عبر البريد AlNarjisai@gmail.com، وتسليم العمل يتم بالبريد.
 
 — فريق النرجس
-Al Narjis AI · Riyadh""",
+Al-Narjis AI · Riyadh""",
         html=_welcome_html(name),
     )
 
@@ -205,9 +204,8 @@ def _followup_html(step: int, name: str) -> str:
     link = _PRICING_LINK
     return f"""
     <div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #e3dcc8;border-radius:14px;overflow:hidden;">
-      <div style="background:#0b3d2e;color:#e6c665;text-align:center;padding:22px;">
-        <div style="font-size:20px;font-weight:bold;color:#fff;">النرجس للذكاء الاصطناعي</div>
-        <div style="font-size:12px;letter-spacing:2px;color:#e6c665;">AL-NARJIS AI · RIYADH</div>
+      <div style="background:#12100d;text-align:center;padding:22px 16px;">
+        <img src="https://alnarjisai.com/static/brand/alnarjis-logo.png" alt="النرجس AL-NARJIS AI" width="280" style="max-width:100%;height:auto;border:0;">
       </div>
       <div style="padding:26px;color:#3f3526;font-size:15px;line-height:1.9;">
         <p>أهلاً <b>{name}</b>،</p>
@@ -247,7 +245,7 @@ async def send_followup(step: int, to: str, name: str) -> bool:
 اطلع عليها الآن: https://alnarjisai.com/pricing
 
 — فريق النرجس
-Al Narjis AI · Riyadh""",
+Al-Narjis AI · Riyadh""",
         html=_followup_html(step, name),
     )
 
@@ -279,9 +277,8 @@ def _invoice_html(payment, base_halalas: int, vat_halalas: int, total_halalas: i
 
     return f"""
     <div dir="{ 'rtl' if ar else 'ltr' }" style="font-family:Tahoma,Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #d8d0bd;border-radius:14px;overflow:hidden;">
-      <div style="background:#0a0b0e;color:#e6c98a;text-align:center;padding:22px;">
-        <div style="font-size:20px;font-weight:bold;color:#fff;">النرجس للذكاء الاصطناعي</div>
-        <div style="font-size:11px;letter-spacing:2px;color:#c8a45e;">AL-NARJIS AI · RIYADH</div>
+      <div style="background:#12100d;text-align:center;padding:22px 16px;">
+        <img src="https://alnarjisai.com/static/brand/alnarjis-logo.png" alt="النرجس AL-NARJIS AI" width="280" style="max-width:100%;height:auto;border:0;">
       </div>
       <div style="padding:26px;color:#2b2620;font-size:14px;line-height:1.8;">
         <div style="display:flex;justify-content:space-between;font-weight:bold;border-bottom:2px solid #0a0b0e;padding-bottom:10px;">
@@ -306,7 +303,7 @@ def _invoice_html(payment, base_halalas: int, vat_halalas: int, total_halalas: i
           </tr>
         </table>
         <p style="color:#6b7280;font-size:12px;margin-top:16px;">
-          {'شكراً لثقتك بالنرجس للذكاء الاصطناعي.' if ar else 'Thank you for choosing Al Narjis AI.'}
+          {'شكراً لثقتك بالنرجس للذكاء الاصطناعي.' if ar else 'Thank you for choosing Al-Narjis AI.'}
           {' 🧾' if not ar else ''}
         </p>
       </div>
@@ -318,10 +315,10 @@ async def send_invoice(payment, base_halalas: int, total_halalas: int, locale: s
     if not payment.customer_email and not to:
         return False
     vat = total_halalas - base_halalas
-    subject = "فاتورتك من النرجس للذكاء الاصطناعي" if locale == "ar" else "Your invoice from Al Narjis AI"
+    subject = "فاتورتك من النرجس للذكاء الاصطناعي" if locale == "ar" else "Your invoice from Al-Narjis AI"
     return await send_email(
         to=to or payment.customer_email,
         subject=subject,
-        body=f"Al Narjis AI · Invoice {str(payment.id)[:8].upper()} · {total_halalas / 100:,.2f} SAR",
+        body=f"Al-Narjis AI · Invoice {str(payment.id)[:8].upper()} · {total_halalas / 100:,.2f} SAR",
         html=_invoice_html(payment, base_halalas, vat, total_halalas, locale),
     )

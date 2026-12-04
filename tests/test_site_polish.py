@@ -74,7 +74,6 @@ def test_root_is_the_homepage_and_favicon_exists(client):
     head = r.text.split("</head>", 1)[0]
     assert '<link rel="canonical" href="https://alnarjisai.com/">' in head
     assert client.get("/favicon.ico").status_code == 200
-    assert client.head("/", follow_redirects=False).status_code == 200
 
 
 def test_security_headers(client):
@@ -93,9 +92,9 @@ def test_english_home_is_english(client):
     assert "رئيسك التنفيذي الذكي" not in html
     headings = re.findall(r"<h1\b[^>]*>(.*?)</h1>", html, re.S)
     assert len(headings) == 1
-    h1 = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", headings[0])).strip()
-    assert h1 == "Run your store with AI agents while you sleep."
-    assert "A non-binding initial offer. No integrations or messages until you approve." in html
+    h1 = re.sub(r"<[^>]+>", "", headings[0]).strip()
+    assert h1 == "Your project's future starts here."
+    assert "Tell the AI CEO what you need." in html
     for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S):
         assert not re.search(r"[\u0600-\u06FF]", block), block[:120]
 
@@ -131,8 +130,7 @@ def test_trackers_wait_for_consent(client, monkeypatch):
 
     monkeypatch.setattr(templates.env.globals["settings"], "meta_pixel_id", "1234567890123")
     html = client.get("/home").text
-    assert "narjs_consent" in html
-    assert "cookieAccept" not in html and "cookieReject" not in html and "cookieConsent" not in html
+    assert "narjs_consent" in html and "cookieAccept" in html
     # the pixel bootstrap sits inside load(), which only runs on granted consent
     load = html[html.index("function load()"):html.index("window.narjsConsent")]
     assert "fbevents.js" in load

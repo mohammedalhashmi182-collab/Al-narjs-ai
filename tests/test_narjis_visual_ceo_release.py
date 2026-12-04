@@ -111,10 +111,9 @@ def test_ceo_visual_blueprint_in_real_browser(lang, width, problem):
         page.on("pageerror", lambda err: errors.append(str(err)))
         page.goto(f"http://testserver/{lang}/home")
         assert page.locator("#ngHeroForm").is_visible()
-        assert page.locator("#ceoWorkspace").count() == 0
         page.locator("#ngHeroProblem").fill(problem)
         page.locator("#ngHeroForm button[type=submit]").click()
-        offer = page.locator("#ngcThread .ngc-offer")
+        offer = page.locator("#ceoResult")
         offer.wait_for(timeout=12000)
         text = offer.inner_text()
         assert "790" in text
@@ -165,10 +164,8 @@ def test_crystal_motion_scroll_and_keyboard_pause(lang, width, reduce):
         page.on("pageerror", lambda err: errors.append(str(err)))
         assert page.goto(f"http://testserver/{lang}/home").status == 200
         paths = page.locator("main > section[id]").evaluate_all("(els) => els.slice(0,6).map(e => e.id)")
-        assert paths == ["start-ceo", "platform", "agents", "workflow", "integrations", "security"]
+        assert paths == ["top", "how", "team", "results", "services", "consult"]
         assert page.locator("#agGlassMotion").count() == 0
-        assert page.locator("#how").count() == 0
-        assert page.locator("#ceoWorkspace").count() == 0
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         assert page.evaluate("location.pathname") == f"/{lang}/home"
         assert not errors, errors

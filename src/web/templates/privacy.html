@@ -4,24 +4,19 @@
 <html lang="{{ _lang }}" dir="{{ 'rtl' if _lang == 'ar' else 'ltr' }}">
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" href="/static/favicon.svg?v=20261204" type="image/svg+xml">
-    <link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
-    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
-    <link rel="manifest" href="/static/site.webmanifest?v=20261204">
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/brand/favicon.png" type="image/png" sizes="48x48">
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+    <link rel="manifest" href="/static/site.webmanifest">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="index,follow">
-    <title>{% if _lang == 'ar' %}سياسة الخصوصية | النرجس للذكاء الاصطناعي{% else %}Privacy Policy | Al Narjis AI{% endif %}</title>
-    <meta name="description" content="{% if _lang == 'ar' %}سياسة خصوصية النرجس للذكاء الاصطناعي: كيف نجمع بياناتك ونستخدمها ونحميها.{% else %}Al Narjis AI privacy policy: how we collect, use and protect your data.{% endif %}">
+    <title>{% if _lang == 'ar' %}سياسة الخصوصية | النرجس للذكاء الاصطناعي{% else %}Privacy Policy | Al-Narjis AI{% endif %}</title>
+    <meta name="description" content="{% if _lang == 'ar' %}سياسة خصوصية النرجس للذكاء الاصطناعي: ما نجمعه، ولماذا، وكيف تطلب حذف بياناتك.{% else %}Al-Narjis AI privacy policy: what we collect, why, and how to request deletion.{% endif %}">
     <link rel="canonical" href="https://alnarjisai.com/{{ _lang }}/privacy">
     <link rel="alternate" hreflang="ar" href="https://alnarjisai.com/ar/privacy">
     <link rel="alternate" hreflang="en" href="https://alnarjisai.com/en/privacy">
     <link rel="alternate" hreflang="x-default" href="https://alnarjisai.com/ar/privacy">
-    <meta property="og:title" content="{% if _lang == 'ar' %}سياسة الخصوصية | النرجس للذكاء الاصطناعي{% else %}Privacy Policy | Al Narjis AI{% endif %}">
-    <meta property="og:description" content="{% if _lang == 'ar' %}سياسة خصوصية النرجس للذكاء الاصطناعي: كيف نجمع بياناتك ونستخدمها ونحميها.{% else %}Al Narjis AI privacy policy: how we collect, use and protect your data.{% endif %}">
-    <meta property="og:url" content="https://alnarjisai.com/{{ _lang }}/privacy">
     <meta property="og:image" content="https://alnarjisai.com/brand/og-image.jpg">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="https://alnarjisai.com/brand/og-image.jpg">
     <link rel="stylesheet" href="/static/css/narjis.css">
     <link rel="stylesheet" href="/static/css/narjis-luxury.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -29,7 +24,6 @@
     </style>
 </head>
 <body data-lang="{{ _lang }}" class="luxury bg-sand min-h-screen">
-<p class="lang-switch" style="text-align:center;padding:12px 16px;margin:0"><a href="/{{ 'en' if _lang == 'ar' else 'ar' }}/privacy" style="color:#c2410c;font-weight:700">{{ 'English' if _lang == 'ar' else 'العربية' }}</a></p>
     <div class="n-hero" style="padding:56px 20px 40px;">
         <div class="max-w-3xl mx-auto">
             <a href="/home" style="color:var(--n-brown-2);font-size:0.9rem;text-decoration:none;">&larr; {% if _lang == 'ar' %}<span>العودة للرئيسية</span>{% else %}<span data-inline>Back to home</span>{% endif %}</a>
@@ -38,7 +32,7 @@
 
             <div class="n-card mt-6" style="padding:28px;line-height:1.9;">
                 {% if _lang == 'ar' %}<h2 class="n-title text-lg">1. من نحن</h2>{% else %}<h2 class="n-title text-lg" data-inline>1. Who we are</h2>{% endif %}
-                {% if _lang == 'ar' %}<p class="n-sub" style="font-size:0.95rem;">«النرجس للذكاء الاصطناعي» هي منصة تجارية (وثيقة عمل حر FL-272182297)، الرياض، المملكة العربية السعودية.</p>{% else %}<p class="n-sub" style="font-size:0.95rem;" data-inline>Al Narjis AI (النرجس) is a platform (Freelance document No. FL-272182297), Riyadh, Kingdom of Saudi Arabia.</p>{% endif %}
+                {% if _lang == 'ar' %}<p class="n-sub" style="font-size:0.95rem;">«النرجس للذكاء الاصطناعي» هي منصة تجارية (وثيقة عمل حر FL-272182297)، الرياض، المملكة العربية السعودية.</p>{% else %}<p class="n-sub" style="font-size:0.95rem;" data-inline>Al-Narjis AI (النرجس) is a platform (Freelance document No. FL-272182297), Riyadh, Kingdom of Saudi Arabia.</p>{% endif %}
 
                 {% if _lang == 'ar' %}<h2 class="n-title text-lg mt-5">2. البيانات التي نجمعها</h2>{% else %}<h2 class="n-title text-lg mt-5" data-inline>2. Data we collect</h2>{% endif %}
                 {% if _lang == 'ar' %}<p class="n-sub" style="font-size:0.95rem;">عند استخدامك الموقع (نموذج الطلب، المستشار الذكي، أو بوابة العميل) نجمع: الاسم، رقم الجوال، البريد الإلكتروني، ومحتوى استفساراتك، وأساس قانوني لذلك هو الموافقة وتنفيذ العقد. نجمع الحد الأدنى اللازم لتقديم الخدمة فقط.</p>
@@ -61,13 +55,13 @@
 {% if _lang == 'ar' %}<p class="n-sub" style="font-size:0.95rem;">صفحة حزمة المستندات تقبل جدولاً أو وصفاً لبناء تقرير وملف إكسل وعرض تقديمي. الملف المرفوع والنتيجة يبقيان في ذاكرة الخادم ثلاثين دقيقة حتى يكتمل التحميل، ثم يُحذفان. لا نستخدم هذه الملفات لتدريب النماذج، ولا نرسلها بالبريد إلا إلى بريد حساب العميل المسجّل عندما يبني الحزمة من البوابة وهو على اشتراك نشط. يمكنك طلب الحذف عبر <a href="/data-deletion" style="color:var(--n-gold);">تعليمات حذف البيانات</a>.</p>{% else %}<p class="n-sub" style="font-size:0.95rem;" data-inline>The document-pack page accepts a spreadsheet or a brief and builds a report, an Excel file and a slide deck. The upload and the result stay in server memory for thirty minutes so the download can finish, then they are deleted. We do not use these files to train models, and we email them only to the email on the client's own account when they build the pack from the portal on an active subscription. You can ask for deletion via the <a href="/data-deletion" style="color:var(--n-gold);">data deletion instructions</a>.</p>{% endif %}
 
 {% if _lang == 'ar' %}<h2 class="n-title text-lg mt-5">4. ملفات تعريف الارتباط</h2>{% else %}<h2 class="n-title text-lg mt-5" data-inline>4. Cookies</h2>{% endif %}
-                {% if _lang == 'ar' %}<p class="n-sub" style="font-size:0.95rem;">تحفظ ملفات تعريف الارتباط الضرورية لغة العرض والجلسة. لا نحمّل أدوات قياس أو إعلانات من ميتا وGoogle إلا إذا كان تفضيلك للقياس محفوظاً مسبقاً، وذلك عند تفعيل هذه الأدوات.</p><p class="n-sub" style="font-size:0.95rem;">قد تطلب نماذج التسجيل موافقة منفصلة على ربط بيانات الحملة (UTM) ومؤشر وجود إحالة من ميتا بطلبك. نحفظ المؤشر دون معرّف النقرة نفسه. يمكنك إرسال الطلب دون الموافقة، وطلب حذف بيانات الحملة وفق الخطوات أدناه.</p>{% else %}<p class="n-sub" style="font-size:0.95rem;" data-inline>Essential cookies remember your language and session. We do not load Meta or Google measurement tags unless a previously stored measurement preference allows it, and only where those tools are configured.</p><p class="n-sub" style="font-size:0.95rem;" data-inline>Registration forms may ask separately for permission to attach campaign parameters (UTM) and a Meta referral indicator to your request. We store the indicator without the click ID. You can submit without agreeing and request deletion of the campaign data as described below.</p>{% endif %}
+                {% if _lang == 'ar' %}<p class="n-sub" style="font-size:0.95rem;">تحفظ ملفات تعريف الارتباط الضرورية لغة العرض والجلسة وتفضيلك للقياس. إذا وافقت عبر إشعار ملفات تعريف الارتباط، فقد نستخدم أدوات ميتا وGoogle لقياس الزيارات والتحويلات عند تفعيلها.</p><p class="n-sub" style="font-size:0.95rem;">قد تطلب نماذج التسجيل موافقة منفصلة على ربط بيانات الحملة (UTM) ومؤشر وجود إحالة من ميتا بطلبك. نحفظ المؤشر دون معرّف النقرة نفسه. يمكنك إرسال الطلب دون الموافقة، وطلب حذف بيانات الحملة وفق الخطوات أدناه.</p>{% else %}<p class="n-sub" style="font-size:0.95rem;" data-inline>Essential cookies remember your language, session and measurement preference. If you accept measurement in the cookie banner, we may use Meta and Google tags to measure visits and conversions where configured.</p><p class="n-sub" style="font-size:0.95rem;" data-inline>Registration forms may ask separately for permission to attach campaign parameters (UTM) and a Meta referral indicator to your request. We store the indicator without the click ID. You can submit without agreeing and request deletion of the campaign data as described below.</p>{% endif %}
 
                 {% if _lang == 'ar' %}<h2 class="n-title text-lg mt-5">5. حقوقك</h2>{% else %}<h2 class="n-title text-lg mt-5" data-inline>5. Your rights</h2>{% endif %}
                 {% if _lang == 'ar' %}<p class="n-sub" style="font-size:0.95rem;">يحق لك طلب الوصول إلى بياناتك أو تصحيحها أو حذفها، أو سحب موافقتك، بمراسلتنا على البريد الإلكتروني المبين أدناه. لمعرفة آلية حذف البيانات راجع <a href="/data-deletion" style="color:var(--n-gold);">تعليمات حذف البيانات</a>. نعالج الطلب بحسب الأنظمة المنطبقة على بياناتك.</p>{% else %}<p class="n-sub" style="font-size:0.95rem;" data-inline>You may request access to, correction or deletion of your personal data, or withdraw consent, by emailing us at the address below. For the deletion process, see our <a href="/data-deletion" style="color:var(--n-gold);">Data Deletion Instructions</a>. We handle requests under the data protection laws applicable to your data.</p>{% endif %}
 
                 {% if _lang == 'ar' %}<h2 class="n-title text-lg mt-5">6. تواصل معنا</h2>{% else %}<h2 class="n-title text-lg mt-5" data-inline>6. Contact</h2>{% endif %}
-                {% if _lang == 'ar' %}<p class="n-sub" style="font-size:0.95rem;">منصة النرجس (وثيقة عمل حر FL-272182297) — الرياض، المملكة العربية السعودية. التواصل عبر البريد: <a href="mailto:AlNarjisai@gmail.com" dir="ltr" style="color:#ff5a36;font-weight:600;unicode-bidi:isolate">AlNarjisai@gmail.com</a>.</p>{% else %}<p class="n-sub" style="font-size:0.95rem;" data-inline>Al-Narjis (Freelance document No. FL-272182297) — Riyadh, Saudi Arabia. Contact us by email: <a href="mailto:AlNarjisai@gmail.com" dir="ltr" style="color:#ff5a36;font-weight:600;unicode-bidi:isolate">AlNarjisai@gmail.com</a>.</p>{% endif %}
+                {% if _lang == 'ar' %}<p class="n-sub" style="font-size:0.95rem;">منصة النرجس (وثيقة عمل حر FL-272182297) — الرياض، المملكة العربية السعودية. التواصل عبر البريد: <a href="mailto:AlNarjisai@gmail.com" dir="ltr" style="color:var(--nj-accent, #ff5a1f);font-weight:600;unicode-bidi:isolate">AlNarjisai@gmail.com</a>.</p>{% else %}<p class="n-sub" style="font-size:0.95rem;" data-inline>Al-Narjs (Freelance document No. FL-272182297) — Riyadh, Saudi Arabia. Contact us by email: <a href="mailto:AlNarjisai@gmail.com" dir="ltr" style="color:var(--nj-accent, #ff5a1f);font-weight:600;unicode-bidi:isolate">AlNarjisai@gmail.com</a>.</p>{% endif %}
             </div>
         </div>
     </div>

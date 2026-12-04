@@ -68,6 +68,18 @@ def test_service_page_is_canonical_and_marked_up(client: TestClient, slug: str) 
     assert "wa.me/" not in en.text
 
 
+def test_home_links_to_services_and_uses_the_supplied_meta(client: TestClient) -> None:
+    html = client.get("/ar/home").text
+    assert 'id="services"' in html
+    assert "خدماتنا" in html
+    for slug in seo.SERVICE_SLUGS:
+        assert f'href="/services/{slug}"' in html
+    assert "<title>النرجس للذكاء الاصطناعي | رئيس تنفيذي ذكي وفريق وكلاء لأتمتة أعمال الشركات</title>" in html
+    assert 'property="og:title" content="النرجس للذكاء الاصطناعي | رئيس تنفيذي ذكي وفريق وكلاء لأتمتة أعمال الشركات"' in html
+    assert 'name="twitter:description" content="النرجس للذكاء الاصطناعي من الرياض:' in html
+    assert 'property="og:image:alt" content="شعار النرجس — حلول الذكاء الاصطناعي من الرياض"' in html
+    assert '<h1 class="display" id="hero-h">مستقبل مشروعك <em>يبدأ هنا.</em></h1>' in html
+    assert 'hreflang="x-default" href="https://alnarjisai.com/ar/home"' in html
 
 
 def test_blog_posts_expose_article_schema_and_a_service_link(client: TestClient) -> None:

@@ -2,7 +2,7 @@
    A soft burst of thin iridescent filaments with drifting sparks, drawn on a transparent
    Canvas2D so the page's own pale background shows through. No libraries, no network.
    Colours come only from the site palette: lavender, periwinkle, aqua, soft pink, pearl
-   white and deep indigo (#1E2347 family). No black fills, no orange.
+   white and deep ink. No black fills.
 
    Page contract (all calls optional and safe if this file is missing):
      NarjisOrb.setMode("idle"|"connecting"|"listening"|"thinking"|"speaking")
@@ -197,7 +197,7 @@
     var cr = R * (0.085 + 0.02 * ls) * idleScale * (1 + 0.06 * Math.sin(t * 1.9));
     g = ctx.createRadialGradient(cx, cy, 0, cx, cy, cr * 2.4);
     g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.2, "rgba(255,255,255,.9)");
-    g.addColorStop(0.45, "rgba(240,236,255,.55)"); g.addColorStop(0.75, "rgba(190,176,255,.16)"); g.addColorStop(1, "rgba(180,170,255,0)");
+    g.addColorStop(0.45, "rgba(240,236,255,.55)"); g.addColorStop(0.75, "rgba(255,194,26,.16)"); g.addColorStop(1, "rgba(180,170,255,0)");
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, cr * 2.4, 0, TAU); ctx.fill();
     if (ctx.createConicGradient) {
       var rim = ctx.createConicGradient(t * 0.25, cx, cy), q = 0.12 + 0.10 * ls;

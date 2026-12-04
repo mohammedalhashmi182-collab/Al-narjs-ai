@@ -1,7 +1,7 @@
 /* Al-Narjis OS: owner team page (.nos-*) and the public Bot Factory demo (.nbd-*).
    Same identity as the main site: ivory surfaces, black ink, Geist + IBM Plex Sans Arabic. */
 .nos{--line:rgba(0,0,0,.08);--soft:#ffffff;--tint:#F5F4F0;--txt:#111111;--mut:rgba(0,0,0,.5);
-  --ok:#15803d;--warn:#b45309;--bad:#b42318;display:flex;flex-direction:column;gap:16px;color:var(--txt);min-width:0}
+  --ok:#3a3a3a;--warn:#b45309;--bad:#b42318;display:flex;flex-direction:column;gap:16px;color:var(--txt);min-width:0}
 .nos-hero{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:flex-end}
 .nos-eyebrow{display:inline-block;padding:3px 12px;border-radius:999px;background:rgba(0,0,0,.04);font:11px/1.6 ui-monospace,monospace;letter-spacing:.16em;color:var(--mut)}
 .nos-h1{font-size:28px;font-weight:300;margin:10px 0 6px;line-height:1.25}

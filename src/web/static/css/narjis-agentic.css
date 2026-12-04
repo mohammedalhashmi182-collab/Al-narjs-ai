@@ -387,7 +387,7 @@ html.cine-fallback .nj .steps.flow .step {
   border: 0;
   border-inline-start: 0;
   border-radius: 28px;
-  box-shadow: 0 14px 36px rgba(80, 60, 120, .07);
+  box-shadow: 0 14px 36px rgba(58,58,58,.07);
   padding: 18px 18px 22px;
 }
 html.cine-on .nj .steps.flow .n,
@@ -400,7 +400,7 @@ html.cine-fallback .nj .steps.flow .n {
   font-size: 12px;
   font-weight: 500;
   letter-spacing: .08em;
-  color: #5c5670;
+  color: #5a5a5a;
   line-height: 1;
   text-shadow: 0 0 8px #fff, 0 0 2px #fff;
   pointer-events: none;
@@ -441,7 +441,7 @@ html.cine-fallback .nj .steps.flow p {
   margin: 0;
   font-size: 14.5px;
   line-height: 1.7;
-  color: #5e5870;
+  color: #5a5a5a;
 }
 @media (max-width: 680px) {
   html.cine-on .nj .steps,
@@ -684,7 +684,7 @@ html.cine-fallback .nj .logo-sub {
   font-weight: 300;
   font-size: 9px;
   letter-spacing: .08em;
-  color: #6a6278;
+  color: #5a5a5a;
   line-height: 1.2;
 }
 html.cine-on .nj .links,
@@ -833,7 +833,7 @@ html.cine-fallback .nj .gem-sweep {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, .82) 48%, rgba(210, 190, 255, .35) 54%, transparent 68%);
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, .82) 48%, rgba(255,90,31,.35) 54%, transparent 68%);
   mix-blend-mode: screen;
   -webkit-mask-image: url("/static/logo-512.webp");
   mask-image: url("/static/logo-512.webp");
@@ -847,7 +847,7 @@ html.cine-fallback .nj .gem-sweep {
   html.cine-on .nj .hero-gem.is-live > img,
   html.cine-fallback .nj .hero-gem.is-live > img {
     animation: narjis-gem-turn 8s ease-in-out infinite;
-    filter: drop-shadow(0 12px 18px rgba(120, 90, 170, .28));
+    filter: drop-shadow(0 12px 18px rgba(58,58,58,.28));
     transform-style: preserve-3d;
   }
   html.cine-on .nj .gem.is-live .gem-sweep,
@@ -942,7 +942,7 @@ html.cine-on .nj main .hero .btn:hover,
 html.cine-fallback .nj main .hero .btn:hover {
   background: rgba(255, 255, 255, .9);
   color: #1a1a1a;
-  border-color: rgba(90, 70, 130, .35);
+  border-color: rgba(58,58,58,.35);
 }
 html.cine-on #heroWhatsapp,
 html.cine-fallback #heroWhatsapp,
@@ -1029,12 +1029,12 @@ html.cine-on body.nj .dv summary .num,
 html.cine-fallback body.nj .dv summary .num,
 html.cine-on body.nj .vision .big,
 html.cine-fallback body.nj .vision .big {
-  color: #5c5370;
-  border-color: rgba(92, 83, 112, .28);
+  color: #5a5a5a;
+  border-color: rgba(90,90,90,.28);
 }
 html.cine-on body.nj .eyebrow::before,
 html.cine-fallback body.nj .eyebrow::before {
-  background: #8a78c8;
+  background: #ff5a1f;
 }
 html.cine-on body.nj .skip,
 html.cine-fallback body.nj .skip,
@@ -1067,7 +1067,7 @@ html.cine-on body.nj .ngc-online,
 html.cine-fallback body.nj .ngc-online,
 html.cine-on body.nj .ceo-online,
 html.cine-fallback body.nj .ceo-online {
-  background: #8a78c8;
+  background: #ff5a1f;
   box-shadow: none;
 }
 html.cine-on body.nj .cine-phone,
@@ -1086,8 +1086,8 @@ html.cine-fallback body.nj .cine-bubble.missed {
 }
 html.cine-on body.nj .cine-unread,
 html.cine-fallback body.nj .cine-unread {
-  background: rgba(138, 120, 200, .16);
-  color: #4c3d78;
+  background: rgba(255,90,31,.16);
+  color: #3a3a3a;
 }
 html.cine-on body.nj .ceo-box,
 html.cine-fallback body.nj .ceo-box,
@@ -1097,13 +1097,13 @@ html.cine-on body.nj #ceoForm textarea,
 html.cine-fallback body.nj #ceoForm textarea {
   background: rgba(255, 255, 255, .82);
   color: #1a1a1a;
-  border: 1px solid rgba(90, 70, 130, .2);
+  border: 1px solid rgba(58,58,58,.2);
 }
 html.cine-on body.nj #ceoForm textarea::placeholder,
 html.cine-fallback body.nj #ceoForm textarea::placeholder,
 html.cine-on body.nj #ceoBusiness::placeholder,
 html.cine-fallback body.nj #ceoBusiness::placeholder {
-  color: #7a7388;
+  color: #5a5a5a;
 }
 html.cine-on body.nj .compare,
 html.cine-fallback body.nj .compare,
@@ -1119,7 +1119,7 @@ html.cine-fallback body.nj .compare .is-rec {
 html.cine-on body.nj .mbar,
 html.cine-fallback body.nj .mbar {
   background: rgba(246, 238, 251, .92);
-  border-top: 1px solid rgba(90, 70, 130, .16);
+  border-top: 1px solid rgba(58,58,58,.16);
 }
 html.cine-on body.nj .foot-brand,
 html.cine-fallback body.nj .foot-brand {

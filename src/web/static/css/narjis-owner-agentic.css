@@ -16,8 +16,8 @@
   --ag-line-2: rgba(0, 0, 0, 0.14);
   --ag-action: #111111;
   --ag-action-press: #333333;
-  --ag-ok: #16a34a;
-  --ag-ok-soft: rgba(22, 163, 74, 0.08);
+  --ag-ok: #3a3a3a;
+  --ag-ok-soft: rgba(58,58,58,0.08);
   --ag-bad: #b42318;
   --ag-bad-soft: rgba(180, 35, 24, 0.07);
   --ag-glass: rgba(245, 244, 240, 0.72);
@@ -47,7 +47,7 @@
   --n-gold: var(--ag-action);
   --n-gold-2: var(--ag-ink);
   --n-gold-soft: rgba(0, 0, 0, 0.12);
-  --n-green: var(--ag-ink);
+  --n-ink: var(--ag-ink);
 
   /* former dark-console token set */
   --ad-sand: var(--ag-paper);

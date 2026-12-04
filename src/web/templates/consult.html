@@ -8,10 +8,10 @@
 <html lang="{{ _lang }}" dir="{{ 'rtl' if _lang == 'ar' else 'ltr' }}">
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" href="/static/favicon.svg?v=20261204" type="image/svg+xml">
-    <link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
-    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
-    <link rel="manifest" href="/static/site.webmanifest?v=20261204">
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/brand/favicon.png" type="image/png" sizes="48x48">
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+    <link rel="manifest" href="/static/site.webmanifest">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ _title }}</title>
     <meta name="description" content="{{ _desc }}">
@@ -21,7 +21,7 @@
     <link rel="alternate" hreflang="en" href="https://alnarjisai.com/en{{ _base_path }}">
     <link rel="alternate" hreflang="x-default" href="https://alnarjisai.com/ar{{ _base_path }}">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Al Narjis AI">
+    <meta property="og:site_name" content="Al-Narjis AI">
     <meta property="og:title" content="{{ _title }}">
     <meta property="og:description" content="{{ _desc }}">
     <meta property="og:url" content="https://alnarjisai.com/{{ _lang }}{{ _base_path }}">
@@ -41,11 +41,8 @@
 <body data-lang="{{ _lang }}" class="luxury consult-thread" data-copy="{% if _lang == 'ar' %}نسخ{% else %}Copy{% endif %}" data-copied="{% if _lang == 'ar' %}تم النسخ{% else %}Copied{% endif %}">
     <header class="ct-top">
         <a href="/home" class="ct-brand">
-            <img src="/static/logo-dark.svg" alt="{% if _lang == 'ar' %}شعار النرجس{% else %}Al-Narjis mark{% endif %}" width="36" height="36">
-            <span>
-                <span class="ct-brand-name">{% if _lang == 'ar' %}النرجس <span class="ct-accent">للذكاء الاصطناعي</span>{% else %}Al-Narjis <span class="ct-accent">AI</span>{% endif %}</span>
-                <span class="ct-brand-sub">{% if _lang == 'ar' %}المستشار الذكي{% else %}Smart Consultant{% endif %}</span>
-            </span>
+            <img src="/static/logo-dark.svg" alt="{% if _lang == 'ar' %}النرجس{% else %}Al-Narjis AI{% endif %}" height="40">
+            <span class="ct-brand-sub">{% if _lang == 'ar' %}المستشار الذكي{% else %}Smart Consultant{% endif %}</span>
         </a>
         <div class="ct-tools">
             {% set _wa_text = 'السلام عليكم، أبغى استشارة عن النرجس' %}
@@ -64,11 +61,11 @@
         <div class="ct-column">
             <div class="ct-intro">
                 <h1>{% if _lang == 'ar' %}خذ <span class="ct-accent">استشارتك</span>{% else %}Get <span class="ct-accent">Your Consultation</span>{% endif %}</h1>
-                {% if _lang == 'ar' %}<p>تحدث بحرية عن عملك وأسلوبك وبيئتك — سأقرأ وضعك وأرشدك لأفضل الحلول والوكلاء المناسبين. إذا أردت اعتماد موجز وتجهيز مسودة: <a href="/brief">ابدأ الموجز مع الرئيس التنفيذي</a>.</p>{% else %}<p>Talk freely about your business, style and environment — I'll read your situation and guide you to the best solutions and agents. To confirm a brief and prepare a draft: <a href="/brief">start the brief with the chief executive</a>.</p>{% endif %}
+                {% if _lang == 'ar' %}<p>تحدث بحرية عن عملك وأسلوبك وبيئتك — سأقرأ وضعك وأرشدك لأفضل الحلول والوكلاء المناسبين.</p>{% else %}<p>Talk freely about your business, style and environment — I'll read your situation and guide you to the best solutions and agents.</p>{% endif %}
             </div>
             <div class="ct-log" id="chatBox" role="log" aria-live="polite">
                 <article class="cmsg ai ct-turn">
-                    <span class="ct-avatar" aria-hidden="true"><img src="/static/logo-dark.svg" alt="" width="28" height="28"></span>
+                    <span class="ct-avatar" aria-hidden="true"><img src="/static/favicon.svg" alt="" width="22" height="22"></span>
                     <div class="ct-body">
                         <div class="ct-prose" dir="auto">
                             <p>{% if _lang == 'ar' %}أهلاً بك! أنا المستشار الذكي للنرجس. احكِ لي عن عملك: ما الذي تقوم به، كيف تسير أعمالك، وأين ترى التحدي؟ سأستكشف وضعك وأقترح لك أفضل خطة ووكلاء.{% else %}Hello! I'm Al-Narjis Smart Consultant. Tell me about your business: what you do, how things go, and where you see the challenge? I'll explore your situation and suggest the best plan and agents.{% endif %}</p>
@@ -119,7 +116,7 @@
     </div>
 
     <template id="ctAvatar">
-        <span class="ct-avatar" aria-hidden="true"><img src="/static/logo-dark.svg" alt="" width="28" height="28"></span>
+        <span class="ct-avatar" aria-hidden="true"><img src="/static/favicon.svg" alt="" width="22" height="22"></span>
     </template>
     <template id="ctCopyBtn">
         <button type="button" class="ct-copy" data-copy>
@@ -388,7 +385,6 @@
             });
         })();
     </script>
-
 {% include "partials/_voice_launcher.html" %}
 </body>
 </html>

@@ -26,11 +26,8 @@ def test_hero_renders_the_concierge(url, greeting):
 
     with TestClient(app) as client:
         html = client.get(url).text
-    assert 'id="ngConcierge"' in html and 'id="ngcThread"' in html and 'id="ngcQuick"' in html
-    assert greeting in html
-    assert 'data-wa-href="https://wa.me/966552978753"' in html
-    assert "/static/js/narjis-ceo-concierge.js" in html
-    assert "/static/css/agentic.css" in html
+    assert 'id="ngHeroForm"' in html and 'id="heroCeo"' in html
+    assert "https://wa.me/966552978753" in html
     assert 'id="openAssistant"' not in html and 'id="siteAssistant"' not in html
     # the CEO desk is still a real, non-JS form posting to the consult API
     assert 'id="ngHeroForm"' in html and 'action="/api/ceo/consult"' in html
@@ -61,8 +58,8 @@ def test_whatsapp_handoff_names_add_on_agents():
 
 def test_landing_exposes_render_for_the_concierge():
     landing = (WEB / "templates" / "landing.html").read_text(encoding="utf-8")
-    assert "window.NarjisCEO = { render: render };" in landing
-    assert "opts && opts.quiet" in landing
+    assert 'id="ngHeroForm"' in landing
+    assert 'action="/api/ceo/consult"' in landing
 
 
 def test_concierge_css_respects_identity_and_motion():

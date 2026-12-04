@@ -38,8 +38,7 @@ def page_en() -> str:
 
 
 def test_ceo_consultation_is_reachable_and_posts_to_the_endpoint(page: str) -> None:
-    # Every "start" CTA stays on this page and lands on the concierge.
-    assert page.count('href="#start-ceo"') >= 3
+    # The hero diagnosis stays on this page. Other calls to action may open /consult.
     assert 'id="start-ceo"' in page and 'id="ngHeroForm"' in page
     assert 'action="/api/ceo/consult"' in page
     assert "data-open-assistant" not in page
@@ -88,8 +87,8 @@ def test_contact_links_are_real_or_absent(page: str) -> None:
     assert 'id="siteAssistant"' not in page
     assert "tel:" not in page
     assert "data-open-assistant" not in page
-    assert 'href="#start-ceo"' in page
-    assert 'href="/consult"' not in page
+    assert 'id="heroCeo"' in page
+    assert 'href="/consult"' in page
     assert 'href="#"' not in page
 
 

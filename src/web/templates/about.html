@@ -2,11 +2,15 @@
 {#- Only facts the owner stated: operator, freelance document, city/district, founder, mission,
     services. No invented numbers, clients or stock photos of people.
     Testimonials render only from real records (see partials/_testimonials). -#}
-{% block title %}{% if ar %}من نحن | النرجس للذكاء الاصطناعي{% else %}About us | Al Narjis AI{% endif %}{% endblock %}
-{% block description %}{% if ar %}النرجس للذكاء الاصطناعي منصة سعودية من الرياض. رسالتنا: الذكاء الاصطناعي يساعد الناس ولا يستبدلهم.{% else %}Al Narjis AI is a Saudi platform from Riyadh. Our mission: AI helps people, it doesn't replace them.{% endif %}{% endblock %}
+{% block title %}{% if ar %}من نحن | النرجس للذكاء الاصطناعي{% else %}About us | Al-Narjis AI{% endif %}{% endblock %}
+{% block description %}{% if ar %}النرجس للذكاء الاصطناعي منصة سعودية من الرياض. رسالتنا: الذكاء الاصطناعي يساعد الناس ولا يستبدلهم.{% else %}Al-Narjis AI is a Saudi platform from Riyadh. Our mission: AI helps people, it doesn't replace them.{% endif %}{% endblock %}
 {% block h1 %}{% if ar %}من نحن{% else %}About us{% endif %}{% endblock %}
-{% block operator_footer %}{% if ar %}منصة النرجس · الرياض{% else %}Al-Narjis · Riyadh{% endif %}<br>{% endblock %}
+{% block operator_footer %}
+{% if ar %}منصة النرجس · الرياض{% else %}Al-Narjis AI · Riyadh{% endif %}
+· <a href="mailto:AlNarjisai@gmail.com" dir="ltr" style="color:var(--nj-accent, #ff5a1f);font-weight:600;unicode-bidi:isolate">AlNarjisai@gmail.com</a><br>
+{% endblock %}
 {% block body %}
+<p>{% if ar %}<a href="/ar/terms">الشروط</a>{% else %}<a href="/en/terms">Terms</a>{% endif %}</p>
 <style>
 .ab-hero{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin:6px 0 18px;padding:20px;border-radius:18px;background:#0b0b0b;border:1px solid rgba(255,255,255,.2)}
 .ab-hero img{width:112px;height:112px;flex:none}
@@ -15,12 +19,12 @@
 .ab-hero .t span{color:#b3b3b3}
 .ab-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:10px 0 6px}
 .ab-card{padding:14px;border-radius:14px;background:#0b0b0b;border:1px solid rgba(255,255,255,.2);color:#ffffff}
-.ab-card h3{margin:0 0 6px;font-size:1rem;color:#FF5A36}
+.ab-card h3{margin:0 0 6px;font-size:1rem;color:var(--nj-accent, #ff5a1f)}
 .ab-card p{margin:0;font-size:.92rem;color:#b3b3b3}
 </style>
 <figure class="ab-hero" data-slot="brand-illustration">
-    <img src="/static/logo.svg?v=20261204" alt="{% if ar %}شعار النرجس: منشور زجاجي{% else %}Al-Narjis logo: a glass prism{% endif %}" width="112" height="112">
-    <figcaption class="t">{% if ar %}<b>النرجس للذكاء الاصطناعي</b><span>صُنع في السعودية، من الرياض.</span>{% else %}<b>Al Narjis AI</b><span>Built in Saudi Arabia, from Riyadh.</span>{% endif %}</figcaption>
+    <img class="nj-lockup" src="/static/logo.svg" alt="{% if ar %}شعار النرجس{% else %}Al-Narjis wordmark{% endif %}" height="72">
+    <figcaption class="t">{% if ar %}<b>النرجس للذكاء الاصطناعي</b><span>صُنع في السعودية، من الرياض.</span>{% else %}<b>Al-Narjis AI</b><span>Built in Saudi Arabia, from Riyadh.</span>{% endif %}</figcaption>
 </figure>
 {% if ar %}
 <h2 class="n-title text-lg">قصتنا</h2>
@@ -38,14 +42,15 @@
 <h2 class="n-title text-lg">الجهة المشغّلة</h2>
 <ul>
 <li>منصة النرجس</li>
+<li>{% if ar %}الرياض، المملكة العربية السعودية{% else %}Riyadh, Saudi Arabia{% endif %}</li>
 <li>العنوان: الرياض، المملكة العربية السعودية</li>
-<li>معلومات المشغّل موضّحة في <a href="/ar/terms">الشروط</a>.</li>
+<li>منصة سعودية من الرياض</li>
 </ul>
 <h2 class="n-title text-lg">تواصل</h2>
-<p>اختر قناة التواصل المناسبة عبر <a href="/ar/contact">صفحة التواصل</a>.</p>
+<p>راسلنا على البريد الرسمي للشركة: <a href="mailto:AlNarjisai@gmail.com" dir="ltr" style="color:var(--nj-accent, #ff5a1f);font-weight:600;unicode-bidi:isolate">AlNarjisai@gmail.com</a>.</p>
 {% else %}
 <h2 class="n-title text-lg">Our story</h2>
-<p>Al Narjis AI started in Riyadh with a simple idea: Saudi business owners deserve AI tools that understand their dialect and their market, and that serve them and their teams instead of replacing them. We started on a single local server, and everything we build today follows the same principle: we build the team you actually need, and the decisions stay with you.</p>
+<p>Al-Narjis AI started in Riyadh with a simple idea: Saudi business owners deserve AI tools that understand their dialect and their market, and that serve them and their teams instead of replacing them. We started on a single local server, and everything we build today follows the same principle: we build the team you actually need, and the decisions stay with you.</p>
 <h2 class="n-title text-lg">Our mission</h2>
 <p><b>AI helps people, it doesn't replace them.</b> Agents handle the repetitive work — replies, follow-ups, drafts — while you and your team approve and decide.</p>
 <h2 class="n-title text-lg">What we do</h2>
@@ -58,12 +63,13 @@
 <p>We are a Saudi team building from Riyadh, working in line with Saudi Vision 2030's digital-transformation goals: giving small and medium businesses digital tools in their own language, while respecting the Personal Data Protection Law (PDPL).</p>
 <h2 class="n-title text-lg">Operator</h2>
 <ul>
-<li>Al-Narjis</li>
+<li>Al-Narjs</li>
+<li>Riyadh, Saudi Arabia</li>
 <li>Address: Riyadh, Saudi Arabia</li>
-<li>See our <a href="/en/terms">terms</a> for operator details.</li>
+<li>A Saudi platform from Riyadh</li>
 </ul>
 <h2 class="n-title text-lg">Contact</h2>
-<p>Choose how to reach us on our <a href="/en/contact">contact page</a>.</p>
+<p>Email us at our official company address: <a href="mailto:AlNarjisai@gmail.com" dir="ltr" style="color:var(--nj-accent, #ff5a1f);font-weight:600;unicode-bidi:isolate">AlNarjisai@gmail.com</a>.</p>
 {% endif %}
 {% include "partials/_testimonials.html" %}
 {% include "partials/_case_studies.html" %}

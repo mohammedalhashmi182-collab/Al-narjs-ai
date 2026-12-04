@@ -131,7 +131,7 @@ img { max-width: 100%; display: block; }
 .cd-chain--cols .cd-link-card { padding: 14px 18px; }
 
 /* ---------- chat preview */
-.cd-phone { max-width: 400px; width: 100%; margin-inline: auto; border-radius: 34px; background: #ECE5DD; border: 8px solid var(--night); overflow: hidden; box-shadow: 0 30px 60px rgba(17,17,17,.18); }
+.cd-phone { max-width: 400px; width: 100%; margin-inline: auto; border-radius: 34px; background: #f7f7f5; border: 8px solid var(--night); overflow: hidden; box-shadow: 0 30px 60px rgba(17,17,17,.18); }
 .cd-phone-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--brand); color: var(--brand-ink); }
 .cd-phone-top .av { width: 34px; height: 34px; border-radius: 50%; background: #fff; display: grid; place-items: center; overflow: hidden; color: var(--ink); font-weight: 500; flex-shrink: 0; }
 .cd-phone-top .av img { width: 80%; height: 80%; object-fit: contain; }
@@ -140,7 +140,7 @@ img { max-width: 100%; display: block; }
 .cd-phone-body { padding: 16px 12px 20px; display: flex; flex-direction: column; gap: 8px; min-height: 280px; }
 .cd-bubble { max-width: 86%; padding: 9px 12px; font-size: 13px; line-height: 1.75; border-radius: 20px; white-space: pre-wrap; box-shadow: 0 1px 1px rgba(0,0,0,.06); color: #111; }
 .cd-bubble--in { align-self: flex-start; background: #fff; border-start-start-radius: 8px; }
-.cd-bubble--out { align-self: flex-end; background: #DCF8C6; border-start-end-radius: 8px; }
+.cd-bubble--out { align-self: flex-end; background: #f7f7f5; border-start-end-radius: 8px; }
 .cd-bubble .t { display: block; font-size: 10px; color: rgba(0,0,0,.4); margin-top: 2px; text-align: end; }
 .cd-split { display: grid; gap: 40px; align-items: center; grid-template-columns: 1fr; }
 @media (min-width: 900px) { .cd-split { grid-template-columns: 1fr 1fr; } }

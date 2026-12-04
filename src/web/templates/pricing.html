@@ -7,17 +7,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#faf6ef">
-    <link rel="icon" href="/static/favicon.svg?v=20261204" type="image/svg+xml">
-    <link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
-    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
-    <link rel="manifest" href="/static/site.webmanifest?v=20261204">
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/brand/favicon.png" type="image/png" sizes="48x48">
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+    <link rel="manifest" href="/static/site.webmanifest">
     {% set _from = plans[0].price|int %}
     {% if ar %}
     <title>الباقات والأسعار | النرجس للذكاء الاصطناعي — وكلاء ذكاء اصطناعي لعملك</title>
-    <meta name="description" content="أسعار النرجس للذكاء الاصطناعي: {% for p in plans %}{{ p.name }} {{ '{:,}'.format(p.price|int) }} ر.س شهرياً{% if not loop.last %}، {% endif %}{% endfor %}. رسوم إعداد واضحة، إضافات حسب الحاجة. الأسعار شهرية ونهائية بالريال السعودي.">
+    <meta name="description" content="أسعار النرجس للذكاء الاصطناعي: {% for p in plans %}{{ p.name }} {{ '{:,}'.format(p.price|int) }} ر.س شهرياً{% if not loop.last %}، {% endif %}{% endfor %}. رسوم إعداد واضحة، إضافات حسب الحاجة.">
     {% else %}
-    <title>Pricing | Al Narjis AI — AI agent teams for your business</title>
-    <meta name="description" content="Al Narjis AI pricing: {% for p in plans %}{{ p.name_en }} SAR {{ '{:,}'.format(p.price|int) }}/month{% if not loop.last %}, {% endif %}{% endfor %}. Clear setup fees, add-ons as you need them. Prices are the final monthly amount in SAR.">
+    <title>Pricing | Al-Narjis AI — AI agent teams for your business</title>
+    <meta name="description" content="Al-Narjis AI pricing: {% for p in plans %}{{ p.name_en }} SAR {{ '{:,}'.format(p.price|int) }}/month{% if not loop.last %}, {% endif %}{% endfor %}. Clear setup fees and add-ons as you need them.">
     {% endif %}
     <meta name="robots" content="index,follow">
     <link rel="canonical" href="https://alnarjisai.com/{{ _lang }}{{ _base_path }}">
@@ -25,8 +25,8 @@
     <link rel="alternate" hreflang="en" href="https://alnarjisai.com/en{{ _base_path }}">
     <link rel="alternate" hreflang="x-default" href="https://alnarjisai.com/ar{{ _base_path }}">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Al Narjis AI">
-    <meta property="og:title" content="{% if ar %}باقات النرجس للذكاء الاصطناعي — تبدأ من {{ _from }} ر.س شهرياً{% else %}Al Narjis AI plans — from SAR {{ _from }}/month{% endif %}">
+    <meta property="og:site_name" content="Al-Narjis AI">
+    <meta property="og:title" content="{% if ar %}باقات النرجس للذكاء الاصطناعي — تبدأ من {{ _from }} ر.س شهرياً{% else %}Al-Narjis AI plans — from SAR {{ _from }}/month{% endif %}">
     <meta property="og:description" content="{% if ar %}فريق وكلاء ذكاء اصطناعي بقيادة الرئيس التنفيذي الذكي، بفاتورة وإلغاء في أي وقت قبل التجديد.{% else %}An AI agent team led by an AI CEO, with invoices and cancel any time before renewal.{% endif %}">
     <meta property="og:url" content="https://alnarjisai.com/{{ _lang }}{{ _base_path }}">
     <meta property="og:image" content="https://alnarjisai.com/brand/og-image.jpg">
@@ -36,8 +36,8 @@
     {
       "@context": "https://schema.org",
       "@type": "Product",
-      "name": {{ ("باقات النرجس للذكاء الاصطناعي" if ar else "Al Narjis AI plans") | tojson }},
-      "brand": {"@type": "Brand", "name": {{ ("النرجس للذكاء الاصطناعي" if ar else "Al Narjis AI") | tojson }}},
+      "name": {{ ("باقات النرجس للذكاء الاصطناعي" if ar else "Al-Narjis AI plans") | tojson }},
+      "brand": {"@type": "Brand", "name": {{ ("النرجس للذكاء الاصطناعي" if ar else "Al-Narjis AI") | tojson }}},
       "image": "https://alnarjisai.com/brand/og-image.jpg",
       "offers": [
         {% for plan in plans %}{"@type": "Offer", "name": {{ (plan.name if ar else plan.name_en) | tojson }}, "price": "{{ plan.price }}", "priceCurrency": "SAR", "url": "https://alnarjisai.com{{ subscribe_path(plan.key) }}", "availability": "https://schema.org/InStock"}{% if not loop.last %},{% endif %}
@@ -56,7 +56,7 @@
 <body class="v2 v2-dark" data-lang="{{ _lang }}">
 <header class="v2-nav">
     <div class="wrap">
-        <a href="/home" class="brand"><img src="/static/logo.svg?v=20261204" alt="{% if ar %}شعار النرجس للذكاء الاصطناعي{% else %}Al Narjis AI logo{% endif %}" width="36" height="36"><span>{% if ar %}النرجس<small>للذكاء الاصطناعي · الرياض</small>{% else %}Al-Narjis<small>AI · RIYADH</small>{% endif %}</span></a>
+        <a href="/home" class="brand"><img class="nj-lockup" src="/static/logo-dark.svg" alt="{% if ar %}النرجس للذكاء الاصطناعي{% else %}Al-Narjis AI{% endif %}" height="44"></a>
         <nav aria-label="{% if ar %}التنقل{% else %}Navigation{% endif %}">
             <a href="/home">{% if ar %}الرئيسية{% else %}Home{% endif %}</a>
             <a href="/about">{% if ar %}من نحن{% else %}About{% endif %}</a>
@@ -69,13 +69,13 @@
 <section class="sec" style="padding-bottom:0"><div class="wrap"><h1 style="text-align:center">{% if ar %}الباقات والأسعار{% else %}Plans and pricing{% endif %}</h1></div></section>
 {% include "partials/_pricing_section.html" %}
 <section class="sec" style="padding-top:0"><div class="wrap">
-    <p class="addon-note">{% if ar %}الأسعار شهرية ونهائية بالريال السعودي. لا نعد هنا بنتيجة استرداد. أسئلة الاسترداد تُراجع عبر البريد AlNarjisai@gmail.com — راجع <a href="/refund-policy">سياسة الاسترداد</a> و<a href="/terms">الشروط</a>.{% else %}Prices are the final monthly amount in SAR. We do not promise a refund outcome here. Refund questions are reviewed by email at AlNarjisai@gmail.com — see the <a href="/refund-policy">refund policy</a> and <a href="/terms">terms</a>.{% endif %}</p>
+    <p class="addon-note">{% if ar %}الأسعار نهائية بالريال السعودي. لا نعد هنا بنتيجة استرداد. أسئلة الاسترداد تُراجع عبر البريد AlNarjisai@gmail.com — راجع <a href="/refund-policy">سياسة الاسترداد</a> و<a href="/terms">الشروط</a>.{% else %}Prices are the final amount in SAR. We do not promise a refund outcome here. Refund questions are reviewed by email at AlNarjisai@gmail.com — see the <a href="/refund-policy">refund policy</a> and <a href="/terms">terms</a>.{% endif %}</p>
 </div></section>
 </main>
 <footer class="v2-footer">
     <div class="wrap">
         <div class="legal">
-            <span>{% if ar %}منصة النرجس · وثيقة عمل حر رقم FL-272182297 · الرياض{% else %}Operated by Al-Narjis · Freelance document No. FL-272182297 · Riyadh{% endif %} · <a href="mailto:AlNarjisai@gmail.com" dir="ltr" style="color:#ff5a36;font-weight:600;unicode-bidi:isolate">AlNarjisai@gmail.com</a></span>
+            <span>{% if ar %}منصة النرجس · وثيقة عمل حر رقم FL-272182297 · الرياض{% else %}Operated by Al-Narjs · Freelance document No. FL-272182297 · Riyadh{% endif %} · <a href="mailto:AlNarjisai@gmail.com" dir="ltr" style="color:var(--nj-accent, #ff5a1f);font-weight:600;unicode-bidi:isolate">AlNarjisai@gmail.com</a></span>
             <span><a href="/privacy">{% if ar %}الخصوصية{% else %}Privacy{% endif %}</a> · <a href="/terms">{% if ar %}الشروط{% else %}Terms{% endif %}</a> · <a href="/refund-policy">{% if ar %}سياسة الاسترداد{% else %}Refund policy{% endif %}</a> · <a href="/about">{% if ar %}من نحن{% else %}About{% endif %}</a> · <a href="/contact">{% if ar %}تواصل معنا{% else %}Contact{% endif %}</a> · <a href="/status">{% if ar %}الحالة{% else %}Status{% endif %}</a> · <a href="/sla">{% if ar %}مستوى الخدمة{% else %}Service level{% endif %}</a> · <a href="/partnerships">{% if ar %}الشراكات{% else %}Partnerships{% endif %}</a></span>
         </div>
     </div>
