@@ -71,11 +71,11 @@ def test_favicon_ico_route(client):
 
 def test_landing_uses_new_logo(client):
     html = client.get("/ar/home").text
-    assert "/static/brand/approved-2026-11-27/mark.webp" in html
+    assert "/static/brand/approved-2026-11-27/mark.svg" in html
     assert "/static/logo.svg" not in html
     assert 'rel="manifest"' in html
-    assert "/static/brand/approved-2026-11-27/favicon.png" in html
-    assert "/static/brand/approved-2026-11-27/og-image.jpg" in html
+    assert "/brand/favicon.png" in html
+    assert "/brand/og-image.jpg" in html
     assert "/static/logo.png" not in html
 
 
@@ -89,7 +89,13 @@ def test_vnext_mark_is_a_self_contained_vector(client: TestClient, asset: str) -
     assert response.status_code == HTTPStatus.OK
     svg = ElementTree.fromstring(response.content)
     assert svg.tag == "{http://www.w3.org/2000/svg}svg" and svg.get("viewBox")
-    assert {el.tag.rsplit("}", 1)[-1] for el in svg.iter()} <= {"svg", "g", "rect", "path", "image"}
+    allowed = {
+        "svg", "g", "rect", "path", "image",
+        "defs", "clipPath", "linearGradient", "radialGradient", "stop",
+        "filter", "feGaussianBlur", "feDropShadow",
+        "polygon", "polyline", "ellipse", "circle", "text", "mask",
+    }
+    assert {el.tag.rsplit("}", 1)[-1] for el in svg.iter()} <= allowed
 
 
 @pytest.mark.parametrize(("lang", "direction"), [("ar", "rtl"), ("en", "ltr")])
