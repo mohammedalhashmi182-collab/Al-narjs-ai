@@ -39,7 +39,10 @@ class Settings(BaseSettings):
     openai_default_model: str = Field(default="gpt-4o-mini", alias="OPENAI_DEFAULT_MODEL")
 
     groq_api_key: str | None = Field(default=None, alias="GROQ_API_KEY")
-    groq_default_model: str = Field(default="llama-3.1-70b-versatile", alias="GROQ_DEFAULT_MODEL")
+    # Free-tier Groq model. llama-3.1-70b-versatile is retired.
+    groq_default_model: str = Field(default="qwen/qwen3.8-27b", alias="GROQ_DEFAULT_MODEL")
+    # Scoped tool token: read and insert on the pipeline only. Never a real value here.
+    orchestration_api_token: str | None = Field(default=None, alias="ORCHESTRATION_API_TOKEN")
 
     anthropic_api_key: str | None = Field(default=None, alias="ANTHROPIC_API_KEY")
     anthropic_default_model: str = Field(default="claude-3-5-sonnet-20241022", alias="ANTHROPIC_DEFAULT_MODEL")
@@ -66,7 +69,7 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = Field(default=30, alias="ACCESS_TOKEN_EXPIRE_MINUTES")
     refresh_token_expire_days: int = Field(default=7, alias="REFRESH_TOKEN_EXPIRE_DAYS")
 
-    cors_origins: Annotated[list[str], NoDecode] = Field(default=["https://alnarjisai.com", "https://www.alnarjisai.com", "https://karmaai.online", "https://www.karmaai.online", "http://localhost:3000", "http://localhost:8000"], alias="CORS_ORIGINS")
+    cors_origins: Annotated[list[str], NoDecode] = Field(default=["https://alnarjisai.com", "https://www.alnarjisai.com", "http://localhost:3000", "http://localhost:8000"], alias="CORS_ORIGINS")
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -163,7 +166,7 @@ class Settings(BaseSettings):
     owner_password: str = Field(alias="OWNER_PASSWORD")
 
     # Customer acquisition (Al-Narjis AI lead system)
-    whatsapp_business_number: str = Field(default="0540799266", alias="WHATSAPP_BUSINESS_NUMBER")
+    whatsapp_business_number: str = Field(default="0552978753", alias="WHATSAPP_BUSINESS_NUMBER")
     leads_excel_path: str | None = Field(default=None, alias="LEADS_EXCEL_PATH")
     sales_campaign_size: int = Field(default=200, alias="SALES_CAMPAIGN_SIZE")
 

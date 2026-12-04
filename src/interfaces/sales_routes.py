@@ -17,7 +17,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 
 from src.config.settings import get_settings
@@ -30,7 +30,7 @@ from src.models import (
     CampaignLead,
     LeadEvent,
 )
-from src.services import demo_content, lead_importer
+from src.services import client_brand, demo_content, lead_importer
 from src.services.lead_campaigns import (
     DEFAULT_BATCH_SIZE,
     build_campaign,
@@ -46,10 +46,13 @@ from src.services.lead_segmentation import SEGMENT_LABELS_AR
 router = APIRouter()
 templates = Jinja2Templates(directory="src/web/templates")
 from src.services import payments as _vat_pm  # noqa: E402
+from src.services.checkout_link import subscribe_path as _subscribe_path  # noqa: E402
 templates.env.globals.update(vat_rate=_vat_pm.vat_rate, vat_percent=_vat_pm.vat_percent, vat_enabled=_vat_pm.vat_enabled)
 templates.env.globals["page_lang"] = lambda request: request.cookies.get("narjis_lang", "ar")
 templates.env.globals["settings"] = get_settings()
 templates.env.globals["promo_info"] = lambda: {}
+templates.env.globals["payments_open"] = _vat_pm.payments_open
+templates.env.globals["subscribe_path"] = _subscribe_path
 
 
 def _session_factory(request: Request):
@@ -74,6 +77,13 @@ def _parse_dt(value: Optional[str]) -> Optional[datetime]:
 # Serialization
 # ---------------------------------------------------------------------------
 
+def _raw_field(lead: AcquisitionLead, group: str, key: str):
+    raw = lead.raw_data if isinstance(lead.raw_data, dict) else {}
+    block = raw.get(group) if isinstance(raw.get(group), dict) else {}
+    value = block.get(key)
+    return value if isinstance(value, str) and value else None
+
+
 def _lead_dict(lead: AcquisitionLead) -> dict:
     from src.services.lead_attribution import attribution_summary
 
@@ -93,6 +103,9 @@ def _lead_dict(lead: AcquisitionLead) -> dict:
         "email": lead.email,
         "source": lead.source,
         "attribution": attribution_summary(lead.raw_data),
+        "engagement_stage": _raw_field(lead, "engagement", "stage"),
+        "handoff_reason": _raw_field(lead, "handoff", "reason"),
+        "handoff_channel": _raw_field(lead, "handoff", "channel"),
         "source_sheet": lead.source_sheet,
         "historical_customer": lead.historical_customer,
         "quotation_without_purchase": lead.quotation_without_purchase,
@@ -101,6 +114,7 @@ def _lead_dict(lead: AcquisitionLead) -> dict:
         "sales_representative": lead.sales_representative,
         "segment": lead.segment,
         "segment_label": SEGMENT_LABELS_AR.get(lead.segment, lead.segment),
+        "system": _raw_field(lead, "profile", "system"),
         "segment_reason": lead.segment_reason,
         "suggested_package": lead.suggested_package,
         "lead_status": lead.lead_status,
@@ -185,13 +199,14 @@ async def sales_lead_demo_page(request: Request, lead_id: str):
         if not lead:
             raise HTTPException(404, "Lead not found")
         lead_dict = _lead_dict(lead)
+        brand = client_brand.brand_view(lead.raw_data, lead.company_name)
 
     package_key = lead_dict.get("suggested_package") or "social"
     detail = demo_content.get_package_detail(package_key) or demo_content.get_package_detail("social")
     return templates.TemplateResponse(
         request,
         "sales_demo.html",
-        {"lead": lead_dict, "detail": detail, "package_key": package_key},
+        {"lead": lead_dict, "detail": detail, "package_key": package_key, "brand": brand},
     )
 
 
@@ -208,6 +223,7 @@ async def sales_lead_proposal_page(request: Request, lead_id: str):
         if not lead:
             raise HTTPException(404, "Lead not found")
         lead_dict = _lead_dict(lead)
+        brand = client_brand.brand_view(lead.raw_data, lead.company_name)
 
     package_key = lead_dict.get("suggested_package") or "social"
     detail = demo_content.get_package_detail(package_key) or demo_content.get_package_detail("social")
@@ -229,6 +245,7 @@ async def sales_lead_proposal_page(request: Request, lead_id: str):
         "sales_proposal.html",
         {
             "lead": lead_dict,
+            "brand": brand,
             "detail": detail,
             "package_key": package_key,
             "price": price,
@@ -549,6 +566,208 @@ async def sales_do_not_contact(request: Request, lead_id: str):
         )
         await session.commit()
     return {"success": True, "lead_status": "DO_NOT_CONTACT"}
+
+
+class ProfileRequest(BaseModel):
+    system: Optional[str] = None
+    segment: Optional[str] = None
+
+
+class BrandRequest(BaseModel):
+    url: Optional[str] = Field(None, max_length=500)
+    name: Optional[str] = Field(None, max_length=80)
+    logo_url: Optional[str] = Field(None, max_length=1000)
+    color: Optional[str] = Field(None, max_length=7)
+
+
+@router.get("/api/acquisition/leads/{lead_id}/brand", dependencies=[Depends(require_owner)])
+async def sales_get_brand(request: Request, lead_id: str):
+    async with _session_factory(request)() as session:
+        lead = (
+            await session.execute(select(AcquisitionLead).where(AcquisitionLead.id == _uuid(lead_id)))
+        ).scalar_one_or_none()
+        if not lead:
+            raise HTTPException(404, "Lead not found")
+        raw = lead.raw_data if isinstance(lead.raw_data, dict) else {}
+        return {"brand": raw.get("brand") or None, "view": client_brand.brand_view(raw, lead.company_name)}
+
+
+@router.post("/api/acquisition/leads/{lead_id}/brand", dependencies=[Depends(require_owner)])
+async def sales_set_brand(request: Request, lead_id: str, body: BrandRequest):
+    """Pull the client's name, logo and colour from their store link; manual values win."""
+    async with _session_factory(request)() as session:
+        lead = (
+            await session.execute(select(AcquisitionLead).where(AcquisitionLead.id == _uuid(lead_id)))
+        ).scalar_one_or_none()
+        if not lead:
+            raise HTTPException(404, "Lead not found")
+        raw = dict(lead.raw_data) if isinstance(lead.raw_data, dict) else {}
+        brand = dict(raw.get("brand")) if isinstance(raw.get("brand"), dict) else {}
+        warning = None
+        try:
+            if body.url:
+                try:
+                    brand = await client_brand.fetch_brand(body.url)
+                except client_brand.BrandFetchError as exc:
+                    if not (body.name or body.logo_url or body.color):
+                        raise HTTPException(422, f"brand_fetch_failed:{exc}") from exc
+                    warning = str(exc)
+                    brand["site_url"] = body.url
+            brand = client_brand.merge_manual(brand, name=body.name, logo_url=body.logo_url, color=body.color)
+        except client_brand.BrandFetchError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        raw["brand"] = brand
+        lead.raw_data = raw
+        await _log_event(session, lead, "brand_updated", note=brand.get("source"))
+        await session.commit()
+        return {"brand": brand, "view": client_brand.brand_view(raw, lead.company_name), "warning": warning}
+
+
+@router.post("/api/acquisition/leads/{lead_id}/profile", dependencies=[Depends(require_owner)])
+async def sales_set_profile(request: Request, lead_id: str, body: ProfileRequest):
+    """Owner sets the client's selling system (and may correct its type)."""
+    from src.services.client_prep import SYSTEMS
+
+    if body.system is not None and body.system not in SYSTEMS:
+        raise HTTPException(400, f"Unknown system: {body.system}")
+    if body.segment is not None and body.segment not in SEGMENT_LABELS_AR:
+        raise HTTPException(400, f"Unknown segment: {body.segment}")
+    async with _session_factory(request)() as session:
+        lead = (
+            await session.execute(select(AcquisitionLead).where(AcquisitionLead.id == _uuid(lead_id)))
+        ).scalar_one_or_none()
+        if not lead:
+            raise HTTPException(404, "Lead not found")
+        raw = dict(lead.raw_data) if isinstance(lead.raw_data, dict) else {}
+        profile = dict(raw.get("profile")) if isinstance(raw.get("profile"), dict) else {}
+        changes = []
+        if body.system is not None:
+            profile["system"] = body.system
+            changes.append(f"system={body.system}")
+        raw["profile"] = profile
+        lead.raw_data = raw  # reassign so the JSON column is marked dirty
+        if body.segment is not None and body.segment != lead.segment:
+            changes.append(f"segment={lead.segment}->{body.segment}")
+            lead.segment = body.segment
+        await _log_event(session, lead, "profile_updated", note=", ".join(changes) or None)
+        await session.commit()
+        await session.refresh(lead)
+        lead_dict = _lead_dict(lead)
+    return {"success": True, "lead": lead_dict}
+
+
+@router.get("/api/acquisition/leads/{lead_id}/prep", dependencies=[Depends(require_owner)])
+async def sales_client_prep(request: Request, lead_id: str):
+    """Preparation kit for this client: what to ask for and who on the team does what."""
+    from src.services.client_prep import prep_kit
+
+    async with _session_factory(request)() as session:
+        lead = (
+            await session.execute(select(AcquisitionLead).where(AcquisitionLead.id == _uuid(lead_id)))
+        ).scalar_one_or_none()
+        if not lead:
+            raise HTTPException(404, "Lead not found")
+        kit = prep_kit(lead.segment, _raw_field(lead, "profile", "system"), lead.suggested_package)
+    return {"kit": kit}
+
+
+class QueueDraftRequest(BaseModel):
+    text: str
+    channel: str = "whatsapp"
+    variant: Optional[str] = None
+
+
+def _outreach_recipient(lead, channel: str) -> Optional[str]:
+    if channel == "email":
+        return (lead.email or "").strip() or None
+    from src.services.lead_normalize import normalize_mobile_e164
+
+    for raw in (getattr(lead, "phone_number", None), lead.phone, getattr(lead, "phone_raw", None)):
+        mobile = normalize_mobile_e164(raw)
+        if mobile:
+            return mobile
+    return None
+
+
+async def _queue_outreach(session, lead, text: str, channel: str, variant: Optional[str]):
+    """One owner-reviewed outreach draft in the approval queue. Never sent from here."""
+    from src.models.automation import ReplyDraft
+    from src.services import smart_reply
+
+    if lead.opt_out or (lead.lead_status or "") == "DO_NOT_CONTACT":
+        raise HTTPException(409, "Lead has opted out")
+    recipient = _outreach_recipient(lead, channel)
+    if not recipient:
+        raise HTTPException(422, "No WhatsApp mobile number" if channel == "whatsapp" else "No email address")
+    draft = ReplyDraft(channel=channel, recipient=recipient[:64], lead_id=lead.id, kind="outreach",
+                       draft_text=text.strip()[:4000], plan_key=lead.suggested_package,
+                       meta={"source": "owner_studio", "variant": variant})
+    await smart_reply.queue_or_send(session, draft)
+    await _log_event(session, lead, "outreach_queued", channel=channel, note=variant)
+    return draft
+
+
+@router.post("/api/acquisition/leads/{lead_id}/queue", dependencies=[Depends(require_owner)])
+async def sales_queue_draft(request: Request, lead_id: str, body: QueueDraftRequest):
+    """Put the composed message in the owner's approval queue (sent only on approve)."""
+    from src.services import smart_reply
+
+    if body.channel not in ("whatsapp", "email"):
+        raise HTTPException(400, "channel must be whatsapp or email")
+    if len((body.text or "").strip()) < 10:
+        raise HTTPException(422, "message too short")
+    async with _session_factory(request)() as session:
+        lead = (await session.execute(select(AcquisitionLead).where(AcquisitionLead.id == _uuid(lead_id)))).scalar_one_or_none()
+        if not lead:
+            raise HTTPException(404, "Lead not found")
+        draft = await _queue_outreach(session, lead, body.text, body.channel, body.variant)
+        await session.commit()
+        return {"draft": smart_reply.draft_to_dict(draft)}
+
+
+class PrepareRequest(BaseModel):
+    limit: int = 20
+    segment: Optional[str] = None
+    lang: str = "ar"
+
+
+@router.post("/api/owner/outreach/prepare", dependencies=[Depends(require_owner)])
+async def owner_prepare_outreach(request: Request, body: PrepareRequest):
+    """The team prepares today's outreach: one personal draft per eligible lead, all
+    waiting in the approval queue. Skips opted-out leads, leads without a mobile, and
+    leads that already have a pending draft. Nothing is sent."""
+    from src.models.automation import ReplyDraft
+    from src.services import smart_reply
+
+    limit = max(1, min(body.limit, 50))
+    async with _session_factory(request)() as session:
+        pending = set((await session.execute(
+            select(ReplyDraft.lead_id).where(ReplyDraft.status == "pending", ReplyDraft.lead_id.is_not(None))
+        )).scalars().all())
+        q = (select(AcquisitionLead)
+             .where(AcquisitionLead.opt_out.is_(False),
+                    AcquisitionLead.lead_status.in_(["NEW", "READY", "FOLLOW_UP", "REPLIED", "INTERESTED"]))
+             .order_by(AcquisitionLead.priority_score.desc().nullslast())
+             .limit(limit * 4))
+        if body.segment:
+            q = q.where(AcquisitionLead.segment == body.segment)
+        leads = (await session.execute(q)).scalars().all()
+        made, skipped = [], {"pending": 0, "no_mobile": 0}
+        for lead in leads:
+            if len(made) >= limit:
+                break
+            if lead.id in pending:
+                skipped["pending"] += 1
+                continue
+            if not _outreach_recipient(lead, "whatsapp"):
+                skipped["no_mobile"] += 1
+                continue
+            variant = determine_variant(lead)
+            text = generate_message(lead, variant=variant, lang="en" if body.lang == "en" else "ar")["message"]
+            draft = await _queue_outreach(session, lead, text, "whatsapp", variant)
+            made.append(smart_reply.draft_to_dict(draft))
+        await session.commit()
+    return {"prepared": len(made), "skipped": skipped, "drafts": made}
 
 
 # ---------------------------------------------------------------------------

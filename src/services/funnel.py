@@ -6,7 +6,7 @@ text, names, phones, emails, raw IPs, user agents, tokens or payment data.
 
 The session hash is HMAC(SECRET_KEY, ip|user-agent|UTC day), truncated, so it
 rotates daily and cannot be reversed to an address. Do-Not-Track / Sec-GPC and
-a refused cookie banner (``narjs_consent=denied``) disable tracking entirely.
+a refused measurement preference (``narjs_consent=denied``) disable tracking entirely.
 
 ``track`` never raises and never blocks the journey for long: any failure is
 logged as one line without the payload.

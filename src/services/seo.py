@@ -6,9 +6,9 @@ or a host that redirects.
 
 from __future__ import annotations
 
+import re
+from datetime import date
 from xml.sax.saxutils import escape
-
-from src.config.settings import get_settings
 
 # Paths that must never be indexed or advertised.
 PRIVATE_PREFIXES = (
@@ -27,6 +27,7 @@ PRIVATE_PREFIXES = (
     "/owner",
     "/agents",  # owner-only agent console (/ai-agent/<slug> is the public one)
     "/demo",
+    "/proposal",  # client proposals: unguessable links, noindex
     "/invoice",
     "/payment",
     # Karmish left this application. The console is now a separate product with
@@ -40,7 +41,9 @@ PRIVATE_PREFIXES = (
 CORE_PAGES: list[tuple[str, str, float]] = [
     ("/home", "weekly", 1.0),
     ("/pricing", "weekly", 0.9),
+    ("/start", "weekly", 0.9),
     ("/consult", "monthly", 0.9),
+    ("/brief", "monthly", 0.8),
     ("/about", "monthly", 0.6),
     ("/contact", "monthly", 0.5),
     ("/voice", "monthly", 0.8),
@@ -61,8 +64,10 @@ CORE_PAGES: list[tuple[str, str, float]] = [
     ("/changelog", "weekly", 0.5),
     ("/sla", "monthly", 0.4),
     ("/partnerships", "monthly", 0.6),
+    ("/portfolio", "monthly", 0.7),
 ]
 
+PACKAGE_PREFIX = "/packages"
 PUBLIC_AGENT_PREFIX = "/ai-agent"
 INTENT_PAGE = "/ai-agents-saudi-businesses"
 BLOG_PREFIX = "/blog"
@@ -85,11 +90,28 @@ COMPARE_SLUGS = (
 )
 
 
+# Search Console treats a second host as a duplicate. Sitemap, robots, and
+# llms.txt stay on the apex even when DOMAIN still names the old host.
+CANONICAL_ORIGIN = "https://alnarjisai.com"
+_LASTMOD = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
 def site_origin() -> str:
-    """Canonical origin. The apex domain is canonical; www redirects to it."""
-    domain = (get_settings().domain or "alnarjisai.com").strip()
-    domain = domain.removeprefix("https://").removeprefix("http://").strip("/")
-    return f"https://{domain}"
+    """Canonical origin. Always the apex, never DOMAIN and never www."""
+    return CANONICAL_ORIGIN
+
+
+def published_lastmod(value: str | None) -> str | None:
+    """A real publication date, or nothing. Never a placeholder or a future day."""
+    if not value or not _LASTMOD.fullmatch(value.strip()):
+        return None
+    try:
+        published = date.fromisoformat(value.strip())
+    except ValueError:
+        return None
+    if published > date.today():
+        return None
+    return published.isoformat()
 
 
 def is_public_path(path: str) -> bool:
@@ -104,6 +126,10 @@ def is_public_path(path: str) -> bool:
         return base[len(SERVICE_PREFIX) + 1 :] in SERVICE_SLUGS
     if base.startswith(COMPARE_PREFIX + "/"):
         return base[len(COMPARE_PREFIX) + 1 :] in COMPARE_SLUGS
+    if base.startswith(PACKAGE_PREFIX + "/"):
+        from src.services.catalog import PACKAGES
+
+        return base[len(PACKAGE_PREFIX) + 1 :] in PACKAGES
     return base in {p for p, _c, _pr in CORE_PAGES}
 
 
@@ -165,6 +191,11 @@ def indexable_page(path: str) -> bool:
         return base[len(SERVICE_PREFIX) + 1 :] in SERVICE_SLUGS
     if base.startswith(f"{COMPARE_PREFIX}/"):
         return base[len(COMPARE_PREFIX) + 1 :] in COMPARE_SLUGS
+    if base.startswith(f"{PACKAGE_PREFIX}/"):
+        from src.services.catalog import PACKAGES
+
+        key = base[len(PACKAGE_PREFIX) + 1 :]
+        return bool(key) and "/" not in key and key in PACKAGES
     return base in {page for page, _freq, _priority in CORE_PAGES}
 
 
@@ -237,6 +268,10 @@ def build_sitemap(agent_slugs: list[str], articles: list[dict]) -> str:
     entries: list[str] = []
     for path, changefreq, priority in CORE_PAGES:
         entries.append(_url_entry(path, changefreq, priority))
+    from src.services.catalog import PACKAGE_ORDER
+
+    for key in PACKAGE_ORDER:
+        entries.append(_url_entry(f"{PACKAGE_PREFIX}/{key}", "weekly", 0.8))
     for slug in SERVICE_SLUGS:
         entries.append(_url_entry(f"{SERVICE_PREFIX}/{slug}", "monthly", 0.8))
     for slug in COMPARE_SLUGS:
@@ -249,7 +284,7 @@ def build_sitemap(agent_slugs: list[str], articles: list[dict]) -> str:
                 f"{BLOG_PREFIX}/{article['slug']}",
                 "monthly",
                 0.6,
-                lastmod=article.get("date"),
+                lastmod=published_lastmod(article.get("date")),
             )
         )
     body = "\n".join(entries)
@@ -293,7 +328,11 @@ def build_llms(employees: list[tuple[str, dict]]) -> str:
     pages = [
         ("Home", "/home"),
         ("Pricing", "/pricing"),
+        ("Starter plan", "/packages/bidaya"),
+        ("Growth plan", "/packages/numuw"),
+        ("Enterprise plan", "/packages/sharikat"),
         ("Consultant", "/consult"),
+        ("CEO brief", "/brief"),
         ("Voice advisor", "/voice"),
         ("About", "/about"),
         ("Contact", "/contact"),
@@ -308,6 +347,7 @@ def build_llms(employees: list[tuple[str, dict]]) -> str:
         ("What's new", "/changelog"),
         ("Service level", "/sla"),
         ("Partnerships", "/partnerships"),
+        ("Our work: demo stores", "/portfolio"),
         ("Compare with Tidio", "/compare/tidio"),
         ("Compare with ManyChat", "/compare/manychat"),
         ("Compare with Intercom Fin", "/compare/intercom-fin"),
@@ -336,7 +376,7 @@ def build_llms(employees: list[tuple[str, dict]]) -> str:
         "",
         "## Plans",
         "",
-        "Monthly prices in SAR, before VAT. Names and amounts come from the live catalog.",
+        "Monthly prices in SAR. Al-Narjis is not VAT-registered, so no VAT is added to the prices shown. Names and amounts come from the live catalog.",
         "There is no plan called Basic or Business.",
         *plans,
         f"- Extra agent ({ADDON_AGENT['name_en']} / {ADDON_AGENT['name']}): "

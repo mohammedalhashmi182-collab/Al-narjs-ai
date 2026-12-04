@@ -137,7 +137,7 @@ def package_amount(package: str, billing_period: Optional[str] = None, addons: i
     # the tier that staffs a full domain team; tier keys pass through.
     if package in catalog.DOMAINS:
         package = catalog.resolve_tier(package)
-    if package not in catalog.PACKAGES:
+    if not catalog.is_billable(package):
         raise PaymentError(f"Unknown package: {package}")
     return catalog.plan_amount(package, _validate_period(billing_period), _validate_addons(addons))
 
@@ -176,7 +176,7 @@ def add_months(dt, months: int):
 
 def order_description(package: str, billing_period: str, addons: int, discount_pct: int = 0, renewal: bool = False, setup_fee: int = 0,
                       conversation_packs: int = 0, voice_packs: int = 0, founding: bool = False) -> str:
-    pkg = catalog.PACKAGES.get(package) or catalog.LEGACY_TIERS[package]
+    pkg = catalog.PACKAGES.get(package) or catalog.SELF_SERVE.get(package) or catalog.LEGACY_TIERS[package]
     description = f"باقة {pkg['name']} - النرجس للذكاء الاصطناعي"
     if addons:
         description += f" + {addons} وكيل إضافي"
@@ -184,13 +184,11 @@ def order_description(package: str, billing_period: str, addons: int, discount_p
         description += f" + {conversation_packs} × باقة ١٬٠٠٠ محادثة إضافية"
     if voice_packs:
         description += f" + {voice_packs} × باقة ١٠٠ دقيقة صوت إضافية"
-    description += " (اشتراك سنوي: 12 شهراً بسعر 10)" if billing_period == "annual" else " (اشتراك شهري)"
+    description += " (اشتراك سنوي)" if billing_period == "annual" else " (اشتراك شهري)"
     if renewal:
         description += " - تجديد"
     if founding:
-        description += f" (سعر العملاء المؤسسين: خصم {discount_pct}%، بدون رسوم إعداد)"
-    elif discount_pct:
-        description += f" (خصم الإطلاق {discount_pct}%)"
+        description += " (سعر العملاء المؤسسين)"
     if setup_fee:
         description += f" + رسوم إعداد لمرة واحدة {setup_fee // 100} ر.س"
     return description
@@ -298,14 +296,15 @@ def paypal_collects_money() -> bool:
 def payments_open() -> bool:
     """Whether a customer can pay right now (live Moyasar card checkout or PayPal).
 
-    Drives the public "payment is not open yet" banner and CTA labels.
+    Decides whether plan buttons open checkout or the plan request form.
     """
     return moyasar_collects_money() or paypal_checkout_open()
 
 
-# Shown when checkout has no live Moyasar key. Bank transfer is not offered.
-CARD_ACTIVATING_AR = (
-    "الدفع الإلكتروني قيد التفعيل. أكمل طلبك عبر البريد AlNarjisai@gmail.com."
+# Returned when checkout has no live gateway. Neutral next step, no payment-status wording.
+# Bank transfer is not offered.
+CHECKOUT_UNAVAILABLE_AR = (
+    "أكمل طلبك عبر واتساب 966552978753+ أو البريد AlNarjisai@gmail.com، ويتواصل معك فريقنا."
 )
 
 
@@ -391,14 +390,15 @@ def paypal_checkout_open() -> bool:
     return customer_paypal_enabled() and paypal_collects_money()
 
 
-# Plain-language notice shown while payments_open() is False. No dates, no
-# gateway names, no contact details beyond the site assistant and email.
-PAYMENTS_CLOSED_AR = (
-    "الدفع الإلكتروني قيد التفعيل حالياً. سجّل اهتمامك الآن ونتواصل معك بالبريد الإلكتروني عند فتح الدفع."
+# Next-step line used while payments_open() is False (portal follow-up, CEO
+# answers to pay-now questions). Owner rule: never announce a payment status;
+# point to a working request path instead. There is no public banner any more.
+REQUEST_FOLLOWUP_AR = (
+    "أرسل طلب باقتك من صفحة الباقات ويتواصل معك فريقنا لإكمال اشتراكك، أو راسلنا على واتساب."
 )
-PAYMENTS_CLOSED_EN = (
-    "Online payment is not open yet. Register your interest now and we will contact you "
-    "by email when payment opens."
+REQUEST_FOLLOWUP_EN = (
+    "Send your plan request from the plans page and our team will contact you to complete "
+    "your subscription, or message us on WhatsApp."
 )
 
 
@@ -531,7 +531,8 @@ def transfer_instructions(payment: Payment) -> dict:
     total = payment_total(payment)
     total_sar = round(total / 100, 2)
     customer = payment.customer_name or payment.customer_phone or payment.customer_email
-    pkg = _catalog.PACKAGES.get(payment.package or "") or _catalog.LEGACY_TIERS.get(payment.package or "") or {}
+    pkg = (_catalog.PACKAGES.get(payment.package or "") or _catalog.SELF_SERVE.get(payment.package or "")
+           or _catalog.LEGACY_TIERS.get(payment.package or "") or {})
     plan_ar = pkg.get("name") or (payment.package or "")
     plan_en = pkg.get("name_en") or plan_ar
     amount_text = f"{total_sar:.2f}"
@@ -576,7 +577,7 @@ async def create_payment(
     # Grandfathering: a legacy tier can only be renewed (at its old price),
     # never bought new.
     legacy_renewal = is_renewal and catalog.GRANDFATHER_RENEWALS and catalog.is_legacy_tier(package)
-    if package not in catalog.PACKAGES and not legacy_renewal:
+    if not catalog.is_billable(package) and not legacy_renewal:
         raise PaymentError(f"Unknown package: {package}")
     period = _validate_period(billing_period)
     addons = _validate_addons(addons)

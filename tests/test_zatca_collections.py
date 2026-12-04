@@ -14,6 +14,7 @@ from src.models import ClientProject, Payment
 from src.models.billing import CollectionReminder
 from src.models.company import OutboundMessage
 from src.models.usage import SubscriptionUsage
+from src.models.automation import ReplyDraft
 from src.services import catalog, collections, zatca
 from src.services import payments as pm
 
@@ -108,7 +109,8 @@ def test_annual_invoice_lines_do_not_nest_parentheses():
     names = [line["name"] for line in zatca.build_lines(payment)]
     assert names
     assert all(name.count("(") <= 1 and name.count(")") <= 1 for name in names)
-    assert any("12 شهراً بسعر 10" in name for name in names)
+    assert any("اشتراك سنوي" in name for name in names)
+    assert all("بسعر 10" not in name and "خصم" not in name for name in names)
 
 
 async def test_founding_discount_is_a_line(maker):
@@ -187,17 +189,18 @@ async def test_reminders_are_drafts_by_default_and_run_once(maker, _quiet_channe
         proj, pay = await _project_with_renewal(s, NOW + timedelta(hours=12))
         r1 = await collections.run_collections(s, now=NOW, base_url="https://alnarjisai.com")
         r2 = await collections.run_collections(s, now=NOW, base_url="https://alnarjisai.com")
-        drafts = (await s.execute(select(OutboundMessage))).scalars().all()
+        drafts = (await s.execute(select(ReplyDraft))).scalars().all()
     assert [x["stage"] for x in r1["reminders"]] == ["d-1"] and r2["reminders"] == []
     ch = r1["reminders"][0]["channels"]
     assert ch == {"owner_telegram": "sent", "email": "draft", "whatsapp": "draft:needs_template"}
     assert r1["whatsapp_template_missing"] and not r1["auto_send"]
     assert _quiet_channels["email"] == [] and len(_quiet_channels["owner"]) == 1
-    assert {d.channel for d in drafts} == {"email", "whatsapp"} and all(d.status == "draft" for d in drafts)
-    assert all(f"/invoice/{pay.id}" in d.text for d in drafts)
+    assert {d.channel for d in drafts} == {"email", "whatsapp"} and all(d.status == "pending" for d in drafts)
+    assert all(d.kind == "billing" for d in drafts)
+    assert all(f"/invoice/{pay.id}" in d.draft_text for d in drafts)
 
 
-async def test_auto_send_emails_customer(maker, monkeypatch, _quiet_channels):
+async def test_billing_auto_send_is_ignored_customer_email_waits_for_owner(maker, monkeypatch, _quiet_channels):
     from src.services import email_service
 
     monkeypatch.setattr(st, "billing_auto_send", True)
@@ -205,8 +208,10 @@ async def test_auto_send_emails_customer(maker, monkeypatch, _quiet_channels):
     async with maker() as s:
         await _project_with_renewal(s, NOW - timedelta(hours=1))
         r = await collections.run_collections(s, now=NOW)
-    assert r["reminders"][0]["stage"] == "d0" and r["reminders"][0]["channels"]["email"] == "sent"
-    assert _quiet_channels["email"][0][0] == "c@example.com"
+        drafts = (await s.execute(select(ReplyDraft).where(ReplyDraft.channel == "email"))).scalars().all()
+    assert r["reminders"][0]["stage"] == "d0" and r["reminders"][0]["channels"]["email"] == "draft"
+    assert _quiet_channels["email"] == []
+    assert [d.recipient for d in drafts] == ["c@example.com"] and drafts[0].status == "pending"
 
 
 async def test_paid_renewal_gets_no_reminder(maker):

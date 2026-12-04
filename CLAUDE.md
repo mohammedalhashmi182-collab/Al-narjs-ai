@@ -41,21 +41,24 @@ For local coding agents only, `opencode.json` exposes the optional **Genspark LL
 
 ## Visual identity
 
-`docs/design-system.md` is the contract. Summary:
+**Owner directive (strict, 2 Dec 2026):** Al-Narjis has no fixed design rules. There are no approved or fixed brand colours (do not treat `#FF5A36` or any other hex as an official or approved colour), no requirement to use a single geometric shape, and no frozen code except that the main production site remains **https://alnarjisai.com**. The team must keep adapting to every new lawful and secure development, keep improving its skills and creativity while working, and aim for the highest quality in implementation, execution and output, keeping up with what is newest and secure in the world and on the web.
 
-- The public site is **black, white, and orange `#FF5A36`**. Do not restore gold `#F4C430` or green `#4F7942` as the action colours. Tokens live in `src/web/static/css/narjis.css`.
-- The owner console is the dark counterpart (`narjis-dark-admin.css`): dark surfaces, with `#FF5A36` reserved for the single primary action.
-- Fonts are **Cairo** only. `Tajawal`, `Almarai`, `Manrope` and the previous IBM Plex/Inter pairing are retired.
-- Layout is an 8pt grid. Cards use a soft radius with one quiet shadow step; gold is never a large background field.
-- Conversation surfaces use `--r-bubble: 20px` with one `8px` corner, on purpose. Do not flatten them.
+**توجيه المالك (صارم وبأمر منه):** لا ألوان ثابتة، لا اقتصار على شكل هندسي واحد، لا كود ثابت غير أن الموقع الرئيسي يبقى alnarjisai.com. المطلوب مواكبة كل تطور نظامي وآمن، وتطوير المهارات والإبداع أثناء العمل، وأعلى جودة في التطبيق والتنفيذ والإخراج.
+
+`docs/design-system.md` and the live CSS describe the site as it is today, not a frozen brand law. Do not change CSS, templates, or visual-enforcement tests in a docs-only change. Visual evolution happens in a separate owner-approved PR and may update tokens, CSS, and tests together.
+
+- The live public CSS currently uses black, white, and orange `#FF5A36` (tokens in `src/web/static/css/narjis.css`). That is the present implementation, not an approved palette.
+- The owner console is currently the dark counterpart (`narjis-dark-admin.css`).
+- The live site currently uses **Cairo**. `Tajawal`, `Almarai`, `Manrope` and the previous IBM Plex/Inter pairing are retired on the current pages, unless a later owner-approved visual PR changes typography.
+- Layout currently uses an 8pt grid and soft card radii; conversation surfaces currently use `--r-bubble: 20px` with one `8px` corner. These are present implementation notes, not a mandate to keep a single geometry.
 - The paper plane and the brand disc come from `src/web/templates/partials/_telegram_mark.html` (`tg_plane`, `tg_plane_cls`, `tg_badge`). The disc takes its colour from `var(--green)`, never a hard-coded hex, and never an icon-font glyph.
 - Department role icons live in `src/web/templates/partials/_role_icon.html` with their animation in `src/web/static/css/narjis-role-icons.css`. Every path carries `pathLength="1"` so one draw-on animation works for any geometry. The Jinja `ROLE_ICONS` map and the client's `ROLE_ICONS`/`DEPT_EN` maps in `landing.html` must list the same departments as `src/services/catalog.py`.
 - All motion honours `prefers-reduced-motion: reduce`.
-- `tests/test_design_system.py` enforces all of the above. If it fails, fix the CSS, not the test.
+- `tests/test_design_system.py` currently encodes the live implementation. It is not a forever brand law. If you change visuals, update CSS and tests together in an owner-approved PR; do not "fix" the CSS solely to preserve a frozen colour or shape.
 ## Front-end rules
 
 - Arabic-first, RTL. All public copy is Arabic; keep it professional and consistent.
-- **Public contact is the live voice agent at `/voice` (the owner's published xAI Voice Agent), plus the company email `AlNarjisai@gmail.com`.** `XAI_API_KEY` stays on the server; the page uses a short-lived client secret. `XAI_VOICE_AGENT_ID` is that agent's id from console.x.ai → Voice Agents. Work is still delivered by email. The on-site text chat widget stays removed (do not bring back `openAssistant` or a site chat widget). Public WhatsApp contact is `https://wa.me/966552978753` (0552978753), available on the landing, contact and voice pages by the owner’s request. Do not publish the former number or Telegram as public contact. Avoid adding telephone links to public templates. The Telegram bot and the WhatsApp Cloud API remain owner-enabled product channels: keep their routes live but never assume they are the public contact path; `/webhooks/whatsapp/health` reports `configured/connected` without leaking secrets. Historical lead records and verified third-party contact sheets are data, not UI, and keep whatever they say. The operator legal identity, Ahmed Abdullah Al-Zahrani, FL-272182297, stays.
+- **Public contact is the live voice agent at `/voice` (the owner's published xAI Voice Agent), plus the company email `AlNarjisai@gmail.com`.** `XAI_API_KEY` stays on the server; the page uses a short-lived client secret. `XAI_VOICE_AGENT_ID` is that agent's id from console.x.ai → Voice Agents. Work is still delivered by email. The generic on-site chat widget stays removed (do not bring back `openAssistant`/`siteAssistant`). **Exception by owner decision (Nov 2026):** the homepage CEO concierge (`#ngConcierge`, `static/js/narjis-ceo-concierge.js`) greets the visitor in the hero, asks three questions, shows an initial offer from the real `/api/ceo/consult` result, and stays docked (`#ngcDock`) until the visitor subscribes or continues on WhatsApp. It never invents prices: everything on the offer comes from the API response. Public WhatsApp contact is `https://wa.me/966552978753` (0552978753), available on the landing, contact and voice pages by the owner’s request. Do not publish the former number or Telegram as public contact. Avoid adding telephone links to public templates. The Telegram bot and the WhatsApp Cloud API remain owner-enabled product channels: keep their routes live but never assume they are the public contact path; `/webhooks/whatsapp/health` reports `configured/connected` without leaking secrets. Historical lead records and verified third-party contact sheets are data, not UI, and keep whatever they say. The operator legal identity, Ahmed Abdullah Al-Zahrani, FL-272182297, stays.
 - New pages must include: a link to the live voice agent, the company email, a working mobile CTA, and matching `privacy.html` / `data_deletion.html` policy text. Public WhatsApp contact belongs on the landing, contact and voice pages.
 - **No dead CTAs.** No `href="#"` on public pages, no invented numbers. Agent counts, prices, and plan names are rendered from `src/services/catalog.py` (never hard-coded), and the landing page reads the live registry count.
 - New public pages reuse the SEO head macro: `{% import "partials/_seo.html" as seo with context %}` then `seo.head(title_ar, title_en, desc_ar, desc_en, request.url.path, og_type, extra_head)`. Note `with context` is required, and the path must be passed explicitly.
@@ -71,3 +74,26 @@ For local coding agents only, `opencode.json` exposes the optional **Genspark LL
 ## Communication
 
 The operator replies in Arabic. Report changes in concise Arabic: what changed, what was verified, and what still needs his decision. Never claim something works without a live check.
+
+## Partner & Token Rules
+
+### Architecture Snapshot
+- Multi-agent AI agency: 39 specialized agents orchestrated by a central CEO Agent.
+- Production: https://alnarjisai.com
+- Integrations: Salla & Zid apps/webhooks, Moyasar payments, ZATCA Phase-1 simplified e-invoicing, PDPL privacy compliance.
+- Infra: Dockerized deployment on Render.
+
+### Communication & Partner Mode
+- Reply to the user in clear, direct Arabic (keep code/logs in English).
+- Act as a senior co-founder: push back on over-engineering, flag anything that delays shipping/revenue, and propose simpler paths before coding.
+
+### Strict Token-Saving Rules
+- NEVER scan all 39 agent files or the whole repo. Read ONLY the exact files referenced or strictly required for the active task.
+- When editing one agent, read only that agent + the CEO orchestrator interface/contract.
+- Keep responses brief; output minimal targeted diffs instead of rewriting whole files.
+- Optimize runtime API tokens too: keep agent system prompts concise and structured.
+
+### Non-Negotiable Guardrails
+- **Plan First:** Before modifying >1 file, output a short numbered plan (files to touch + risks) and wait for approval.
+- **Compliance & Money:** Any change touching Moyasar, ZATCA, or user data (PDPL) must enforce webhook signature validation, idempotency, and zero PII leakage in logs.
+- **Deploy Safety:** Do not break `Dockerfile` build stages or rename required environment variables without explicitly listing the required updates.

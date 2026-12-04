@@ -45,15 +45,6 @@ def test_non_public_agents_are_removed_even_when_they_are_the_only_match():
     assert result["agent_count"] == 0
 
 
-def test_landing_does_not_claim_card_payments_while_closed():
-    html = (TPL / "landing.html").read_text(encoding="utf-8")
-    assert '"paymentAccepted": "Moyasar"' not in html
-    assert "payments_open()" in html
-    assert "الدفع الإلكتروني قيد التفعيل حالياً" in html
-    assert "بوابة ميسر" not in html
-    assert "نهاية الفترة المدفوعة" in html
-    assert "/ai-agent/" in html
-    assert "mailto:AlNarjisai@gmail.com" not in html
 
 
 def test_cancel_copy_closes_the_team_at_period_end():

@@ -11,11 +11,11 @@
 
 | البند | القيمة |
 |---|---|
-| **المعرف المقترح 1** | @KarmaAI_SA |
+| **المعرف المقترح 1** | @alnarjisai |
 | **المعرف المقترح 2** | @NarjisAI |
-| **المعرف المقترح 3** | @karmaai_sa |
+| **المعرف المقترح 3** | @alnarjis_ai |
 | **اسم العرض (AR)** | النرجس للذكاء الاصطناعي |
-| **اسم العرض (EN)** | Karma AI - Narjis |
+| **اسم العرض (EN)** | Al Narjis AI (النرجس) - Narjis |
 
 ### البايو (العربية)
 
@@ -122,8 +122,8 @@ Published plans start at SAR 790 a month, before VAT. See alnarjisai.com/pricing
 
 | البند | القيمة |
 |---|---|
-| **اسم الصفحة** | النرجس للذكاء الاصطناعي \| Karma AI |
-| **الرابط المقترح** | linkedin.com/company/karmaai |
+| **اسم الصفحة** | النرجس للذكاء الاصطناعي \| Al Narjis AI (النرجس) |
+| **الرابط المقترح** | linkedin.com/company/alnarjisai |
 | **الشعار** | فريقك الذكي للتسويق — الباقة المنشورة، لا عدد وكلاء ثابت |
 | **Industry** | Information Technology & Services |
 | **Company Size** | 2-10 employees |
@@ -155,7 +155,7 @@ Published plans start at SAR 790 a month, before VAT. See alnarjisai.com/pricing
 ### القسم "عن" (About) — الإنجليزية
 
 ```
-Karma AI (Al-Narjis) is a Saudi-born platform delivering AI-powered agents to small and medium businesses across the Gulf region.
+Al Narjis AI (النرجس) (Al-Narjis) is a Saudi-born platform delivering AI-powered agents to small and medium businesses across the Gulf region.
 
 We believe every business owner — from a Riyadh café on King Salman Road to a dates shop in the Diplomatic Quarter or a travel agency in Diriyah — deserves a smart marketing team that works 24/7 without the overhead of a full staff.
 

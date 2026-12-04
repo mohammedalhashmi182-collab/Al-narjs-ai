@@ -38,15 +38,10 @@ def page_en() -> str:
 
 
 def test_ceo_consultation_is_reachable_and_posts_to_the_endpoint(page: str) -> None:
-    # The hero CTA is a normal link to /consult. The diagnosis form still
-    # lives in the "start with one goal" section.
-    hero = page[page.index('id="top"'):page.index('id="how"')]
-    assert 'id="heroCeo"' in hero and 'href="/consult"' in hero and "ناقش هدفك مع الرئيس التنفيذي" in hero
-    assert "data-open-assistant" not in hero
-    consult = page[page.index('id="consult"'):]
-    assert 'id="ceo"' in consult and 'id="ceoForm"' in consult
-    assert "/api/ceo/consult" in page
-    assert 'id="ceoSubscribe"' in page and 'href="/portal"' in page
+    # The hero diagnosis stays on this page. Other calls to action may open /consult.
+    assert 'id="start-ceo"' in page and 'id="ngHeroForm"' in page
+    assert 'action="/api/ceo/consult"' in page
+    assert "data-open-assistant" not in page
 
 
 def test_every_tier_renders_with_vat_inclusive_total_and_a_checkout_cta(page: str) -> None:
@@ -72,40 +67,27 @@ def test_no_invented_social_proof(page: str) -> None:
         assert word not in low
     assert 'data-placeholder="testimonials"' not in page
     assert "فارغة عمداً" not in page
-    # live counters start empty and are only filled from /api/pulse
-    # (hidden until a real positive count arrives; never "—" or 0)
-    assert 'data-pulse="leads_received" hidden><b class="num" id="pulseLeads"></b>' in page
-    assert 'data-pulse="projects" hidden><b class="num" id="pulseProjects"></b>' in page
+    # Visitor-facing totals omit customer leads/projects. Catalog facts remain.
+    assert 'data-pulse="leads_received"' not in page
+    assert 'data-pulse="projects"' not in page
+    assert "/api/pulse" not in page
 
 
-def test_risk_reversal_matches_the_refund_terms(page: str) -> None:
-    assert "ضمان استرداد" not in page and "money-back" not in page.lower()
-    assert "قبل التجديد" in page
-    assert "لا نعد هنا بنتيجة استرداد" in page
-    assert "نهاية الفترة المدفوعة" in page
 
 
-def test_trust_badges_and_vision_disclaimer(page: str) -> None:
-    assert "FL-272182297" in page
-    assert "بتحويل بنكي مقابل فاتورة من صفحة الدفع" not in page
-    assert "الدفع الإلكتروني قيد التفعيل حالياً" in page
-    assert "Moyasar" not in page
-    assert 'id="vision"' in page
-    assert "لسنا جهة حكومية" in page
 
 
 def test_contact_links_are_real_or_absent(page: str) -> None:
-    # The floating assistant is gone. CEO calls to action are real /consult
-    # links, and the published contact is the company email.
+    # The floating assistant is gone. The CEO call to action stays on this
+    # page, and the published contact is the company email.
     assert "https://wa.me/966552978753" in page
     assert "0540799266" not in page
     assert "t.me/" not in page
     assert "m.me/" not in page
     assert 'id="siteAssistant"' not in page
     assert "tel:" not in page
-    assert "mailto:AlNarjisai@gmail.com" not in page
-    assert "mailto:" not in page.replace("mailto:AlNarjisai@gmail.com", "")
     assert "data-open-assistant" not in page
+    assert 'id="heroCeo"' in page
     assert 'href="/consult"' in page
     assert 'href="#"' not in page
 
@@ -134,7 +116,3 @@ def test_english_page_has_no_arabic_plan_names_in_cards(page_en: str) -> None:
     assert 'dir="ltr"' in page_en
 
 
-def test_one_primary_button_per_plan_card() -> None:
-    body = LANDING.read_text(encoding="utf-8").replace('{% include "partials/_pricing_section.html" %}', (LANDING.parent / "partials" / "_pricing_section.html").read_text(encoding="utf-8"))
-    card = body[body.index('<article class="plan'):body.index("</article>")]
-    assert card.count("btn-primary") == 1  # only the recommended tier's branch

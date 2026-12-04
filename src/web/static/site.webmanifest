@@ -1,12 +1,12 @@
 {
-  "name": "النرجس للذكاء الاصطناعي | Al-Narjis AI",
+  "name": "النرجس للذكاء الاصطناعي",
   "short_name": "النرجس",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#12100d",
-  "theme_color": "#12100d",
+  "background_color": "#F7F6FD",
+  "theme_color": "#F7F6FD",
   "icons": [
     {
       "src": "/brand/icon-192.png",

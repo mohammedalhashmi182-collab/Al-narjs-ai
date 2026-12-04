@@ -448,12 +448,9 @@ class TestSideEffects:
         assert "كم الأسعار؟" in alerts[0]
         assert str(int(CHAT)) in alerts[0]
 
-    async def test_auto_mode_sends_once_and_owner_chat_gets_no_self_alert(self, maker, api, monkeypatch):
-        from src.services import smart_reply
+    async def test_owner_chat_message_only_drafts_and_gets_no_self_alert(self, maker, api, monkeypatch):
+        from src.models.automation import ReplyDraft
 
-        async with maker() as s:
-            await smart_reply.set_mode(s, "telegram", "auto")
-            await s.commit()
         alerts = self._capture(monkeypatch)
         with _creds(owner=CHAT):
             r = await _post(api, _update(70, "تجربة من المالك"))
@@ -464,8 +461,9 @@ class TestSideEffects:
             rows = (await s.execute(
                 select(OutboundMessage).where(OutboundMessage.channel == "telegram")
             )).scalars().all()
-            assert len(rows) == 1
-            assert rows[0].status == "sent"
+            assert rows == []  # no automatic reply: it waits in the owner's outbox
+            drafts = (await s.execute(select(ReplyDraft))).scalars().all()
+            assert len(drafts) == 1 and drafts[0].status == "pending"
             assert WELCOME_TEXT  # legacy constant still exported for the deep-link welcome
 
     async def test_duplicate_update_triggers_no_side_effects(self, maker, api, monkeypatch):

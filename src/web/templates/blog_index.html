@@ -2,7 +2,7 @@
 {% import "partials/_seo.html" as seo with context %}
 {% set _head = seo.head(
   'مدونة النرجس: ذكاء اصطناعي بالعربي للأعمال السعودية',
-  'Al-Narjis AI Blog: AI for Saudi Businesses, in Arabic',
+  'Al Narjis AI Blog: AI for Saudi Businesses, in Arabic',
   'مقالات عملية بالعربية عن وكلاء الذكاء الاصطناعي: خدمة العملاء، المحتوى، المتاجر، والعيادات — بلا نظريات.',
   'Practical articles in Arabic and English on AI agents: customer care, content, e-commerce, and clinics.',
   request.url.path,
@@ -10,10 +10,10 @@
 <!DOCTYPE html>
 <html lang="{{ _lang }}" dir="{{ 'rtl' if _lang == 'ar' else 'ltr' }}">
 <head>
-    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/brand/favicon.png" type="image/png" sizes="48x48">
-    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
-    <link rel="manifest" href="/static/site.webmanifest">
+    <link rel="icon" href="/static/favicon.svg?v=20261204" type="image/svg+xml">
+    <link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
+    <link rel="manifest" href="/static/site.webmanifest?v=20261204">
     {{ _head | safe }}
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/narjis.css">
@@ -47,7 +47,7 @@
         <a class="back" href="/home">&larr; {% if _lang == 'ar' %}الرئيسية{% else %}Home{% endif %}</a>
     </div>
 
-    <h1>{% if _lang == 'ar' %}مدوّبة الذكاء الاصطناعي بالعربي{% else %}The AI blog, in Arabic first{% endif %}</h1>
+    <h1>{% if _lang == 'ar' %}مدوّنة الذكاء الاصطناعي بالعربي{% else %}The AI blog, in Arabic first{% endif %}</h1>
     <p style="color:#B9B8C0;max-width:640px">
         {% if _lang == 'ar' %}
         مقالات عملية عن وكلاء الذكاء الاصطناعي في السعودية: متى تستخدمهم، وما الذي يخرجونه، وأين تتوقف الأتمتة.

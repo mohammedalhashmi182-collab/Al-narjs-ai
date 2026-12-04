@@ -61,7 +61,7 @@ def test_template_keeps_the_consult_contract_without_a_foreign_brand() -> None:
     assert "innerHTML" not in body
     assert "منصة النرجس" in body
     assert "وثيقة عمل حر رقم FL-272182297" in body
-    assert "Operated by Al-Narjs" in body
+    assert "Operated by Al-Narjis" in body
     assert "تحدث بحرية عن عملك" in body
     assert "Talk freely about your business" in body
 
@@ -85,7 +85,7 @@ def test_rendered_thread_switches_direction_and_copy_label() -> None:
     assert "goLang" in ar
     for page, lang, title, desc in (
         (ar, "ar", "المستشار الذكي | النرجس للذكاء الاصطناعي", "تحدث بحرية عن عملك وأسلوبك وبيئتك"),
-        (en, "en", "Smart Consultant | Al-Narjis AI", "Talk freely about your business, style and environment."),
+        (en, "en", "Smart Consultant | Al Narjis AI", "Talk freely about your business, style and environment."),
     ):
         assert f"<title>{title}</title>" in page
         assert f'<meta name="description" content="{desc}' in page

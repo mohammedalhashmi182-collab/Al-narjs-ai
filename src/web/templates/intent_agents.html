@@ -17,7 +17,7 @@
 {% set _jsonld = {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": _items} %}
 {% set _head = seo.head(
   'وكلاء الذكاء الاصطناعي للأعمال السعودية | النرجس',
-  'AI Agents for Saudi Businesses | Al-Narjis AI',
+  'AI Agents for Saudi Businesses | Al Narjis AI',
   'وكلاء ذكاء اصطناعي بالاشتراك الشهري للأعمال السعودية. الكتالوج يضم ' ~ agent_count ~ ' وكيلاً متخصصاً، والباقات تختلف بحدود الاستخدام لا بعدد الوكلاء، بفاتورة.',
   'Monthly AI agent subscriptions for Saudi businesses. The catalog lists ' ~ agent_count ~ ' specialized agents. Plans differ by usage limits, not by a headcount.',
   request.url.path,
@@ -26,10 +26,10 @@
 <!DOCTYPE html>
 <html lang="{{ _lang }}" dir="{{ 'rtl' if _lang == 'ar' else 'ltr' }}">
 <head>
-    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/brand/favicon.png" type="image/png" sizes="48x48">
-    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
-    <link rel="manifest" href="/static/site.webmanifest">
+    <link rel="icon" href="/static/favicon.svg?v=20261204" type="image/svg+xml">
+    <link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
+    <link rel="manifest" href="/static/site.webmanifest?v=20261204">
     {{ _head | safe }}
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/narjis.css">
@@ -93,7 +93,7 @@
             <ul>
                 {% for m in t.members %}<li><a href="/ai-agent/{{ m.slug }}" style="color:var(--nj-accent, #ff5a1f)">{{ m.no }}</a> · {{ m.title_ar if _lang == 'ar' else m.title_en }}</li>{% endfor %}
             </ul>
-            <a class="btn btn-ghost" href="/portal?pkg={{ t.key }}">{% if _lang == 'ar' %}اطلب الباقة{% else %}Request plan{% endif %}</a>
+            <a class="btn btn-ghost" href="{{ subscribe_path(t.key) }}">{% if not payments_open() %}{% if _lang == 'ar' %}اطلب الباقة{% else %}Request this plan{% endif %}{% elif _lang == 'ar' %}اشترك في الباقة{% else %}Subscribe{% endif %}</a>
         </div>
         {% endfor %}
     </div>

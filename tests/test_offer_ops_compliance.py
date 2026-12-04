@@ -128,7 +128,7 @@ def test_qa_flags_guarantee_and_arabic_digits():
     assert {"invented_price", "unsupported_claim"} <= codes and r["flagged"]
 
 
-async def test_low_score_draft_stays_pending_in_auto_mode(maker, monkeypatch):
+async def test_drafts_stay_pending_and_low_score_is_flagged(maker, monkeypatch):
     from src.services import smart_reply
 
     sent = []
@@ -138,12 +138,14 @@ async def test_low_score_draft_stays_pending_in_auto_mode(maker, monkeypatch):
 
     monkeypatch.setattr(smart_reply, "_send_draft", _fake_send)
     async with maker() as s:
-        await smart_reply.set_mode(s, "telegram", "auto")
+        with pytest.raises(ValueError):
+            await smart_reply.set_mode(s, "telegram", "auto")  # automatic sending is gone
         bad = ReplyDraft(channel="telegram", recipient="1", kind="reply", draft_text="السعر 777 ريال", status="pending")
         good = ReplyDraft(channel="telegram", recipient="2", kind="reply", draft_text="أهلاً بك", status="pending")
         await smart_reply.queue_or_send(s, bad)
         await smart_reply.queue_or_send(s, good)
-        assert bad.meta["qa"]["flagged"] and sent == [good.id]
+        assert bad.meta["qa"]["flagged"] and sent == []  # nothing sends without the owner
+        assert bad.status == good.status == "pending"
         assert smart_reply.draft_to_dict(bad)["qa_flagged"] is True
         await s.commit()
     async with _client(maker) as c:

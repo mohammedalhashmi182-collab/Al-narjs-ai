@@ -20,11 +20,14 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import MutableHeaders
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi.exception_handlers import http_exception_handler
 
 from src.config.settings import get_settings, settings
 from src.version import __version__ as APP_VERSION
 from src.utils.logger import configure_logging, get_logger
 from src.utils.rate_limit import (
+    rate_limit_team_run,
     rate_limit_consult,
     rate_limit_ticket,
     rate_limit_login,
@@ -161,6 +164,8 @@ async def lifespan(app: FastAPI):
         steps.append(ensure_weekly_report_schedule)
         from src.services.live_demo import ensure_schedule as ensure_demo_purge_schedule
         steps.append(ensure_demo_purge_schedule)
+        from src.services.daily_digest import ensure_digest_schedule
+        steps.append(ensure_digest_schedule)
         for step in steps:
             if threaded:
                 try:
@@ -172,6 +177,18 @@ async def lifespan(app: FastAPI):
             else:
                 await step(scheduler)
         logger.info("Scheduler jobs registered: %s jobs in %.1fs", scheduler.job_count(), time.monotonic() - started)
+        if threaded:
+            # Production only: run any CEO/digest firing that a restart skipped (once).
+            try:
+                from src.services.schedule_catchup import run_catchup
+
+                caught = await run_catchup(session_factory)
+                if caught:
+                    logger.info("Catch-up after restart: %s", caught)
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001 - never crash the app
+                logger.exception("schedule catch-up failed")
 
     scheduler_task = None
     if not background_sync:
@@ -375,6 +392,13 @@ class LocaleMiddleware:
             return
 
         path = scope.get("path") or ""
+        # The public apex is the only request whose path stays "/" and should
+        # render the homepage. /ar and /en are stripped to "/" too, so mark the
+        # original path before that rewrite. Drop a client-supplied copy first.
+        headers = [(k, v) for k, v in (scope.get("headers") or []) if k.lower() != b"x-narjis-apex"]
+        if path == "/":
+            headers.append((b"x-narjis-apex", b"1"))
+        scope["headers"] = headers
         if scope.get("method", "GET") in ("GET", "HEAD"):
             from src.services.public_status import status_host_home
 
@@ -462,7 +486,7 @@ class LocaleMiddleware:
             or path.startswith("/brand/")
             or path.startswith("/api")
             or path.startswith("/webhooks")
-            or path in ("/robots.txt", "/sitemap.xml", "/llms.txt", "/favicon.ico", "/googlefb84d00839a6c89c.html")
+            or path in ("/robots.txt", "/sitemap.xml", "/llms.txt", "/favicon.ico", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/googlefb84d00839a6c89c.html")
             or "/health" in path
         )
         effective = locale or cookies.get(_LOCALE_COOKIE) or _detect_accepted_language(scope)
@@ -604,6 +628,8 @@ CONTENT_SECURITY_POLICY = "; ".join(
         "https://cdn.moyasar.com https://*.moyasar.com",
         "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com",
         "img-src 'self' data: blob: https:",
+        # Homepage hero loop (AGENTIC template asset host).
+        "media-src 'self' https://hebbkx1anhila5yf.public.blob.vercel-storage.com",
         "connect-src 'self' https://www.facebook.com https://connect.facebook.net "
         "https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com "
         "https://www.paypal.com https://*.paypal.com https://api.moyasar.com https://*.moyasar.com",
@@ -705,8 +731,8 @@ _OWN_HTTPS_HOSTS = frozenset({
     "alnarjisai.com",
     "www.alnarjisai.com",
     "status.alnarjisai.com",
-    # Previous domain. Still served, and 301'd to the canonical origin by
-    # LegacyDomainRedirectMiddleware.
+    # Previous domain. GET/HEAD 301 to the apex; the host stays on the
+    # allowlist so an http hop can be recognized before that redirect.
     "karmaai.online",
     "www.karmaai.online",
     "status.karmaai.online",
@@ -715,12 +741,15 @@ _OWN_HTTPS_HOSTS = frozenset({
 _CANONICAL_HTTPS_ORIGIN = "https://alnarjisai.com"
 
 # Hosts of the previous domain. GET/HEAD there 301 to the same path and query
-# on _CANONICAL_HTTPS_ORIGIN. The status subdomain keeps its own handling.
+# on _CANONICAL_HTTPS_ORIGIN, the old status subdomain included.
 _LEGACY_HOSTS = frozenset({
     "karmaai.online",
     "www.karmaai.online",
     "n9.karmaai.online",
+    "status.karmaai.online",
 })
+# www of the apex is the same site. It must not be a second indexable host.
+_WWW_APEX_HOSTS = frozenset({"www.alnarjisai.com"})
 
 
 def _header_safe(raw: bytes) -> bytes:
@@ -757,11 +786,17 @@ def _redirect_location_bytes(scope) -> bytes:
 
 
 def _https_redirect_origin(scope) -> str:
-    """https origin for the redirect. Never the raw Host header."""
+    """https origin for the redirect. Never the raw Host header.
+
+    www and the previous domain hop straight to the apex. Status hosts keep
+    their own hostname. PUBLIC_BASE_URL, when set, still wins for the http hop.
+    """
     configured = _origin_from_public_base(settings.public_base_url)
     if configured:
         return configured
     hostname = _hostname_from_host_header(_first_header(scope, b"host"))
+    if hostname in _LEGACY_HOSTS or hostname in _WWW_APEX_HOSTS:
+        return _CANONICAL_HTTPS_ORIGIN
     if hostname in _OWN_HTTPS_HOSTS:
         return "https://" + hostname
     return _CANONICAL_HTTPS_ORIGIN
@@ -808,22 +843,50 @@ def _first_header(scope, name: bytes) -> str:
 app.add_middleware(HTTPSRedirectByProxyMiddleware)
 
 
-def _legacy_redirect_enabled() -> bool:
-    """Switch for the move: on once DOMAIN no longer names the old domain.
+def _is_render_fallback_host(hostname: str) -> bool:
+    """True for Render's default hostname (and any other *.onrender.com host).
 
-    While Render still has DOMAIN=karmaai.online the old host is served as
-    before, so deploying this code cannot send visitors to a domain whose
-    certificate is not ready yet.
+    Compared after _hostname_from_host_header, so a lookalike such as
+    al-narjs-ai-1.onrender.com.evil.example does not match.
     """
-    return (settings.domain or "").strip().rstrip(".").lower() not in _LEGACY_HOSTS
+    return hostname == "onrender.com" or hostname.endswith(".onrender.com")
+
+
+def _legacy_redirect_disabled() -> bool:
+    """Preview hosts set DISABLE_LEGACY_REDIRECT=1 so *.onrender.com is served.
+
+    Production leaves the variable unset, so the 301 stays.
+    """
+    return os.getenv("DISABLE_LEGACY_REDIRECT", "").strip().lower() in {"1", "true"}
+
+
+def _should_canonical_host_redirect(hostname: str, method: str, path: str) -> bool:
+    """GET/HEAD on a non-canonical host goes to https://alnarjisai.com.
+
+    karmaai.online redirects even while DOMAIN is still that host. Serving
+    both hosts was the Search Console duplicate. www.alnarjisai.com redirects
+    too. /health and /webhooks/* stay put. DISABLE_LEGACY_REDIRECT skips only
+    the *.onrender.com preview host.
+    """
+    if method not in {"GET", "HEAD"}:
+        return False
+    if path == "/health" or path.startswith("/webhooks/"):
+        return False
+    if hostname in _LEGACY_HOSTS or hostname in _WWW_APEX_HOSTS:
+        return True
+    if _legacy_redirect_disabled():
+        return False
+    return _is_render_fallback_host(hostname)
 
 
 class LegacyDomainRedirectMiddleware:
-    """301 the previous domain (karmaai.online) to https://alnarjisai.com.
+    """301 leftover hosts to https://alnarjisai.com.
 
-    Active once the DOMAIN setting is the new domain. GET and HEAD only, so
-    payment and store webhooks that still POST to the old host keep working. ``/health`` and ``/webhooks/`` are never moved.
-    Path and query are kept, percent-encoded, exactly as received.
+    Covers karmaai.online (always), www.alnarjisai.com, and Render's
+    *.onrender.com fallback hostname. GET and HEAD only, so payment,
+    Telegram, and store webhooks that still POST to an old host keep
+    working. ``/health`` and ``/webhooks/`` are never moved. Path and
+    query are kept, percent-encoded, exactly as received.
     """
 
     def __init__(self, app):
@@ -836,13 +899,7 @@ class LegacyDomainRedirectMiddleware:
         hostname = _hostname_from_host_header(_first_header(scope, b"host"))
         method = (scope.get("method") or "GET").upper()
         path = scope.get("path") or "/"
-        if (
-            hostname in _LEGACY_HOSTS
-            and _legacy_redirect_enabled()
-            and method in {"GET", "HEAD"}
-            and path != "/health"
-            and not path.startswith("/webhooks/")
-        ):
+        if _should_canonical_host_redirect(hostname, method, path):
             raw_path = scope.get("raw_path") or b""
             if isinstance(raw_path, (bytes, bytearray)):
                 raw_path = bytes(raw_path).split(b"?", 1)[0]
@@ -885,6 +942,15 @@ def _page_lang(request: Request) -> str:
 
 
 templates.env.globals["page_lang"] = _page_lang
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _branded_http_error(request: Request, exc: StarletteHTTPException):
+    path = request.url.path
+    wants_html = "text/html" in request.headers.get("accept", "")
+    if exc.status_code == 404 and wants_html and not path.startswith(("/api/", "/webhooks/", "/static/")):
+        return templates.TemplateResponse(request, "not_found.html", status_code=404)
+    return await http_exception_handler(request, exc)
 from src.services.support import support_contact as _support_contact  # noqa: E402
 
 templates.env.globals["support_contact"] = _support_contact
@@ -897,8 +963,8 @@ templates.env.globals["payments_open"] = _vat_pm.payments_open
 templates.env.globals["paypal_checkout_open"] = _vat_pm.paypal_checkout_open
 templates.env.globals["card_checkout_open"] = _vat_pm.moyasar_collects_money
 templates.env.globals["bank_transfer_open"] = _vat_pm.customer_bank_transfer_enabled
-templates.env.globals["payments_closed_ar"] = _vat_pm.PAYMENTS_CLOSED_AR
-templates.env.globals["payments_closed_en"] = _vat_pm.PAYMENTS_CLOSED_EN
+templates.env.globals["request_followup_ar"] = _vat_pm.REQUEST_FOLLOWUP_AR
+templates.env.globals["request_followup_en"] = _vat_pm.REQUEST_FOLLOWUP_EN
 from src.services.checkout_link import subscribe_path as _subscribe_path  # noqa: E402
 
 templates.env.globals["subscribe_path"] = _subscribe_path
@@ -961,6 +1027,10 @@ from src.integrations.routes import router as store_integration_router  # noqa: 
 
 app.include_router(store_integration_router)
 
+from src.interfaces.engagement_routes import router as engagement_router  # noqa: E402
+
+app.include_router(engagement_router)
+
 from src.interfaces.ops_routes import api as ops_api, router as ops_router  # noqa: E402
 
 app.include_router(ops_router)
@@ -974,6 +1044,15 @@ app.include_router(capability_router)
 from src.interfaces.ai_routes import router as ai_ask_router  # noqa: E402
 
 app.include_router(ai_ask_router)
+
+from src.interfaces.pipeline_routes import router as pipeline_router  # noqa: E402
+
+app.include_router(pipeline_router)
+
+# Al-Narjis OS: the owner's agent team, money-only approvals, proposals, bot factory demos.
+from src.interfaces.narjis_os_routes import router as narjis_os_router  # noqa: E402
+
+app.include_router(narjis_os_router)
 
 
 async def get_session() -> AsyncSession:
@@ -1066,15 +1145,88 @@ class ScheduleCreateRequest(BaseModel):
     max_runs: Optional[int] = None
 
 
-@app.get("/", response_class=HTMLResponse)
+@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def dashboard(request: Request):
     from src.core.owner_auth import check_owner
     if not check_owner(request):
-        # permanent: the public root is /home for every visitor
-        # no-store so a browser never caches the 301 for the owner, who gets
-        # the dashboard on "/" once signed in
+        # /ar and /en still redirect so each language keeps its own URL.
+        # The bare apex answers with the Arabic homepage, so the canonical
+        # can sit in <head>. no-store: this path is the owner studio once
+        # signed in, and that response must not be cached.
+        if request.headers.get("x-narjis-apex") == "1":
+            page = await landing_page(request)
+            page.headers["Cache-Control"] = "private, no-store"
+            return page
         return RedirectResponse("/ar/home", status_code=301, headers={"Cache-Control": "no-store"})
-    return templates.TemplateResponse(request, "dashboard.html")
+    report = None
+    factory = getattr(request.app.state, "session_factory", None)
+    if factory is not None:
+        try:
+            from src.services.pipeline_report import daily_report
+
+            async with factory() as session:
+                report = await daily_report(session)
+        except Exception:
+            report = None
+    return _owner_studio(request, report)
+
+
+@app.get("/owner/classic", response_class=HTMLResponse)
+async def owner_classic_dashboard(request: Request):
+    """The previous owner dashboard, kept one click away from the studio."""
+    from src.core.owner_auth import check_owner
+    if not check_owner(request):
+        return RedirectResponse("/login", headers={"Cache-Control": "no-store"})
+    return templates.TemplateResponse(request, "dashboard.html", {"active": "classic"}, headers={"Cache-Control": "private, no-store"})
+
+
+_STATUS_LABELS = {
+    "NEW": ("جديد", "New"), "READY": ("جاهز للتواصل", "Ready"), "CONTACTED": ("تم التواصل", "Contacted"),
+    "REPLIED": ("ردّ", "Replied"), "INTERESTED": ("مهتم", "Interested"), "DEMO": ("عرض تجريبي", "Demo"),
+    "PROPOSAL": ("عرض سعر", "Proposal"), "WON": ("عميل", "Won"), "LOST": ("لم يتم", "Lost"),
+    "FOLLOW_UP": ("متابعة", "Follow-up"), "DO_NOT_CONTACT": ("عدم التواصل", "Do not contact"),
+}
+_EVENT_LABELS = {
+    "status_change": ("تغيير الحالة", "Status change"), "message_generated": ("تجهيز رسالة", "Message drafted"),
+    "followup_scheduled": ("جدولة متابعة", "Follow-up scheduled"), "opt_out": ("طلب عدم التواصل", "Opt-out"),
+    "note": ("ملاحظة", "Note"), "profile_updated": ("تحديث الملف", "Profile updated"),
+}
+_VARIANT_LABELS_EN = {"quote_followup": "Quote follow-up", "customer_reengage": "Past client", "cold_intro": "First intro"}
+
+
+def _owner_studio(request: Request, pipeline_report: dict | None = None):
+    """Owner studio: AGENTIC layout over the team, clients, prep and messaging."""
+    import json
+    from src.services.client_prep import SEGMENT_LABELS_EN, SYSTEMS
+    from src.services.lead_outreach import VARIANT_LABELS_AR
+    from src.services.lead_segmentation import SEGMENT_LABELS_AR
+    from src.services.team_specialists import DEPS, authoring, preview
+
+    ar = _page_lang(request) == "ar"
+    definitions = authoring()
+    specialists = [{"key": key, "role": DEPS[key], **role} for key, role in definitions.items()]
+    selected_key = request.query_params.get("specialist")
+    selected = definitions.get(selected_key)
+    result = preview(selected_key, selected["facts"]) if selected is not None else None
+    segments = {k: {"ar": v, "en": SEGMENT_LABELS_EN.get(k, k)} for k, v in SEGMENT_LABELS_AR.items()}
+    variants = VARIANT_LABELS_AR if ar else {k: _VARIANT_LABELS_EN.get(k, v) for k, v in VARIANT_LABELS_AR.items()}
+    pick = 0 if ar else 1
+    studio_data = {
+        "roles": {s["key"]: {"code": s["role"], "ar": s["ar"], "en": s["en"]} for s in specialists},
+        "systems": SYSTEMS,
+        "statuses": {k: v[pick] for k, v in _STATUS_LABELS.items()},
+        "events": {k: v[pick] for k, v in _EVENT_LABELS.items()},
+        "variants": variants,
+    }
+    return templates.TemplateResponse(request, "owner_studio.html", {
+        "owner_specialists": specialists,
+        "selected_specialist": selected_key if selected is not None else None,
+        "specialist_result": result,
+        "specialist_json": json.dumps(result, ensure_ascii=False, indent=2) if result else None,
+        "segments": segments, "systems": SYSTEMS, "variants": variants,
+        "studio_data": studio_data,
+        "pipeline_report": pipeline_report,
+    }, headers={"Cache-Control": "private, no-store"})
 
 
 @app.get("/login", response_class=HTMLResponse)
@@ -1104,7 +1256,7 @@ async def login_submit(request: Request):
     ):
         resp = RedirectResponse("/", status_code=303)
         return set_owner_cookie(resp)
-    return {"error": "wrong_password"}
+    return JSONResponse({"error": "wrong_password"}, status_code=401)
 
 
 @app.get("/logout")
@@ -1183,6 +1335,7 @@ async def landing_page(request: Request):
             "testimonials": _testimonials.load(),
             "case_studies": __import__("src.services.case_studies", fromlist=["load"]).load(),
             "services": public_services.SERVICES,
+            "portfolio_stores": __import__("src.services.portfolio", fromlist=["demo_stores"]).demo_stores(),
             "internal_tests": __import__("src.services.internal_tests", fromlist=["load"]).load(),
             "ceo": catalog.EMPLOYEES[catalog.CEO_SLUG],
             "contact_prefilled": transfer.contact_channels(
@@ -1267,6 +1420,39 @@ async def google_site_verification():
         content="google-site-verification: googlefb84d00839a6c89c.html",
         media_type="text/html; charset=utf-8",
         headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
+_DEMO_HEADERS = {
+    "Cache-Control": "public, max-age=300",
+    "X-Robots-Tag": "noindex, nofollow, noarchive",
+}
+
+
+@app.api_route(
+    "/demo/{slug}",
+    methods=["GET", "HEAD"],
+    response_class=HTMLResponse,
+    include_in_schema=False,
+)
+@app.api_route(
+    "/demo/{slug}/",
+    methods=["GET", "HEAD"],
+    response_class=HTMLResponse,
+    include_in_schema=False,
+)
+async def prospect_demo_page(request: Request, slug: str):
+    """Pre-written prospect example. Not a live bot. Noindex, not in the sitemap."""
+    from src.services.demo_pages import get_demo
+
+    demo = get_demo(slug)
+    if demo is None:
+        raise HTTPException(404, "Not Found")
+    return templates.TemplateResponse(
+        request,
+        "demo_page.html",
+        {"demo": demo},
+        headers=_DEMO_HEADERS,
     )
 
 
@@ -1573,6 +1759,13 @@ async def sla_page(request: Request):
     })
 
 
+@app.get("/portfolio", response_class=HTMLResponse, include_in_schema=False)
+async def portfolio_page(request: Request):
+    from src.services import portfolio
+
+    return _public_page(request, "portfolio.html", {"stores": portfolio.demo_stores()})
+
+
 @app.get("/partnerships", response_class=HTMLResponse, include_in_schema=False)
 async def partnerships_page(request: Request):
     from src.services import partnerships
@@ -1654,6 +1847,13 @@ async def favicon():
     return _brand_response("favicon.ico")
 
 
+@app.get("/apple-touch-icon.png", include_in_schema=False)
+@app.get("/apple-touch-icon-precomposed.png", include_in_schema=False)
+async def apple_touch_icon():
+    """iOS requests these at the site root; serve the current logo icon."""
+    return _brand_response("apple-touch-icon.png")
+
+
 @app.get("/brand/{name}", include_in_schema=False)
 async def brand_asset(name: str):
     return _brand_response(name)
@@ -1693,6 +1893,40 @@ async def consult_page(request: Request):
     return templates.TemplateResponse(request, "consult.html")
 
 
+@app.get("/start", response_class=HTMLResponse)
+async def saas_start_page(request: Request):
+    """Landing with the live demo. Plans are the same three paid plans as /pricing
+    (catalog.PACKAGES), with the portal's Moyasar checkout links. There is no free plan."""
+    from src.services import catalog, checkout_link, saas_offer
+
+    lang = _page_lang(request)
+    plans = []
+    for key, p in catalog.PACKAGES.items():
+        monthly = catalog.plan_amount(key, "monthly") // 100
+        annual_total = catalog.plan_amount(key, "annual") // 100
+        plans.append({
+            "key": key,
+            "name": p["name"] if lang == "ar" else p["name_en"],
+            "monthly": monthly,
+            "annual": annual_total // 12,
+            "annual_total": annual_total,
+            "setup": catalog.setup_fee(key) // 100,
+            "features": list(p["scope"] if lang == "ar" else p["scope_en"])[:5],
+            "popular": key == "numuw",
+            "href_monthly": checkout_link.subscribe_path(key),
+            "href_annual": checkout_link.subscribe_path(key, billing="annual"),
+        })
+    saving = 0
+    if plans and plans[0]["monthly"]:
+        saving = round(100 - plans[0]["annual_total"] * 100 / (plans[0]["monthly"] * 12))
+    return templates.TemplateResponse(request, "saas.html", {
+        "ar": lang == "ar",
+        "plans": plans,
+        "annual_saving": saving,
+        "whatsapp": saas_offer.PUBLIC_WHATSAPP,
+    })
+
+
 @app.get("/guide", response_class=HTMLResponse)
 async def guide_page(request: Request):
     return templates.TemplateResponse(request, "guide.html")
@@ -1726,7 +1960,20 @@ async def agents_page(request: Request):
     from src.core.owner_auth import check_owner
     if not check_owner(request):
         return RedirectResponse("/login")
-    return templates.TemplateResponse(request, "agents.html", {"active": "agents"})
+    import json
+    from src.services.team_specialists import DEPS, authoring, preview
+
+    definitions = authoring()
+    specialists = [{"key": key, "role": DEPS[key], **role} for key, role in definitions.items()]
+    selected_key = request.query_params.get("specialist")
+    selected = definitions.get(selected_key)
+    result = preview(selected_key, selected["facts"]) if selected is not None else None
+    return templates.TemplateResponse(request, "agents.html", {
+        "active": "agents", "owner_specialists": specialists,
+        "selected_specialist": selected_key if selected is not None else None,
+        "specialist_result": result,
+        "specialist_json": json.dumps(result, ensure_ascii=False, indent=2) if result else None,
+    }, headers={"Cache-Control": "private, no-store"})
 
 
 @app.get("/workflows", response_class=HTMLResponse)
@@ -2187,12 +2434,15 @@ async def delete_workflow(slug: str):
 # ---------------- Client Portal (System 1: package -> dormant team -> wake -> interview) ----------------
 
 @app.get("/api/portal/packages")
-async def portal_packages():
+async def portal_packages(line: str = ""):
+    """Managed tiers by default; ?line=self lists the self-serve plans from /start."""
     from src.services import catalog
 
     icons = {"bidaya": "fas fa-comments", "numuw": "fas fa-seedling", "sharikat": "fas fa-building"}
     result = []
-    for key, p in catalog.PACKAGES.items():
+    source = ({k: catalog.SELF_SERVE[k] for k in catalog.SELF_SERVE_ORDER} if line == "self"
+              else catalog.PACKAGES)
+    for key, p in source.items():
         result.append({
             "key": key,
             "name": p["name"],
@@ -2205,7 +2455,7 @@ async def portal_packages():
             "annual_amount": catalog.plan_amount(key, "annual"),
             "setup_fee": p["setup_fee"],
             "limits": p["limits"],
-            "recommended": key == catalog.RECOMMENDED_PACKAGE,
+            "recommended": key in (catalog.RECOMMENDED_PACKAGE, "ss_growth"),
             "features": p["scope"],
             "features_en": p["scope_en"],
             "coming": p.get("coming", []),
@@ -2288,7 +2538,9 @@ async def voice_reply(body: VoiceReplyRequest, request: Request):
         prompt=reply_prompt(body.text, history),
         system_prompt=spoken_system_prompt(lang),
         temperature=0.2,
-        max_tokens=220,
+        # Thinking models spend part of the budget before the answer; 220 cut
+        # replies mid-sentence ("أسعار باقات"). The prompt still keeps it short.
+        max_tokens=800,
         metadata=_consult_model_metadata(),
     )
     try:
@@ -2378,7 +2630,7 @@ async def portal_create_project(request: PortalProjectCreate):
     from src.services import catalog
     from src.models import ClientProject, ClientAgent
 
-    if request.package not in catalog.PACKAGES:
+    if not catalog.is_billable(request.package):
         raise HTTPException(400, "Unknown package")
 
     async with app.state.session_factory() as session:
@@ -2576,6 +2828,17 @@ async def _portal_run_agent(project_id: str, slug: str, request: PortalAnswers, 
         base_system = (
             rendered.system_prompt + "\n\n" + agent_brief.SAUDI_CONTEXT + "\n\n" + lang_instruction
         ).strip()
+        from src.services import prompt_refiner
+
+        _answers_text = "\n".join(
+            f"{k}: {v}" for k, v in (request.answers or {}).items() if isinstance(v, (str, int, float)) and str(v).strip()
+        )
+        refined = await prompt_refiner.refine(
+            _answers_text, provider=app.state.model_provider, audience="client",
+            lang="en" if locale == "en" else "ar", context=project.client_name or "", allow_questions=False,
+        )
+        if refined["brief"]:
+            brief = brief + "\n\n— Structured brief —\n" + refined["brief"]
         try:
             response = await agent_runtime.execute(
                 app.state.model_provider,
@@ -2744,12 +3007,195 @@ async def ceo_consult(request: CeoConsultRequest, http_request: Request):
 
     lang = "en" if str(locale).startswith("en") else "ar"
     await funnel.track("ceo_problem_submitted", http_request, {"lang": lang})
-    result = await ceo_advisor.diagnose(problem, provider=provider, locale=locale)
+    from src.services import prompt_refiner
+
+    refined = await prompt_refiner.refine(problem, provider=provider, audience="visitor", lang=lang,
+                                          allow_questions=False)
+    result = await ceo_advisor.diagnose(problem, provider=provider, locale=locale, brief=refined["brief"])
     plan = result.get("plan") if isinstance(result, dict) else None
     if isinstance(plan, dict) and result.get("offer", True):
         await funnel.track("ceo_plan_recommended", http_request,
                            {"lang": lang, "plan": str(plan.get("key") or "")})
     return result
+
+
+class DemoGenerateRequest(BaseModel):
+    mode: str = "product"
+    name: str = ""
+    details: str = ""
+    lang: Optional[str] = None
+
+
+@app.post("/api/demo/generate", dependencies=[Depends(rate_limit_consult)])
+async def demo_generate(body: DemoGenerateRequest, http_request: Request):
+    """Public live demo: one product description or one customer reply.
+
+    Shares the consult rate limit, so an anonymous visitor cannot burn credits.
+    Falls back to a deterministic template when no model key is configured.
+    """
+    from src.services import saas_offer
+
+    try:
+        mode, name, details = saas_offer.validate_demo(body.mode, body.name, body.details)
+    except ValueError:
+        raise HTTPException(400, "Fill in the product name or the customer message")
+    lang = body.lang or http_request.cookies.get(_LOCALE_COOKIE, "ar")
+    provider = getattr(app.state, "model_provider", None)
+    result = await saas_offer.generate_demo(mode, name, details, lang=lang, provider=provider)
+    return result
+
+
+class CeoTeamRunRequest(BaseModel):
+    problem: str = ""
+    lang: Optional[str] = None
+
+
+@app.post("/api/ceo/team-run", dependencies=[Depends(rate_limit_consult), Depends(rate_limit_team_run)])
+async def ceo_team_run(body: CeoTeamRunRequest, http_request: Request):
+    """Public live run: the AI CEO assigns real agents, streamed as server-sent events."""
+    from fastapi.responses import StreamingResponse
+    from src.services import ceo_live
+
+    lang = body.lang or http_request.cookies.get(_LOCALE_COOKIE, "ar")
+    provider = getattr(app.state, "model_provider", None)
+
+    async def events():
+        async for event in ceo_live.run_team(body.problem, provider=provider, lang=lang):
+            yield ceo_live.sse_line(event)
+
+    return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-store"})
+
+
+class TeamCommandRequest(BaseModel):
+    command: str = ""
+    members: Optional[list[str]] = None
+    lead_id: Optional[str] = None
+    lang: Optional[str] = None
+    # Owner's answers to the converter's clarifying questions; when present no
+    # new questions are asked and the run starts.
+    answers: Optional[str] = None
+
+
+async def _team_client_brief(lead_id: Optional[str], lang: str) -> str:
+    """A short client brief for the team: type, system, plan and what to ask for."""
+    if not lead_id:
+        return ""
+    from uuid import UUID
+    from sqlalchemy import select
+    from src.models import AcquisitionLead
+    from src.services.client_prep import prep_kit
+
+    try:
+        key = UUID(lead_id)
+    except ValueError:
+        return ""
+    async with app.state.session_factory() as session:
+        lead = (await session.execute(select(AcquisitionLead).where(AcquisitionLead.id == key))).scalar_one_or_none()
+        if not lead:
+            return ""
+        raw = lead.raw_data if isinstance(lead.raw_data, dict) else {}
+        system = (raw.get("profile") or {}).get("system") if isinstance(raw.get("profile"), dict) else None
+        kit = prep_kit(lead.segment, system, lead.suggested_package)
+        name = lead.company_name or lead.contact_name or "—"
+        status = lead.lead_status
+    en = lang == "en"
+    ask = "; ".join(a["en" if en else "ar"] for a in kit["ask"])
+    if en:
+        return (f"Client: {name}. Type: {kit['segment_en']}. Selling system: {kit['system_en']}. "
+                f"Stage: {status}. Suggested plan: {kit['plan']['name_en']}. Still to collect: {ask}.")
+    return (f"العميل: {name}. النوع: {kit['segment_ar']}. النظام: {kit['system_ar']}. "
+            f"المرحلة: {status}. الباقة المقترحة: {kit['plan']['name_ar']}. ما زال مطلوبًا منه: {ask}.")
+
+
+@app.post("/api/owner/team/command", dependencies=[Depends(require_owner_api)])
+async def owner_team_command(body: TeamCommandRequest, http_request: Request):
+    """Owner command center: the seven-member team runs one command, chained, streamed as SSE."""
+    from fastapi.responses import StreamingResponse
+    from src.services import team_command
+
+    lang = "en" if (body.lang or http_request.cookies.get(_LOCALE_COOKIE, "ar")) == "en" else "ar"
+    try:
+        command = team_command.validate(body.command)
+    except team_command.CommandError:
+        raise HTTPException(422, "command too short")
+    members = team_command.ordered_members(body.members)
+    client = await _team_client_brief(body.lead_id, lang)
+    provider = getattr(app.state, "model_provider", None)
+
+    async def events():
+        from src.services import prompt_refiner
+
+        raw_answers = (body.answers or "").strip()[:2000]
+        answered = bool(raw_answers)  # "—" = the owner chose to run without answering
+        answers = "" if raw_answers in ("—", "-") else raw_answers
+        refined = await prompt_refiner.refine(
+            command + (f"\n\nإجابات المالك على الأسئلة:\n{answers}" if answers else ""),
+            provider=provider, audience="owner", lang=lang, context=client, allow_questions=not answered,
+        )
+        if refined["questions"]:
+            yield team_command_sse({"type": "clarify", "questions": refined["questions"]})
+            return
+        brief = refined["brief"] or (f"إجابات المالك:\n{answers}" if answers else "")
+        ex = None
+        try:
+            async with app.state.session_factory() as session:
+                ex = await team_command.start_record(session, command, ["director", *members, "quality"], body.lead_id, lang)
+        except Exception:  # noqa: BLE001 - history is best effort; the run still streams
+            ex = None
+        if ex is not None:
+            yield team_command_sse({"type": "run", "id": str(ex.id)})
+        async for event in team_command.run(command, provider=provider, selected=members, client=client, lang=lang, brief=brief):
+            if ex is not None:
+                try:
+                    async with app.state.session_factory() as session:
+                        ex = await session.merge(ex)
+                        await team_command.record_event(session, ex, event)
+                except Exception:  # noqa: BLE001
+                    pass
+            yield team_command_sse(event)
+
+    return StreamingResponse(events(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+
+def team_command_sse(event: dict) -> str:
+    import json as _json
+    return f"data: {_json.dumps(event, ensure_ascii=False)}\n\n"
+
+
+@app.get("/api/owner/team/runs", dependencies=[Depends(require_owner_api)])
+async def owner_team_runs(limit: int = 20):
+    from sqlalchemy import desc, select
+    from src.models import WorkflowExecution
+    from src.services import team_command
+
+    async with app.state.session_factory() as session:
+        rows = (await session.execute(
+            select(WorkflowExecution).where(WorkflowExecution.workflow_id == team_command.WORKFLOW_ID)
+            .order_by(desc(WorkflowExecution.created_at)).limit(max(1, min(limit, 50)))
+        )).scalars().all()
+    return {"runs": [team_command.run_summary(r) for r in rows]}
+
+
+@app.get("/api/owner/team/runs/{run_id}", dependencies=[Depends(require_owner_api)])
+async def owner_team_run(run_id: str):
+    from uuid import UUID
+    from sqlalchemy import select
+    from src.models import StepExecution, WorkflowExecution
+    from src.services import team_command
+
+    try:
+        key = UUID(run_id)
+    except ValueError:
+        raise HTTPException(404, "Run not found")
+    async with app.state.session_factory() as session:
+        ex = (await session.execute(select(WorkflowExecution).where(
+            WorkflowExecution.id == key, WorkflowExecution.workflow_id == team_command.WORKFLOW_ID))).scalar_one_or_none()
+        if not ex:
+            raise HTTPException(404, "Run not found")
+        steps = (await session.execute(select(StepExecution).where(StepExecution.workflow_execution_id == key)
+                                       .order_by(StepExecution.started_at))).scalars().all()
+        return team_command.run_detail(ex, steps)
 
 
 class SupportTicketRequest(BaseModel):
@@ -4004,7 +4450,7 @@ async def _create_payment(request: Request, body: PaymentCreateRequest):
     if method == "applepay":
         raise HTTPException(400, "Apple Pay is not available.")
     if method in pm.CARD_METHODS and not pm.moyasar_collects_money():
-        raise HTTPException(503, pm.CARD_ACTIVATING_AR)
+        raise HTTPException(503, pm.CHECKOUT_UNAVAILABLE_AR)
     if method == "paypal" and not pm.customer_paypal_enabled():
         raise HTTPException(400, "PayPal is not available. Pay by card through Moyasar.")
     if method == "invoice" and not owner_invoice:
@@ -4857,7 +5303,7 @@ async def pay_invoice_by_card(payment_id: str, body: InvoiceConsentRequest, requ
         await session.commit()
 
         if not _pm.moyasar_collects_money():
-            raise HTTPException(503, _pm.CARD_ACTIVATING_AR)
+            raise HTTPException(503, _pm.CHECKOUT_UNAVAILABLE_AR)
 
         # Keep the invoice row locked until its hosted reference is saved.
         # Simultaneous retries then reuse the same link across workers.
@@ -5196,7 +5642,7 @@ def _moyasar_live_test_page(request: Request, *, closed: bool, error: bool):
             "error": error,
             "amount_sar": f"{pm.MOYASAR_LIVE_TEST_HALALAS / 100:.2f}",
             "description": pm.MOYASAR_LIVE_TEST_DESCRIPTION,
-            "closed_message": pm.CARD_ACTIVATING_AR,
+            "closed_message": pm.CHECKOUT_UNAVAILABLE_AR,
         },
         status_code=502 if error else 200,
         headers=_LIVE_TEST_HEADERS,

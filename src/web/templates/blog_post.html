@@ -8,7 +8,7 @@
   "name": f.q,
   "acceptedAnswer": {"@type": "Answer", "text": f.a}
 }) %}{% endfor %}
-{% set _publisher = "النرجس للذكاء الاصطناعي" if _lang == "ar" else "Al-Narjis AI" %}
+{% set _publisher = "النرجس للذكاء الاصطناعي" if _lang == "ar" else "Al Narjis AI" %}
 {% set _article_ld = {
   "@type": "BlogPosting",
   "headline": article.title_ar if _lang == "ar" else article.title_en,
@@ -25,7 +25,7 @@
 {% set _jsonld = {"@context": "https://schema.org", "@graph": [_article_ld, {"@type": "FAQPage", "mainEntity": _faq_entities}]} %}
 {% set _head = seo.head(
   (article.title_ar ~ ' | مدونة النرجس للذكاء الاصطناعي'),
-  (article.title_en ~ ' | Al-Narjis AI Blog'),
+  (article.title_en ~ ' | Al Narjis AI Blog'),
   article.desc_ar,
   article.desc_en,
   request.url.path,
@@ -34,10 +34,10 @@
 <!DOCTYPE html>
 <html lang="{{ _lang }}" dir="{{ 'rtl' if _lang == 'ar' else 'ltr' }}">
 <head>
-    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/brand/favicon.png" type="image/png" sizes="48x48">
-    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
-    <link rel="manifest" href="/static/site.webmanifest">
+    <link rel="icon" href="/static/favicon.svg?v=20261204" type="image/svg+xml">
+    <link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
+    <link rel="manifest" href="/static/site.webmanifest?v=20261204">
     {{ _head | safe }}
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/narjis.css">

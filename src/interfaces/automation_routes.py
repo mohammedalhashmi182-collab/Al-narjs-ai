@@ -1,11 +1,19 @@
 """Owner console for customer automation + the public Messenger webhook.
 
 Owner API (cookie-authenticated, ``/api/owner/automation/*``):
-  channels   GET / PUT {mode: off|review|auto}
+  channels   GET / PUT {mode: off|review}   (no automatic sending: approval is always required)
   drafts     GET ?status=pending ; POST {id}/approve {text?} ; {id}/edit {text} ; {id}/reject {reason?}
   pipeline   GET ; POST {lead_id}/stage {stage} ; POST {lead_id}/payment-link {plan_key, billing_period}
   social     GET ; POST generate-week
   setup      GET (which credentials are present, webhook URLs to register; never values)
+  keys       GET yes/no per channel key (never values)
+  switch     GET ; POST {paused, reason?}   owner kill switch for every automated job
+  digest     GET preview ; POST send         the daily Telegram digest (owner's own chat only)
+Unified outbox (``/api/owner/outbox``):
+  channels   GET  every outbound channel: connected or not, and exactly what is missing
+  team       GET  the seven members: all on, approval mode, never send directly
+  (root)     POST {channel, recipient, text, kind?, source?, lead_id?, subject?} -> pending draft
+             Agents and automations queue here; approve/edit/reject use the drafts API above.
 Page: GET /owner/automation
 Public: GET/POST /webhooks/messenger
 """
@@ -250,7 +258,116 @@ async def get_setup(request: Request):
     return setup_status(_base_url(request))
 
 
+class SwitchBody(BaseModel):
+    paused: bool
+    reason: str | None = None
+
+
+@api.get("/keys")
+async def get_key_status():
+    """Which channel keys exist (yes/no). Values are never read into the response."""
+    from src.services import automation_keys
+
+    return JSONResponse(automation_keys.key_status(), headers={"Cache-Control": "no-store"})
+
+
+@api.get("/switch")
+async def get_switch(request: Request):
+    from src.services import automation_switch
+
+    async with _factory(request)() as s:
+        return JSONResponse(await automation_switch.status(s), headers={"Cache-Control": "no-store"})
+
+
+@api.post("/switch")
+async def set_switch(body: SwitchBody, request: Request):
+    """Owner kill switch: pause or resume every automated job (monitoring stays on)."""
+    import asyncio
+
+    from src.services import automation_switch
+
+    factory = _factory(request)
+    async with factory() as s:
+        state = await automation_switch.set_paused(s, body.paused, reason=body.reason or "")
+    if not body.paused and not state["paused"]:
+        # Run anything that came due while paused, once, in the background.
+        from src.services.schedule_catchup import run_catchup
+
+        asyncio.create_task(run_catchup(factory), name="resume-catchup")
+    state["note"] = (
+        "الإيقاف ما زال شغّال من إعدادات الخادم (AUTOMATION_PAUSED). شيله من Render عشان تشتغل الأتمتة."
+        if state["env_paused"] and not body.paused else None
+    )
+    return JSONResponse(state, headers={"Cache-Control": "no-store"})
+
+
+@api.get("/digest/preview")
+async def digest_preview(request: Request):
+    """The daily digest text as it would be sent now. Sends nothing."""
+    from src.services import daily_digest
+
+    async with _factory(request)() as s:
+        text = daily_digest.render(await daily_digest.collect(s))
+    return JSONResponse({"text": text}, headers={"Cache-Control": "no-store"})
+
+
+@api.post("/digest/send")
+async def digest_send(request: Request):
+    """Send the digest to the owner's own Telegram chat now."""
+    from src.services import daily_digest
+
+    async with _factory(request)() as s:
+        return JSONResponse(await daily_digest.send_digest(s), headers={"Cache-Control": "no-store"})
+
+
+class OutboxBody(BaseModel):
+    channel: str
+    recipient: str
+    text: str
+    kind: str = "agent"
+    source: str | None = None
+    lead_id: UUID | None = None
+    subject: str | None = None
+
+
+outbox_api = APIRouter(prefix="/api/owner/outbox", dependencies=[Depends(require_owner)])
+
+
+@outbox_api.get("/channels")
+async def outbox_channels():
+    from src.services import outbox
+
+    return {"channels": outbox.channel_status()}
+
+
+@outbox_api.get("/team")
+async def outbox_team():
+    """The seven members: on, approval mode (they draft; the owner approves every send)."""
+    from src.services import outbox
+
+    return {"team": outbox.team_status(), "auto_send": False}
+
+
+@outbox_api.post("")
+async def outbox_queue(body: OutboxBody, request: Request):
+    """Queue one message for the owner's approval. Never sends."""
+    from src.services import outbox
+
+    async with _factory(request)() as s:
+        try:
+            draft = await outbox.queue_message(
+                s, channel=body.channel, recipient=body.recipient, text=body.text, kind=body.kind,
+                source=body.source, lead_id=body.lead_id, subject=body.subject)
+        except PermissionError:
+            raise HTTPException(409, "العميل طلب عدم التواصل")
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        await s.commit()
+        return smart_reply.draft_to_dict(draft)
+
+
 router.include_router(api)
+router.include_router(outbox_api)
 
 
 # --------------------------------------------------------------------------- page

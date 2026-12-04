@@ -101,31 +101,29 @@ def overage_text(project, payment, base_url: str) -> str:
 
 
 def _auto_send() -> bool:
-    from src.config.settings import get_settings
+    """Always False: customer messages wait for the owner's approval in the outbox."""
+    return False
 
-    return bool(getattr(get_settings(), "billing_auto_send", False))
 
+async def _draft(session, channel: str, to: Optional[str], text: str, message_type: str,
+                 error_code: Optional[str] = None, subject: Optional[str] = None):
+    """Queue a customer message in the owner's unified outbox (sent only on approval)."""
+    from src.services import outbox
 
-async def _draft(session, channel: str, to: Optional[str], text: str, message_type: str, error_code: Optional[str] = None):
-    from src.models.company import OutboundMessage
-
-    now = datetime.now(timezone.utc)
-    msg = OutboundMessage(
-        id=uuid4(), channel=channel, phone=(to or "")[:32] or None,
-        text=(f"To: {to}\n{text}" if channel == "email" and to else text),
-        status=DRAFT, message_type=message_type[:20], error_code=error_code,
-        error=("WhatsApp approved template required (free text fails outside the 24h window)"
-               if error_code == WHATSAPP_FLAG else None),
-        created_at=now, updated_at=now,
+    return await outbox.queue_message(
+        session, channel=channel, recipient=to, text=text, kind="billing",
+        source=f"collections:{message_type}"[:60], subject=subject,
+        meta={"message_type": message_type[:20], **({"needs_template": True} if error_code == WHATSAPP_FLAG else {})},
     )
-    session.add(msg)
-    return msg
 
 
 async def _deliver(session, *, project_phone, email, subject: str, text: str, message_type: str,
                    owner_note: str, whatsapp: bool = True) -> dict:
-    """Owner alert always; customer email sent only in auto mode; WhatsApp drafted."""
-    from src.services import email_service, telegram_sender
+    """Owner alert always; customer email and WhatsApp wait in the owner's outbox.
+
+    ``BILLING_AUTO_SEND`` is ignored on purpose: nothing reaches a customer without
+    the owner's approval."""
+    from src.services import telegram_sender
 
     channels: dict = {}
     try:
@@ -135,14 +133,8 @@ async def _deliver(session, *, project_phone, email, subject: str, text: str, me
         channels["owner_telegram"] = f"failed:{type(exc).__name__}"
 
     if email:
-        if _auto_send() and email_service.is_configured():
-            ok = await email_service.send_email(email, subject, text)
-            channels["email"] = "sent" if ok else "failed"
-            if not ok:
-                await _draft(session, "email", email, text, message_type)
-        else:
-            await _draft(session, "email", email, text, message_type)
-            channels["email"] = DRAFT
+        await _draft(session, "email", email, text, message_type, subject=subject)
+        channels["email"] = DRAFT
     else:
         channels["email"] = "skipped:no_email"
 

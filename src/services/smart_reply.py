@@ -6,7 +6,10 @@ Modes (``automation_channel_settings``):
 * ``off``    - inbound is still recorded by the channel webhook; no draft, no reply.
 * ``review`` - DEFAULT. A draft lands in the owner's queue; nothing reaches the
                customer until the owner approves (optionally after editing).
-* ``auto``   - the draft is sent immediately; the row is still kept for audit.
+
+There is no automatic mode: every outbound message waits in the owner's outbox
+(``src.services.outbox``) until the owner approves it. A legacy ``auto`` value
+stored in the database is read as ``review``.
 
 The wording is deterministic Arabic built from ``ceo_advisor.diagnose`` (rules,
 optionally refined by the configured LLM, which can only pick catalog agents).
@@ -50,6 +53,8 @@ def _default_mode() -> str:
 
 async def get_mode(session: AsyncSession, channel: str) -> str:
     row = await session.get(ChannelSetting, channel)
+    if row is not None and row.mode == "auto":
+        return "review"  # legacy: automatic sending is gone, approval is always required
     return row.mode if row is not None and row.mode in CHANNEL_MODES else _default_mode()
 
 
@@ -61,7 +66,7 @@ async def set_mode(session: AsyncSession, channel: str, mode: str) -> str:
     if channel not in CHANNELS:
         raise ValueError(f"unknown channel: {channel}")
     if mode not in CHANNEL_MODES:
-        raise ValueError(f"unknown mode: {mode}")
+        raise ValueError(f"unknown mode: {mode}")  # includes "auto": approval is always required
     row = await session.get(ChannelSetting, channel)
     if row is None:
         session.add(ChannelSetting(channel=channel, mode=mode))
@@ -91,7 +96,7 @@ def plan_lines(plan_key: str, addons: int = 0) -> str:
     extra = f" مع {addons} وكيل إضافي" if addons else ""
     return (
         f"باقة «{pkg['name']}»{extra}: {_sar(monthly)} ريال شهرياً، "
-        f"أو {_sar(annual)} ريال سنوياً (تدفع 10 أشهر وتاخذ 12). "
+        f"أو {_sar(annual)} ريال سنوياً. "
         f"تشمل {pkg['limits']['conversations']:,} محادثة ذكية شهرياً"
         + (f" و{pkg['limits']['voice_minutes']} دقيقة صوت عند إطلاق الوكيل الصوتي (قريباً)" if pkg['limits']['voice_minutes'] else "")
         + f"، ورسوم ميتا مشمولة حتى {_sar(pkg['limits']['meta_cap'])} ريال. "
@@ -182,8 +187,9 @@ async def _lead_for(session: AsyncSession, channel: str, recipient: str, lead_id
 
 # --------------------------------------------------------------------------- sending
 
-async def deliver(session: AsyncSession, channel: str, recipient: str, text: str, lead_id: Any) -> dict:
-    """The only path that talks to a customer. Called on approve or in auto mode."""
+async def deliver(session: AsyncSession, channel: str, recipient: str, text: str, lead_id: Any,
+                  subject: str | None = None) -> dict:
+    """The only path that talks to a customer. Called only after the owner approves."""
     if channel == "telegram":
         from src.services import telegram_sender
 
@@ -192,10 +198,17 @@ async def deliver(session: AsyncSession, channel: str, recipient: str, text: str
         from src.services import whatsapp_sender
 
         return await whatsapp_sender.send_now(session, lead_id=lead_id, phone=recipient, text=text)
-    if channel == "messenger":
+    if channel in ("messenger", "instagram"):
         from src.services import messenger
 
         return await messenger.send_text(recipient, text)
+    if channel == "email":
+        from src.services import email_service
+
+        if not email_service.is_configured():
+            return {"ok": False, "error": "email not configured", "error_code": "email_unconfigured"}
+        ok = await email_service.send_email(recipient, subject or "فريق النرجس للذكاء الاصطناعي", text)
+        return {"ok": bool(ok), "status": "sent" if ok else "failed", **({} if ok else {"error_code": "email_failed"})}
     return {"ok": False, "error": f"unknown channel {channel}"}
 
 
@@ -203,7 +216,7 @@ async def _deliver_outside_window(session: AsyncSession, draft: ReplyDraft, text
     """A WhatsApp follow-up / payment link outside the 24h customer window goes
     through ``wa_templates`` (approved Meta template, else a manual fallback).
     Returns None when the normal path applies."""
-    if draft.channel != "whatsapp" or draft.kind not in ("followup", "payment_link"):
+    if draft.channel != "whatsapp" or draft.kind not in ("followup", "payment_link", "outreach", "billing", "agent"):
         return None
     from src.services import wa_templates, whatsapp_sender
 
@@ -235,12 +248,19 @@ async def _send_draft(session: AsyncSession, draft: ReplyDraft, *, base_url: str
         draft.final_text = text
     result = await _deliver_outside_window(session, draft, text)
     if result is None:
-        result = await deliver(session, draft.channel, draft.recipient, text, draft.lead_id)
-    draft.send_result = {k: v for k, v in result.items() if k in ("ok", "error", "error_code", "message_id", "provider_message_id", "status", "id")}
+        subject = (draft.meta or {}).get("subject")
+        extra = {"subject": subject} if subject else {}
+        result = await deliver(session, draft.channel, draft.recipient, text, draft.lead_id, **extra)
+    draft.send_result = {k: v for k, v in result.items() if k in ("ok", "error", "error_code", "message_id", "provider_message_id", "status", "id", "path", "reason", "wa_me_link")}
     draft.status = "sent" if _sent_ok(result) else "failed"
     draft.decided_at = datetime.now(UTC)
     if draft.status == "sent":
         await lead_pipeline.on_draft_sent(session, draft)
+        if draft.channel == "email" and draft.kind == "followup" and draft.lead_id:
+            from src.services.lead_contact_record import record_acknowledged_email
+
+            step = (draft.meta or {}).get("step")
+            await record_acknowledged_email(session, draft.lead_id, kind=f"followup-{step}" if step else "followup")
     if draft.lead_id:
         session.add(LeadEvent(
             lead_id=draft.lead_id, event_type="auto_reply_sent" if draft.status == "sent" else "auto_reply_failed",
@@ -251,19 +271,16 @@ async def _send_draft(session: AsyncSession, draft: ReplyDraft, *, base_url: str
 
 
 async def queue_or_send(session: AsyncSession, draft: ReplyDraft, *, base_url: str | None = None) -> ReplyDraft:
-    qa = {"flagged": False}
     try:
         from src.services import draft_qa
 
-        qa = await draft_qa.score_and_tag(session, draft)
+        await draft_qa.score_and_tag(session, draft)
     except Exception:  # noqa: BLE001 - QA must never block a reply
         log.warning("draft QA failed", exc_info=True)
     session.add(draft)
     await session.flush()
-    if qa.get("flagged"):
-        return draft  # low QA score: stays pending in the review queue even in auto mode
-    if await get_mode(session, draft.channel) == "auto":
-        await _send_draft(session, draft, base_url=base_url)
+    # Never sends: every draft (reply, follow-up, outreach, payment link) waits in the
+    # owner's outbox until approved. QA only tags it for the reviewer.
     return draft
 
 
@@ -285,6 +302,13 @@ async def handle_inbound(
         return None
     recipient = str(recipient)
     text = (text or "").strip()
+    if channel == "whatsapp" and not lead_id:
+        from src.services.lead_normalize import normalize_phone
+
+        # An unusable sender cannot be followed up. The webhook already stored
+        # the message as unmatched; do not invent a CRM row with a bad phone.
+        if normalize_phone(recipient) is None:
+            return None
     mode = await get_mode(session, channel)
     if mode == "off" or not text:
         return None
@@ -458,7 +482,10 @@ async def _pending(session: AsyncSession, draft_id: UUID) -> ReplyDraft:
 
 
 async def approve(session: AsyncSession, draft_id: UUID, *, text: str | None = None, base_url: str | None = None) -> ReplyDraft:
+    from src.services import outbox
+
     draft = await _pending(session, draft_id)
+    outbox.ensure_sendable(draft.channel)  # unconnected channel: stays pending, owner sees why
     if text is not None and text.strip():
         draft.final_text = text.strip()[:4000]
     return await _send_draft(session, draft, base_url=base_url)

@@ -4,25 +4,20 @@
 <!-- ==================== PRICING ==================== -->
 <style>
 .plan .feat-h{font-size:.78rem;font-weight:700;margin:12px 0 4px;color:var(--v2-ink,#000000)}
-.plan .feat-coming{margin-top:10px;padding-top:8px;border-top:1px dashed rgba(0,0,0,.12);opacity:.62}
-.plan .feat-coming .feat-h{color:inherit;font-weight:600}
-.plan .feat-coming ul li{font-size:.82rem}
-.plan .feat-coming ul li::before{content:"◦ "}
 </style>
 <section class="sec" id="pricing">
     <div class="wrap">
         <div class="sec-head rv">
             <span class="eyebrow">{% if ar %}الباقات{% else %}Plans{% endif %}</span>
             <h2>{% if ar %}ادفع حسب حد الاستخدام الذي تحتاجه{% else %}Pay for the usage limit you need{% endif %}</h2>
-            <p>{% if ar %}الفرق بين الباقات في حد المحادثات الشهري ورسوم ميتا المشمولة. ادفع شهرياً أو سنوياً (تدفع ١٠ أشهر وتحصل على ١٢). {% if vat_enabled() %}الأسعار قبل ضريبة القيمة المضافة {{ vat_percent() }}٪، وتُضاف الضريبة عند الدفع.{% else %}الأسعار نهائية بدون ضريبة قيمة مضافة، لأن النرجس غير مسجّلة في ضريبة القيمة المضافة.{% endif %}{% else %}Plans differ by the monthly conversation cap and the Meta fees we cover. Pay monthly or yearly (pay for 10 months, get 12). {% if vat_enabled() %}Prices are before {{ vat_percent() }}% VAT, and VAT is added at checkout.{% else %}Prices are final with no VAT added, because Al-Narjis is not VAT-registered.{% endif %}{% endif %}</p>
+            <p>{% if ar %}الفرق بين الباقات في حد المحادثات الشهري ورسوم ميتا المشمولة. ادفع شهرياً أو سنوياً. الأسعار شهرية ونهائية بالريال السعودي.{% else %}Plans differ by the monthly conversation cap and the Meta fees we cover. Pay monthly or yearly. Prices are the final monthly amount in SAR.{% endif %}</p>
         </div>
         <div class="billing-toggle rv" id="billingToggle" role="group" aria-label="{% if ar %}دورة الفوترة{% else %}Billing period{% endif %}">
             <div class="seg">
                 <button type="button" data-billing="monthly" aria-pressed="true">{% if ar %}شهري{% else %}Monthly{% endif %}</button>
-                <button type="button" data-billing="annual" aria-pressed="false">{% if ar %}سنوي{% else %}Annual{% endif %} <span class="save">{% if ar %}شهران مجاناً{% else %}2 months free{% endif %}</span></button>
+                <button type="button" data-billing="annual" aria-pressed="false">{% if ar %}سنوي{% else %}Annual{% endif %}</button>
             </div>
         </div>
-        {% set _ar = ar %}{% include "partials/_payments_closed_banner.html" %}
         {% if payments_open() and card_checkout_open() and not paypal_checkout_open() %}
         <p class="addon-note" id="cardPaymentNote">{% if ar %}الدفع المتاح: مدى أو فيزا أو ماستركارد من صفحة الدفع الآمنة.{% else %}Payment available: mada, Visa, or Mastercard on the secure checkout page.{% endif %}</p>
         {% endif %}
@@ -33,35 +28,28 @@
                 <h3>{% if ar %}{{ plan.name }}{% else %}{{ plan.name_en }}{% endif %}</h3>
                 <p class="tag">{% if ar %}{{ plan.tagline }}{% else %}{{ plan.tagline_en }}{% endif %}</p>
                 <div class="price" data-monthly="{{ '{:,}'.format(plan.price|int) }}" data-annual="{{ '{:,}'.format(plan.annual_price|int) }}"><span class="amt">{{ '{:,}'.format(plan.price|int) }}</span> <small data-monthly="{% if ar %}ر.س / شهرياً{% else %}SAR / month{% endif %}" data-annual="{% if ar %}ر.س / سنوياً{% else %}SAR / year{% endif %}">{% if ar %}ر.س / شهرياً{% else %}SAR / month{% endif %}</small></div>
-                <div class="period-note" data-monthly="" data-annual="{% if ar %}تدفع 10 أشهر وتحصل على 12 — توفّر {{ '{:,}'.format(plan.price|int * 2) }} ر.س{% else %}Pay for 10 months, get 12 — save SAR {{ '{:,}'.format(plan.price|int * 2) }}{% endif %}"></div>
-                <div class="vat" data-monthly="{% if ar %}{% if vat_enabled() %}الإجمالي مع الضريبة: {% else %}الإجمالي: {% endif %}{{ '{:,.2f}'.format(plan.total_halalas / 100) }} ر.س{% else %}{% if vat_enabled() %}Total incl. VAT: {% else %}Total: {% endif %}SAR {{ '{:,.2f}'.format(plan.total_halalas / 100) }}{% endif %}" data-annual="{% if ar %}{% if vat_enabled() %}الإجمالي مع الضريبة: {% else %}الإجمالي: {% endif %}{{ '{:,.2f}'.format(plan.annual_total_halalas / 100) }} ر.س{% else %}{% if vat_enabled() %}Total incl. VAT: {% else %}Total: {% endif %}SAR {{ '{:,.2f}'.format(plan.annual_total_halalas / 100) }}{% endif %}">{% if ar %}{% if vat_enabled() %}الإجمالي مع الضريبة: {% else %}الإجمالي: {% endif %}{{ '{:,.2f}'.format(plan.total_halalas / 100) }} ر.س{% else %}{% if vat_enabled() %}Total incl. VAT: {% else %}Total: {% endif %}SAR {{ '{:,.2f}'.format(plan.total_halalas / 100) }}{% endif %}</div>
+                <div class="period-note" data-monthly="" data-annual="{% if ar %}فوترة سنوية{% else %}Annual billing{% endif %}"></div>
+                <div class="vat" data-monthly="{% if ar %}السعر الشهري النهائي: {{ '{:,.2f}'.format(plan.total_halalas / 100) }} ر.س{% else %}Final monthly price: SAR {{ '{:,.2f}'.format(plan.total_halalas / 100) }}{% endif %}" data-annual="{% if ar %}السعر السنوي النهائي: {{ '{:,.2f}'.format(plan.annual_total_halalas / 100) }} ر.س{% else %}Final annual price: SAR {{ '{:,.2f}'.format(plan.annual_total_halalas / 100) }}{% endif %}">{% if ar %}السعر الشهري النهائي: {{ '{:,.2f}'.format(plan.total_halalas / 100) }} ر.س{% else %}Final monthly price: SAR {{ '{:,.2f}'.format(plan.total_halalas / 100) }}{% endif %}</div>
                 <p class="feat-h">{% if ar %}متاح الآن{% else %}Available now{% endif %}</p>
                 <ul class="feat-now">
                     {% for line in (plan.scope if ar else plan.scope_en) %}<li>{{ line }}</li>{% endfor %}
                 </ul>
-                {% set _coming = plan.coming if ar else plan.coming_en %}
-                {% if _coming %}
-                <div class="feat-coming">
-                    <p class="feat-h">{% if ar %}قادم قريباً — غير مشمول حالياً{% else %}Coming soon — not included yet{% endif %}</p>
-                    <ul>{% for line in _coming %}<li>{{ line }}</li>{% endfor %}</ul>
-                </div>
-                {% endif %}
-                <a class="btn {% if plan.recommended %}btn-primary{% else %}btn-ghost{% endif %} btn-block" href="{{ subscribe_path(plan.key) }}" data-href-monthly="{{ subscribe_path(plan.key) }}" data-href-annual="{{ subscribe_path(plan.key, billing='annual') }}">{% if not payments_open() %}{% if ar %}سجّل اهتمامك{% else %}Register interest{% endif %}{% elif ar %}اشترك في {{ plan.name }}{% else %}Get {{ plan.name_en }}{% endif %}</a>
+                <a class="btn {% if plan.recommended %}btn-primary{% else %}btn-ghost{% endif %} btn-block" href="{{ subscribe_path(plan.key) }}" data-href-monthly="{{ subscribe_path(plan.key) }}" data-href-annual="{{ subscribe_path(plan.key, billing='annual') }}">{% if not payments_open() %}{% if ar %}اطلب باقة {{ plan.name }}{% else %}Request {{ plan.name_en }}{% endif %}{% elif ar %}اشترك في {{ plan.name }}{% else %}Get {{ plan.name_en }}{% endif %}</a>
             </article>
             {% endfor %}
         </div>
         <p class="addon-note">{% if ar %}تحتاج وكيلاً زيادة؟ <b>وكيل إضافي بـ{{ addon.price }} ر.س</b> شهرياً. رسوم ميتا فوق السقف تُحسب بالتكلفة بدون أي زيادة.{% else %}Need another agent? <b>An extra agent is SAR {{ addon.price }}</b> a month. Meta fees above the cap are charged at cost, with no markup.{% endif %}</p>
-        <p class="addon-note">{% if ar %}<b>رسوم الإعداد لمرة واحدة:</b> {% for plan in plans %}{{ plan.name }} {% if plan.setup_fee %}{{ '{:,}'.format(plan.setup_fee // 100) }} ر.س{% else %}بدون رسوم{% endif %}{% if not loop.last %} · {% endif %}{% endfor %} — تُدفع في الاشتراك الشهري والسنوي. {{ setup_guarantee.text }}{% else %}<b>One-time setup fee:</b> {% for plan in plans %}{{ plan.name_en }} {% if plan.setup_fee %}SAR {{ '{:,}'.format(plan.setup_fee // 100) }}{% else %}free{% endif %}{% if not loop.last %} · {% endif %}{% endfor %} — charged on monthly and annual billing. {{ setup_guarantee.text_en }}{% endif %}</p>
+        <p class="addon-note">{% if ar %}<b>رسوم الإعداد لمرة واحدة:</b> {% for plan in plans %}{{ plan.name }} {% if plan.setup_fee %}{{ '{:,}'.format(plan.setup_fee // 100) }} ر.س{% else %}بدون رسوم{% endif %}{% if not loop.last %} · {% endif %}{% endfor %} — تُدفع في الاشتراك الشهري والسنوي. {{ setup_guarantee.text }}{% else %}<b>One-time setup fee:</b> {% for plan in plans %}{{ plan.name_en }} {% if plan.setup_fee %}SAR {{ '{:,}'.format(plan.setup_fee // 100) }}{% else %}no setup fee{% endif %}{% if not loop.last %} · {% endif %}{% endfor %} — charged on monthly and annual billing. {{ setup_guarantee.text_en }}{% endif %}</p>
         <div class="table-scroll rv" tabindex="0" role="region" aria-label="{% if ar %}مقارنة الباقات{% else %}Plan comparison{% endif %}">
         <table class="compare">
             <thead><tr><th>{% if ar %}المقارنة{% else %}Compare{% endif %}</th>{% for plan in plans %}<th{% if plan.recommended %} class="is-rec"{% endif %}>{% if ar %}{{ plan.name }}{% else %}{{ plan.name_en }}{% endif %}</th>{% endfor %}</tr></thead>
             <tbody>
-                <tr><td>{% if ar %}السعر الشهري{% if vat_enabled() %} (قبل الضريبة){% endif %}{% else %}Monthly price{% if vat_enabled() %} (pre-VAT){% endif %}{% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>{{ '{:,}'.format(plan.price|int) }}</td>{% endfor %}</tr>
-                <tr><td>{% if ar %}السعر السنوي (12 شهراً بسعر 10){% else %}Annual price (12 months for 10){% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>{{ '{:,}'.format(plan.annual_price|int) }}</td>{% endfor %}</tr>
+                <tr><td>{% if ar %}السعر الشهري{% else %}Monthly price{% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>{{ '{:,}'.format(plan.price|int) }}</td>{% endfor %}</tr>
+                <tr><td>{% if ar %}السعر السنوي{% else %}Annual price{% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>{{ '{:,}'.format(plan.annual_price|int) }}</td>{% endfor %}</tr>
                 <tr><td>{% if ar %}وكيل إضافي (شهرياً){% else %}Extra agent (monthly){% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}><span dir="ltr">+{{ addon.price }}</span></td>{% endfor %}</tr>
                 <tr><td>{% if ar %}المحادثات شهرياً{% else %}Conversations / month{% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>{{ '{:,}'.format(plan.limits.conversations) }}</td>{% endfor %}</tr>
                 <tr><td>{% if ar %}رسوم ميتا المشمولة (ر.س){% else %}Meta fees covered (SAR){% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>{{ plan.limits.meta_cap // 100 }}</td>{% endfor %}</tr>
-                <tr><td>{% if ar %}{% if vat_enabled() %}الفواتير الضريبية{% else %}الفواتير{% endif %}{% else %}{% if vat_enabled() %}Tax invoices{% else %}Invoices{% endif %}{% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>✓</td>{% endfor %}</tr>
+                <tr><td>{% if ar %}الفواتير{% else %}Invoices{% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>✓</td>{% endfor %}</tr>
                 <tr><td>{% if ar %}رسوم الإعداد (لمرة واحدة){% else %}Setup fee (one-time){% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>{{ '{:,}'.format(plan.setup_fee // 100) if plan.setup_fee else '0' }}</td>{% endfor %}</tr>
                 <tr><td>{% if ar %}إلغاء في أي وقت قبل التجديد{% else %}Cancel any time before renewal{% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>✓</td>{% endfor %}</tr>
             </tbody>

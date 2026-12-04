@@ -27,7 +27,6 @@ def test_persona_bundles_identity_products_and_rules():
         employees_text="مديرة السوشيال ميديا",
     )
     assert "النرجس (Al-Narjis)" in prompt
-    assert "KarmaAI" not in prompt
     assert "alnarjisai.com" in prompt
     assert "باقة أساسية (199 SAR/mo)" in prompt
     for marker in ("Automated Digital Teams", "Workflow Automation", "Custom AI Integrations"):

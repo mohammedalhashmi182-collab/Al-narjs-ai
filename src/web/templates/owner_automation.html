@@ -45,6 +45,8 @@ textarea{width:100%;min-height:150px;background:#0f0f13;color:var(--text);border
   <small id="stamp"></small>
 </header>
 <main>
+  <section class="card" id="switch" style="margin-bottom:14px"><h2>مفتاح الإيقاف الطارئ</h2><div id="switch-body" class="note">جارٍ التحميل…</div></section>
+  <section class="card" id="keys" style="margin-bottom:14px"><h2>مفاتيح القنوات (موجود / ناقص)</h2><div id="keys-body" class="note">جارٍ التحميل…</div></section>
   <section class="grid" id="channels"></section>
 
   <h2 style="margin:22px 0 8px;font-size:15px;color:var(--gold)">مسار العملاء</h2>
@@ -67,8 +69,8 @@ textarea{width:100%;min-height:150px;background:#0f0f13;color:var(--text);border
 (function () {
   var API = "/api/owner/automation";
   var CH = {whatsapp: "واتساب", telegram: "تيليجرام", messenger: "ماسنجر"};
-  var MODES = [["off", "إيقاف"], ["review", "مراجعة"], ["auto", "تلقائي"]];
-  var KIND = {reply: "رد", followup: "متابعة", payment_link: "رابط دفع"};
+  var MODES = [["off", "إيقاف"], ["review", "مراجعة"]];
+  var KIND = {reply: "رد", followup: "متابعة", payment_link: "رابط دفع", outreach: "تواصل جديد", billing: "تذكير فاتورة", agent: "من الفريق", human: "يدوي"};
   var STAGE = {new: "جديد", qualified: "مؤهل", offer_sent: "أُرسل العرض", payment_link_sent: "أُرسل رابط الدفع", paid: "مدفوع", lost: "مفقود"};
   var current = "pending";
 
@@ -85,7 +87,7 @@ textarea{width:100%;min-height:150px;background:#0f0f13;color:var(--text);border
     var box = document.getElementById("channels");
     box.innerHTML = Object.keys(CH).map(function (ch) {
       var m = modes[ch] || "review";
-      var hint = m === "auto" ? "يرسل الرد فوراً للعميل" : (m === "review" ? "مسودة تنتظر موافقتك" : "لا مسودات ولا ردود");
+      var hint = m === "review" ? "مسودة تنتظر موافقتك" : "لا مسودات ولا ردود";
       return '<div class="card"><h2>' + CH[ch] + '</h2><div class="seg" data-ch="' + ch + '">' +
         MODES.map(function (x) { return '<button data-m="' + x[0] + '" class="' + (x[0] === m ? "on" : "") + '">' + x[1] + "</button>"; }).join("") +
         '</div><div class="note">' + hint + "</div></div>";
@@ -93,7 +95,6 @@ textarea{width:100%;min-height:150px;background:#0f0f13;color:var(--text);border
     box.querySelectorAll(".seg button").forEach(function (b) {
       b.onclick = function () {
         var ch = b.parentNode.getAttribute("data-ch"), m = b.getAttribute("data-m");
-        if (m === "auto" && !confirm("الوضع التلقائي يرسل الردود للعملاء بدون مراجعتك. متأكد؟")) { return; }
         req("PUT", API + "/channels/" + ch, {mode: m}).then(loadChannels);
       };
     });
@@ -162,9 +163,33 @@ textarea{width:100%;min-height:150px;background:#0f0f13;color:var(--text);border
   function loadDrafts() { return req("GET", API + "/drafts?status=" + current).then(function (r) { renderDrafts(r.drafts || []); }); }
   function loadPipeline() { return req("GET", API + "/pipeline").then(renderStages); }
   function loadSocial() { return req("GET", API + "/social").then(function (r) { renderSocial(r.posts || []); }); }
+  function renderSwitch(st) {
+    var box = document.getElementById("switch-body");
+    var msg = st.paused
+      ? "الأتمتة موقوفة" + (st.source === "env" ? " من إعدادات الخادم (AUTOMATION_PAUSED)" : " من لوحتك") + ". ما يشتغل شي تلقائي، والمراقبة والتقرير اليومي مستمرين."
+      : "الأتمتة شغّالة. الضغط على الزر يوقف كل المهام التلقائية فوراً.";
+    var label = st.panel_paused ? "تشغيل الأتمتة" : "إيقاف الأتمتة";
+    box.innerHTML = "<p>" + esc(msg) + '</p><div class="actions"><button class="btn ' + (st.panel_paused ? "approve" : "reject") + '" id="sw-btn" type="button">' + label + "</button></div>";
+    document.getElementById("sw-btn").onclick = function () {
+      var target = !st.panel_paused;
+      if (target && !confirm("يوقف كل المهام التلقائية (المدير التنفيذي، المتابعات، التقارير). تأكيد؟")) { return; }
+      req("POST", API + "/switch", {paused: target}).then(loadSwitch);
+    };
+  }
+  function loadSwitch() { return req("GET", API + "/switch").then(renderSwitch); }
+  function loadKeys() {
+    return req("GET", API + "/keys").then(function (r) {
+      var g = r.groups || {};
+      document.getElementById("keys-body").innerHTML = Object.keys(g).map(function (k) {
+        var x = g[k];
+        var miss = Object.keys(x.keys).filter(function (n) { return !x.keys[n]; });
+        return "<div>" + (x.ready ? "✅ " : "⚠️ ") + esc(x.label) + (miss.length ? ' <span class="note">ناقص: ' + esc(miss.join("، ")) + "</span>" : "") + "</div>";
+      }).join("");
+    });
+  }
   function refresh() {
     document.getElementById("stamp").textContent = "آخر تحديث " + new Date().toLocaleTimeString("ar-SA");
-    return Promise.all([loadChannels(), loadDrafts(), loadPipeline(), loadSocial()]);
+    return Promise.all([loadChannels(), loadDrafts(), loadPipeline(), loadSocial(), loadSwitch(), loadKeys()]);
   }
 
   document.getElementById("gen-social").onclick = function () {

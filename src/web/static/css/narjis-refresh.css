@@ -141,7 +141,6 @@ p{text-wrap:pretty}
 /* mobile CTA bar: restyled only, positioning and display rules untouched */
 .mob-cta{background:rgba(8,9,8,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border-block-start:1px solid var(--nr-edge)}
-#cookieBar{border-color:var(--nr-edge-2)!important;background:#121512!important}
 
 /* ---------- portal ---------- */
 body.luxury .n-nav{background:rgba(8,9,8,.72);backdrop-filter:blur(16px);border-block-end:1px solid var(--nr-edge)}

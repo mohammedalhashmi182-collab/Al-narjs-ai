@@ -221,6 +221,17 @@ def _followup_html(step: int, name: str) -> str:
     """
 
 
+def followup_text(step: int, name: str) -> tuple[str, str]:
+    """Plain-text (subject, body) of a lead follow-up, for the owner's outbox."""
+    copy = _FOLLOWUP_COPY.get(step, _FOLLOWUP_COPY[1])
+    body = (
+        f"أهلاً {name}،\n\n{copy['title']}.\n"
+        "الباقات والأسعار منشورة على الموقع، ويبدأ تجهيز الفريق بعد تأكيد الدفع.\n"
+        f"{copy['cta']}: {_PRICING_LINK}\n\n— فريق النرجس"
+    )
+    return copy["subject"], body
+
+
 async def send_followup(step: int, to: str, name: str) -> bool:
     copy = _FOLLOWUP_COPY.get(step, _FOLLOWUP_COPY[1])
     return await send_email(

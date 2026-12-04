@@ -11,8 +11,8 @@ from fastapi.testclient import TestClient
 from src.main import app
 from src.services import email_service, payments
 
-# Retired WhatsApp digits, split so the old number is not stored contiguously.
-RETIRED_PHONE_DIGITS = "552" + "978753"
+# Retired phone digits, split so the old number is not stored contiguously.
+RETIRED_PHONE_DIGITS = "540" + "799266"  # retired 30 Nov 2026; 0552978753 is the live business number
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "src" / "web" / "templates"
@@ -93,7 +93,7 @@ def test_old_contact_channels_are_gone_from_code():
         assert banned not in path.read_text(encoding="utf-8"), path.name
     from src.config.settings import Settings
 
-    assert Settings.model_fields["whatsapp_business_number"].default == "0540799266"
+    assert Settings.model_fields["whatsapp_business_number"].default == "0552978753"
 
 
 def test_sales_surfaces_use_the_current_contacts():
@@ -248,27 +248,8 @@ _OLD_PHONE = re.compile(
 )
 
 
-_OLD_COMPANY_EMAIL = re.compile(r"al-narjis@karmaai\.online", re.I)
-_EMAIL_SCAN_ROOTS = ("src", "content", "data")
-
-
-def test_retired_karmaai_contact_email_stays_out_of_product_trees():
-    """The old alnarjisai.com mailbox must not appear in src/, content/, or data/."""
-    hits = []
-    for name in _EMAIL_SCAN_ROOTS:
-        base = ROOT / name
-        if not base.exists():
-            continue
-        for path in base.rglob("*"):
-            if not path.is_file() or path.suffix.lower() in _SKIP_SUFFIXES:
-                continue
-            try:
-                text = path.read_text(encoding="utf-8")
-            except (UnicodeDecodeError, OSError):
-                continue
-            if _OLD_COMPANY_EMAIL.search(text):
-                hits.append(str(path.relative_to(ROOT)))
-    assert hits == []
+# The old company mailbox guard moved to tests/test_legacy_domain_redirect.py,
+# which scans the whole repository for the previous domain.
 
 
 def test_retired_offer_prices_and_contact_links_stay_out_of_customer_trees():
@@ -293,6 +274,7 @@ def test_retired_offer_prices_and_contact_links_stay_out_of_customer_trees():
                 "src/web/templates/consult.html",
                 "src/web/static/voice-live.html",
                 "src/services/voice_live.py",
+                "src/services/saas_offer.py",
             }
             checked_text = text.replace("https://wa.me/966552978753", "") if rel in allowed_wa_pages else text
             if _HOST.search(checked_text):

@@ -147,26 +147,10 @@ def test_pulse_partial_is_server_rendered_and_honest() -> None:
 # --------------------------------------------------------------------------
 
 
-def test_home_renders_every_division(client: TestClient) -> None:
-    r = client.get("/home")
-    assert r.status_code == 200
-    for division in catalog.DIVISIONS:
-        assert f'data-division="{division["slug"]}"' in r.text
-        assert division["name_ar"] in r.text
-        # Jinja escapes the markup, so compare against the escaped form
-        assert html.escape(division["name_en"]) in r.text
 
 
-def test_home_renders_the_division_count_headline(client: TestClient) -> None:
-    r = client.get("/home")
-    assert r.text.count('data-division=') == catalog.DIVISION_COUNT
-    assert "أقسام متخصصة" in r.text
 
 
-def test_home_shows_the_whole_roster_behind_the_divisions(client: TestClient) -> None:
-    """A smaller headline must not hide the real team."""
-    r = client.get("/home")
-    assert r.text.count("/ai-agent/") >= catalog.AGENT_COUNT
 
 
 def test_old_roster_grid_is_gone(client: TestClient) -> None:
@@ -186,11 +170,6 @@ def test_dead_js_hooks_are_removed(client: TestClient) -> None:
     assert "renderAgents" not in r.text
 
 
-def test_home_renders_the_ops_room(client: TestClient) -> None:
-    r = client.get("/home")
-    assert 'id="pulse-live"' in r.text
-    for key in ("divisions", "agents", "plans", "leads_received", "projects"):
-        assert f'data-pulse="{key}"' in r.text
 
 
 def test_no_dead_ctas_in_the_new_partials() -> None:

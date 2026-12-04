@@ -33,6 +33,10 @@ def test_spoken_prompt_keeps_prices_and_drops_vat_and_store_claims() -> None:
     assert "Do not say Salla or Zid" in prompt
     assert "Do not invent clients" in prompt
     assert "Saudi-friendly Arabic" in prompt
+    assert "clear, neutral conversational Arabic" in prompt
+    # Text chat shows the same reply: prices as digits, never spelled out.
+    assert "with digits (790, 1,490, 2,990), never spelled out in words" in prompt
+    assert "at most two short sentences" in prompt
 
 
 def test_store_claim_is_not_spoken() -> None:
@@ -49,6 +53,7 @@ def test_voice_reply_endpoint_uses_the_chat_model(client: TestClient, monkeypatc
             seen["chain"] = chain
             seen["prompt"] = request.prompt
             seen["system"] = request.system_prompt
+            seen["max_tokens"] = request.max_tokens
             return SimpleNamespace(content="باقة البداية 790 ريال شهرياً.")
 
     monkeypatch.setattr(app.state, "model_provider", Provider())
@@ -68,6 +73,8 @@ def test_voice_reply_endpoint_uses_the_chat_model(client: TestClient, monkeypatc
     assert "كم سعر البداية؟" in seen["prompt"]
     assert "مرحبا" in seen["prompt"]
     assert "790 SAR per month" in seen["system"]
+    # 220 tokens cut thinking-model replies mid-sentence ("أسعار باقات").
+    assert seen["max_tokens"] >= 800
     assert "sk-" not in response.text
     assert "OPENROUTER" not in response.text
 

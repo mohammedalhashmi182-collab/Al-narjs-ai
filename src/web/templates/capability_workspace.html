@@ -1,6 +1,6 @@
 {% extends "partials/_simple_page.html" %}
 {% set _kind = slug %}
-{% block title %}{% if ar %}{{ employee.title_ar }} | النرجس للذكاء الاصطناعي{% else %}{{ employee.title_en }} | Al-Narjis AI{% endif %}{% endblock %}
+{% block title %}{% if ar %}{{ employee.title_ar }} | النرجس للذكاء الاصطناعي{% else %}{{ employee.title_en }} | Al Narjis AI{% endif %}{% endblock %}
 {% block description %}{% if ar %}{{ employee.intro_ar }}{% else %}{{ employee.intro_en }}{% endif %}{% endblock %}
 {% block h1 %}{% if ar %}{{ employee.title_ar }}{% else %}{{ employee.title_en }}{% endif %}{% endblock %}
 {% block extra_head %}
@@ -35,7 +35,7 @@
 <form class="cap-form" method="post" action="/{{ 'ar' if ar else 'en' }}{{ request.url.path }}">
     <div class="cap-row">
         <div><label>{% if ar %}اسم الباقة{% else %}Plan name{% endif %}</label><input name="plan_name" value="Plan" required></div>
-        <div><label>{% if ar %}السعر قبل الضريبة (ر.س){% else %}Price before VAT (SAR){% endif %}</label><input name="price_sar" inputmode="decimal" required></div>
+        <div><label>{% if ar %}السعر الشهري (ر.س){% else %}Monthly price (SAR){% endif %}</label><input name="price_sar" inputmode="decimal" required></div>
     </div>
     <div class="cap-row">
         <div><label>{% if ar %}عدد العملاء الآن{% else %}Customers now{% endif %}</label><input name="customers" inputmode="decimal" required></div>
@@ -114,7 +114,7 @@
                 <th>{% if ar %}السيناريو{% else %}Scenario{% endif %}</th>
                 <th>{% if ar %}شهر التعادل{% else %}Break-even month{% endif %}</th>
                 <th>{% if ar %}عملاء آخر شهر{% else %}Ending customers{% endif %}</th>
-                <th>{% if ar %}إيراد قبل الضريبة{% else %}Revenue ex VAT{% endif %}</th>
+                <th>{% if ar %}الإيراد{% else %}Revenue{% endif %}</th>
                 <th>{% if ar %}ربح تراكمي{% else %}Cumulative profit{% endif %}</th>
             </tr></thead>
             <tbody>

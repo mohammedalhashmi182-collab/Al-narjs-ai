@@ -1,4 +1,4 @@
-# Customer Acquisition (Karma AI / Al-Narjis)
+# Customer Acquisition (Al Narjis AI — alnarjisai.com)
 
 How we turn the historical invoices/quotations workbook into the first paying
 customers — safely, with a human approving every message.

@@ -63,7 +63,7 @@ def test_plan_buttons_point_at_checkout_for_each_plan(monkeypatch) -> None:
         assert annual in home
         assert shown in home
     assert "اشترك في" in home
-    assert 'id="ceoSubscribe"' in home and "checkout=1" in home
+    assert 'id="ngHeroForm"' in home and "checkout=1" in home
 
 
 def test_interest_links_stay_on_the_portal_while_payments_are_closed() -> None:

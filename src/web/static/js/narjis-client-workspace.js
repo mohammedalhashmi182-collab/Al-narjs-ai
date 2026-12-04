@@ -34,15 +34,15 @@
   function sectorFor(problem) {
     var value = String(problem || '').toLowerCase();
     if (/عياد|طبي|طبيب|مريض|موعد|حجز|clinic|patient|appointment|medical/.test(value)) return 'clinic';
-    if (/متجر|سلة|زد|سلات|منتج|طلبية|shop|store|ecommerce|salla|zid|cart/.test(value)) return 'store';
+    if (/متجر|منتج|طلبية|shop|store|ecommerce|cart/.test(value)) return 'store';
     if (/عقار|مكتب عقار|property|real estate/.test(value)) return 'property';
     return 'services';
   }
   function scenario(ar, sector) {
     var data = {
       clinic: {
-        ar: ['عيادة ومواعيد', 'تجميع الاستفسارات', 'اقتراح تنظيم الحجز', 'مراجعة تسلسل الرد', 'متابعة المواعيد'],
-        en: ['Clinic & appointments', 'Collect enquiries', 'Plan booking flow', 'Review responses', 'Follow appointments']
+        ar: ['عيادة', 'تجميع الاستفسارات', 'ترتيب الردود', 'مراجعة تسلسل الرد', 'متابعة الرسائل'],
+        en: ['Clinic', 'Collect enquiries', 'Draft replies', 'Review responses', 'Follow messages']
       },
       store: {
         ar: ['متجر إلكتروني', 'فهم طلبات الشراء', 'توزيع خدمة المتجر', 'صياغة المتابعات', 'استعادة الفرص'],

@@ -206,6 +206,27 @@ GOOGLE_SITE_VERIFICATION_BODY = "google-site-verification: googlefb84d00839a6c89
 GOOGLE_SITE_VERIFICATION_CONTENT = "HfORhUYzb2HPu9VQm7N8KzgVm6ZeIbpbYp0sXwtLBGU"
 
 
+@pytest.mark.parametrize(
+    "path,canonical",
+    [
+        ("/", "https://alnarjisai.com/"),
+        ("/ar/home", "https://alnarjisai.com/ar/home"),
+        ("/en/home", "https://alnarjisai.com/en/home"),
+        ("/ar/pricing", "https://alnarjisai.com/ar/pricing"),
+        ("/en/pricing", "https://alnarjisai.com/en/pricing"),
+        ("/ar/contact", "https://alnarjisai.com/ar/contact"),
+        ("/en/about", "https://alnarjisai.com/en/about"),
+    ],
+)
+def test_indexable_pages_emit_a_self_canonical_in_the_head(client: TestClient, path: str, canonical: str) -> None:
+    response = client.get(path, follow_redirects=False)
+    assert response.status_code == 200, path
+    assert response.headers.get("link") is None
+    head, body = response.text.split("</head>", 1)
+    assert f'<link rel="canonical" href="{canonical}">' in head
+    assert 'rel="canonical"' not in body
+
+
 def test_google_site_verification_file_is_public(client: TestClient) -> None:
     """Google fetches the HTML file at the site root, with no locale redirect."""
     response = client.get(GOOGLE_SITE_VERIFICATION_PATH, follow_redirects=False)
@@ -216,6 +237,84 @@ def test_google_site_verification_file_is_public(client: TestClient) -> None:
     prefixed = client.get("/ar" + GOOGLE_SITE_VERIFICATION_PATH, follow_redirects=False)
     assert prefixed.status_code == 200
     assert prefixed.text == GOOGLE_SITE_VERIFICATION_BODY
+
+
+_HREFLANG = re.compile(
+    r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"'
+)
+_CANONICAL = re.compile(r'<link rel="canonical" href="([^"]+)"')
+
+
+def test_sitemap_is_apex_only_unique_and_dated(client: TestClient, monkeypatch) -> None:
+    from src.config.settings import settings
+
+    monkeypatch.setattr(settings, "domain", "legacy-host.example")
+    assert seo.site_origin() == "https://alnarjisai.com"
+    xml = client.get("/sitemap.xml").text
+    assert "legacy-host.example" not in xml
+    root = ElementTree.fromstring(xml)
+    locs = [node.text for node in root.findall("s:url/s:loc", NS)]
+    assert locs
+    assert len(locs) == len(set(locs))
+    for loc in locs:
+        assert loc.startswith("https://alnarjisai.com/"), loc
+        assert "://www." not in loc
+        assert loc.startswith("https://alnarjisai.com/ar/") or loc == "https://alnarjisai.com/ar", loc
+        path = loc.removeprefix("https://alnarjisai.com")
+        assert not path.startswith("/demo")
+        assert "noindex" not in path
+    dates = {
+        f"https://alnarjisai.com/ar/blog/{article['slug']}": article["date"]
+        for article in blog_articles_1.ARTICLES
+    }
+    seen_lastmod = set()
+    for url in root.findall("s:url", NS):
+        loc = url.find("s:loc", NS).text
+        lastmod = url.find("s:lastmod", NS)
+        links = {
+            link.attrib["hreflang"]: link.attrib["href"]
+            for link in url.findall("xhtml:link", {"s": NS["s"], "xhtml": "http://www.w3.org/1999/xhtml"})
+        }
+        assert links["ar"] == loc
+        assert links["x-default"] == loc
+        assert links["en"] == loc.replace("/ar/", "/en/", 1)
+        assert all(href.startswith("https://alnarjisai.com/") for href in links.values())
+        if loc in dates:
+            assert lastmod is not None and lastmod.text == dates[loc]
+            seen_lastmod.add(loc)
+        else:
+            assert lastmod is None, loc
+    assert seen_lastmod == set(dates)
+    robots = client.get("/robots.txt").text
+    assert "Sitemap: https://alnarjisai.com/sitemap.xml" in robots
+
+
+def test_sitemap_pages_are_self_canonical_and_indexable(client: TestClient) -> None:
+    root = ElementTree.fromstring(client.get("/sitemap.xml").text)
+    locs = [node.text for node in root.findall("s:url/s:loc", NS)]
+    for loc in locs:
+        path = loc.removeprefix("https://alnarjisai.com")
+        response = client.get(path, follow_redirects=False)
+        assert response.status_code == 200, loc
+        assert response.headers.get("location") is None
+        html = response.text
+        assert "noindex" not in html.lower(), loc
+        canonical = _CANONICAL.search(html)
+        assert canonical, loc
+        assert canonical.group(1) == loc
+        alternates = dict(_HREFLANG.findall(html))
+        assert alternates["ar"] == loc
+        assert alternates["x-default"] == loc
+        assert alternates["en"] == loc.replace("/ar/", "/en/", 1)
+        english = client.get(loc.replace("/ar/", "/en/", 1).removeprefix("https://alnarjisai.com"), follow_redirects=False)
+        assert english.status_code == 200, loc
+        en_html = english.text
+        en_canon = _CANONICAL.search(en_html)
+        assert en_canon and en_canon.group(1) == loc.replace("/ar/", "/en/", 1)
+        en_alts = dict(_HREFLANG.findall(en_html))
+        assert en_alts["ar"] == loc
+        assert en_alts["en"] == en_canon.group(1)
+        assert en_alts["x-default"] == loc
 
 
 def test_google_site_verification_meta_on_homepage(client: TestClient) -> None:

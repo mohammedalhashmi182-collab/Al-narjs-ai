@@ -1,0 +1,206 @@
+{#- Al-Narjis client proposal. Same identity as the main site: ivory glass surfaces,
+    black ink, Geist + IBM Plex Sans Arabic (Cairo embedded for the PDF), NAi mark.
+    Every number on this page comes from the proposal data (catalog prices, the
+    client's own ROI inputs). Rendered as a web page and, with pdf=True, as A4 PDF. -#}
+{%- set ar = p.lang != 'en' -%}
+{%- macro t(a, e) -%}{{ a if ar else e }}{%- endmacro -%}
+<!DOCTYPE html>
+<html lang="{{ 'ar' if ar else 'en' }}" dir="{{ 'rtl' if ar else 'ltr' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{{ t('عرض النرجس للذكاء الاصطناعي', 'Al Narjis AI proposal') }} | {{ p.client.name }}</title>
+<link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
+{% if not pdf %}<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400&family=IBM+Plex+Sans+Arabic:wght@300;400;500&display=swap" rel="stylesheet">{% endif %}
+<style>
+{% if pdf %}
+@font-face { font-family: "NarjisPdf"; src: url("{{ font_dir }}/Cairo-Regular.ttf") format("truetype"); font-weight: 400; }
+@font-face { font-family: "NarjisPdf"; src: url("{{ font_dir }}/Cairo-Bold.ttf") format("truetype"); font-weight: 700; }
+@page { size: A4; margin: 14mm 13mm 16mm 13mm; }
+{% endif %}
+:root {
+  --bg: #fafaf8; --surface: #ffffff; --ink: rgba(0,0,0,.86); --ink-2: rgba(0,0,0,.55); --ink-3: rgba(0,0,0,.35);
+  --line: rgba(0,0,0,.07); --line-2: rgba(0,0,0,.12); --tint: #F5F4F0; --btn: #111111; --btn-ink: #ffffff;
+  --sans: {% if pdf %}"NarjisPdf", {% endif %}"IBM Plex Sans Arabic", "Geist", system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-weight: 300;
+  line-height: 1.75; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+a { color: inherit; }
+.np { max-width: 920px; margin: 0 auto; padding: {{ '0' if pdf else '40px 24px 64px' }}; }
+.np-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px;
+  background: rgba(255,255,255,.78); border: 1px solid var(--line); border-radius: 16px; }
+.np-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.np-brand img { width: 36px; height: 36px; border-radius: 10px; display: block; }
+.np-word { font-family: var(--mono); font-size: 12px; letter-spacing: .16em; color: var(--ink); direction: ltr; white-space: nowrap; }
+.np-meta { font-size: 12px; color: var(--ink-2); text-align: end; }
+.np-sample { margin-top: 14px; padding: 10px 14px; border-radius: 12px; background: var(--tint); border: 1px dashed var(--line-2);
+  font-size: 13px; color: var(--ink-2); }
+.np-eyebrow { display: inline-block; margin-top: 44px; padding: 4px 12px; border-radius: 999px; background: rgba(0,0,0,.04);
+  font-size: 11px; letter-spacing: {{ '0' if ar else '.18em' }}; color: var(--ink-2); font-family: {{ 'var(--sans)' if ar else 'var(--mono)' }}; }
+h1 { font-size: {{ '30px' if pdf else 'clamp(2rem, 4.6vw, 3.1rem)' }}; font-weight: 300; line-height: 1.2; margin: 18px 0 14px; letter-spacing: -.01em; }
+h2 { font-size: 20px; font-weight: 400; margin: 0 0 14px; }
+.np-lead { font-size: 17px; color: var(--ink-2); max-width: 720px; margin: 0; }
+section { margin-top: 26px; padding: 26px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+  page-break-inside: avoid; break-inside: avoid; }
+.np-label { font-family: {{ 'var(--sans)' if ar else 'var(--mono)' }}; font-size: 11px; letter-spacing: {{ '0' if ar else '.16em' }};
+  color: var(--ink-3); text-transform: {{ 'none' if ar else 'uppercase' }}; margin-bottom: 10px; }
+.np-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.np-card { padding: 16px; border-radius: 14px; background: var(--tint); border: 1px solid var(--line); }
+.np-card h3 { font-size: 15px; font-weight: 500; margin: 0 0 6px; }
+.np-card p { margin: 0; font-size: 14px; color: var(--ink-2); }
+.np-ev { margin-top: 8px !important; font-size: 11.5px !important; color: var(--ink-3) !important; }
+.np-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.np-chips li { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 13px; color: var(--ink-2); background: #fff; }
+.np-steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+.np-steps li { counter-increment: s; display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.np-steps li:last-child { border-bottom: 0; }
+.np-steps li::before { content: counter(s, decimal-leading-zero); font-family: var(--mono); font-size: 12px; color: var(--ink-3); padding-top: 3px; min-width: 24px; }
+.np-offer { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; align-items: start; }
+.np-price { font-size: {{ '34px' if pdf else '44px' }}; font-weight: 300; line-height: 1; letter-spacing: -.02em; }
+.np-price small { font-size: 14px; color: var(--ink-2); font-weight: 400; }
+.np-rows { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 14px; }
+.np-rows td { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.np-rows td:last-child { text-align: end; font-family: var(--mono); direction: ltr; }
+.np-list { margin: 0; padding-inline-start: 18px; font-size: 14px; color: var(--ink-2); }
+.np-note { font-size: 12px; color: var(--ink-3); margin: 12px 0 0; }
+.np-roi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 6px; }
+.np-k { padding: 14px; border-radius: 14px; background: var(--tint); border: 1px solid var(--line); }
+.np-k b { display: block; font-size: 24px; font-weight: 300; font-family: var(--mono); direction: ltr; text-align: start; }
+.np-k span { font-size: 12px; color: var(--ink-2); }
+.np-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.np-btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 12px; font-size: 14px;
+  text-decoration: none; border: 1px solid var(--line-2); color: var(--ink); background: #fff; }
+.np-btn.primary { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+.np-demo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+.np-foot { margin-top: 28px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--ink-3); }
+.np-ltr { direction: ltr; unicode-bidi: isolate; }
+@media (max-width: 640px) { .np-offer { grid-template-columns: 1fr; } section { padding: 20px; } .np-bar { flex-wrap: wrap; } }
+@media print { .np-noprint { display: none !important; } body { background: #fff; } }
+{% if pdf %}
+html, body { font-weight: 400; background: #fff; }
+h1, h2, .np-price, .np-k b { font-weight: 400; }
+.np-grid, .np-roi { grid-template-columns: 1fr 1fr; }
+.np-offer { grid-template-columns: 1fr 1fr; }
+section { padding: 18px; margin-top: 16px; }
+.np-eyebrow { margin-top: 26px; }
+{% endif %}
+</style>
+</head>
+<body>
+<main class="np">
+  <header class="np-bar">
+    <a class="np-brand" href="{{ site }}/{{ 'ar' if ar else 'en' }}/home" aria-label="{{ t('النرجس للذكاء الاصطناعي', 'Al Narjis AI') }}">
+      <img src="{{ mark_url }}" alt="{{ t('شعار النرجس', 'Al Narjis logo') }}" width="36" height="36">
+      <span class="np-word">AL-NARJIS</span>
+    </a>
+    <div class="np-meta">
+      <div>{{ t('عرض مقدّم إلى', 'Prepared for') }} <b>{{ p.client.name }}</b></div>
+      <div>{{ t('صالح حتى', 'Valid until') }} <span class="np-ltr">{{ p.valid_until }}</span></div>
+    </div>
+  </header>
+  {% if p.sample %}
+  <p class="np-sample" role="note">{{ t('نموذج توضيحي: العميل والأرقام هنا افتراضية لعرض شكل العرض فقط. العروض الحقيقية تُبنى من موقع العميل ومدخلاته.', 'Sample only: the client and the numbers here are fictional, to show the format. Real proposals are built from the client’s own site and inputs.') }}</p>
+  {% endif %}
+
+  <span class="np-eyebrow">{{ t('عرض خاص', 'PROPOSAL') }}</span>
+  <h1>{{ p.headline }}</h1>
+  <p class="np-lead">{{ p.summary }}</p>
+
+  {% if p.observations %}
+  <section aria-labelledby="obsT">
+    <div class="np-label">{{ t('ما لاحظناه', 'What we observed') }}</div>
+    <h2 id="obsT">{{ t('من موقعكم، بالدليل', 'From your site, with evidence') }}</h2>
+    <div class="np-grid">
+      {% for o in p.observations %}
+      <div class="np-card"><h3>{{ o.title }}</h3><p>{{ o.text }}</p><p class="np-ev">{{ o.evidence }}</p></div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if p.business or p.services %}
+  <section aria-labelledby="bizT">
+    <div class="np-label">{{ t('فهمنا لنشاطكم', 'Your business, as we read it') }}</div>
+    {% if p.business %}<h2 id="bizT">{{ p.business }}</h2>{% else %}<h2 id="bizT">{{ p.client.name }}</h2>{% endif %}
+    {% if p.services %}<ul class="np-chips">{% for s in p.services %}<li>{{ s }}</li>{% endfor %}</ul>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if p.demo_url %}
+  <section aria-labelledby="demoT">
+    <div class="np-demo">
+      <div>
+        <div class="np-label">{{ t('تجربة حيّة', 'Live demo') }}</div>
+        <h2 id="demoT" style="margin:0">{{ t('جرّبوا وكيلكم قبل أي التزام', 'Try your agent before any commitment') }}</h2>
+        <p class="np-note" style="margin-top:6px">{{ t('بنيناه من صفحات موقعكم العامة، ويجيب من محتواكم فقط.', 'Built from your public pages; it answers from your content only.') }}</p>
+      </div>
+      <a class="np-btn primary" href="{{ p.demo_url if p.demo_url.startswith('http') else site ~ p.demo_url }}" target="_blank" rel="noopener">{{ t('افتح التجربة', 'Open the demo') }}</a>
+    </div>
+    {% if pdf %}<p class="np-note np-ltr">{{ p.demo_url if p.demo_url.startswith('http') else site ~ p.demo_url }}</p>{% endif %}
+  </section>
+  {% endif %}
+
+  <section aria-labelledby="howT">
+    <div class="np-label">{{ t('كيف نعمل', 'How it works') }}</div>
+    <h2 id="howT">{{ t('خطوات واضحة، وأنتم تراجعون كل شيء', 'Clear steps, and you review everything') }}</h2>
+    <ol class="np-steps">{% for s in p.steps %}<li>{{ s }}</li>{% endfor %}</ol>
+    {% if p.team %}<ul class="np-chips" aria-label="{{ t('الفريق', 'Team') }}">{% for m in p.team %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+  </section>
+
+  <section aria-labelledby="offerT">
+    <div class="np-label">{{ t('الباقة المقترحة', 'Recommended plan') }}</div>
+    <div class="np-offer">
+      <div>
+        <h2 id="offerT">{{ t('باقة', 'Plan') }} {{ p.offer.plan_name if ar else p.offer.plan_name_en }}</h2>
+        <div class="np-price"><span class="np-ltr">{{ fmt(p.offer.monthly_sar) }}</span> <small>{{ t('ر.س / شهرياً', 'SAR / month') }}</small></div>
+        <table class="np-rows">
+          <tr><td>{{ t('الاشتراك الشهري', 'Monthly subscription') }}</td><td>{{ fmt(p.offer.monthly_sar) }} SAR</td></tr>
+          <tr><td>{{ t('رسوم الإعداد (مرة واحدة)', 'Setup fee (one time)') }}</td><td>{{ fmt(p.offer.setup_sar) }} SAR</td></tr>
+          <tr><td><b>{{ t('أول دفعة', 'First payment') }}</b></td><td><b>{{ fmt(p.offer.first_month_sar) }} SAR</b></td></tr>
+        </table>
+        <p class="np-note">{% if p.offer.vat_included %}{{ t('الأسعار شاملة ضريبة القيمة المضافة', 'Prices include VAT') }} {{ p.offer.vat_percent }}%.{% else %}{{ t('السعر النهائي كما في صفحة الأسعار المنشورة.', 'Final price, as on the published pricing page.') }}{% endif %}</p>
+      </div>
+      <div>
+        <ul class="np-list">{% for s in (p.offer.scope if ar else p.offer.scope_en) %}<li>{{ s }}</li>{% endfor %}</ul>
+        {% if p.offer.coming and ar %}<p class="np-note">{{ p.offer.coming | join('، ') }}</p>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  {% if p.roi %}
+  <section aria-labelledby="roiT">
+    <div class="np-label">{{ t('العائد المتوقع (تقدير)', 'Expected return (estimate)') }}</div>
+    <h2 id="roiT">{{ p.roi.label if ar else p.roi.label_en }}</h2>
+    <div class="np-roi">
+      <div class="np-k"><b>{{ fmt(p.roi.hours_saved) }}</b><span>{{ t('ساعة عمل شهرياً تتوفر تقديرياً', 'staff hours a month, estimated') }}</span></div>
+      <div class="np-k"><b>{{ fmt(p.roi.value_saved) }} {{ p.roi.currency }}</b><span>{{ t('قيمة تلك الساعات شهرياً', 'value of those hours a month') }}</span></div>
+      {% if p.roi.net_vs_plan is not none %}<div class="np-k"><b>{{ fmt(p.roi.net_vs_plan) }} SAR</b><span>{{ t('الفرق بعد الاشتراك الشهري', 'difference after the monthly plan') }}</span></div>{% endif %}
+    </div>
+    <p class="np-note">{{ t('المدخلات', 'Inputs') }}: {{ fmt(p.roi.inputs.monthly_inquiries) }} {{ t('استفسار شهرياً', 'inquiries a month') }} · {{ fmt(p.roi.inputs.minutes_per_inquiry) }} {{ t('دقيقة لكل استفسار', 'minutes each') }} · {{ fmt(p.roi.inputs.automatable_percent) }}% {{ t('أسئلة متكررة', 'repetitive') }} · {{ fmt(p.roi.inputs.hourly_cost) }} {{ p.roi.currency }} {{ t('تكلفة الساعة', 'per hour') }}. {{ t('المعادلة', 'Formula') }}: {{ p.roi.formula }}.</p>
+  </section>
+  {% endif %}
+
+  <section aria-labelledby="ctaT">
+    <div class="np-label">{{ t('الخطوة التالية', 'Next step') }}</div>
+    <h2 id="ctaT">{{ t('جاهزون نبدأ متى ما قررتم', 'Ready when you are') }}</h2>
+    <div class="np-cta">
+      <a class="np-btn primary" href="{{ p.cta.checkout }}">{{ t('ابدأ الاشتراك', 'Start the plan') }}</a>
+      <a class="np-btn" href="{{ p.cta.voice }}">{{ t('تحدّث مع وكيلنا الصوتي', 'Talk to our voice agent') }}</a>
+      <a class="np-btn" href="{{ p.cta.contact }}">{{ t('تواصل معنا', 'Contact us') }}</a>
+    </div>
+    <p class="np-note">{{ t('البريد الرسمي', 'Email') }}: <a class="np-ltr" href="mailto:AlNarjisai@gmail.com">{{ p.cta.email }}</a></p>
+  </section>
+
+  {% if not pdf %}
+  <p class="np-noprint" style="margin-top:18px;font-size:13px"><a href="/proposal/{{ p.token }}.pdf">{{ t('تحميل العرض PDF', 'Download as PDF') }}</a></p>
+  {% endif %}
+  <footer class="np-foot">
+    <span>{{ t('النرجس للذكاء الاصطناعي', 'Al Narjis AI') }} · <span class="np-ltr">alnarjisai.com</span></span>
+    <span>{{ t('تاريخ العرض', 'Issued') }} <span class="np-ltr">{{ p.created_at[:10] }}</span></span>
+  </footer>
+</main>
+</body>
+</html>

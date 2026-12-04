@@ -51,8 +51,11 @@ def test_refund_policy_quotes_the_terms_and_is_linked(client):
 
 def test_about_has_operator_facts_and_no_invented_testimonials(client):
     html = client.get("/ar/about").text
-    assert "FL-272182297" in html and "منصة النرجس" in html and "المؤسس: كريم" in html and "محمد" not in html
-    assert "Founder: Karim" in client.get("/en/about").text
+    assert "منصة النرجس" in html and 'href="/ar/terms"' in html
+    assert "FL-272182297" not in html and "كريم" not in html and "محمد" not in html
+    en = client.get("/en/about").text
+    assert 'href="/en/terms"' in en
+    assert "Karim" not in en and "FL-272182297" not in en
     assert "testimonials" not in html  # empty list -> no section
 
 
@@ -65,9 +68,11 @@ def test_testimonials_only_load_approved_real_entries(tmp_path):
     assert testimonials.load() == []
 
 
-def test_root_is_a_permanent_redirect_and_favicon_exists(client):
+def test_root_is_the_homepage_and_favicon_exists(client):
     r = client.get("/", follow_redirects=False)
-    assert r.status_code == 301 and r.headers["location"].endswith("/home")
+    assert r.status_code == 200
+    head = r.text.split("</head>", 1)[0]
+    assert '<link rel="canonical" href="https://alnarjisai.com/">' in head
     assert client.get("/favicon.ico").status_code == 200
 
 
