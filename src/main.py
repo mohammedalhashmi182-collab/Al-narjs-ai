@@ -741,11 +741,12 @@ _OWN_HTTPS_HOSTS = frozenset({
 _CANONICAL_HTTPS_ORIGIN = "https://alnarjisai.com"
 
 # Hosts of the previous domain. GET/HEAD there 301 to the same path and query
-# on _CANONICAL_HTTPS_ORIGIN. The status subdomain keeps its own handling.
+# on _CANONICAL_HTTPS_ORIGIN, the old status subdomain included.
 _LEGACY_HOSTS = frozenset({
     "karmaai.online",
     "www.karmaai.online",
     "n9.karmaai.online",
+    "status.karmaai.online",
 })
 # www of the apex is the same site. It must not be a second indexable host.
 _WWW_APEX_HOSTS = frozenset({"www.alnarjisai.com"})
@@ -1047,6 +1048,11 @@ app.include_router(ai_ask_router)
 from src.interfaces.pipeline_routes import router as pipeline_router  # noqa: E402
 
 app.include_router(pipeline_router)
+
+# Al-Narjis OS: the owner's agent team, money-only approvals, proposals, bot factory demos.
+from src.interfaces.narjis_os_routes import router as narjis_os_router  # noqa: E402
+
+app.include_router(narjis_os_router)
 
 
 async def get_session() -> AsyncSession:
