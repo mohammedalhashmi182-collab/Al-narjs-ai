@@ -101,6 +101,36 @@ def compose(*, lang: str, post_url: str, reasons: list[str], site: str = "", com
     return {"subject": subject, "body": "\n".join(lines), "lang": lang, "personal": personal}
 
 
+def marketplace_draft(title: str, brief: str, lang: str) -> dict:
+    """A scope discussion for a buyer's listing. Price and timing stay open."""
+    ar = lang == "ar"
+    scope = []
+    for pattern, en, arabic in (
+        (r"retrieval.augmented|vector database|التوليد المعزز", "a retrieval API evaluated on held-out support tickets, with a documented re-indexing process", "واجهة لاسترجاع الإجابات تُختبر على تذاكر دعم مستقلة مع توثيق طريقة تحديث الفهرس"),
+        (r"real.time stock|stock availability|توفر المخزون", "a lookup of the current price and stock by SKU with a handoff when data is stale", "قراءة السعر والمخزون برمز المنتج وتحويل الاستفسار لموظف عند تقادم البيانات"),
+        (r"social post|captions?|ad copy|محتوى|منشورات", "a reusable content workflow in your brand voice", "مسار محتوى قابل لإعادة الاستخدام بنبرة علامتكم"),
+        (r"chatbot|chat bot|faq|بوت|أسئلة شائعة", "a reply bot tested against your approved FAQs", "بوت ردود يُختبر على الأسئلة والأجوبة المعتمدة لديكم"),
+        (r"bookings?|appointments?|حجز|مواعيد", "a booking enquiry handed to the right person", "تحويل استفسار الحجز إلى الشخص المسؤول"),
+        (r"crm|lead.capture|التقاط|عملاء محتمل", "a lead captured once and routed to the right queue", "تسجيل العميل المحتمل مرة واحدة وتوجيهه إلى الفريق المناسب"),
+        (r"analytics|reporting|تحليلات|تقارير", "a report that traces an enquiry to its outcome", "تقرير يربط الاستفسار بنتيجته"),
+    ):
+        if re.search(pattern, title + " " + brief, re.I):
+            scope.append(arabic if ar else en)
+    if not scope:
+        scope.append("اختبار أهم خطوة في سير العمل على مثال تختارونه" if ar else
+                     "one end-to-end test of your highest-priority workflow using an example you choose")
+    bullets = "\n".join("• " + item for item in scope[:3])
+    if ar:
+        body = (f"بخصوص طلبكم «{title}»، أقترح تجربة محددة يسهل تقييمها قبل توسيع النطاق.\n{bullets}\n"
+                "نختبر مثالاً من عملكم وحالة تتطلب تدخّل موظف، ونسلّمكم النتائج وخطوات تعديل الإعدادات. "
+                "أي نتيجة تريدون اعتمادها أولاً، وأي قناة نبدأ بها؟")
+    else:
+        body = (f'For “{title}”, I suggest starting with a pilot you can evaluate before expanding the scope:\n{bullets}\n'
+                "We would test one real example you select and a case that needs a human handoff, then share the results "
+                "and instructions for updating the workflow. Which outcome and channel would you want to approve first?")
+    return {"subject": title, "body": body, "lang": lang, "channel": "freelancer"}
+
+
 def check(msg: dict) -> dict:
     """The same critic rules as proposals: no invented prices, no placeholders, no old domain."""
     from src.services import draft_qa
@@ -115,7 +145,10 @@ def check(msg: dict) -> dict:
     if re.search(r"karma[\s_-]*ai", body, re.I):
         issues.append("legacy_domain")
         score -= 50
-    if "http" not in body or len(body) > 1800:
+    marketplace = msg.get("channel") == "freelancer"
+    if marketplace and re.search(r"https?://|www\.|[\w.+-]+@[\w.-]+", body, re.I):
+        issues.append("off_platform_contact")
+    if (not marketplace and "http" not in body) or len(body) > 1800:
         issues.append("shape")
         score -= 20
     if msg.get("personal") and ("/proposal/" not in body or "/demo/bot/" not in body):
@@ -138,7 +171,7 @@ async def attempt(session, card, opp, *, now: Optional[datetime] = None, sender=
     ev = card.evidence or {}
     msg = ev.get("message")
     to = ev.get("email") or ""
-    if ev.get("outreach") != "ready" or not msg or not to:
+    if ev.get("outreach") != "ready" or not msg or not to or msg.get("channel") == "freelancer":
         return ev.get("outreach", "none")
     if await suppression.is_suppressed(session, to) or await leads.email_already_used(session, to):
         leads.update(card, outreach="skipped", hold="duplicate_or_suppressed")

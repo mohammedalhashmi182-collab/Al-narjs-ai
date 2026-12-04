@@ -2,8 +2,9 @@
 
 Sources are free, keyless public APIs (no paid account, no scraping behind a
 login). Each is optional and listed in ``NARJIS_HUNTER_SOURCES``
-(default ``hn_freelance,hn``; ``remoteok`` and ``reddit`` can be added):
+(default ``freelancer,hn_freelance,hn``; ``remoteok`` and ``reddit`` can be added):
 
+* ``freelancer`` - active public buyer projects, with applications kept on the marketplace
 * ``hn_freelance`` - the monthly "Ask HN: Freelancer? Seeking freelancer?" thread: people
   who publicly ask for work to be done and leave a contact (best fit, default)
 * ``hn``       - Hacker News via the Algolia search API (comments and stories)
@@ -36,7 +37,7 @@ TIMEOUT = httpx.Timeout(10.0, connect=5.0)
 MAX_PER_SOURCE = 25
 THREAD_MAX_AGE_DAYS = 45
 POLITE_GAP = 1.0  # seconds between requests to one source
-DEFAULT_SOURCES = "hn_freelance,hn"
+DEFAULT_SOURCES = "freelancer,hn_freelance,hn"
 QUERIES = ("chatbot developer", "whatsapp bot", "AI customer support", "AI automation agency",
            "need a chatbot", "AI agent for my business")
 SERVICE_TERMS = {
@@ -50,6 +51,10 @@ INTENT_TERMS = {"seeking freelancer": 22, "looking for": 14, "need": 10, "hiring
                 "احتاج": 10, "أحتاج": 10}
 NEGATIVE_TERMS = {"[for hire]": -40, "for hire": -25, "i am a developer": -20, "my portfolio": -15,
                   "who wants to be hired": -40, "seeking work": -30}
+_BUYER = re.compile(
+    r"\b(?:i|we)(?:['’]re| are| am)?\s+(?:looking for|need|want to hire|seek(?:ing)?|hiring)\b"
+    r"|\bseeking freelancer\b|\[hiring\]|\brequest for (?:proposal|quotation)s?\b"
+    r"|نبحث عن|أبحث عن|نحتاج|مطلوب|أحتاج|احتاج", re.I)
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _PHONE = re.compile(r"\+?\d[\d\s\-().]{7,}\d")
 _TAGS = re.compile(r"<[^>]+>")
@@ -120,6 +125,7 @@ class Finding:
     created_ts: float = 0.0
     contact: str = ""
     site: str = ""
+    budget: Optional[dict] = None
 
     @property
     def dedupe_key(self) -> str:
@@ -150,7 +156,18 @@ def score(f: Finding, now: Optional[float] = None) -> tuple[int, list[str]]:
     negative = sum(w for term, w in NEGATIVE_TERMS.items() if term in low)
     age_days = ((now or time.time()) - f.created_ts) / 86400 if f.created_ts else 30
     recency = 20 if age_days <= 3 else 12 if age_days <= 10 else 5 if age_days <= 30 else 0
-    total = min(service, 50) + min(intent, 30) + recency + negative
+    if f.source == "freelancer" and re.search(
+        r"\b(closer|sales representative|business development partner|proofread|polish marathi)\b", f.title, re.I
+    ):
+        return 0, ["outside_service_scope"]
+    if f.source == "freelancer":
+        # This adapter only returns active, open buyer projects.
+        intent = 30
+    # A recent discussion or a seller advertising services is not a buying request.
+    buyer = f.source == "freelancer" or _BUYER.search(low)
+    if not buyer or negative or not f.created_ts or not 0 <= age_days <= THREAD_MAX_AGE_DAYS:
+        return min(QUALIFY_AT - 1, max(0, min(service, 50) + recency + negative)), reasons[:6]
+    total = min(service, 50) + min(intent, 30) + recency
     return max(0, min(100, int(total))), reasons[:6]
 
 
@@ -180,6 +197,35 @@ async def fetch_hn(client: httpx.AsyncClient) -> list[Finding]:
                                contact, site))
         await asyncio.sleep(POLITE_GAP)  # one request at a time, a pause between them
     return out[:MAX_PER_SOURCE]
+
+
+async def fetch_freelancer(client: httpx.AsyncClient) -> list[Finding]:
+    """Only publicly listed projects open for bids. Contact stays on the platform."""
+    data = await _json(client, "https://www.freelancer.com/api/projects/0.1/projects/active/",
+                       {"query": "chatbot", "limit": MAX_PER_SOURCE, "full_description": "true"})
+    if data.get("status") != "success":
+        raise ValueError("freelancer_search_unavailable")
+    findings = []
+    for project in data["result"]["projects"]:
+        if (project.get("status") != "active" or project.get("frontend_project_status") != "open"
+                or any(project.get(flag) for flag in ("deleted", "nonpublic", "hireme", "local", "negotiated"))):
+            continue
+        project_id = str(project.get("id") or "")
+        if not project_id.isdecimal():
+            continue
+        amounts = project.get("budget") or {}
+        currency = (project.get("currency") or {}).get("code") or ""
+        budget = None
+        if re.fullmatch("[A-Z]{3}", currency) and project.get("type") in ("hourly", "fixed"):
+            budget = {"currency": currency, "type": project["type"],
+                      "minimum": amounts.get("minimum"), "maximum": amounts.get("maximum")}
+        findings.append(Finding(
+            "freelancer", project_id, clean(project.get("title"), 180),
+            clean(project.get("description") or project.get("preview_description"), 1200),
+            f"https://www.freelancer.com/projects/{project_id}",
+            float(project.get("time_submitted") or 0), budget=budget,
+        ))
+    return findings
 
 
 async def fetch_remoteok(client: httpx.AsyncClient) -> list[Finding]:
@@ -243,7 +289,7 @@ async def fetch_hn_freelance(client: httpx.AsyncClient) -> list[Finding]:
     return out[:MAX_PER_SOURCE * 4]
 
 
-FETCHERS = {"hn_freelance": fetch_hn_freelance, "hn": fetch_hn, "remoteok": fetch_remoteok, "reddit": fetch_reddit}
+FETCHERS = {"freelancer": fetch_freelancer, "hn_freelance": fetch_hn_freelance, "hn": fetch_hn, "remoteok": fetch_remoteok, "reddit": fetch_reddit}
 
 
 async def hunt(session, *, sources: Optional[list[str]] = None, client: Optional[httpx.AsyncClient] = None,
@@ -282,7 +328,7 @@ async def hunt(session, *, sources: Optional[list[str]] = None, client: Optional
                 await transition(session, row, "qualified", note=f"تقييم الملاءمة {fit}/100: {', '.join(reasons)}")
                 from src.services.narjis_os import leads
 
-                await leads.create(session, row.id, email=f.contact, site=f.site, reasons=reasons, score=fit)
+                await leads.create(session, row.id, email=f.contact, site=f.site, reasons=reasons, score=fit, budget=f.budget)
                 report["qualified"].append({"id": str(row.id), "title": row.title, "url": row.url, "score": fit,
                                             "has_contact": bool(f.contact), "has_site": bool(f.site)})
     await audit.log(session, "hunter", f"جولة صيد: {report['new']} فرصة جديدة، {len(report['qualified'])} مؤهلة",

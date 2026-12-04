@@ -314,3 +314,76 @@ async def test_freelance_thread_source_keeps_only_clients_seeking_work_done(monk
         found = await hunter.fetch_hn_freelance(c)
     assert len(found) == 1 and found[0].contact == "ahmad@rose.example.sa" and found[0].site == "https://rose.example.sa"
     assert hunter.score(found[0])[0] >= hunter.QUALIFY_AT
+
+
+async def test_marketplace_job_becomes_a_private_bid_draft_not_email(maker, monkeypatch):
+    import time
+    import httpx
+
+    project = {"id": 99, "title": "Build a booking chatbot", "description": "FAQ bot with booking handoff.",
+               "budget": {"minimum": 250, "maximum": 500}, "currency": {"code": "USD"}, "type": "fixed",
+               "frontend_project_status": "open", "status": "active", "time_submitted": int(time.time())}
+
+    def listing(request):
+        assert request.url.host == "www.freelancer.com" and request.method == "GET"
+        return httpx.Response(200, json={"status": "success", "result": {"projects": [
+            project, {**project, "id": 100, "frontend_project_status": "closed"},
+            {**project, "id": 101, "nonpublic": True}, {**project, "id": 102, "hireme": True}]}})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(listing)) as client:
+        findings = await hunter.fetch_freelancer(client)
+    assert len(findings) == 1 and findings[0].site == findings[0].contact == ""
+    monkeypatch.setenv("NARJIS_HUNTER_SOURCES", "freelancer")
+    monkeypatch.setitem(hunter.FETCHERS, "freelancer", _findings(findings))
+    sink = Sink()
+    for _ in range(2):
+        report = await autopilot.run_cycle(maker, None, sender=sink, force_hunt=True)
+        assert report["sent"] == 0 and not sink.sent
+    async with maker() as s:
+        cards = await leads.all_cards(s)
+        assert len(cards) == 1 and cards[0].evidence["outreach"] == "bid_draft"
+        queue = (await autopilot.today(s))["ready_to_send"]
+        assert len(queue) == 1 and queue[0]["channel"] == "freelancer"
+        assert queue[0]["budget"] == {"minimum": 250, "maximum": 500, "currency": "USD", "type": "fixed"}
+        assert "booking" in queue[0]["body"] and "https://" not in queue[0]["body"]
+        assert not (await autopilot.today(s))["sent"]
+
+
+def test_discussions_sellers_and_old_posts_do_not_qualify():
+    import time
+
+    for title, note in (
+        ("Chatbot automation for WhatsApp", "A note about customer support budgets and CRM"),
+        ("Seeking work", "I am a developer and we need chatbot automation for our portfolio"),
+    ):
+        assert hunter.score(_finding(1, title=title, text=note))[0] < hunter.QUALIFY_AT
+    stale = _finding(2)
+    stale.created_ts = time.time() - 90 * 86400
+    assert hunter.score(stale)[0] < hunter.QUALIFY_AT
+
+
+async def test_rolling_goal_counts_real_documents_and_credits_only(maker, monkeypatch):
+    from datetime import timedelta
+    from src.config.settings import settings
+    from src.services import revenue_radar
+    from src.models import Payment
+    from src.models.billing import TaxInvoice
+
+    now = datetime.now(UTC)
+    monkeypatch.setattr(settings, "revenue_target_sar", 50_000)
+    async with maker() as s:
+        def doc(payment, number, when, subtotal, kind="invoice"):
+            return TaxInvoice(payment_id=payment.id, invoice_number=number, issued_at=when, kind=kind,
+                              seller={}, lines=[], subtotal=subtotal, total=subtotal, vat_total=0, qr_tlv="")
+        paid = Payment(amount=100010, currency="SAR", status="paid", gateway="invoice")
+        sandbox = Payment(amount=900000, currency="SAR", status="paid", gateway="sandbox")
+        historic = Payment(amount=300000, currency="SAR", status="paid", gateway="invoice")
+        pending = Payment(amount=700000, currency="SAR", status="pending", gateway="invoice")
+        s.add_all([paid, sandbox, historic, pending])
+        await s.flush()
+        s.add_all([doc(paid, "A", now, 100010), doc(paid, "B", now, 20000, "credit_note"),
+                   doc(sandbox, "C", now, 900000), doc(historic, "D", now - timedelta(hours=24), 300000)])
+        await s.flush()
+        measured = await revenue_radar.revenue_progress(s, now)
+        assert measured["net_halalas"] == 80010 and measured["document_count"] == 2
+        assert measured["remaining_halalas"] == 5_000_000 - 80010

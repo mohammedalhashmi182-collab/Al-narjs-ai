@@ -68,34 +68,44 @@ def _merge_signals(pages: list[Page]) -> dict:
     return merged
 
 
-def observations(sig: dict, pages_read: int) -> list[dict]:
-    """Observations worded as what we saw, each with its evidence."""
-    seen = f"من {pages_read} صفحة فحصناها في موقعكم"
-    out: list[dict] = []
-    if not sig.get("chat_widget") and not sig.get("whatsapp"):
-        out.append({"key": "no_instant_reply", "title": "لا توجد قناة رد فوري ظاهرة",
-                    "text": "لم نجد محادثة مباشرة أو رابط واتساب، فالزائر الذي يسأل خارج الدوام ينتظر أو يغادر.",
-                    "evidence": seen})
-    elif sig.get("whatsapp") and not sig.get("chat_widget"):
-        out.append({"key": "manual_whatsapp", "title": "واتساب موجود بلا رد آلي ظاهر",
-                    "text": "يوجد رابط واتساب، ولم نجد رداً آلياً ظاهراً. الأسئلة المتكررة يمكن أن يجيبها وكيل من محتواكم فوراً.",
-                    "evidence": seen})
-    if sig.get("store"):
-        out.append({"key": "store_questions", "title": "متجر إلكتروني بأسئلة متكررة",
-                    "text": "أسئلة المنتجات والشحن والاستبدال تتكرر في المتاجر، وتصلح لرد آلي مبني على صفحات متجركم.",
-                    "evidence": "وجدنا علامات متجر (زر شراء أو منصة متاجر) " + seen})
-    if sig.get("booking"):
-        out.append({"key": "booking", "title": "حجوزات ومواعيد",
-                    "text": "الوكيل يجيب أسئلة ما قبل الحجز ويجمع بيانات الطلب ثم يحوّله لفريقكم للتأكيد.",
-                    "evidence": "وجدنا عبارات حجز أو مواعيد " + seen})
-    if sig.get("faq"):
-        out.append({"key": "faq_ready", "title": "أسئلتكم الشائعة جاهزة كقاعدة معرفة",
-                    "text": "لديكم أسئلة شائعة مكتوبة، وهي مادة جاهزة يبدأ منها الوكيل بلا كتابة من الصفر.",
-                    "evidence": "وجدنا صفحة أو قسم أسئلة شائعة " + seen})
+def observations(pages: list[Page], lang: str) -> list[dict]:
+    """Tie each observation to the page where its signal was observed."""
+    signals = _merge_signals(pages)
+    out = []
+
+    def add(key, source, arabic, english):
+        title, text = english if lang == "en" else arabic
+        out.append({"key": key, "title": title, "text": text, "evidence": source.url})
+
+    def first(signal):
+        return next(p for p in pages if p.signals.get(signal))
+
+    if not signals.get("chat_widget"):
+        if signals.get("whatsapp"):
+            add("manual_whatsapp", first("whatsapp"),
+                ("رابط واتساب ظاهر", "يمكن تجربة إجابة سؤال متكرر من صفحة منشورة قبل تحويله للفريق."),
+                ("WhatsApp is listed", "Test an answer to a common question from a published page before handing it to your team."))
+        else:
+            add("no_instant_reply", pages[0],
+                ("قنوات الرد في الصفحات المفحوصة", "لم نرَ رابط واتساب أو نافذة محادثة ضمن الصفحات التي قرأناها."),
+                ("Contact options on the pages reviewed", "We found no chat widget or WhatsApp link on the pages we read."))
+    if signals.get("store"):
+        add("store_questions", first("store"),
+            ("المتجر الإلكتروني", "نقترح تجربة سؤال عن منتج ومراجعة الإجابة مقابل صفحته."),
+            ("Online store", "Try a product question and check the answer against the product page."))
+    if signals.get("booking"):
+        add("booking", first("booking"),
+            ("الحجوزات", "يمكن للوكيل شرح خطوات الحجز المنشورة وتحويل طلب التأكيد لفريقكم."),
+            ("Bookings", "The assistant can explain the published booking steps and hand confirmation to your team."))
+    if signals.get("faq"):
+        source = next(p for p in pages if _FAQ.search(p.url + " " + " ".join(p.headings)))
+        add("faq_ready", source,
+            ("أسئلة شائعة منشورة", "نستخدم هذه الصفحة لاختبار دقة الإجابات ومراجعتها معكم."),
+            ("Published FAQs", "These questions give us an initial set of answers to test with your team."))
     else:
-        out.append({"key": "no_faq", "title": "لا توجد أسئلة شائعة واضحة",
-                    "text": "لم نجد صفحة أسئلة شائعة، فكل سؤال متكرر يصل لفريقكم يدوياً. الوكيل يبني الإجابات من صفحاتكم الحالية.",
-                    "evidence": seen})
+        add("no_faq", pages[0],
+            ("تغطية الأسئلة الشائعة", "لم يظهر قسم للأسئلة الشائعة ضمن الصفحات التي فحصناها. نبدأ من محتوى موقعكم."),
+            ("FAQ coverage", "We found no FAQ section on the pages reviewed. The first answers can use your existing site content."))
     return out
 
 
@@ -128,8 +138,8 @@ async def analyze(pages: list[Page], *, url: str, hint_name: str = "", need: str
 
     text = "\n".join(p.text for p in pages)
     sig = _merge_signals(pages)
-    obs = observations(sig, len(pages))
     lang = language(text) if text else "ar"
+    obs = observations(pages, lang)
     ctry, currency = country(url, text)
     # Agents come from the stated need plus what we observed, never from the whole site text.
     need_text = " ".join(filter(None, [need, "خدمة العملاء ردود واتساب استفسار",
@@ -145,14 +155,14 @@ async def analyze(pages: list[Page], *, url: str, hint_name: str = "", need: str
         "signals": sig, "observations": obs, "services": services(pages),
         "summary": summary(pages), "summary_source": "site",
         "need": need.strip()[:600], "needs": [n.label_ar for n in diag.needs][:5],
-        "agents": [{"slug": a, "title": (catalog.EMPLOYEES[a].get("title_ar") or catalog.EMPLOYEES[a].get("name") or a)}
+        "agents": [{"slug": a, "title": (catalog.EMPLOYEES[a].get("title_" + lang) or catalog.EMPLOYEES[a].get("name") or a)}
                    for a in agents],
         "plan": plan, "addons": addons,
     }
     if text and llm.ready(provider):
         refined, meta = await llm.ask(
             provider,
-            "أنت محلل أعمال في النرجس. لخّص نشاط العميل في جملتين بالعربية من النص المعطى فقط. "
+            f"Summarise the business in two sentences in {lang}, using only the supplied public text. "
             "لا تضف أرقاماً أو ادعاءات غير موجودة في النص. أعد JSON: {\"summary\": \"...\"}",
             text[:6000], max_tokens=300)
         data = llm.parse_json(refined)
