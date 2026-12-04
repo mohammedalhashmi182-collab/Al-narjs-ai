@@ -6,7 +6,7 @@
 {% set locale_path = '/' ~ _lang %}
 {% set ar = _lang == 'ar' %}
 {% set glass_brand = '/static/brand/approved-2026-11-27' %}
-{% set glass_mark = glass_brand ~ '/mark.webp' %}
+{% set glass_mark = glass_brand ~ '/mark.svg?v=20261204' %}
 {% set is_render_preview = (request.url.hostname or '').endswith('.onrender.com') %}
 {% set glass_asset_origin = ('https://' ~ request.url.hostname) if is_render_preview else 'https://alnarjisai.com' %}
 <html lang="{{ _lang }}" dir="{{ 'rtl' if ar else 'ltr' }}">
@@ -14,9 +14,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f2f3f5">
-    <link rel="icon" href="{{ glass_brand }}/favicon.png" type="image/png" sizes="48x48">
-    <link rel="apple-touch-icon" href="{{ glass_brand }}/apple-touch-icon.png">
-    <link rel="manifest" href="{{ glass_brand }}/glass.webmanifest">
+    <link rel="icon" href="/static/favicon.svg?v=20261204" type="image/svg+xml">
+    <link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
+    <link rel="manifest" href="{{ glass_brand }}/glass.webmanifest?v=20261204">
     {% set _title = "النرجس للذكاء الاصطناعي | رئيس تنفيذي ذكي وفريق وكلاء لأتمتة أعمال الشركات" if ar else "Al Narjis AI | AI CEO and Agent Team for Business Automation" %}
     {% set _desc = "النرجس للذكاء الاصطناعي من الرياض: اشرح احتياج شركتك لرئيس تنفيذي ذكي، واكتشف فريق الوكلاء المناسب وخطة لأتمتة المبيعات وخدمة العملاء والتسويق." if ar else "Al Narjis AI in Riyadh: describe your business need to an AI CEO, discover a specialist agent team, and explore a plan for sales, customer service and marketing automation." %}
     {% set _img_alt = "شعار النرجس — حلول الذكاء الاصطناعي من الرياض" if ar else "Al-Narjis logo — AI solutions from Riyadh" %}
@@ -35,14 +36,14 @@
     <meta property="og:title" content="{{ _title }}">
     <meta property="og:description" content="{{ _desc }}">
     <meta property="og:url" content="https://alnarjisai.com{{ _canon_path }}">
-    <meta property="og:image" content="{{ glass_asset_origin }}{{ glass_brand }}/og-image.jpg">
+    <meta property="og:image" content="{{ glass_asset_origin }}/brand/og-image.jpg">
     <meta property="og:image:alt" content="{{ _img_alt }}">
     <meta property="og:locale" content="{{ 'ar_SA' if ar else 'en_US' }}">
     <meta property="og:locale:alternate" content="{{ 'en_US' if ar else 'ar_SA' }}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ _title }}">
     <meta name="twitter:description" content="{{ _desc }}">
-    <meta name="twitter:image" content="{{ glass_asset_origin }}{{ glass_brand }}/og-image.jpg">
+    <meta name="twitter:image" content="{{ glass_asset_origin }}/brand/og-image.jpg">
     <meta name="twitter:image:alt" content="{{ _img_alt }}">
     <script type="application/ld+json">
     {
@@ -73,7 +74,7 @@
       "url": "https://alnarjisai.com",
       "description": {% if ar %}"منظومة من {{ agent_count }} وكيلاً بمن فيهم الرئيس التنفيذي الذكي، الذي يقترح فريقك من {{ division_count }} أقسام متخصصة."{% else %}"The AI CEO diagnoses your business problem and proposes a team. The platform has {{ agent_count }} agents including the AI CEO, across {{ division_count }} departments."{% endif %},
       "inLanguage": "{{ _lang }}",
-      "image": "{{ glass_asset_origin }}{{ glass_brand }}/og-image.jpg",
+      "image": "{{ glass_asset_origin }}/brand/og-image.jpg",
       "logo": "{{ glass_asset_origin }}{{ glass_mark }}",
       "foundingLocation": "Riyadh, Saudi Arabia",
       "currenciesAccepted": "SAR",
