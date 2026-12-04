@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{# Al-Narjis OS: the owner's view of the agent team. Saudi Arabic, owner-only.
+   Shows the team and hand-offs, a new client mission, the pipeline, the
+   money-only approval queue, the global lead board, demos and the audit log. #}
+{% block title %}منصة النرجس | فريق الوكلاء{% endblock %}
+{% block page_title %}منصة النرجس — فريق الوكلاء{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="/static/css/narjis-os.css?v=20261204">
+<div class="nos" id="nos" dir="rtl">
+  <section class="nos-hero">
+    <div>
+      <span class="nos-eyebrow">AL-NARJIS OS</span>
+      <h1 class="nos-h1">فريقك يشتغل لحاله، ويرجع لك بس في الفلوس.</h1>
+      <p class="nos-mut">ستة وكلاء بحالة مشتركة: يصطادون العملاء، يحللون مواقعهم، يبنون لهم بوت تجريبي، يكتبون عرضاً بهوية النرجس، والناقد يراجعه قبل ما يطلع. ولا شي يُرسل لأي أحد من هنا.</p>
+    </div>
+    <div class="nos-actions">
+      <button type="button" class="nos-qa" id="nosRefresh">تحديث</button>
+      <a class="nos-qa" href="/proposal/sample" target="_blank" rel="noopener">نموذج عرض</a>
+      <a class="nos-qa" href="/demo/bot/alnarjis" target="_blank" rel="noopener">بوت تجريبي لموقعنا</a>
+      <a class="nos-qa" href="/owner">لوحة المالك</a>
+    </div>
+  </section>
+
+  <section class="nos-card nos-wide" aria-labelledby="teamT">
+    <h2 class="nos-h2" id="teamT">الفريق والتسليم بينهم</h2>
+    <ol class="nos-team">
+      {% for r in team %}
+      <li class="nos-role" data-role="{{ r.key }}">
+        <b>{{ r.name_ar }}</b>
+        <span class="nos-mut">{{ r.title_ar }}</span>
+        <ul>{% for s in r.skills_ar %}<li>{{ s }}</li>{% endfor %}</ul>
+      </li>
+      {% endfor %}
+    </ol>
+    <p class="nos-mut">المدير ← الصيّاد ← المحلل ← مهندس البوتات ← مصمم العروض ⇄ الناقد (حتى 3 جولات، النجاح من 90/100) ← البوابة المالية.</p>
+    <p class="nos-mut" id="nosModel"></p>
+  </section>
+
+  <div class="nos-grid">
+    <section class="nos-card" aria-labelledby="runT">
+      <h2 class="nos-h2" id="runT">مهمة جديدة لعميل</h2>
+      <form id="nosRun" class="nos-form">
+        <label>رابط موقع العميل<input name="url" type="text" required maxlength="300" placeholder="example.com" dir="ltr"></label>
+        <label>اسم العميل (اختياري)<input name="company_name" type="text" maxlength="80"></label>
+        <label>وش يحتاج العميل؟ (اختياري)<textarea name="need" rows="2" maxlength="600" placeholder="مثال: يتأخرون في الرد على واتساب"></textarea></label>
+        <details class="nos-roi">
+          <summary>أرقام العائد (اختياري — بدونها ما نحسب عائد)</summary>
+          <div class="nos-roi-grid">
+            <label>استفسارات شهرياً<input name="monthly_inquiries" type="number" min="0" step="1"></label>
+            <label>دقائق لكل استفسار<input name="minutes_per_inquiry" type="number" min="0" step="0.5"></label>
+            <label>نسبة الأسئلة المتكررة %<input name="automatable_percent" type="number" min="0" max="100"></label>
+            <label>تكلفة ساعة الموظف<input name="hourly_cost" type="number" min="0" step="0.5"></label>
+            <label>العملة<input name="currency" type="text" maxlength="3" placeholder="SAR" dir="ltr"></label>
+          </div>
+        </details>
+        <label>خصم % (أي خصم يحتاج اعتمادك)<input name="discount_percent" type="number" min="0" max="100" value="0"></label>
+        <button type="submit" class="nos-btn" id="nosRunBtn">شغّل الفريق</button>
+        <p class="nos-mut" id="nosRunMsg" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="nos-card" aria-labelledby="apprT">
+      <h2 class="nos-h2" id="apprT">قرارات مالية بانتظارك <b id="nosApprCount"></b></h2>
+      <p class="nos-mut">الفريق يوقف هنا بس: فاتورة، خصم، سعر خارج الباقات، أداة مدفوعة، أو عقد مالي.</p>
+      <div id="nosApprovals" class="nos-list"></div>
+    </section>
+
+    <section class="nos-card nos-wide" aria-labelledby="pipeT">
+      <h2 class="nos-h2" id="pipeT">خط العمل (المهام)</h2>
+      <div class="nos-scroll" tabindex="0" role="region" aria-labelledby="pipeT"><table class="nos-t">
+        <thead><tr><th scope="col">العميل</th><th scope="col">الحالة</th><th scope="col">الخطوة</th><th scope="col">الجودة</th><th scope="col">الباقة</th><th scope="col">الروابط</th></tr></thead>
+        <tbody id="nosRuns"><tr><td colspan="6" class="nos-empty">جارٍ التحميل…</td></tr></tbody>
+      </table></div>
+      <div id="nosRunDetail" class="nos-detail" hidden></div>
+    </section>
+
+    <section class="nos-card nos-wide" aria-labelledby="huntT">
+      <h2 class="nos-h2" id="huntT">صيد العملاء حول العالم</h2>
+      <p class="nos-mut" id="nosHuntSources"></p>
+      <button type="button" class="nos-btn" id="nosHunt">اصطد الآن</button>
+      <p class="nos-mut" id="nosHuntMsg" role="status" aria-live="polite"></p>
+      <div class="nos-scroll" tabindex="0" role="region" aria-labelledby="huntT"><table class="nos-t">
+        <thead><tr><th scope="col">الفرصة</th><th scope="col">المصدر</th><th scope="col">الملاءمة</th><th scope="col">الحالة</th><th scope="col"></th></tr></thead>
+        <tbody id="nosLeads"></tbody>
+      </table></div>
+    </section>
+
+    <section class="nos-card" aria-labelledby="demoT">
+      <h2 class="nos-h2" id="demoT">بوتات تجريبية جاهزة</h2>
+      <div id="nosDemos" class="nos-list"></div>
+    </section>
+
+    <section class="nos-card" aria-labelledby="auditT">
+      <h2 class="nos-h2" id="auditT">سجل قرارات الفريق</h2>
+      <div id="nosAudit" class="nos-audit"></div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/narjis-os.js?v=20261204" defer></script>
+{% endblock %}

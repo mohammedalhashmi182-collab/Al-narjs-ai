@@ -27,6 +27,7 @@ PRIVATE_PREFIXES = (
     "/owner",
     "/agents",  # owner-only agent console (/ai-agent/<slug> is the public one)
     "/demo",
+    "/proposal",  # client proposals: unguessable links, noindex
     "/invoice",
     "/payment",
     # Karmish left this application. The console is now a separate product with
