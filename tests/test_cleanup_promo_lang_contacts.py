@@ -248,27 +248,8 @@ _OLD_PHONE = re.compile(
 )
 
 
-_OLD_COMPANY_EMAIL = re.compile(r"al-narjis@karmaai\.online", re.I)
-_EMAIL_SCAN_ROOTS = ("src", "content", "data")
-
-
-def test_retired_karmaai_contact_email_stays_out_of_product_trees():
-    """The old alnarjisai.com mailbox must not appear in src/, content/, or data/."""
-    hits = []
-    for name in _EMAIL_SCAN_ROOTS:
-        base = ROOT / name
-        if not base.exists():
-            continue
-        for path in base.rglob("*"):
-            if not path.is_file() or path.suffix.lower() in _SKIP_SUFFIXES:
-                continue
-            try:
-                text = path.read_text(encoding="utf-8")
-            except (UnicodeDecodeError, OSError):
-                continue
-            if _OLD_COMPANY_EMAIL.search(text):
-                hits.append(str(path.relative_to(ROOT)))
-    assert hits == []
+# The old company mailbox guard moved to tests/test_legacy_domain_redirect.py,
+# which scans the whole repository for the previous domain.
 
 
 def test_retired_offer_prices_and_contact_links_stay_out_of_customer_trees():

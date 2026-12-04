@@ -142,7 +142,7 @@ def test_manifest_fails_closed_on_ambiguous_or_unsafe_configuration():
     with pytest.raises(ValidationError, match="exactly one tenant"):
         manifest(TEST_TENANT, second, mode="standalone")
 
-    for domain in ("alnarjisai.com", "www.karmaai.online", "two.example.test/path", "K.example.test"):
+    for domain in ("alnarjisai.com", "www.alnarjisai.com", "two.example.test/path", "K.example.test"):
         second["domain"] = domain
         with pytest.raises(ValidationError):
             manifest(second)
