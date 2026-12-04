@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F5F4F0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>AI assistant for limousine bookings, changes and scheduled posts | Al Narjis AI</title>
+<meta name="description" content="Demo prototype: a chat that collects trip details, produces a quote and booking, handles changes and cancellations, with a unified inbox and a post scheduler.">
+<link rel="canonical" href="https://alnarjisai.com/demos/limousine-assistant">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="/static/demos/demo.css?v=1">
+<style>
+.lm-q{border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px 14px;margin-top:6px;font-size:.88rem}
+.lm-q table{width:100%;border-collapse:collapse}.lm-q td{padding:3px 0}.lm-q td:last-child{text-align:end;font-variant-numeric:tabular-nums}
+.lm-q .tot td{border-top:1px solid var(--line);font-weight:500;padding-top:6px}
+.lm-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+@media(max-width:900px){.lm-days{grid-template-columns:minmax(0,1fr)}}
+.lm-day{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;min-height:90px}
+.lm-day h4{margin:0 0 6px;font-size:.78rem;font-weight:500;color:var(--muted)}
+.lm-bk{border-radius:8px;background:#111;color:#fff;font-size:.74rem;padding:5px 7px;margin-bottom:5px;line-height:1.35}
+.lm-bk.new{background:var(--accent-deep)}.lm-bk.x{background:#999;text-decoration:line-through}
+.lm-th{display:flex;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;align-items:flex-start}
+.lm-ch{flex:0 0 auto;font-size:.7rem;border-radius:8px;padding:2px 8px;background:#eee;font-weight:500}
+.lm-post{border:1px solid var(--line);border-radius:12px;background:#fff;padding:9px 10px;font-size:.8rem}
+.lm-post p{margin:4px 0 0;color:var(--muted)}
+</style>
+</head>
+<body class="nd">
+<header class="nd-top"><div class="nd-top-in">
+  <a class="nd-brand" href="/en/samples"><img src="/static/logo-512.webp" alt="" width="34" height="34"><span><b>Al Narjis AI</b><small>Demo prototype</small></span></a>
+  <span class="nd-flag"><i></i>Demo prototype by Al Narjis AI</span>
+  <a class="nd-home" href="/en/samples">All samples</a>
+</div></header>
+<div class="nd-wrap">
+<section class="nd-hero"><h1>One assistant for quotes, bookings, changes and marketing posts</h1><p>Chat like a customer: it collects pickup, drop-off, date, time, passengers, vehicle and extras before it prices anything, then books and updates the calendar. Staff can edit rates with no code.</p></section>
+<div class="nd-note" role="note"><b>Demo prototype:</b> a fictional operator, "Sample Limousine Co.". Rates, places, distances, bookings, threads and posts are sample data. Nothing is emailed or published; everything runs in your browser.</div>
+
+<div class="nd-tabs" role="tablist" aria-label="Sections">
+  <button class="nd-tab" role="tab" data-tab="chat">Booking chat</button>
+  <button class="nd-tab" role="tab" data-tab="res">Reservations</button>
+  <button class="nd-tab" role="tab" data-tab="inbox">Unified inbox</button>
+  <button class="nd-tab" role="tab" data-tab="posts">Post scheduler</button>
+  <button class="nd-tab" role="tab" data-tab="rates">Rates &amp; rules</button>
+</div>
+<section class="nd-panel" id="p-chat">
+  <div class="nd-split" style="grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr)">
+    <div class="nd-chat">
+      <div class="nd-chat-head"><span class="nd-av">LC</span><div><b>Sample Limousine Co. assistant</b><small>Website chat widget · also answers email and DMs</small></div><span class="nd-sp"></span><button class="nd-btn-sm nd-btn-alt" id="reset">Restart</button></div>
+      <div class="nd-log" id="log" aria-live="polite"></div>
+      <div class="nd-chips" id="chips"></div>
+      <form class="nd-form" id="form"><input id="inp" placeholder="Type like a customer would..." aria-label="Message" autocomplete="off"><button>Send</button></form>
+    </div>
+    <div class="nd-card"><h2>What the assistant has collected</h2>
+      <p class="nd-sub">It never sends a price until every required field is filled.</p>
+      <ul class="nd-list" id="slots" style="margin-top:8px"></ul>
+      <div class="nd-bar" style="margin-top:12px"><i id="slotBar"></i></div>
+      <h3 style="margin-top:16px">Acceptance checks (simulated)</h3>
+      <ul class="nd-list nd-sub" id="checks"><li>○ Booking reaches the reservation calendar with no manual step</li><li>○ Priced quote emailed in under one minute after data entry</li><li>○ Scheduled posts publish automatically</li></ul>
+    </div>
+  </div>
+</section>
+<section class="nd-panel" id="p-res" hidden><div class="nd-card"><h2>Reservation calendar</h2><p class="nd-sub">Confirmed bookings from the chat land here automatically. Changes and cancellations update it live.</p><div class="lm-days" id="days"></div></div></section>
+<section class="nd-panel" id="p-inbox" hidden><div class="nd-grid nd-g2"><div class="nd-card"><h2>One inbox for every channel</h2><ul class="nd-list" id="threads"></ul></div>
+ <div class="nd-card"><h2>Hand-off rules</h2><ul class="nd-list nd-sub"><li>• <b>AI handles:</b> quotes, availability checks, standard bookings, changes within policy, FAQs.</li><li>• <b>Hand to a person:</b> complaints, same-slot conflicts, requests outside the rate card, anything the customer asks a human for.</li><li>• Every thread keeps one history even when the customer moves from DM to email.</li><li>• A human can take over any thread with one click and give it back.</li></ul>
+ <p class="nd-sub" style="margin-top:10px">Threads here are samples, plus the live chat you run in the first tab.</p></div></div></section>
+<section class="nd-panel" id="p-posts" hidden>
+ <div class="nd-split" style="grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr)">
+  <div class="nd-card"><div class="nd-row"><h2 style="margin:0">Two-week content calendar</h2><span class="nd-sp"></span><button class="nd-btn-sm" id="runSched">Run scheduler now</button></div><p class="nd-sub">Sample content for the next 14 days. "Run scheduler" simulates the due posts publishing on their own.</p><div id="posts" class="nd-grid nd-g2" style="margin-top:10px"></div></div>
+  <div class="nd-card"><h2>Schedule a new post</h2>
+   <div class="nd-field"><label for="pPlat">Platform</label><select class="nd-in" id="pPlat"><option>Instagram</option><option>Facebook</option></select></div>
+   <div class="nd-field"><label for="pTopic">Topic</label><select class="nd-in" id="pTopic"><option value="wedding">Wedding transfers</option><option value="airport">Airport pickup</option><option value="night">Night out</option><option value="corp">Corporate travel</option></select></div>
+   <div class="nd-field"><label for="pDate">Date and time</label><input class="nd-in" id="pDate" type="datetime-local"></div>
+   <div class="nd-field"><label for="pCap">Caption</label><textarea class="nd-in" id="pCap"></textarea></div>
+   <div class="nd-row"><button class="nd-btn-alt" id="pGen">Draft caption</button><button class="nd-btn" id="pAdd">Schedule</button></div></div>
+ </div></section>
+<section class="nd-panel" id="p-rates" hidden>
+ <div class="nd-grid nd-g2"><div class="nd-card"><h2>Rate card (edit me)</h2><p class="nd-sub">Staff change a number and the assistant quotes with it immediately. No code. These are sample rates, not a real price list.</p>
+  <div class="nd-table-wrap"><table class="nd-table"><thead><tr><th>Vehicle</th><th>Seats</th><th>Base ($)</th><th>Per mile ($)</th><th>Available</th></tr></thead><tbody id="rv"></tbody></table></div>
+  <div class="nd-table-wrap" style="margin-top:10px"><table class="nd-table"><thead><tr><th>Extra</th><th>Price ($)</th></tr></thead><tbody id="rx"></tbody></table></div></div>
+ <div class="nd-card"><h2>Policies the assistant uses</h2><ul class="nd-list nd-sub"><li>• Free changes and cancellations more than 24 hours before pickup (sample policy).</li><li>• Inside 24 hours: a human confirms, and a fee applies.</li><li>• Quote = base + miles × per-mile rate + extras.</li><li>• Vehicles marked unavailable are never offered.</li></ul>
+ <h3 style="margin-top:14px">Service area (sample)</h3><p class="nd-sub">Airport · Downtown · Convention Center · Harbor Hotel · Stadium · Vineyard Resort</p></div></div>
+</section>
+
+<footer class="nd-foot"><span>Demo prototype with sample data. Not a real client system, no external services are called; everything runs in your browser.</span><span><a href="https://alnarjisai.com">alnarjisai.com</a> · <a href="/en/contact">Contact us</a></span></footer>
+</div>
+<script src="/static/demos/demo.js?v=1"></script>
+<script>
+const $=ND.$,h=ND.h,money=n=>'$'+n.toFixed(0);
+const V=[{k:'sedan',n:'Executive sedan',seats:3,base:65,mi:3.2,on:true},{k:'suv',n:'Luxury SUV',seats:6,base:95,mi:4.1,on:true},{k:'stretch',n:'Stretch limousine',seats:8,base:180,mi:6.5,on:true},{k:'van',n:'Sprinter van',seats:14,base:210,mi:5.4,on:true}];
+const X={child:{n:'Child seat',p:15},champagne:{n:'Champagne',p:45},carpet:{n:'Red-carpet service',p:60}};
+const PL={airport:{n:'Airport',w:['airport','terminal','flight']},downtown:{n:'Downtown',w:['downtown','city center','centre']},convention:{n:'Convention Center',w:['convention','expo']},harbor:{n:'Harbor Hotel',w:['harbor','harbour','hotel']},stadium:{n:'Stadium',w:['stadium','arena']},vineyard:{n:'Vineyard Resort',w:['vineyard','resort','winery','wine']}};
+const D={airport:{downtown:18,convention:14,harbor:22,stadium:20,vineyard:41},downtown:{convention:3,harbor:5,stadium:4,vineyard:28},convention:{harbor:6,stadium:7,vineyard:30},harbor:{stadium:8,vineyard:33},stadium:{vineyard:31}};
+const dist=(a,b)=>a===b?2:(D[a]&&D[a][b])||(D[b]&&D[b][a])||12;
+const dayN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const fmtD=d=>dayN[d.getDay()]+' '+d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const fmtT=m=>{const hh=Math.floor(m/60),mm=m%60;return ((hh+11)%12+1)+':'+ND.pad(mm)+' '+(hh<12?'AM':'PM');};
+const day0=()=>{const d=new Date();d.setHours(0,0,0,0);return d;};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x;};
+let seq=1042;
+const BK=[{ref:'LM-1042',from:'airport',to:'harbor',date:addD(day0(),1),time:18*60+30,pax:2,veh:'sedan',extras:[],st:'ok',ch:'Email'},
+ {ref:'LM-1039',from:'harbor',to:'stadium',date:addD(day0(),2),time:19*60,pax:5,veh:'suv',extras:['champagne'],st:'ok',ch:'Instagram DM'},
+ {ref:'LM-1041',from:'downtown',to:'vineyard',date:addD(day0(),4),time:11*60,pax:8,veh:'stretch',extras:['carpet'],st:'ok',ch:'Website chat'}];
+let S,mode,curBk,t0,chat=ND.Chat($('#log'));
+const reset=()=>{S={from:null,to:null,date:null,time:null,pax:null,veh:null,extras:null};mode='book';curBk=null;t0=null;};reset();
+const ORDER=['from','to','date','time','pax','veh','extras'];
+const LBL={from:'Pickup',to:'Drop-off',date:'Date',time:'Time',pax:'Passengers',veh:'Vehicle',extras:'Extras'};
+function show(k){const v=S[k];if(v==null)return '—';if(k==='from'||k==='to')return PL[v].n;if(k==='date')return fmtD(v);if(k==='time')return fmtT(v);if(k==='veh')return V.find(x=>x.k===v).n;if(k==='extras')return v.length?v.map(e=>X[e].n).join(', '):'None';return v;}
+function renderSlots(){const u=$('#slots');u.innerHTML='';let n=0;ORDER.forEach(k=>{const ok=S[k]!=null;if(ok)n++;u.append(h('li',{class:'nd-row'},h('span',{class:'nd-pill '+(ok?'ok':'')},ok?'✓':'○'),h('span',{class:'nd-sub',style:'min-width:90px'},LBL[k]),h('b',{style:'font-weight:500'},show(k))));});$('#slotBar').style.width=(n/ORDER.length*100)+'%';}
+function parse(txt,into){const t=' '+ND.norm(txt)+' ';const f={};
+ // places in order of appearance, with from/to cues
+ const found=[];for(const k in PL){PL[k].w.forEach(w=>{const i=t.indexOf(w);if(i>=0&&!found.find(x=>x.k===k))found.push({k,i});});}found.sort((a,b)=>a.i-b.i);
+ const fi=t.search(/ from | pick ?up | pickup /),ti=t.search(/ to | drop ?off | dropoff | going /);
+ if(found.length>=2){f.from=found[0].k;f.to=found[1].k;if(ti>=0&&fi>=0&&ti<fi){f.from=found[1].k;f.to=found[0].k;}}
+ else if(found.length===1){const k=found[0].k;const cue=t.slice(0,found[0].i);if(/ to $| drop ?off.*$| going to $/.test(cue)||(into.from&&!into.to))f.to=k;else if(!into.from)f.from=k;else f.to=k;if(/ to (the )?$/.test(cue))f.to=k;if(/ from (the )?$/.test(cue)){f.from=k;delete f.to;}}
+ // pax
+ let m=t.match(/(\d+)\s*(passengers?|people|pax|guests|persons|adults)/)||t.match(/ for (\d+) /)||t.match(/ party of (\d+)/);if(m)f.pax=+m[1];else if(into._ask==='pax'&&(m=t.match(/ (\d{1,2}) /)))f.pax=+m[1];
+ // vehicle
+ if(/sedan|car\b/.test(t)&&!/stretch/.test(t))f.veh='sedan';if(/suv|escalade|suburban/.test(t))f.veh='suv';if(/stretch|limo\b|limousine/.test(t)&&!/limousine (co|company)/.test(t))f.veh='stretch';if(/van|sprinter|bus/.test(t))f.veh='van';
+ // extras
+ const ex=[];if(/child seat|car seat|booster|baby seat/.test(t))ex.push('child');if(/champagne|bubbly/.test(t))ex.push('champagne');if(/red.?carpet/.test(t))ex.push('carpet');
+ if(ex.length)f.extras=ex;else if(/ no extras| nothing| none| no thanks| nope| no special| no$/.test(t+' ')&&into._ask==='extras')f.extras=[];
+ // date
+ const now=day0();if(/ today /.test(t))f.date=now;if(/ tomorrow | tmrw /.test(t))f.date=addD(now,1);if(/ day after tomorrow /.test(t))f.date=addD(now,2);
+ dayN.forEach((d,i)=>{const full=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'][i];if(t.includes(' '+full+' ')||t.includes(' '+d.toLowerCase()+' ')){let n=(i-now.getDay()+7)%7;if(n===0)n=7;f.date=addD(now,n);}});
+ const mon=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];m=t.match(/ (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{1,2})/)||null;
+ if(m){const d=new Date(now.getFullYear(),mon.indexOf(m[1]),+m[2]);if(d<now)d.setFullYear(d.getFullYear()+1);f.date=d;}
+ m=t.match(/ (\d{1,2})[\/.](\d{1,2}) /);if(m&&!/:/.test(m[0])){const d=new Date(now.getFullYear(),+m[1]-1,+m[2]);if(d<now)d.setFullYear(d.getFullYear()+1);f.date=d;}
+ // time
+ m=t.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm|a m|p m)/)||null;if(m){let hh=+m[1]%12;if(/p/.test(m[3]))hh+=12;f.time=hh*60+(+m[2]||0);}
+ else if((m=t.match(/ (\d{1,2}):(\d{2}) /))){f.time=+m[1]*60+(+m[2]);}
+ else if(/ noon /.test(t))f.time=12*60;else if(/ midnight /.test(t))f.time=0;
+ else if(into._ask==='time'&&(m=t.match(/ (\d{1,2}) /)))f.time=(+m[1]<7?+m[1]+12:+m[1])*60;
+ return f;}
+function suggest(pax){const ok=V.filter(v=>v.on&&v.seats>=pax);return ok.length?ok:null;}
+function price(b){const v=V.find(x=>x.k===b.veh);const mi=dist(b.from,b.to);const lines=[['Base fare — '+v.n,v.base],[mi+' miles × $'+v.mi.toFixed(2),mi*v.mi]];(b.extras||[]).forEach(e=>lines.push([X[e].n,X[e].p]));return{lines,total:lines.reduce((a,l)=>a+l[1],0),mi};}
+function quoteHTML(b,ref){const p=price(b);return '<div class="lm-q"><b>'+(ref||'Quote')+'</b> · '+PL[b.from].n+' → '+PL[b.to].n+'<br><span class="nd-sub">'+fmtD(b.date)+' · '+fmtT(b.time)+' · '+b.pax+' passenger'+(b.pax>1?'s':'')+'</span><table>'+p.lines.map(l=>'<tr><td>'+ND.esc(l[0])+'</td><td>'+money(l[1])+'</td></tr>').join('')+'<tr class="tot"><td>Total</td><td>'+money(p.total)+'</td></tr></table></div>';}
+function nextQ(){for(const k of ORDER)if(S[k]==null)return k;return null;}
+const Q={from:"Where should we pick you up? (Airport, Downtown, Convention Center, Harbor Hotel, Stadium or Vineyard Resort)",to:"And where are you headed?",date:"What date do you need the ride?",time:"What time is the pickup?",pax:"How many passengers will be travelling?",veh:null,extras:"Any special requests? Child seat, champagne or red-carpet service — or just say none."};
+function chipsFor(k){if(k==='from'||k==='to')return Object.values(PL).map(p=>p.n);if(k==='date')return ['Tomorrow',fmtD(addD(day0(),3)),fmtD(addD(day0(),7))];if(k==='time')return ['8:00 AM','1:30 PM','7:00 PM','10:30 PM'];if(k==='pax')return ['2','4','6','10'];if(k==='veh')return V.filter(v=>v.on&&v.seats>=(S.pax||1)).map(v=>v.n);if(k==='extras')return ['None','Child seat','Champagne','Child seat and champagne'];return [];}
+function setChips(a){ND.chips($('#chips'),a,send);}
+async function flow(){const k=nextQ();renderSlots();
+ if(k){let msg=Q[k];if(k==='veh'){const s=suggest(S.pax);if(!s){await chat.bot("That group is bigger than our largest available vehicle. I'll hand this to a team member who can arrange two vehicles. They will reply within the hour.");addThread('Website chat','Large group request','Needs human','Group larger than any single vehicle');setChips([]);return;}
+   msg='For '+S.pax+' passengers I recommend the '+s[0].n+'. Available: '+s.map(v=>v.n+' (up to '+v.seats+')').join(', ')+'. Which would you like?';}
+  S._ask=k;await chat.bot(msg);setChips(chipsFor(k));return;}
+ setChips([]);const ts=Date.now();const b=S;chat.sys('Pricing from the current rate card...');await ND.sleep(500);
+ await chat.bot('Here is your quote:'+quoteHTML(b),{html:true,delay:500});
+ await chat.bot("Shall I confirm this booking? I'll also email you the quote.",{});setChips(['Confirm booking','Change something','Email me the quote only']);S._q=ts;}
+function addBk(b){const n={ref:'LM-'+(++seq),from:b.from,to:b.to,date:b.date,time:b.time,pax:b.pax,veh:b.veh,extras:b.extras||[],st:'new',ch:'Website chat'};BK.push(n);renderDays();return n;}
+function renderDays(){const g=$('#days');g.innerHTML='';for(let i=0;i<7;i++){const d=addD(day0(),i);const col=h('div',{class:'lm-day'},h('h4',{},fmtD(d)));BK.filter(b=>+b.date===+d).sort((a,b)=>a.time-b.time).forEach(b=>col.append(h('div',{class:'lm-bk '+(b.st==='new'?'new':b.st==='x'?'x':'')},fmtT(b.time)+' · '+b.ref,h('br'),PL[b.from].n+' → '+PL[b.to].n,h('br'),V.find(v=>v.k===b.veh).n+(b.st==='x'?' · cancelled':''))));g.append(col);}}
+const TH=[{ch:'Instagram DM',who:'@sample_guest',txt:'Do you do wedding transfers on Saturdays?',st:'AI handled',note:'Answered from FAQ, sent quote link'},{ch:'Email',who:'sample.client@example.com',txt:'Need a quote for 3 people airport to downtown',st:'AI handled',note:'Quote emailed'},{ch:'Facebook',who:'Sample Guest',txt:'My driver was late last time and I want to talk to someone.',st:'Needs human',note:'Complaint: handed to a person'}];
+function addThread(ch,txt,st,note){TH.unshift({ch,who:'Live demo visitor',txt,st,note});renderThreads();}
+function renderThreads(){const u=$('#threads');u.innerHTML='';TH.forEach((t,i)=>u.append(h('li',{class:'lm-th'},h('span',{class:'lm-ch'},t.ch),h('div',{style:'flex:1;min-width:0'},h('b',{style:'font-weight:500;font-size:.88rem'},t.who),h('div',{class:'nd-sub'},t.txt),h('div',{class:'nd-sub'},t.note)),h('div',{},h('span',{class:'nd-pill '+(t.st==='Needs human'?'bad':'ok')},t.st),t.st==='Needs human'?h('div',{},h('button',{class:'nd-btn-sm',style:'margin-top:6px',onclick:()=>{t.st='AI handled';t.note='Human replied, then returned to AI';renderThreads();ND.toast('Taken over and returned');}},'Take over')):''))));}
+async function handle(txt){const t=' '+ND.norm(txt)+' ';
+ if(mode==='confirm-book'){if(/yes|confirm|go ahead|book it|ok|sure|please do/.test(t)){mode='book';const n=addBk(S);const secs=Math.max(2,Math.round((Date.now()-S._q)/1000));chat.sys('Booking pushed to reservation calendar (simulated webhook)');await chat.bot('Confirmed ✅ Your booking reference is <b>'+n.ref+'</b>. I added it to our reservation calendar and emailed you the quote and confirmation. Anything else?',{html:true});checkOff(0);checkOff(1);addThread('Website chat',PL[S.from].n+' → '+PL[S.to].n+' booking '+n.ref,'AI handled','Booked automatically');reset();renderSlots();setChips(['Change my booking LM-1042','Cancel LM-1042','What vehicles do you have?']);return true;}
+  mode='book';}
+ if(/\b(human|person|agent|manager|representative|someone)\b/.test(t)&&/talk|speak|call|want|need|connect|get/.test(t)){await chat.bot("Of course. I'm handing this conversation to a team member with the full history so you won't need to repeat anything. They'll reply here and by email.");addThread('Website chat','Asked for a human','Needs human','Customer requested a person');return true;}
+ const ref=(txt.match(/LM-?\s?(\d{4})/i)||[])[1];
+ if(/\bcancel/.test(t)&&(ref||/booking|reservation|ride|trip/.test(t))){const b=BK.find(x=>x.ref==='LM-'+ref)||BK.find(x=>x.ref==='LM-1042');curBk=b;mode='cancel';const hrs=(addD(b.date,0).getTime()+b.time*60000-Date.now())/3600000;
+  await chat.bot('I found <b>'+b.ref+'</b>: '+PL[b.from].n+' → '+PL[b.to].n+', '+fmtD(b.date)+' at '+fmtT(b.time)+'. '+(hrs>24?'It is more than 24 hours away, so cancelling is free.':'It is inside 24 hours, so a fee applies and a team member will confirm.')+' Cancel it?',{html:true});setChips(['Yes, cancel it','No, keep it']);return true;}
+ if(mode==='cancel'){if(/yes|cancel it|confirm/.test(t)){curBk.st='x';renderDays();mode='book';await chat.bot('Done. '+curBk.ref+' is cancelled and removed from the calendar. A confirmation email is on its way.');addThread('Website chat','Cancelled '+curBk.ref,'AI handled','Cancelled within policy');}else{mode='book';await chat.bot('No problem, your booking stays as it is.');}setChips([]);return true;}
+ if(/\b(change|modify|move|reschedule|update|edit|switch)\b/.test(t)&&(ref||/booking|reservation|ride|trip|pickup|it\b/.test(t))&&!found(t,'new')){const b=BK.find(x=>x.ref==='LM-'+ref)||BK.find(x=>x.st!=='x');curBk=b;mode='change';
+  const f=parse(txt,{});if(Object.keys(f).length)return applyChange(f);
+  await chat.bot('Sure, I found <b>'+b.ref+'</b>: '+PL[b.from].n+' → '+PL[b.to].n+', '+fmtD(b.date)+' at '+fmtT(b.time)+', '+b.pax+' passenger'+(b.pax>1?'s':'')+'. What would you like to change? For example "move it to 9 pm" or "make it an SUV".',{html:true});setChips(['Move it to 9 PM','Make it an SUV','Change to 4 passengers','Add champagne']);return true;}
+ if(mode==='change'){const f=parse(txt,{});if(/add/.test(t)&&!f.extras)f.extras=null;if(Object.keys(f).length)return applyChange(f);}
+ if(mode==='confirm-change'){if(/yes|confirm|ok|sure|go ahead/.test(t)){Object.assign(curBk,S._pend);curBk.st='new';renderDays();mode='book';await chat.bot('Updated ✅ <b>'+curBk.ref+'</b> now shows '+fmtD(curBk.date)+' at '+fmtT(curBk.time)+'. The calendar and your confirmation email are updated.',{html:true});addThread('Website chat','Changed '+curBk.ref,'AI handled','Change within policy, calendar updated');}else{mode='book';await chat.bot('OK, I left the booking unchanged.');}setChips([]);return true;}
+ const faq=[[/vehicle|fleet|cars?\b|what do you have/,'We have an Executive sedan (up to 3), Luxury SUV (up to 6), Stretch limousine (up to 8) and Sprinter van (up to 14). Tell me your passenger count and I\'ll suggest the right one.'],[/child|baby|booster/,'Yes, child seats are available as an extra. Just mention it and I will add it to your quote.'],[/champagne|red.?carpet|special/,'We can add champagne or red-carpet service as extras. I\'ll include them in the quote.'],[/pay|payment|card|cash/,'Payment is taken after your booking is confirmed. A team member will share the secure payment options (sample answer for this demo).'],[/cancel(l)?ation|policy|refund/,'Free changes and cancellations more than 24 hours before pickup. Inside 24 hours a fee applies. (Sample policy, set by the owner.)'],[/airport|flight|track|late/,'For airport pickups we ask for your flight number so the driver can adjust if the flight is delayed.'],[/hello|hi\b|hey|good (morning|evening)/,'Hello! I can price a ride, book it, or change an existing reservation. Where are you travelling from?']];
+ for(const [r,a] of faq)if(r.test(t)&&!Object.keys(parse(txt,S)).length){await chat.bot(a);return true;}
+ return false;}
+const found=(t,w)=>/new|another|quote|book a/.test(t)&&w==='new';
+async function applyChange(f){const b=curBk;const p=Object.assign({},b);if(f.extras===null){p.extras=[...(b.extras||[]),'champagne'];}else if(f.extras)p.extras=[...new Set([...(b.extras||[]),...f.extras])];
+ ['from','to','date','time','pax','veh'].forEach(k=>{if(f[k]!=null)p[k]=f[k];});const v=V.find(x=>x.k===p.veh);
+ if(p.pax>v.seats){const s=suggest(p.pax);if(s){p.veh=s[0].k;}}
+ const old=price(b).total,nw=price(p).total;S._pend={from:p.from,to:p.to,date:p.date,time:p.time,pax:p.pax,veh:p.veh,extras:p.extras};mode='confirm-change';
+ const clash=BK.find(x=>x!==b&&x.st!=='x'&&+x.date===+p.date&&Math.abs(x.time-p.time)<60&&x.veh===p.veh);
+ if(clash){mode='change';await chat.bot('That slot is already taken for the '+V.find(x=>x.k===p.veh).n+'. I can offer another vehicle or time, or a team member can look for a solution. What do you prefer?');addThread('Website chat','Possible double-booking on '+b.ref,'Needs human','Same-slot conflict: needs a person');setChips(['Try another vehicle','Move it 1 hour later']);return true;}
+ await chat.bot('Here is the updated booking:'+quoteHTML(p,b.ref)+(nw!==old?'<div class="nd-sub" style="margin-top:6px">Price changes from '+money(old)+' to '+money(nw)+'.</div>':'<div class="nd-sub" style="margin-top:6px">Price stays '+money(nw)+'.</div>')+'Confirm the change?',{html:true});setChips(['Yes, confirm the change','No, leave it']);return true;}
+function checkOff(i){const li=$('#checks').children[i];li.textContent=li.textContent.replace('○','✅');}
+async function send(txt){chat.add('out',txt);setChips([]);
+ if(!/^(hello|hi|hey)/i.test(txt)||mode!=='book'){}
+ if(await handle(txt))return;
+ const f=parse(txt,S);let any=false;for(const k in f){if(f[k]!=null||k==='extras'){if(S[k]==null||k===S._ask||true){S[k]=f[k];any=true;}}}
+ if(f.veh&&f.pax&&V.find(v=>v.k===f.veh).seats<f.pax){const s=suggest(f.pax);if(s){S.veh=null;await chat.bot('The '+V.find(v=>v.k===f.veh).n+' seats up to '+V.find(v=>v.k===f.veh).seats+'. For '+f.pax+' I would suggest the '+s[0].n+'.');}}
+ if(f.from&&f.to&&f.from===f.to){S.to=null;}
+ if(!any){const wasAsking=S._ask;if(!ORDER.some(k=>S[k]!=null)){await chat.bot("I can price a ride, book it, or change an existing reservation. Tell me where you're travelling from and to, or tap a suggestion. (Try: \"Airport to Harbor Hotel tomorrow 6pm for 4\")");setChips(['Airport to Downtown tomorrow at 7 PM for 3 passengers','Change my booking LM-1042','What vehicles do you have?']);return;}
+  await chat.bot("Sorry, I didn't catch that. "+(Q[nextQ()]||'Could you rephrase?'));setChips(chipsFor(nextQ()));return;}
+ if(S.date&&S.date<day0()){S.date=null;}
+ if(nextQ()==null&&mode==='book'){mode='confirm-book';}
+ await flow();if(nextQ()==null)mode='confirm-book';}
+// post scheduler
+const base=addD(day0(),0);const POSTS=[];const topics={wedding:['Your day, perfectly timed. Chauffeured wedding transfers for the couple and guests.','From ceremony to reception without a single worry about parking.'],airport:['Land, relax, we handle the rest. Flight-tracked airport pickups.','Meet-and-greet at arrivals, bags handled.'],night:['Make the night out about the night, not the drive home.','Group night out? The stretch limousine seats up to 8.'],corp:['Arrive ready for the meeting. Corporate transfers with a quiet cabin and Wi-Fi.','Executive travel, scheduled in advance.']};
+const keys=Object.keys(topics);for(let i=0;i<14;i++){const d=addD(base,i);d.setHours(i%2?18:10,0,0,0);POSTS.push({d,plat:i%3===0?'Facebook':'Instagram',cap:topics[keys[i%4]][i%2],st:i===0?'published':'scheduled',topic:keys[i%4]});}
+function renderPosts(){const g=$('#posts');g.innerHTML='';POSTS.sort((a,b)=>a.d-b.d).forEach(p=>g.append(h('div',{class:'lm-post'},h('div',{class:'nd-row'},h('b',{style:'font-weight:500'},p.plat),h('span',{class:'nd-sub'},fmtD(p.d)+' · '+fmtT(p.d.getHours()*60+p.d.getMinutes())),h('span',{class:'nd-sp'}),h('span',{class:'nd-pill '+(p.st==='published'?'ok':'info')},p.st)),h('p',{},p.cap))));}
+$('#pGen').onclick=()=>{const t=topics[$('#pTopic').value];$('#pCap').value=ND.pick(t)+' Book at our site or message us.';};
+$('#pAdd').onclick=()=>{const v=$('#pDate').value;if(!v)return ND.toast('Pick a date and time');if(!$('#pCap').value.trim())return ND.toast('Write or draft a caption');POSTS.push({d:new Date(v),plat:$('#pPlat').value,cap:$('#pCap').value,st:'scheduled'});renderPosts();ND.toast('Scheduled');$('#pCap').value='';};
+$('#runSched').onclick=()=>{const due=POSTS.filter(p=>p.st==='scheduled').slice(0,2);if(!due.length)return;due.forEach(p=>p.st='published');renderPosts();checkOff(2);ND.toast(due.length+' scheduled posts published (simulated)');};
+(function(){const d=new Date();d.setDate(d.getDate()+1);d.setMinutes(0);$('#pDate').value=d.toISOString().slice(0,16);})();
+// rates
+function renderRates(){const rv=$('#rv');rv.innerHTML='';V.forEach(v=>rv.append(h('tr',{},h('td',{},v.n),h('td',{},v.seats),h('td',{},h('input',{type:'number',min:0,value:v.base,'aria-label':v.n+' base',onchange:e=>{v.base=+e.target.value;ND.toast('Rate saved. Quotes use it now.');}})),h('td',{},h('input',{type:'number',min:0,step:.1,value:v.mi,'aria-label':v.n+' per mile',onchange:e=>{v.mi=+e.target.value;ND.toast('Rate saved. Quotes use it now.');}})),h('td',{},h('input',{type:'checkbox',checked:v.on,style:'width:auto','aria-label':v.n+' available',onchange:e=>{v.on=e.target.checked;}})))));
+ const rx=$('#rx');rx.innerHTML='';for(const k in X)rx.append(h('tr',{},h('td',{},X[k].n),h('td',{},h('input',{type:'number',min:0,value:X[k].p,'aria-label':X[k].n,onchange:e=>{X[k].p=+e.target.value;ND.toast('Saved');}}))));}
+$('#reset').onclick=()=>{chat.clear();reset();renderSlots();start();};
+function start(){chat.bot("Hello! I'm the booking assistant for Sample Limousine Co. I can quote and book a ride, change a reservation, or answer questions. Where would you like to be picked up?",{delay:350});setChips(['Airport to Harbor Hotel tomorrow at 6 PM for 4 passengers','Change my booking LM-1042','What vehicles do you have?']);}
+ND.bindForm($('#form'),$('#inp'),send);
+renderSlots();renderDays();renderThreads();renderPosts();renderRates();start();
+ND.tabs($('.nd-tabs'));
+</script>
+</body>
+</html>
