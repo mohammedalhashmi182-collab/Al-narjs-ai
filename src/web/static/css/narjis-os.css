@@ -1,0 +1,76 @@
+/* Al-Narjis OS: owner team page (.nos-*) and the public Bot Factory demo (.nbd-*).
+   Same identity as the main site: ivory surfaces, black ink, Geist + IBM Plex Sans Arabic. */
+.nos{--line:rgba(0,0,0,.08);--soft:#ffffff;--tint:#F5F4F0;--txt:#111111;--mut:rgba(0,0,0,.5);
+  --ok:#15803d;--warn:#b45309;--bad:#b42318;display:flex;flex-direction:column;gap:16px;color:var(--txt);min-width:0}
+.nos-hero{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:flex-end}
+.nos-eyebrow{display:inline-block;padding:3px 12px;border-radius:999px;background:rgba(0,0,0,.04);font:11px/1.6 ui-monospace,monospace;letter-spacing:.16em;color:var(--mut)}
+.nos-h1{font-size:28px;font-weight:300;margin:10px 0 6px;line-height:1.25}
+.nos-h2{font-size:16px;font-weight:600;margin:0 0 10px}
+.nos-mut{color:var(--mut);font-size:13px;margin:4px 0 8px;line-height:1.7}
+.nos-actions{display:flex;flex-wrap:wrap;gap:8px}
+.nos-qa,.nos-btn,.nos-mini{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;font-size:13px;font-weight:600;
+  border:1px solid var(--line);background:var(--soft);color:var(--txt);cursor:pointer;text-decoration:none;white-space:nowrap}
+.nos-btn{background:#111;border-color:#111;color:#fff}
+.nos-mini{padding:4px 10px;font-size:12px}
+.nos-mini.ok{border-color:var(--ok);color:var(--ok)}
+.nos-mini.bad{border-color:var(--bad);color:var(--bad)}
+.nos-btn:disabled,.nos-mini:disabled{opacity:.5;cursor:default}
+.nos-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.nos-card{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}
+.nos-wide{grid-column:1/-1}
+.nos-team{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;list-style:none;margin:0;padding:0}
+.nos-role{background:var(--tint);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.nos-role ul{margin:6px 0 0;padding-inline-start:16px;font-size:12px;color:var(--mut)}
+.nos-role.is-active{border-color:#111;box-shadow:0 0 0 2px rgba(0,0,0,.06)}
+.nos-form{display:flex;flex-direction:column;gap:10px}
+.nos-form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.nos-form input,.nos-form textarea{border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;color:var(--txt);background:var(--tint)}
+.nos-roi summary{cursor:pointer;font-size:13px;color:var(--mut)}
+.nos-roi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.nos-list{display:flex;flex-direction:column;gap:8px}
+.nos-item{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--tint);font-size:13px}
+.nos-item .nos-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.nos-scroll{overflow-x:auto}
+.nos-t{width:100%;border-collapse:collapse;font-size:13px}
+.nos-t th{color:var(--mut);font-weight:600;text-align:start;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.nos-t td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.nos-t a{color:inherit}
+.nos-empty{color:var(--mut);text-align:center}
+.nos-tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;border:1px solid currentColor}
+.nos-tag.ok{color:var(--ok)}
+.nos-tag.warn{color:var(--warn)}
+.nos-tag.bad{color:var(--bad)}
+.nos-tag.mut{color:var(--mut)}
+.nos-detail{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;font-size:13px}
+.nos-audit{display:flex;flex-direction:column;gap:6px;max-height:460px;overflow-y:auto}
+.nos-ev{font-size:12.5px;border-inline-start:3px solid var(--line);padding:4px 10px}
+.nos-ev b{font-weight:600}
+.nos-ev small{display:block;color:var(--mut)}
+@media (max-width:860px){.nos-grid{grid-template-columns:1fr}.nos-roi-grid{grid-template-columns:1fr}}
+
+/* ---------------------------------------------------------------- public demo bot */
+.nbd-body{margin:0;background:#fafaf8;color:rgba(0,0,0,.86);font-family:"IBM Plex Sans Arabic","Geist",system-ui,sans-serif;font-weight:300;line-height:1.75}
+.nbd{max-width:760px;margin:0 auto;padding:28px 18px 56px}
+.nbd-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:rgba(255,255,255,.8);border:1px solid rgba(0,0,0,.07);border-radius:16px}
+.nbd-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.nbd-brand img{width:34px;height:34px;border-radius:10px;display:block}
+.nbd-word{font:12px ui-monospace,monospace;letter-spacing:.16em;direction:ltr;white-space:nowrap}
+.nbd-link{font-size:13px;color:inherit}
+.nbd-eyebrow{display:inline-block;margin-top:34px;padding:3px 12px;border-radius:999px;background:rgba(0,0,0,.04);font-size:11px;color:rgba(0,0,0,.55)}
+.nbd-h1{font-size:clamp(1.7rem,4vw,2.5rem);font-weight:300;margin:14px 0 8px;line-height:1.25}
+.nbd-label{font-size:13px;color:rgba(0,0,0,.55);margin:0 0 18px}
+.nbd-chat{background:#fff;border:1px solid rgba(0,0,0,.07);border-radius:20px;padding:16px}
+.nbd-log{display:flex;flex-direction:column;gap:10px;min-height:220px;max-height:52vh;overflow-y:auto;padding:4px}
+.nbd-msg{max-width:85%;padding:10px 14px;border-radius:20px;font-size:15px;white-space:pre-wrap;word-break:break-word}
+.nbd-bot{align-self:flex-start;background:#F5F4F0;border-start-start-radius:8px}
+.nbd-me{align-self:flex-end;background:#111;color:#fff;border-start-end-radius:8px}
+.nbd-examples{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.nbd-ex{border:1px solid rgba(0,0,0,.12);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.nbd-form{display:flex;gap:8px}
+.nbd-form input{flex:1;border:1px solid rgba(0,0,0,.1);border-radius:12px;padding:11px 13px;font:inherit;background:#F5F4F0}
+.nbd-send{border:0;border-radius:12px;padding:0 18px;background:#111;color:#fff;font:inherit;font-weight:500;cursor:pointer;min-height:44px}
+.nbd-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.nbd-foot{margin-top:18px;font-size:13px;color:rgba(0,0,0,.55)}
+.nbd-cta{display:flex;flex-wrap:wrap;gap:8px}
+.nbd-btn{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid rgba(0,0,0,.12);background:#fff;color:inherit;text-decoration:none}
+@media (prefers-reduced-motion: reduce){.nbd-log{scroll-behavior:auto}}

@@ -1,0 +1,47 @@
+{#- Live demo of a Bot Factory agent built from one client's public pages. Noindex. -#}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>تجربة وكيل {{ demo.company }} | النرجس للذكاء الاصطناعي</title>
+<link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400&family=IBM+Plex+Sans+Arabic:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/narjis-os.css?v=20261204">
+</head>
+<body class="nbd-body">
+<main class="nbd" id="nbd" data-slug="{{ demo.slug }}">
+  <header class="nbd-bar">
+    <a class="nbd-brand" href="/ar/home" aria-label="النرجس للذكاء الاصطناعي">
+      <img src="/static/brand/approved-2026-11-27/mark.svg?v=20261204" alt="شعار النرجس" width="34" height="34">
+      <span class="nbd-word">AL-NARJIS</span>
+    </a>
+    <a class="nbd-link" href="/ar/voice">تحدّث مع وكيلنا الصوتي</a>
+  </header>
+  <span class="nbd-eyebrow">مصنع البوتات</span>
+  <h1 class="nbd-h1">وكيل ردود {{ demo.company }}</h1>
+  <p class="nbd-label" role="note">{{ demo.label }}</p>
+  <section class="nbd-chat" aria-label="المحادثة التجريبية">
+    <div class="nbd-log" id="nbdLog" aria-live="polite"></div>
+    <div class="nbd-examples" id="nbdExamples">
+      {% for e in demo.examples %}<button type="button" class="nbd-ex" data-q="{{ e }}">{{ e }}</button>{% endfor %}
+    </div>
+    <form class="nbd-form" id="nbdForm">
+      <label class="nbd-sr" for="nbdText">اكتب سؤالك</label>
+      <input id="nbdText" type="text" maxlength="500" autocomplete="off" placeholder="اسأل عن الخدمات، الأوقات، التواصل…" required>
+      <button type="submit" class="nbd-send">إرسال</button>
+    </form>
+  </section>
+  <footer class="nbd-foot">
+    <p>بنى هذه التجربة فريق النرجس للذكاء الاصطناعي من الصفحات العامة{% if demo.source_url %} لـ <span dir="ltr">{{ demo.source_url }}</span>{% endif %}. لا دفع ولا حجز حقيقي هنا.</p>
+    <p class="nbd-cta">
+      <a class="nbd-btn" href="/ar/voice">المستشار الصوتي</a>
+      <a class="nbd-btn" href="/ar/contact">تواصل معنا</a>
+      <a class="nbd-btn" href="mailto:AlNarjisai@gmail.com" dir="ltr">AlNarjisai@gmail.com</a>
+    </p>
+  </footer>
+</main>
+<script src="/static/js/narjis-bot-demo.js?v=20261204" defer></script>
+</body>
+</html>
