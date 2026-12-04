@@ -14,7 +14,8 @@ from sqlalchemy import select
 
 ACTOR_PREFIX = "narjis-os:"
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
-_PHONE = re.compile(r"\+?\d[\d\s\-]{7,}\d")
+# Not inside ids: a UUID or hex key has letters/hyphens glued to its digit runs.
+_PHONE = re.compile(r"(?<![A-Za-z0-9-])\+?\d[\d\s\-]{7,}\d(?![A-Za-z0-9-])")
 
 
 def scrub(value: Any, limit: int = 400) -> Any:

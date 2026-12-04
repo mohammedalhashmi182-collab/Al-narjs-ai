@@ -68,8 +68,8 @@ async def request(session, *, kind: str, title: str, detail: str = "", amount_ha
     task = Task(
         key=f"{KEY_PREFIX}{uuid4().hex}", title=title[:500], description=detail[:2000] or None, source=SOURCE,
         status=PENDING, priority=90, created_at=datetime.now(UTC), owner_agent="narjis-os-ceo", department="finance",
-        evidence=audit.scrub({"kind": kind, "kind_ar": MONEY_KINDS[kind], "amount_halalas": amount_halalas,
-                              "run_id": run_id, "client": client}),
+        evidence={**audit.scrub({"kind": kind, "kind_ar": MONEY_KINDS[kind], "amount_halalas": amount_halalas,
+                                 "client": client}), "run_id": run_id},
     )
     session.add(task)
     await session.flush()

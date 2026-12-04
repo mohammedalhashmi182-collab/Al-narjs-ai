@@ -214,9 +214,10 @@ async def test_money_request_is_never_runnable_and_decision_is_audited(maker):
         assert {r["role"] for r in rows} >= {"ceo", "owner"}
 
 
-def test_audit_scrub_removes_contacts():
-    out = audit.scrub({"t": "راسلني a.b@x.com أو +966 55 123 4567"})
+def test_audit_scrub_removes_contacts_but_keeps_ids():
+    out = audit.scrub({"t": "راسلني a.b@x.com أو +966 55 123 4567", "run": "68c64d40-3693-4795-93bf-80dfcd4fb52e"})
     assert "@" not in out["t"] and "4567" not in out["t"]
+    assert out["run"] == "68c64d40-3693-4795-93bf-80dfcd4fb52e"
 
 
 # ----------------------------------------------------------------- full pipeline
