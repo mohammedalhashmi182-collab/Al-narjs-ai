@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F5F4F0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Draft-only social content agent with an approval queue | Al Narjis AI</title>
+<meta name="description" content="Demo prototype: an agent that gathers media, learns a brand voice and writes Instagram and Facebook drafts that wait in an approval queue. It never publishes.">
+<link rel="canonical" href="https://alnarjisai.com/demos/social-content-agent">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="/static/demos/demo.css?v=1">
+<style>
+.sc-tile{border-radius:12px;aspect-ratio:4/3;display:grid;place-items:center;font-size:2rem;position:relative;overflow:hidden;min-height:70px}
+.sc-tile small{position:absolute;inset-inline:6px;bottom:4px;font-size:.62rem;color:rgba(0,0,0,.65);background:rgba(255,255,255,.7);border-radius:6px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-draft{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px}
+@media(max-width:560px){.sc-draft{grid-template-columns:minmax(0,1fr)}}
+.sc-draft textarea{min-height:110px}
+.sc-count{font-size:.74rem;color:var(--muted)}.sc-count.bad{color:var(--bad);font-weight:500}
+.sc-step{display:flex;gap:10px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:.88rem}
+.sc-step.run{border-color:var(--accent)}.sc-step.done{background:var(--ok-wash);border-color:transparent}
+.sc-lock{background:#111;color:#fff;border-radius:14px;padding:12px 16px;font-size:.88rem;display:flex;gap:10px;align-items:center}
+.sc-vp b{font-weight:500}
+</style>
+</head>
+<body class="nd">
+<header class="nd-top"><div class="nd-top-in">
+  <a class="nd-brand" href="/en/samples"><img src="/static/logo-512.webp" alt="" width="34" height="34"><span><b>Al Narjis AI</b><small>Demo prototype</small></span></a>
+  <span class="nd-flag"><i></i>Demo prototype by Al Narjis AI</span>
+  <a class="nd-home" href="/en/samples">All samples</a>
+</div></header>
+<div class="nd-wrap">
+<section class="nd-hero"><h1>A content agent that writes the first draft, and never posts without you</h1><p>Run the agent to collect media from four sources, learn the brand voice from past posts and fill an approval queue with at least five Instagram and five Facebook drafts. Review, edit, approve or reject.</p></section>
+<div class="nd-note" role="note"><b>Demo prototype:</b> a fictional coffee brand. Past posts, engagement numbers and media are sample data, and media appear as placeholders. No Meta, Google Drive or website connection is made, and nothing can be published from this page.</div>
+
+<div class="sc-lock" role="note"><span aria-hidden="true">🔒</span><span><b>Draft-only by design.</b> This agent has read access to your media and insights, and no permission to publish or schedule. Nothing goes live without you.</span></div>
+<div class="nd-tabs" role="tablist" aria-label="Sections" style="margin-top:14px">
+  <button class="nd-tab" role="tab" data-tab="run">Agent run</button>
+  <button class="nd-tab" role="tab" data-tab="queue">Approval queue <span class="nd-pill acc" id="qc">0</span></button>
+  <button class="nd-tab" role="tab" data-tab="voice">Brand voice</button>
+  <button class="nd-tab" role="tab" data-tab="src">Sources &amp; permissions</button>
+</div>
+<section class="nd-panel" id="p-run">
+  <div class="nd-split" style="grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)">
+    <div class="nd-card"><h2>Run the agent</h2><p class="nd-sub">On demand, no code. Each run gathers the latest media from all three sources, learns from past posts and writes at least five drafts per platform.</p>
+      <div class="nd-row" style="margin:10px 0"><button class="nd-btn" id="go">▶ Run the agent</button><span class="nd-sub" id="runNo">Run 0</span></div>
+      <ul class="nd-list" id="steps"></ul></div>
+    <div class="nd-card"><h2>Latest media found</h2><p class="nd-sub">Sample assets, shown as placeholders. The real agent pulls your actual photos and videos.</p><div class="nd-grid nd-g4 keep2" id="assets" style="margin-top:10px"><p class="nd-sub">Run the agent to harvest media.</p></div></div>
+  </div>
+</section>
+<section class="nd-panel" id="p-queue" hidden>
+  <div class="nd-row" style="margin-bottom:10px"><select class="nd-in" id="fil" style="width:auto" aria-label="Filter"><option value="draft">Waiting for review</option><option value="approved">Approved by you</option><option value="rejected">Rejected</option><option value="all">All</option></select><span class="nd-sp"></span><button class="nd-btn-alt nd-btn-sm" id="csv">Download CSV (Google Sheet / Notion import)</button></div>
+  <div id="drafts" class="nd-list"><div class="nd-card nd-sub">No drafts yet. Run the agent first.</div></div>
+</section>
+<section class="nd-panel" id="p-voice" hidden>
+  <div class="nd-grid nd-g2"><div class="nd-card sc-vp"><h2>Voice profile learned from past posts</h2><p class="nd-sub">Computed live from the 12 sample past posts below. Engagement numbers are sample data.</p><div id="vp" class="nd-list" style="margin-top:8px"></div></div>
+  <div class="nd-card"><h2>Past posts (sample)</h2><div class="nd-table-wrap"><table class="nd-table"><thead><tr><th>Caption</th><th>Theme</th><th>Likes+comments</th></tr></thead><tbody id="past"></tbody></table></div></div></div>
+</section>
+<section class="nd-panel" id="p-src" hidden>
+  <div class="nd-grid nd-g2"><div class="nd-card"><h2>Connections and what each can do</h2><div class="nd-table-wrap"><table class="nd-table"><thead><tr><th>Source</th><th>Read</th><th>Publish / schedule</th></tr></thead><tbody>
+   <tr><td>Instagram (Meta Graph API)</td><td><span class="nd-pill ok">media + insights</span></td><td><span class="nd-pill bad">blocked</span></td></tr>
+   <tr><td>Facebook Page (Meta Graph API)</td><td><span class="nd-pill ok">media + insights</span></td><td><span class="nd-pill bad">blocked</span></td></tr>
+   <tr><td>Shared Google Drive folder</td><td><span class="nd-pill ok">read-only</span></td><td><span class="nd-pill">n/a</span></td></tr>
+   <tr><td>Your website media feed</td><td><span class="nd-pill ok">read-only</span></td><td><span class="nd-pill">n/a</span></td></tr></tbody></table></div>
+   <p class="nd-sub" style="margin-top:8px">Meta developer access for media and insights is needed on your side. We help set it up.</p></div>
+  <div class="nd-card"><h2>Where drafts go</h2><ul class="nd-list nd-sub"><li>• A Google Sheet, a Notion database, or Meta's own draft tools. You choose.</li><li>• Each row: platform, asset link, caption, hashtags, status, run id.</li><li>• Duplicate avoidance: an asset and angle that was drafted before is skipped next run.</li><li>• Documentation: redeploy on a standard VPS or locally in under 30 minutes, plus a short walkthrough video.</li></ul></div></div>
+</section>
+
+<footer class="nd-foot"><span>Demo prototype with sample data. Not a real client system, no external services are called; everything runs in your browser.</span><span><a href="https://alnarjisai.com">alnarjisai.com</a> · <a href="/en/contact">Contact us</a></span></footer>
+</div>
+<script src="/static/demos/demo.js?v=1"></script>
+<script>
+const $=ND.$,h=ND.h;
+const THEMES={roast:{e:'☕',g:['#ffe3d0','#f6b79a'],tags:['newroast','singleorigin','freshroasted'],tx:['Our new single-origin is in: notes of cocoa and orange peel.','Fresh off the roaster this morning.','A new roast just landed, and the whole shop smells amazing.']},
+ brew:{e:'🫖',g:['#e6efe0','#b9d4ac'],tags:['brewguide','pourover','coffeetips'],tx:['Quick brew tip: water just off the boil, and a slow, steady pour.','Your pour-over deserves better water. Filtered works wonders.','Grind a touch finer if your cup tastes sour.']},
+ behind:{e:'🌱',g:['#e0ecf3','#a9c8dc'],tags:['behindthescenes','roastery','smallbatch'],tx:['A peek behind the scenes: small batches, roasted by hand.','Roast day at the roastery. Quiet, warm, and a little bit noisy.','Meet the people behind your morning cup.']},
+ community:{e:'🤝',g:['#f3e3f0','#d8a8cf'],tags:['community','localcoffee','supportlocal'],tx:['Thank you for making this a place people actually want to stay.','Saturday regulars, you make our week.','Your table, your cup, your corner of the shop.']},
+ season:{e:'🍂',g:['#fbebc7','#f0c46a'],tags:['seasonal','coldbrew','newmenu'],tx:['The seasonal menu is here. Spiced, cozy, and limited.','Cold brew season has started, ready when you are.','A new seasonal drink, made for slow afternoons.']}};
+const PAST=[['Fresh batch, same careful hands ☕ Come say hi!','roast',[7,0]],['Slow mornings start here ☕🌿 #coffee #localcoffee','community',[7,0]],['Tip: grind fresher, taste better. #brewguide #coffeetips','brew',[6,0]],['New single-origin just landed ☕ #newroast #singleorigin','roast',[9,2]],['Behind the scenes at the roastery 🌱 #roastery #smallbatch','behind',[8,1]],['Thank you for 100 Saturdays of you being here 🤝 #community','community',[11,3]],['Pour-over made simple ☕ #pourover #brewguide','brew',[5,0]],['Cold brew is back 🍂 #coldbrew #seasonal','season',[10,2]],['Roast day ☕ #freshroasted #roastery','behind',[6,1]],['Small batch, big flavor ☕🌱 #smallbatch #newroast','roast',[8,1]],['Autumn menu is live 🍂 #newmenu #seasonal','season',[9,2]],['Your corner of the shop is waiting 🤝 #localcoffee','community',[7,1]]].map((p,i)=>({c:p[0],t:p[1],eng:[142,98,77,210,165,305,84,188,121,176,199,130][i]+[12,4,3,31,20,40,6,22,10,19,25,15][i]}));
+const emojis=s=>(s.match(/\p{Extended_Pictographic}/gu)||[]);const tagsOf=s=>(s.match(/#\w+/g)||[]);
+function profile(){const n=PAST.length;const len=Math.round(PAST.reduce((a,p)=>a+p.c.replace(/#\w+/g,'').trim().length,0)/n);const em=(PAST.reduce((a,p)=>a+emojis(p.c).length,0)/n).toFixed(1);const ht=(PAST.reduce((a,p)=>a+tagsOf(p.c).length,0)/n).toFixed(1);
+ const cnt={};PAST.forEach(p=>tagsOf(p.c).forEach(t=>cnt[t.toLowerCase()]=(cnt[t.toLowerCase()]||0)+1));const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0]);
+ const ec={};PAST.forEach(p=>emojis(p.c).forEach(e=>ec[e]=(ec[e]||0)+1));const topE=Object.entries(ec).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
+ const th={};PAST.forEach(p=>{(th[p.t]=th[p.t]||[]).push(p.eng);});const best=Object.entries(th).map(([k,v])=>[k,Math.round(v.reduce((a,b)=>a+b,0)/v.length)]).sort((a,b)=>b[1]-a[1]);
+ return{len,em,ht,top,topE,best};}
+const VP=profile();
+function renderVoice(){const v=VP;$('#vp').innerHTML='';[['Typical caption length','about '+v.len+' characters, short and warm'],['Emojis per post',v.em+' on average · favourites '+v.topE.join(' ')],['Hashtags per post',v.ht+' on average'],['Most used hashtags',v.top.join(' ')],['Best-performing themes (sample metrics)',v.best.map(b=>b[0]+' ('+b[1]+')').join(' · ')],['Tone','friendly, plain words, no hard selling']].forEach(r=>$('#vp').append(h('div',{class:'nd-row',style:'align-items:flex-start'},h('span',{class:'nd-sub',style:'min-width:150px'},r[0]),h('b',{style:'font-weight:500'},r[1]))));
+ const b=$('#past');PAST.forEach(p=>b.append(h('tr',{},h('td',{},p.c),h('td',{},h('span',{class:'nd-pill'},p.t)),h('td',{},p.eng))));}
+const SRC=[['Instagram library','IG',6],['Facebook library','FB',4],['Google Drive (shared)','GD',6],['Website media','WEB',4]];
+const FILES=['IMG_0412.jpg','IMG_0418.jpg','roast-day.mp4','pourover-close.jpg','shop-window.jpg','latte-art.jpg','team-photo.jpg','beans-macro.jpg','cold-brew.jpg','menu-autumn.jpg','bag-new-roast.jpg','saturday-crowd.jpg','grinder.jpg','kettle-steam.mp4','mug-table.jpg','window-light.jpg'];
+const TH=Object.keys(THEMES);
+let run=0,used=new Set(),ASSETS=[],D=[],id=0;
+function harvest(){const out=[];let f=run*3;SRC.forEach(([n,c,k])=>{const num=k-(run>1?2:0);for(let i=0;i<Math.max(num,2);i++){const th=TH[(f++)%TH.length];out.push({id:c+'-'+(f),src:n,code:c,file:FILES[(f*3)%FILES.length],th,vid:/mp4/.test(FILES[(f*3)%FILES.length])});}});return out;}
+function tile(a,small){const T=THEMES[a.th];return h('div',{class:'sc-tile',style:'background:linear-gradient(135deg,'+T.g[0]+','+T.g[1]+')',role:'img','aria-label':a.file+' ('+a.th+')'},(a.vid?'🎬':T.e),h('small',{},a.code+' · '+a.file));}
+function mk(a,plat,variant){const T=THEMES[a.th];const e=VP.topE;const em=e[(variant+(plat==='Facebook'?1:0))%e.length];const tx=T.tx[(variant+run)%T.tx.length];
+ let cap,tags;
+ if(plat==='Instagram'){cap=tx+' '+em+(variant%2?'\n\nTap the link in bio to see more.':'');tags=[...VP.top.slice(0,3),...T.tags.map(t=>'#'+t),'#coffee','#coffeelover','#cafe'].filter((v,i,a)=>a.indexOf(v)===i).slice(0,10);}
+ else{cap=tx+' '+em+'\n\nCome by the shop this week, or read more on our website: [website link]. We would love to hear which one you pick.';tags=[...VP.top.slice(0,1),'#'+T.tags[0]].filter((v,i,a)=>a.indexOf(v)===i);}
+ return{id:++id,plat,a,cap,tags:tags.join(' '),st:'draft',run,angle:a.th+'-'+((variant+run)%T.tx.length)};}
+function dup(a,plat,variant){return used.has(plat+'|'+a.id+'|'+a.th+'-'+((variant+run)%3));}
+const steps=[['Collect new media from Instagram, Facebook, Google Drive and the website'],['Read past captions, hashtags and engagement to learn your voice'],['Write drafts: caption, hashtags and the matching media'],['Check rules: caption ≤ 2,000 characters, hashtags ≤ 30, no duplicates, nothing scheduled']];
+async function go(){const b=$('#go');b.disabled=true;run++;$('#runNo').textContent='Run '+run;const ul=$('#steps');ul.innerHTML='';
+ const li=steps.map(s=>{const e=h('li',{class:'sc-step'},h('span',{},'○'),h('span',{},s[0]));ul.append(e);return e;});
+ const mark=(i,t)=>{li[i].className='sc-step done';li[i].firstChild.textContent='✓';if(t)li[i].append(h('span',{class:'nd-sp'}),h('span',{class:'nd-sub'},t));};
+ li[0].className='sc-step run';await ND.sleep(900);ASSETS=harvest();const by={};ASSETS.forEach(a=>by[a.code]=(by[a.code]||0)+1);mark(0,'IG '+by.IG+' · FB '+by.FB+' · Drive '+by.GD+' · Web '+by.WEB);
+ const g=$('#assets');g.innerHTML='';ASSETS.slice(0,12).forEach(a=>g.append(tile(a)));
+ li[1].className='sc-step run';await ND.sleep(900);mark(1,'12 past posts analysed');
+ li[2].className='sc-step run';await ND.sleep(1100);
+ const pool=[];let v=0;for(const plat of ['Instagram','Facebook']){let n=0,i=0;while(n<5&&i<60){const a=ASSETS[(i*2+(plat==='Facebook'?1:0))%ASSETS.length];i++;if(dup(a,plat,v)){continue;}pool.push(mk(a,plat,v));used.add(plat+'|'+a.id+'|'+a.th+'-'+((v+run)%3));n++;v++;}}
+ pool.forEach(d=>D.push(d));mark(2,pool.length+' drafts');
+ li[3].className='sc-step run';await ND.sleep(700);const bad=pool.filter(d=>d.cap.length>2000||d.tags.split(' ').filter(Boolean).length>30).length;mark(3,'0 published · 0 scheduled · '+bad+' rule violations');
+ renderQ();ND.toast(pool.length+' drafts added to the approval queue');b.disabled=false;b.textContent='▶ Run again';}
+$('#go').onclick=go;
+function counts(d){const tags=d.tags.split(/\s+/).filter(Boolean).length;return{c:d.cap.length,t:tags};}
+function renderQ(){const f=$('#fil').value;const box=$('#drafts');box.innerHTML='';const list=D.filter(d=>f==='all'||d.st===f);$('#qc').textContent=D.filter(d=>d.st==='draft').length;
+ if(!list.length){box.append(h('div',{class:'nd-card nd-sub'},D.length?'Nothing in this view.':'No drafts yet. Run the agent first.'));return;}
+ list.forEach(d=>{const ta=h('textarea',{class:'nd-in','aria-label':'Caption',oninput:()=>{d.cap=ta.value;upd();}});ta.value=d.cap;const tg=h('input',{class:'nd-in','aria-label':'Hashtags',value:d.tags,oninput:()=>{d.tags=tg.value;upd();}});
+  const cc=h('span',{class:'sc-count'});const upd=()=>{const k=counts(d);cc.textContent=k.c+' / 2000 characters · '+k.t+' / 30 hashtags';cc.className='sc-count'+(k.c>2000||k.t>30?' bad':'');};upd();
+  box.append(h('div',{class:'nd-card'},h('div',{class:'sc-draft'},tile(d.a),h('div',{},h('div',{class:'nd-row',style:'margin-bottom:6px'},h('span',{class:'nd-pill '+(d.plat==='Instagram'?'acc':'info')},d.plat),h('span',{class:'nd-pill'},'Draft · not scheduled'),h('span',{class:'nd-pill '+(d.st==='approved'?'ok':d.st==='rejected'?'bad':'warn')},d.st==='draft'?'waiting for you':d.st),h('span',{class:'nd-sub'},'run '+d.run+' · '+d.angle)),ta,h('div',{style:'margin-top:6px'},tg),h('div',{class:'nd-row',style:'margin-top:8px'},cc,h('span',{class:'nd-sp'}),
+   h('button',{class:'nd-btn-alt nd-btn-sm',onclick:()=>{const T=THEMES[d.a.th];d.cap=T.tx[ND.rand(0,2)]+' '+VP.topE[ND.rand(0,2)]+(d.plat==='Facebook'?'\n\nCome by the shop this week, or read more on our website: [website link].':'');renderQ();}},'Rewrite'),
+   h('button',{class:'nd-btn-alt nd-btn-sm',onclick:()=>{d.st='rejected';renderQ();}},'Reject'),
+   h('button',{class:'nd-btn nd-btn-sm',onclick:()=>{const k=counts(d);if(k.c>2000||k.t>30)return ND.toast('Fix the limits first');d.st='approved';renderQ();ND.toast('Approved. It stays a draft. You post it yourself.');}},'Approve'))))));});}
+$('#fil').onchange=renderQ;
+$('#csv').onclick=()=>{if(!D.length)return ND.toast('Run the agent first');const q=s=>'"'+String(s).replace(/"/g,'""')+'"';ND.download('drafts-sample.csv','run,platform,asset,source,caption,hashtags,status\n'+D.map(d=>[d.run,d.plat,d.a.file,d.a.src,q(d.cap),q(d.tags),d.st].join(',')).join('\n'),'text/csv');};
+renderVoice();ND.tabs($('.nd-tabs'));
+</script>
+</body>
+</html>
