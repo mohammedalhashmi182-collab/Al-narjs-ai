@@ -166,6 +166,8 @@ async def lifespan(app: FastAPI):
         steps.append(ensure_demo_purge_schedule)
         from src.services.daily_digest import ensure_digest_schedule
         steps.append(ensure_digest_schedule)
+        from src.services.narjis_os.autopilot import ensure_schedule as ensure_narjis_autopilot
+        steps.append(ensure_narjis_autopilot)
         for step in steps:
             if threaded:
                 try:
