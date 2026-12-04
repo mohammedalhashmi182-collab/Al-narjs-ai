@@ -1,0 +1,257 @@
+"""Al-Narjis OS routes: the owner's team page and APIs, public proposal pages, bot demos.
+
+Owner-only: ``/owner/os`` and ``/api/owner/os/*`` (owner session cookie).
+Public, noindex, unguessable links: ``/proposal/<token>`` (+ ``.pdf``) only
+after the critic passed it and no money decision is pending, the labelled
+``/proposal/sample``, and ``/demo/bot/<slug>`` demo bots.
+"""
+from __future__ import annotations
+
+import asyncio
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from pydantic import BaseModel, Field
+
+from src.core.owner_auth import check_owner, require_owner
+
+router = APIRouter()
+NOINDEX = {"X-Robots-Tag": "noindex, nofollow, noarchive", "Cache-Control": "private, no-store"}
+NO_STORE = {"Cache-Control": "no-store"}
+SELF_DEMO_SLUG = "alnarjis"
+_self_demo_lock = asyncio.Lock()
+
+
+def _factory(request: Request):
+    return request.app.state.session_factory
+
+
+def _provider(request: Request):
+    return getattr(request.app.state, "model_provider", None)
+
+
+def _templates():
+    from src.main import templates
+
+    return templates
+
+
+# ------------------------------------------------------------------ owner page + APIs
+@router.get("/owner/os", response_class=HTMLResponse, include_in_schema=False)
+async def owner_os_page(request: Request):
+    if not check_owner(request):
+        return RedirectResponse("/login", headers={"Cache-Control": "no-store"})
+    from src.services.narjis_os import team
+
+    return _templates().TemplateResponse(request, "owner_os.html", {"team": team.team()}, headers=NO_STORE)
+
+
+@router.get("/api/owner/os/overview", dependencies=[Depends(require_owner)])
+async def owner_os_overview(request: Request):
+    from src.services.narjis_os import audit, bot_factory, hunter, llm, money_gate, orchestrator, team
+
+    async with _factory(request)() as session:
+        data = {
+            "team": team.team(),
+            "runs": await orchestrator.runs(session),
+            "approvals": await money_gate.queue(session),
+            "decided": [a for a in await money_gate.queue(session, include_decided=True, limit=20)
+                        if a["status"] != money_gate.PENDING][:10],
+            "audit": await audit.recent(session, limit=40),
+            "leads": await hunter.board(session),
+            "demos": await bot_factory.list_demos(session, limit=12),
+            "config": {"model_ready": llm.ready(_provider(request)), "hunter_sources": hunter.enabled_sources(),
+                       "pass_score": 90, "money_kinds": money_gate.MONEY_KINDS},
+        }
+    return JSONResponse(data, headers=NO_STORE)
+
+
+class RoiIn(BaseModel):
+    monthly_inquiries: Optional[float] = Field(default=None, ge=0, le=10_000_000)
+    minutes_per_inquiry: Optional[float] = Field(default=None, ge=0, le=600)
+    automatable_percent: Optional[float] = Field(default=None, ge=0, le=100)
+    hourly_cost: Optional[float] = Field(default=None, ge=0, le=100_000)
+    currency: Optional[str] = Field(default=None, max_length=3)
+
+
+class RunIn(BaseModel):
+    url: str = Field(min_length=3, max_length=300)
+    company_name: str = Field(default="", max_length=80)
+    need: str = Field(default="", max_length=600)
+    roi: Optional[RoiIn] = None
+    discount_percent: float = Field(default=0, ge=0, le=100)
+    opportunity_id: Optional[str] = Field(default=None, max_length=40)
+
+
+@router.post("/api/owner/os/run", dependencies=[Depends(require_owner)])
+async def owner_os_run(body: RunIn, request: Request):
+    from src.services import client_brand
+    from src.services.narjis_os import orchestrator
+
+    try:
+        client_brand.normalize_url(body.url)
+    except client_brand.BrandFetchError:
+        raise HTTPException(422, "رابط غير صالح")
+    run_id = await orchestrator.start(
+        _factory(request), _provider(request), url=body.url, company_name=body.company_name, need=body.need,
+        roi_inputs=body.roi.model_dump(exclude_none=True) if body.roi else None,
+        discount_percent=body.discount_percent, opportunity_id=body.opportunity_id)
+    return JSONResponse({"run_id": run_id, "status": "running"}, status_code=202, headers=NO_STORE)
+
+
+@router.get("/api/owner/os/runs/{run_id}", dependencies=[Depends(require_owner)])
+async def owner_os_run_detail(run_id: str, request: Request):
+    from src.services.narjis_os import orchestrator
+
+    async with _factory(request)() as session:
+        data = await orchestrator.run_detail(session, run_id)
+    if data is None:
+        raise HTTPException(404, "Not found")
+    return JSONResponse(data, headers=NO_STORE)
+
+
+@router.post("/api/owner/os/hunt", dependencies=[Depends(require_owner)])
+async def owner_os_hunt(request: Request):
+    from src.services.narjis_os import hunter
+
+    async with _factory(request)() as session:
+        report = await hunter.hunt(session)
+        await session.commit()
+    return JSONResponse(report, headers=NO_STORE)
+
+
+class DecisionIn(BaseModel):
+    approve: bool
+    note: str = Field(default="", max_length=500)
+
+
+@router.post("/api/owner/os/approvals/{task_id}", dependencies=[Depends(require_owner)])
+async def owner_os_decide(task_id: str, body: DecisionIn, request: Request):
+    from src.services.narjis_os import money_gate, orchestrator
+
+    async with _factory(request)() as session:
+        try:
+            item = await money_gate.decide(session, task_id, approve=body.approve, note=body.note)
+        except money_gate.GateError as exc:
+            raise HTTPException(409 if "already" in str(exc) else 404, str(exc))
+        await orchestrator.on_money_decision(session, item.get("run_id"))
+        await session.commit()
+    return JSONResponse(item, headers=NO_STORE)
+
+
+@router.get("/api/owner/os/proposal/{token}", response_class=HTMLResponse, dependencies=[Depends(require_owner)])
+async def owner_os_proposal_preview(token: str, request: Request):
+    from src.services.narjis_os import orchestrator, proposal
+
+    async with _factory(request)() as session:
+        p = await orchestrator.find_proposal(session, token, owner=True)
+    if p is None:
+        raise HTTPException(404, "Not found")
+    return HTMLResponse(proposal.render_html(p), headers=NOINDEX)
+
+
+# ------------------------------------------------------------------ public proposal
+async def _public_proposal(request: Request, token: str) -> dict:
+    from src.services.narjis_os import orchestrator, proposal
+
+    if token == "sample":
+        return proposal.sample()
+    async with _factory(request)() as session:
+        p = await orchestrator.find_proposal(session, token)
+    if p is None:
+        raise HTTPException(404, "Not Found")
+    return p
+
+
+@router.get("/proposal/{token}.pdf", include_in_schema=False)
+async def proposal_pdf(token: str, request: Request):
+    from src.services.narjis_os import proposal
+
+    p = await _public_proposal(request, token)
+    try:
+        pdf = await asyncio.to_thread(proposal.render_pdf, p)
+    except Exception:  # noqa: BLE001 - engine missing: the web page still works
+        raise HTTPException(503, "PDF غير متاح الآن، افتح العرض كصفحة واطبعه")
+    name = "alnarjis-proposal.pdf"
+    return Response(pdf, media_type="application/pdf",
+                    headers={**NOINDEX, "Content-Disposition": f'inline; filename="{name}"'})
+
+
+@router.get("/proposal/{token}", response_class=HTMLResponse, include_in_schema=False)
+async def proposal_page(token: str, request: Request):
+    from src.services.narjis_os import proposal
+
+    p = await _public_proposal(request, token)
+    return HTMLResponse(proposal.render_html(p), headers=NOINDEX)
+
+
+# ------------------------------------------------------------------ bot demos
+async def _self_demo(session):
+    """Al-Narjis's own site, built by the same factory, as the reference demo."""
+    from src.services.narjis_os import bot_factory, crawler
+
+    project = await bot_factory.get_demo(session, SELF_DEMO_SLUG)
+    if project is not None:
+        return project
+    async with _self_demo_lock:
+        project = await bot_factory.get_demo(session, SELF_DEMO_SLUG)
+        if project is not None:
+            return project
+        from sqlalchemy import delete
+
+        from src.models import ClientProject
+
+        await session.execute(delete(ClientProject).where(ClientProject.email == bot_factory._email(SELF_DEMO_SLUG)))
+        pages = await crawler.crawl("https://alnarjisai.com/ar/home", max_pages=8)
+        await bot_factory.build(session, company_name="النرجس للذكاء الاصطناعي", source_url="https://alnarjisai.com",
+                                pages=pages, slug=SELF_DEMO_SLUG)
+        await session.commit()
+        return await bot_factory.get_demo(session, SELF_DEMO_SLUG)
+
+
+async def _demo_project(session, slug: str):
+    from src.services.narjis_os import bot_factory
+
+    if slug == SELF_DEMO_SLUG:
+        try:
+            return await _self_demo(session)
+        except Exception:  # noqa: BLE001
+            return None
+    return await bot_factory.get_demo(session, slug)
+
+
+@router.get("/demo/bot/{slug}", response_class=HTMLResponse, include_in_schema=False)
+async def bot_demo_page(slug: str, request: Request):
+    from src.services.narjis_os import bot_factory
+
+    async with _factory(request)() as session:
+        project = await _demo_project(session, slug)
+        if project is None:
+            raise HTTPException(404, "Not Found")
+        demo = bot_factory.info(project)
+    demo["slug"] = slug
+    return _templates().TemplateResponse(request, "bot_demo.html", {"demo": demo}, headers=NOINDEX)
+
+
+class DemoChatIn(BaseModel):
+    text: str = Field(min_length=1, max_length=500)
+
+
+@router.post("/api/demo-bot/{slug}/chat")
+async def bot_demo_chat(slug: str, body: DemoChatIn, request: Request):
+    from src.services import live_demo
+    from src.services.narjis_os import bot_factory
+    from src.utils.rate_limit import client_ip
+
+    ok, retry = live_demo.check_rate(client_ip(request))
+    if not ok:
+        raise HTTPException(429, detail={"error": "Too many demo messages", "retry_after_seconds": retry},
+                            headers={"Retry-After": str(retry)})
+    async with _factory(request)() as session:
+        project = await _demo_project(session, slug)
+        if project is None:
+            raise HTTPException(404, "Not Found")
+        result = await bot_factory.chat(session, project, body.text)
+        await session.commit()
+    return JSONResponse(result, headers=NO_STORE)
