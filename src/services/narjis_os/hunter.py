@@ -2,8 +2,10 @@
 
 Sources are free, keyless public APIs (no paid account, no scraping behind a
 login). Each is optional and listed in ``NARJIS_HUNTER_SOURCES``
-(default ``hn,remoteok``; ``reddit`` can be added):
+(default ``hn_freelance,hn``; ``remoteok`` and ``reddit`` can be added):
 
+* ``hn_freelance`` - the monthly "Ask HN: Freelancer? Seeking freelancer?" thread: people
+  who publicly ask for work to be done and leave a contact (best fit, default)
 * ``hn``       - Hacker News via the Algolia search API (comments and stories)
 * ``remoteok`` - RemoteOK public job API (attribution: the post links back)
 * ``reddit``   - Reddit public search JSON (r/forhire, r/smallbusiness ...)
@@ -32,8 +34,9 @@ QUALIFY_AT = 60
 UA = "AlNarjisLeadHunter/1.0 (+https://alnarjisai.com)"
 TIMEOUT = httpx.Timeout(10.0, connect=5.0)
 MAX_PER_SOURCE = 25
+THREAD_MAX_AGE_DAYS = 45
 POLITE_GAP = 1.0  # seconds between requests to one source
-DEFAULT_SOURCES = "hn,remoteok"
+DEFAULT_SOURCES = "hn_freelance,hn"
 QUERIES = ("chatbot developer", "whatsapp bot", "AI customer support", "AI automation agency",
            "need a chatbot", "AI agent for my business")
 SERVICE_TERMS = {
@@ -42,7 +45,7 @@ SERVICE_TERMS = {
     "e-commerce": 6, "lead generation": 8, "crm": 6, "voice agent": 10, "faq": 8, "arabic": 10,
     "بوت": 18, "واتساب": 16, "خدمة العملاء": 14, "أتمتة": 10, "متجر": 6, "ذكاء اصطناعي": 10,
 }
-INTENT_TERMS = {"looking for": 14, "need": 10, "hiring": 10, "seeking": 10, "want to hire": 14, "[hiring]": 16,
+INTENT_TERMS = {"seeking freelancer": 22, "looking for": 14, "need": 10, "hiring": 10, "seeking": 10, "want to hire": 14, "[hiring]": 16,
                 "budget": 8, "freelance": 8, "contract": 6, "help me": 6, "نبحث": 14, "أبحث": 14, "مطلوب": 14,
                 "احتاج": 10, "أحتاج": 10}
 NEGATIVE_TERMS = {"[for hire]": -40, "for hire": -25, "i am a developer": -20, "my portfolio": -15,
@@ -125,7 +128,7 @@ class Finding:
 
 def enabled_sources() -> list[str]:
     raw = os.getenv("NARJIS_HUNTER_SOURCES", DEFAULT_SOURCES)
-    return [s.strip() for s in raw.split(",") if s.strip() in ("hn", "remoteok", "reddit")]
+    return [s.strip() for s in raw.split(",") if s.strip() in FETCHERS]
 
 
 def clean(text: str, limit: int = 600) -> str:
@@ -212,7 +215,35 @@ async def fetch_reddit(client: httpx.AsyncClient) -> list[Finding]:
     return out[:MAX_PER_SOURCE]
 
 
-FETCHERS = {"hn": fetch_hn, "remoteok": fetch_remoteok, "reddit": fetch_reddit}
+async def fetch_hn_freelance(client: httpx.AsyncClient) -> list[Finding]:
+    """Comments of the latest «Seeking freelancer» thread that start with SEEKING FREELANCER."""
+    data = await _json(client, "https://hn.algolia.com/api/v1/search_by_date",
+                       {"query": "Freelancer? Seeking freelancer?", "tags": "story,author_whoishiring",
+                        "hitsPerPage": 10})
+    fresh = time.time() - THREAD_MAX_AGE_DAYS * 86400  # an old thread is old leads: skip it
+    ids = [str(h["objectID"]) for h in data.get("hits", [])
+           if "seeking freelancer" in str(h.get("title") or "").lower() and float(h.get("created_at_i") or 0) >= fresh]
+    if not ids:
+        return []
+    await asyncio.sleep(POLITE_GAP)
+    thread = await _json(client, f"https://hn.algolia.com/api/v1/items/{ids[0]}")
+    out: list[Finding] = []
+    for ch in thread.get("children") or []:
+        raw = ch.get("text") or ""
+        if not raw or not re.match(r"\s*(<[^>]+>\s*)*seeking\s+freelancer", raw, re.I):
+            continue
+        oid = str(ch.get("id") or "")
+        if not oid:
+            continue
+        text = clean(raw)
+        contact, site = extract_contact(raw)
+        created = ch.get("created_at_i") or 0
+        out.append(Finding("hn", oid, text[:140] or "Seeking freelancer", text, f"https://news.ycombinator.com/item?id={oid}",
+                           float(created), contact, site))
+    return out[:MAX_PER_SOURCE * 4]
+
+
+FETCHERS = {"hn_freelance": fetch_hn_freelance, "hn": fetch_hn, "remoteok": fetch_remoteok, "reddit": fetch_reddit}
 
 
 async def hunt(session, *, sources: Optional[list[str]] = None, client: Optional[httpx.AsyncClient] = None,

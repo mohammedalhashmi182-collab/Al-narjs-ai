@@ -336,7 +336,7 @@ async def test_hunter_scores_stores_dedupes_and_strips_contacts(maker):
 
 def test_hunter_sources_are_free_and_env_controlled(monkeypatch):
     monkeypatch.delenv("NARJIS_HUNTER_SOURCES", raising=False)
-    assert hunter.enabled_sources() == ["hn", "remoteok"]
+    assert hunter.enabled_sources() == ["hn_freelance", "hn"]
     monkeypatch.setenv("NARJIS_HUNTER_SOURCES", "reddit,unknown")
     assert hunter.enabled_sources() == ["reddit"]
 

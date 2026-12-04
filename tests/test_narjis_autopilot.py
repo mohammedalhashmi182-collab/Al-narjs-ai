@@ -292,3 +292,25 @@ async def test_whatsapp_is_never_a_channel():
     import inspect
 
     assert "whatsapp" not in inspect.getsource(outreach._send).lower()
+
+
+async def test_freelance_thread_source_keeps_only_clients_seeking_work_done(monkeypatch):
+    import time
+
+    now = int(time.time())
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/search_by_date"):
+            return httpx.Response(200, json={"hits": [
+                {"objectID": "900", "title": "Ask HN: Freelancer? Seeking freelancer? (December 2026)", "created_at_i": now - 86400},
+                {"objectID": "100", "title": "Ask HN: Freelancer? Seeking freelancer? (October 2025)", "created_at_i": now - 400 * 86400}]})
+        assert request.url.path.endswith("/items/900")  # the old thread is never opened
+        return httpx.Response(200, json={"children": [
+            {"id": 1, "created_at_i": now, "text": "SEEKING FREELANCER | Remote<p>We need a WhatsApp chatbot for customer support. "
+             "Site <a href=\"https://rose.example.sa/\">rose.example.sa</a>. Mail ahmad@rose.example.sa"},
+            {"id": 2, "created_at_i": now, "text": "SEEKING WORK | Remote<p>Chatbot developer, mail me@dev.example"}]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+        found = await hunter.fetch_hn_freelance(c)
+    assert len(found) == 1 and found[0].contact == "ahmad@rose.example.sa" and found[0].site == "https://rose.example.sa"
+    assert hunter.score(found[0])[0] >= hunter.QUALIFY_AT
