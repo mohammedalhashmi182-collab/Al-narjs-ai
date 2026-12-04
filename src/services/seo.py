@@ -65,6 +65,7 @@ CORE_PAGES: list[tuple[str, str, float]] = [
     ("/sla", "monthly", 0.4),
     ("/partnerships", "monthly", 0.6),
     ("/portfolio", "monthly", 0.7),
+    ("/samples", "monthly", 0.7),
 ]
 
 PACKAGE_PREFIX = "/packages"

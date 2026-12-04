@@ -981,6 +981,10 @@ from src.interfaces.sales_routes import router as sales_router  # noqa: E402
 
 app.include_router(sales_router)
 
+from src.services.sample_demos import router as sample_demos_router  # noqa: E402
+
+app.include_router(sample_demos_router)
+
 from src.interfaces.company_routes import router as company_router  # noqa: E402
 
 app.include_router(company_router)
