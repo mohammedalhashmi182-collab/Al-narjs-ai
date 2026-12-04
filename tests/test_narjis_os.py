@@ -380,3 +380,26 @@ async def test_factory_demo_expires(maker, monkeypatch):
         assert await bot_factory.get_demo(s, demo["slug"]) is None
         assert await bot_factory.purge(s) == 1
         assert (await s.execute(select(func.count()).select_from(ClientProject))).scalar() == 0
+
+
+def test_focused_extract_quotes_the_lines_with_figures():
+    hits = [
+        {"text": "الباقات والأسعار\nالأسعار شهرية ونهائية\nادفع شهرياً أو سنوياً"},
+        {"text": "البداية\n790 ر.س / شهرياً\nالسعر الشهري النهائي: 790.00 ر.س\nمتاح الآن"},
+    ]
+    out = bot_factory.focused_extract("كم سعر الباقات؟", hits)
+    assert out and "790" in out
+    assert bot_factory.focused_extract("؟", hits) is None
+
+
+def test_boilerplate_lines_repeated_across_pages_are_dropped():
+    pages = [crawler.Page(url=f"https://x.example/{i}", text=f"شعار الموقع\nEnglish\nمحتوى الصفحة رقم {i}")
+             for i in range(4)]
+    out = crawler.strip_boilerplate(pages)
+    assert all(p.text == f"محتوى الصفحة رقم {i}" for i, p in enumerate(out))
+
+
+def test_self_demo_may_mention_al_narjis_but_client_demos_may_not():
+    assert bot_factory.is_self_demo({"source_url": "https://alnarjisai.com"})
+    assert not bot_factory.is_self_demo({"source_url": "https://rose.example.sa"})
+    assert not bot_factory.is_self_demo({"source_url": "https://alnarjisai.com.evil.example"})

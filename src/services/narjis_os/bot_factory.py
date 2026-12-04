@@ -33,6 +33,7 @@ MAX_DOC_CHARS = 8000
 MAX_TEXT = 500
 PAYMENT_WORDS = ("ادفع", "دفع", "الدفع", "بطاقة", "مدى", "فيزا", "تحويل", "سداد", "عربون", "اشتري الآن",
                  "pay", "payment", "card", "visa", "checkout", "deposit")
+BUILDER_VERSION = 2  # bump when crawling/chunking changes so the self-demo rebuilds
 PAYMENT_REPLY = ("هذه نسخة تجريبية 🙏 لا يتم فيها أي دفع أو حجز حقيقي. "
                  "في النسخة الفعلية يحوّل الوكيل طلبك لفريق {name} لإكماله.")
 LABEL = "🧪 نسخة تجريبية بناها فريق النرجس من صفحات موقعكم العامة. الإجابات من محتوى الموقع فقط."
@@ -119,7 +120,7 @@ async def build(session, *, company_name: str, source_url: str, pages: list[Page
     if count >= MAX_DEMOS:
         raise ValueError("demo_limit")
     slug = slug or make_slug(company_name if re.search(r"[A-Za-z]", company_name or "") else source_url.split("//")[-1])
-    meta = {"factory": True, "slug": slug, "company": company_name[:80], "source_url": source_url[:300],
+    meta = {"factory": True, "v": BUILDER_VERSION, "slug": slug, "company": company_name[:80], "source_url": source_url[:300],
             "pages": [p.url for p in pages][:12], "created_at": datetime.now(UTC).isoformat(), "run_id": run_id}
     project = ClientProject(client_name=f"تجربة: {company_name}"[:255], phone="demo", email=_email(slug),
                             package="bidaya", status="demo", reply_mode="review",
@@ -171,6 +172,89 @@ def _wants_payment(text: str) -> bool:
     return any(w in t for w in PAYMENT_WORDS)
 
 
+NOT_FOUND = ("ما لقيت هذه المعلومة في صفحات موقع {name} العامة. "
+             "في النسخة الفعلية يحوّل الوكيل سؤالك لفريقهم ويرجع لك بالرد.")
+SELF_HOSTS = ("alnarjisai.com",)
+
+
+def is_self_demo(meta: dict) -> bool:
+    from urllib.parse import urlsplit
+
+    host = (urlsplit(str(meta.get("source_url") or "")).hostname or "").lower()
+    return any(host == h or host.endswith("." + h) for h in SELF_HOSTS)
+
+
+_AR_NORM = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ة": "ه", "ى": "ي"})
+_STOP = {"وش", "ايش", "كم", "هل", "عندكم", "لكم", "عن", "في", "من", "على", "اللي", "الي", "what", "how", "the",
+         "you", "your", "do", "does", "is", "are", "and", "for", "can"}
+
+
+_SYN = {"اسعار": "سعر", "باقه": "باقات", "خدمه": "خدمات", "منتج": "منتجات", "فروع": "فرع", "مواعيد": "موعد",
+        "prices": "price", "pricing": "price", "plans": "plan", "services": "service"}
+_PREFIXES = ("وال", "بال", "كال", "فال", "لل", "ال")
+
+
+def _terms(text: str) -> set[str]:
+    out = set()
+    clean = re.sub(r"[\u064B-\u0652\u0640]", "", (text or "").lower().translate(_AR_NORM))
+    for tok in re.findall(r"\w+", clean):
+        for pre in _PREFIXES:
+            if tok.startswith(pre) and len(tok) - len(pre) >= 3:
+                tok = tok[len(pre):]
+                break
+        tok = _SYN.get(tok, tok)
+        if len(tok) >= 3 and tok not in _STOP:
+            out.add(tok)
+    return out
+
+
+_DIGIT = re.compile(r"[0-9\u0660-\u0669]")
+_FIGURE_Q = re.compile(r"كم|سعر|اسعار|أسعار|تكلف|رسوم|price|cost|fee|how much", re.I)
+
+
+def focused_extract(question: str, hits: list[dict], max_chars: int = 520) -> Optional[str]:
+    """The few source lines that share words with the question, with a little context."""
+    want = _terms(question)
+    if not want:
+        return None
+    figures = bool(_FIGURE_Q.search(question or ""))
+    best: tuple[float, int, list[str], set[int]] | None = None
+    for rank, hit in enumerate(hits[:4]):
+        lines = [ln.strip() for ln in str(hit.get("text") or "").splitlines() if ln.strip()]
+        base = [float(sum(1 for w in want if any(w in h or h in w for h in _terms(line) if len(h) >= 3)))
+                for line in lines]
+        scored = []
+        for i, line in enumerate(lines):
+            score = base[i]
+            near = score or (i > 0 and base[i - 1]) or (i + 1 < len(lines) and base[i + 1])
+            if figures and near and _DIGIT.search(line):
+                score += 1.5  # "how much" questions want the lines that carry the figures
+            if score:
+                scored.append((score, i))
+        if not scored:
+            continue
+        scored.sort(key=lambda x: (-x[0], x[1]))
+        top = scored[:3]
+        total = sum(sc for sc, _ in top) - rank * 0.25
+        keep: set[int] = set()
+        for _, i in top:
+            keep.update(j for j in (i - 1, i, i + 1, i + 2) if 0 <= j < len(lines))
+        if figures and not any(_DIGIT.search(lines[j]) for j in keep):
+            total -= 3  # a "how much" answer without a single figure is not an answer
+        if best is None or total > best[0]:
+            best = (total, rank, lines, keep)
+    if best is None:
+        return None
+    _, _, lines, keep = best
+    out, size = [], 0
+    for j in sorted(keep):
+        if size + len(lines[j]) > max_chars:
+            break
+        out.append(lines[j])
+        size += len(lines[j]) + 1
+    return "\n".join(out) or None
+
+
 def _lexical_fallback(hits: list[dict]) -> Optional[str]:
     best = next((h for h in hits if float(h.get("coverage") or 0) >= 0.5), None)
     if best is None:
@@ -189,18 +273,21 @@ async def chat(session, project, text: str) -> dict:
         return {"reply": "", "kind": "empty", "demo": True, "label": LABEL}
     if _wants_payment(text):
         return {"reply": PAYMENT_REPLY.format(name=name), "kind": "demo_no_payment", "demo": True, "label": LABEL}
-    hits = await store.retrieve(session, text, project_id=project.id, k=3)
+    hits = await store.retrieve(session, text, project_id=project.id, k=4)
     allow_llm = os.getenv("NARJIS_DEMO_LLM", "1") != "0"
-    ans = await generate.answer(text, hits, name=name, allow_llm=allow_llm, guard=tenant_reply.contains_pitch)
+    # A client's demo must never pitch Al Narjis; our own self-demo is allowed to talk about itself.
+    guard = None if is_self_demo(meta) else tenant_reply.contains_pitch
+    ans = await generate.answer(text, hits, name=name, allow_llm=allow_llm, guard=guard)
     reply, kind = ans.text, ans.source
+    if kind == "extractive":  # the model was off or its draft was rejected: quote only the relevant lines
+        reply = focused_extract(text, hits) or reply
     if not reply:
         reply = _lexical_fallback(hits)
         kind = "extractive" if reply else "not_found"
     if not reply:
-        reply = (f"ما لقيت هذه المعلومة في صفحات موقع {name} العامة. "
-                 "في النسخة الفعلية يحوّل الوكيل سؤالك لفريقهم ويرجع لك بالرد.")
-    if tenant_reply.contains_pitch(reply):
-        reply, kind = PAYMENT_REPLY.format(name=name), "guarded"
+        reply = NOT_FOUND.format(name=name)
+    if guard is not None and guard(reply):
+        reply, kind = NOT_FOUND.format(name=name), "guarded"
     return {"reply": reply, "kind": kind, "demo": True, "label": LABEL,
             "sources": [h.get("title") for h in hits[:2]] if kind in ("llm", "extractive") else []}
 

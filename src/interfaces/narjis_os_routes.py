@@ -191,12 +191,15 @@ async def _self_demo(session):
     """Al-Narjis's own site, built by the same factory, as the reference demo."""
     from src.services.narjis_os import bot_factory, crawler
 
+    def fresh(p):
+        return p is not None and bot_factory.meta_of(p).get("v") == bot_factory.BUILDER_VERSION
+
     project = await bot_factory.get_demo(session, SELF_DEMO_SLUG)
-    if project is not None:
+    if fresh(project):
         return project
     async with _self_demo_lock:
         project = await bot_factory.get_demo(session, SELF_DEMO_SLUG)
-        if project is not None:
+        if fresh(project):
             return project
         from sqlalchemy import delete
 

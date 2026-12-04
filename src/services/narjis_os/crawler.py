@@ -46,7 +46,7 @@ class Page:
 
 class _Extract(HTMLParser):
     _DROP = {"script", "style", "noscript", "svg", "template", "iframe", "head"}
-    _BLOCK = {"p", "div", "li", "h1", "h2", "h3", "h4", "section", "article", "br", "tr", "td", "dd", "dt"}
+    _BLOCK = {"p", "div", "li", "h1", "h2", "h3", "h4", "h5", "section", "article", "br", "tr", "td", "th", "dd", "dt"}
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -205,4 +205,21 @@ async def crawl(url: str, *, max_pages: int = MAX_PAGES, client: Optional[httpx.
     finally:
         if own:
             await client.aclose()
+    return strip_boilerplate(pages)
+
+
+def strip_boilerplate(pages: list[Page]) -> list[Page]:
+    """Drop short lines repeated on most pages (header chrome, language switch, slogans)."""
+    if len(pages) < 3:
+        return pages
+    counts: dict[str, int] = {}
+    for page in pages:
+        for line in {ln.strip() for ln in page.text.splitlines() if ln.strip()}:
+            counts[line] = counts.get(line, 0) + 1
+    limit = max(3, len(pages) // 3)
+    chrome = {ln for ln, n in counts.items() if n >= limit and len(ln) <= 80}
+    for page in pages:
+        kept = [ln for ln in page.text.splitlines() if ln.strip() and ln.strip() not in chrome]
+        if kept:
+            page.text = "\n".join(kept)
     return pages
