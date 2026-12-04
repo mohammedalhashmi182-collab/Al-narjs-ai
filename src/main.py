@@ -486,7 +486,7 @@ class LocaleMiddleware:
             or path.startswith("/brand/")
             or path.startswith("/api")
             or path.startswith("/webhooks")
-            or path in ("/robots.txt", "/sitemap.xml", "/llms.txt", "/favicon.ico", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/googlefb84d00839a6c89c.html")
+            or path in ("/robots.txt", "/sitemap.xml", "/llms.txt", "/favicon.ico", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/googlefb84d00839a6c89c.html", "/sw.js")
             or "/health" in path
         )
         effective = locale or cookies.get(_LOCALE_COOKIE) or _detect_accepted_language(scope)
@@ -565,6 +565,9 @@ _STATIC_REVALIDATE = {"max-age=3600", "public", "must-revalidate"}
 # with revalidation, so a deploy is picked up without a hard reload.
 _STATIC_REVALIDATE_DIRS = ("/css/", "/js/")
 _STATIC_REVALIDATE_SUFFIXES = (".css", ".js")
+# Files whose content changes under the same name: the app manifest and the
+# offline page the service worker shows. Revalidated like CSS/JS, never pinned.
+_STATIC_REVALIDATE_FILES = (".webmanifest", "/static/offline.html")
 
 
 def _static_cache_control(path: str) -> str:
@@ -577,6 +580,8 @@ def _static_cache_control(path: str) -> str:
     to an old shell.
     """
     lowered = path.lower()
+    if lowered.endswith(_STATIC_REVALIDATE_FILES):
+        return ", ".join(sorted(_STATIC_REVALIDATE))
     if lowered.endswith(_STATIC_REVALIDATE_SUFFIXES):
         if any(marker in lowered for marker in _STATIC_REVALIDATE_DIRS):
             return ", ".join(sorted(_STATIC_REVALIDATE))
@@ -1851,6 +1856,21 @@ async def apple_touch_icon():
 @app.get("/brand/{name}", include_in_schema=False)
 async def brand_asset(name: str):
     return _brand_response(name)
+
+
+_SERVICE_WORKER = Path(__file__).resolve().parent / "web" / "static" / "sw.js"
+
+
+@app.get("/sw.js", include_in_schema=False)
+async def service_worker():
+    """The installable-app service worker. Served from the root so its scope is
+    the whole site; no-cache so a fix (or its kill switch) reaches every phone
+    on the next visit."""
+    return Response(
+        content=_SERVICE_WORKER.read_bytes(),
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"},
+    )
 
 
 @app.get("/packages/{package_key}", response_class=HTMLResponse)
