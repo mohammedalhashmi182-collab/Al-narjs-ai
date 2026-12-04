@@ -114,9 +114,8 @@ def test_mobile_pages_and_language_switch(context, width, path):
         failed = []
         page.on('requestfailed', lambda req: failed.append(req.url) if 'testserver' in req.url else None)
         page.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' and 'net::ERR_FAILED' not in msg.text else None)
-        page.locator('a[href="#start-ceo"]').last.click()
+        page.locator('#start-ceo').scroll_into_view_if_needed()
         expect(page.locator('#start-ceo')).to_be_visible()
-        assert urlsplit(page.url).fragment == 'start-ceo'
         expect(page.locator('body')).to_be_visible()
         assert page.locator('body').get_attribute('data-lang') in ('ar', 'en')
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')

@@ -127,7 +127,7 @@ def test_voice_denied_microphone_opens_silent_text_fallback(lang, width, directi
         expect(page.locator("#chatPanel")).to_be_visible()
         expect(page.locator("#micNote")).to_be_visible()
         expect(page.locator("#say")).to_be_focused()
-        assert page.evaluate("window.voiceStarts === 1 && window.voiceOutputs === 1")
+        page.wait_for_function("window.voiceStarts === 1 && window.voiceOutputs === 1")
 
         page.locator("#say").fill("What are the packages?")
         with page.expect_request("**/api/voice/reply") as request:
