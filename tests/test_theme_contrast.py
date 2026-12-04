@@ -92,12 +92,12 @@ def test_winning_column_text_is_high_contrast_on_dark(css: str) -> None:
         value = "".join(ch * 2 for ch in value)
     red, green, blue = (int(value[i : i + 2], 16) for i in (0, 2, 4))
     luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue
-    assert luminance > 180, f"text too dark for a dark canvas: #{value}"
+    assert luminance < 90, f"text too light for the light paper canvas: #{value}"
 
 
 def test_winning_column_header_is_the_accent(css: str) -> None:
     head = rule_body(css, "body.luxury .why thead th.us", occurrence=0)
-    assert re.search(r"color:\s*#ff5a36", head, re.I), (
+    assert re.search(r"color:\s*#155dfc", head, re.I), (
         "the winning header lost the action accent"
     )
 
@@ -262,6 +262,10 @@ def test_v2_anchor_primary_button_keeps_white_label() -> None:
 
 def test_guide_step_titles_meet_aa_on_card() -> None:
     guide = (REPO_ROOT / "src" / "web" / "templates" / "guide.html").read_text(encoding="utf-8")
-    fg = re.search(r"\.step b \{[^}]*color:\s*(#[0-9a-fA-F]{6})", guide)
-    bg = re.search(r"--bg2:\s*(#[0-9a-fA-F]{6})", guide)
-    assert fg and bg and _ratio(fg.group(1), bg.group(1)) >= 4.5
+    def _six(h):
+        h = h.lstrip("#")
+        return "#" + (h if len(h) == 6 else "".join(c * 2 for c in h))
+
+    fg = re.search(r"\.step b \{[^}]*color:\s*(#[0-9a-fA-F]{3,6})", guide)
+    bg = re.search(r"--bg2:\s*(#[0-9a-fA-F]{3,6})", guide)
+    assert fg and bg and _ratio(_six(fg.group(1)), _six(bg.group(1))) >= 4.5

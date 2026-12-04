@@ -41,7 +41,7 @@
         </p>
     </div>
     <div class="flex items-center gap-3">
-        <button id="runCEO" class="btn inline-flex items-center gap-2 font-bold" style="background:var(--n-gold);color:#111;">
+        <button id="runCEO" class="btn inline-flex items-center gap-2 font-bold" style="background:var(--n-gold);color:#fff;">
             <i class="fas fa-chess-king"></i>
             {% if _lang == 'ar' %}<span>تشغيل دورة الرئيس التنفيذي</span>{% else %}<span data-inline>Run CEO cycle</span>{% endif %}
         </button>
@@ -80,9 +80,9 @@
         </div>
         <p class="text-xs mt-2 text-gray-400"><span id="kpi-revenue-sub"></span></p>
     </div>
-    <div class="bg-white rounded-2xl shadow p-6 border-t-4 border-amber-500">
+    <div class="bg-white rounded-2xl shadow p-6 border-t-4 border-[#155dfc]">
         <div class="flex items-center">
-            <div class="p-3 bg-amber-100 rounded-full"><i class="fas fa-tasks text-amber-600 text-2xl"></i></div>
+            <div class="p-3 bg-[#eaf0ff] rounded-full"><i class="fas fa-tasks text-[#155dfc] text-2xl"></i></div>
             <div class="mx-3">
                 <p class="text-sm text-gray-500">{% if _lang == 'ar' %}<span>مهام مفتوحة</span>{% else %}<span data-inline>Open Work</span>{% endif %}</p>
                 <p id="kpi-tasks" class="text-2xl font-bold text-gray-900">-</p>
@@ -117,7 +117,7 @@
   </div>
 </section>
 
-<div class="bg-gradient-to-r from-emerald-50 to-amber-50 rounded-2xl shadow border-t-4 border-amber-500 mb-8 p-6">
+<div class="bg-gradient-to-r from-emerald-50 to-[#eaf0ff] rounded-2xl shadow border-t-4 border-[#155dfc] mb-8 p-6">
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
             <h3 class="text-lg font-bold text-gray-900">
@@ -130,7 +130,7 @@
         <span id="rev-wave" class="px-2 py-1 text-xs font-bold rounded-full bg-white border border-gray-200 text-gray-700"></span>
     </div>
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-        <div class="bg-white rounded-2xl shadow p-4 border-t-2 border-amber-500">
+        <div class="bg-white rounded-2xl shadow p-4 border-t-2 border-[#155dfc]">
             <p class="text-xs text-gray-500">Target</p>
             <p id="rev-target" class="text-2xl font-bold text-gray-900">—</p>
         </div>
@@ -196,7 +196,7 @@
     <div class="bg-white rounded-2xl shadow">
         <div class="p-4 border-b border-gray-200 flex items-center justify-between">
             <h3 class="text-lg font-semibold text-gray-900">{% if _lang == 'ar' %}<span>المهام الموكلة</span>{% else %}<span data-inline>Tasks</span>{% endif %}</h3>
-            <button type="button" id="runQueuedTasks" class="text-xs font-bold px-3 py-2 rounded-lg text-white" style="background:#111111">{% if _lang == 'ar' %}<span>تنفيذ المهام المنتظرة</span>{% else %}<span data-inline>Run queued tasks</span>{% endif %}</button>
+            <button type="button" id="runQueuedTasks" class="text-xs font-bold px-3 py-2 rounded-lg text-white" style="background:#155dfc">{% if _lang == 'ar' %}<span>تنفيذ المهام المنتظرة</span>{% else %}<span data-inline>Run queued tasks</span>{% endif %}</button>
         </div>
         <div class="p-4" style="max-height:420px;overflow-y:auto;">
             <table class="w-full">
@@ -230,10 +230,10 @@
         const cls = opts[s] || 'bg-gray-100 text-gray-800';
         return `<span class="px-2 py-1 text-xs rounded-full ${cls}">${esc(s)}</span>`;
     };
-    const TASK_CLS = { queued:'bg-gray-100 text-gray-800', running:'bg-blue-100 text-blue-800', completed:'bg-green-100 text-green-800', failed:'bg-red-100 text-red-800', cancelled:'bg-gray-200 text-gray-600', escalated:'bg-orange-100 text-orange-800' };
-    const OPP_CLS = { open:'bg-blue-100 text-blue-800', assigned:'bg-yellow-100 text-yellow-800', won:'bg-green-100 text-green-800', dismissed:'bg-gray-200 text-gray-600' };
-    const DEC_CLS = { pending:'bg-yellow-100 text-yellow-800', resolved:'bg-green-100 text-green-800', failed:'bg-red-100 text-red-800' };
-    const TIER_CLS = { A:'bg-emerald-100 text-emerald-800', B:'bg-blue-100 text-blue-800', C:'bg-amber-100 text-amber-800', D:'bg-gray-100 text-gray-600' };
+    const TASK_CLS = { queued:'bg-gray-100 text-gray-800', running:'bg-blue-100 text-blue-800', completed:'bg-green-100 text-green-800', failed:'bg-red-100 text-red-800', cancelled:'bg-gray-200 text-gray-600', escalated:'bg-[#eaf0ff] text-[#155dfc]' };
+    const OPP_CLS = { open:'bg-blue-100 text-blue-800', assigned:'bg-[#eaf0ff] text-[#155dfc]', won:'bg-green-100 text-green-800', dismissed:'bg-gray-200 text-gray-600' };
+    const DEC_CLS = { pending:'bg-[#eaf0ff] text-[#155dfc]', resolved:'bg-green-100 text-green-800', failed:'bg-red-100 text-red-800' };
+    const TIER_CLS = { A:'bg-emerald-100 text-emerald-800', B:'bg-blue-100 text-blue-800', C:'bg-[#eaf0ff] text-[#155dfc]', D:'bg-gray-100 text-gray-600' };
 
     async function loadRevenue() {
         try {
@@ -287,7 +287,7 @@
                     ? `<button data-proposal="${esc(x.lead_id)}" class="text-xs font-bold px-2 py-1 rounded bg-purple-100 text-purple-800 hover:bg-purple-200">Prop</button>`
                     : '—';
                 const invoiceBtn = x.lead_id
-                    ? `<button data-invoice-package="${esc(x.offer)}" data-invoice-lead="${esc(x.lead_id)}" class="text-xs font-bold px-2 py-1 rounded bg-amber-100 text-amber-800 hover:bg-amber-200">Invoice</button>`
+                    ? `<button data-invoice-package="${esc(x.offer)}" data-invoice-lead="${esc(x.lead_id)}" class="text-xs font-bold px-2 py-1 rounded bg-[#eaf0ff] text-[#155dfc] hover:bg-[#eaf0ff]">Invoice</button>`
                     : '—';
                 return `<tr class="border-t border-gray-100">
                     <td class="p-2 text-gray-400">${i + 1}</td>

@@ -51,7 +51,7 @@ html body.nj.ag-glass-refined .ag-glass-backdrop::after {
   inset:0;
   content:"";
   background:
-    linear-gradient(var(--ag-frost-direction), rgba(249,250,251,.87), rgba(249,250,251,.49) 35%, rgba(249,250,251,.035) 72%),
+    linear-gradient(var(--ag-frost-direction), rgba(249,250,251,.87), rgba(249,250,251,.49) 35%, rgba(255,255,255,0.585) 72%),
     linear-gradient(to bottom, transparent 52%, rgba(242,243,245,.43) 75%, var(--ag-paper) 100%);
 }
 html body.nj.ag-glass-refined .ag-glass-backdrop .hero-bg {
@@ -121,7 +121,7 @@ html body.nj.ag-glass-refined main .hero .ng-hero-submit {min-width:44px;min-hei
   html body.nj.ag-glass-refined .nj-nav .links {display:none}
   html body.nj.ag-glass-refined main .hero .copy {width:min(100%,580px);padding-block:104px 25px}
   html body.nj.ag-glass-refined .ag-glass-backdrop::after {
-    background:linear-gradient(to bottom, rgba(249,250,251,.11), rgba(249,250,251,.78) 46%, var(--ag-paper) 100%);
+    background:linear-gradient(to bottom, rgba(255,255,255,0.66), rgba(249,250,251,.78) 46%, var(--ag-paper) 100%);
   }
   html body.nj.ag-glass-refined main .hero h1.display,
   html[lang="ar"] body.nj.ag-glass-refined main .hero h1.display {font-size:clamp(36px,9.6vw,60px)}
@@ -135,7 +135,7 @@ html body.nj.ag-glass-refined .ag-glass-refraction {
   position:absolute;
   inset:-10% -12% 2%;
   opacity:.58;
-  background:linear-gradient(122deg,transparent 26%,rgba(157,213,246,.28) 39%,rgba(255,255,255,.88) 44%,rgba(241,208,245,.41) 48%,rgba(248,238,222,.30) 53%,transparent 65%);
+  background:linear-gradient(122deg,transparent 26%,rgba(157,213,246,.28) 39%,rgba(255,255,255,.88) 44%,rgba(241,208,245,.41) 48%,rgba(21,93,252,0.25) 53%,transparent 65%);
   mask-image:radial-gradient(ellipse at 35% 42%,#000 9%,rgba(0,0,0,.75) 35%,transparent 70%);
 }
 html[dir="ltr"] body.nj.ag-glass-refined .ag-glass-refraction {mask-image:radial-gradient(ellipse at 68% 42%,#000 9%,rgba(0,0,0,.75) 35%,transparent 70%)}
@@ -183,10 +183,10 @@ html body.nj.ag-glass-refined #start-ceo {scroll-margin-block-start:100px}
 html body.nj.ag-glass-refined :is(#services,#team,#how,#integrations,#pricing) {
   background:radial-gradient(ellipse at var(--ag-light-x,24%) 47%,var(--ag-light,#edf3f8),transparent 70%),var(--ag-paper);
 }
-html body.nj.ag-glass-refined #team {--ag-light-x:80%;--ag-light:#eeecf6}
-html body.nj.ag-glass-refined #how {--ag-light:#eee7f8;--ag-light-x:50%}
-html body.nj.ag-glass-refined #integrations {--ag-light-x:76%;--ag-light:#eaf2f7}
-html body.nj.ag-glass-refined #pricing {--ag-light-x:42%;--ag-light:#f6efe7}
+html body.nj.ag-glass-refined #team {--ag-light-x:80%;--ag-light:#111}
+html body.nj.ag-glass-refined #how {--ag-light:#111;--ag-light-x:50%}
+html body.nj.ag-glass-refined #integrations {--ag-light-x:76%;--ag-light:#111}
+html body.nj.ag-glass-refined #pricing {--ag-light-x:42%;--ag-light:#111}
 html body.nj.ag-glass-refined #how .steps.flow {
   gap:0;
   isolation:isolate;
@@ -292,10 +292,10 @@ html body.nj.ag-glass-refined main .hero .portal {
 html body.nj.ag-glass-refined main .hero #heroCeo {
   border-color:var(--ag-ink);
   background:var(--ag-ink);
-  color:#fff;
+  color:#111;
   font-weight:600;
 }
-html body.nj.ag-glass-refined main .hero #heroCeo:hover {background:#30343a;color:#fff}
+html body.nj.ag-glass-refined main .hero #heroCeo:hover {background:#f0eee8;color:#111}
 html body.nj.ag-glass-refined main .hero .ng-app-bottom span {color:var(--ag-muted)}
 html body.nj.ag-glass-refined main .hero .ng-app-bottom strong {color:var(--ag-ink)}
 html body.nj.ag-glass-refined main .hero #heroCeo:focus-visible {

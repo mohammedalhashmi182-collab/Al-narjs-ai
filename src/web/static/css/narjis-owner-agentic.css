@@ -40,7 +40,7 @@
   --n-line-2: var(--ag-line-2);
   --n-online: var(--ag-ok);
   --n-danger: var(--ag-bad);
-  --n-warn: #b45309;
+  --n-warn: #155dfc;
   --n-accent: var(--ag-action);
   --n-accent-2: var(--ag-ink);
   --n-accent-soft: rgba(0, 0, 0, 0.12);
@@ -153,7 +153,7 @@ h1, h2, h3, h4 { font-weight: 300 !important; letter-spacing: -0.01em; color: va
 .n-sub { color: var(--ag-muted) !important; }
 a { color: inherit; }
 .text-blue-600, .hover\:text-blue-600:hover, .text-blue-700 { color: var(--ag-ink) !important; text-decoration-color: rgba(0, 0, 0, .25); }
-.text-yellow-600, .hover\:text-yellow-600:hover { color: #b45309 !important; }
+.text-\[\#155dfc\], .hover\:text-\[\#155dfc\]:hover { color: #155dfc !important; }
 .text-green-600, .text-green-700, .text-green-800, .hover\:text-green-600:hover { color: var(--ag-ok) !important; }
 .text-red-600, .text-red-700, .text-red-800, .hover\:text-red-600:hover { color: var(--ag-bad) !important; }
 
@@ -175,18 +175,18 @@ a { color: inherit; }
 }
 .btn-secondary:hover, .btn:hover { color: var(--ag-ink) !important; border-color: rgba(0, 0, 0, 0.22) !important; background: rgba(0, 0, 0, 0.03) !important; }
 .btn.btn-primary { background: var(--ag-action) !important; color: #fff !important; border-color: var(--ag-action) !important; }
-.bg-blue-100, .bg-yellow-100 { background: rgba(0, 0, 0, 0.05) !important; }
+.bg-blue-100, .bg-\[\#eaf0ff\] { background: rgba(0, 0, 0, 0.05) !important; }
 .bg-green-50, .bg-green-100 { background: var(--ag-ok-soft) !important; }
 .bg-red-50, .bg-red-100 { background: var(--ag-bad-soft) !important; }
 .hover\:bg-gray-50:hover, .hover\:bg-gray-100:hover, tr:hover { background: rgba(0, 0, 0, 0.02) !important; }
 .hover\:bg-black\/5:hover, .hover\:bg-black\/10:hover { background: rgba(0, 0, 0, 0.04) !important; }
 
 /* other Tailwind accent colours used by owner pages */
-.bg-purple-600, .bg-indigo-600, .bg-green-600, .bg-emerald-600, .bg-orange-500, .bg-orange-600, .bg-teal-600 {
+.bg-purple-600, .bg-indigo-600, .bg-green-600, .bg-emerald-600, .bg-\[\#155dfc\], .bg-\[\#155dfc\], .bg-teal-600 {
   background: var(--ag-action) !important; color: #fff !important; border-color: var(--ag-action) !important;
 }
 .hover\:bg-purple-700:hover, .hover\:bg-green-700:hover, .hover\:bg-indigo-700:hover { background: var(--ag-action-press) !important; }
-.text-purple-600, .text-indigo-600, .text-orange-500, .text-orange-600, .text-teal-600, .text-blue-500 { color: var(--ag-ink) !important; }
+.text-purple-600, .text-indigo-600, .text-\[\#155dfc\], .text-\[\#155dfc\], .text-teal-600, .text-blue-500 { color: var(--ag-ink) !important; }
 
 /* ---------- forms ---------- */
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea, .n-form input, .n-form select, .n-form textarea {

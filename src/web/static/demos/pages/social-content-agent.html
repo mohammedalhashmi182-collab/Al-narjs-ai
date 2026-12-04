@@ -22,7 +22,7 @@
 .sc-count{font-size:.74rem;color:var(--muted)}.sc-count.bad{color:var(--bad);font-weight:500}
 .sc-step{display:flex;gap:10px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:.88rem}
 .sc-step.run{border-color:var(--accent)}.sc-step.done{background:var(--ok-wash);border-color:transparent}
-.sc-lock{background:#111;color:#fff;border-radius:14px;padding:12px 16px;font-size:.88rem;display:flex;gap:10px;align-items:center}
+.sc-lock{background:#155dfc;color:#fff;border-radius:14px;padding:12px 16px;font-size:.88rem;display:flex;gap:10px;align-items:center}
 .sc-vp b{font-weight:500}
 </style>
 </head>
@@ -74,11 +74,11 @@
 <script src="/static/demos/demo.js?v=1"></script>
 <script>
 const $=ND.$,h=ND.h;
-const THEMES={roast:{e:'☕',g:['#ffe3d0','#f6b79a'],tags:['newroast','singleorigin','freshroasted'],tx:['Our new single-origin is in: notes of cocoa and orange peel.','Fresh off the roaster this morning.','A new roast just landed, and the whole shop smells amazing.']},
+const THEMES={roast:{e:'☕',g:['#d8dbe8','#a8b0c8'],tags:['newroast','singleorigin','freshroasted'],tx:['Our new single-origin is in: notes of cocoa and citrus peel.','Fresh off the roaster this morning.','A new roast just landed, and the whole shop smells amazing.']},
  brew:{e:'🫖',g:['#e6efe0','#b9d4ac'],tags:['brewguide','pourover','coffeetips'],tx:['Quick brew tip: water just off the boil, and a slow, steady pour.','Your pour-over deserves better water. Filtered works wonders.','Grind a touch finer if your cup tastes sour.']},
  behind:{e:'🌱',g:['#e0ecf3','#a9c8dc'],tags:['behindthescenes','roastery','smallbatch'],tx:['A peek behind the scenes: small batches, roasted by hand.','Roast day at the roastery. Quiet, warm, and a little bit noisy.','Meet the people behind your morning cup.']},
  community:{e:'🤝',g:['#f3e3f0','#d8a8cf'],tags:['community','localcoffee','supportlocal'],tx:['Thank you for making this a place people actually want to stay.','Saturday regulars, you make our week.','Your table, your cup, your corner of the shop.']},
- season:{e:'🍂',g:['#fbebc7','#f0c46a'],tags:['seasonal','coldbrew','newmenu'],tx:['The seasonal menu is here. Spiced, cozy, and limited.','Cold brew season has started, ready when you are.','A new seasonal drink, made for slow afternoons.']}};
+ season:{e:'🍂',g:['#eaf0ff','#60a5fa'],tags:['seasonal','coldbrew','newmenu'],tx:['The seasonal menu is here. Spiced, cozy, and limited.','Cold brew season has started, ready when you are.','A new seasonal drink, made for slow afternoons.']}};
 const PAST=[['Fresh batch, same careful hands ☕ Come say hi!','roast',[7,0]],['Slow mornings start here ☕🌿 #coffee #localcoffee','community',[7,0]],['Tip: grind fresher, taste better. #brewguide #coffeetips','brew',[6,0]],['New single-origin just landed ☕ #newroast #singleorigin','roast',[9,2]],['Behind the scenes at the roastery 🌱 #roastery #smallbatch','behind',[8,1]],['Thank you for 100 Saturdays of you being here 🤝 #community','community',[11,3]],['Pour-over made simple ☕ #pourover #brewguide','brew',[5,0]],['Cold brew is back 🍂 #coldbrew #seasonal','season',[10,2]],['Roast day ☕ #freshroasted #roastery','behind',[6,1]],['Small batch, big flavor ☕🌱 #smallbatch #newroast','roast',[8,1]],['Autumn menu is live 🍂 #newmenu #seasonal','season',[9,2]],['Your corner of the shop is waiting 🤝 #localcoffee','community',[7,1]]].map((p,i)=>({c:p[0],t:p[1],eng:[142,98,77,210,165,305,84,188,121,176,199,130][i]+[12,4,3,31,20,40,6,22,10,19,25,15][i]}));
 const emojis=s=>(s.match(/\p{Extended_Pictographic}/gu)||[]);const tagsOf=s=>(s.match(/#\w+/g)||[]);
 function profile(){const n=PAST.length;const len=Math.round(PAST.reduce((a,p)=>a+p.c.replace(/#\w+/g,'').trim().length,0)/n);const em=(PAST.reduce((a,p)=>a+emojis(p.c).length,0)/n).toFixed(1);const ht=(PAST.reduce((a,p)=>a+tagsOf(p.c).length,0)/n).toFixed(1);

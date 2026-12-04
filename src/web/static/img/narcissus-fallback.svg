@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" fill="none" aria-hidden="true">
   <defs>
-    <linearGradient id="stem" x1="200" y1="200" x2="200" y2="520"><stop stop-color="#1A2618"/><stop offset="1" stop-color="#0F1C12"/></linearGradient>
+    <linearGradient id="stem" x1="200" y1="200" x2="200" y2="520"><stop stop-color="#1A2618"/><stop offset="1" stop-color="#2d4a35"/></linearGradient>
     <linearGradient id="petal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fafafa"/><stop offset="1" stop-color="#e8e8e8"/></linearGradient>
-    <radialGradient id="cup" cx="50%" cy="30%" r="70%"><stop stop-color="#ff7a55"/><stop offset="1" stop-color="#c4361b"/></radialGradient>
+    <radialGradient id="cup" cx="50%" cy="30%" r="70%"><stop stop-color="#155dfc"/><stop offset="1" stop-color="#155dfc"/></radialGradient>
   </defs>
   <path d="M200 198 C198 305 204 410 198 510" stroke="url(#stem)" stroke-width="5" stroke-linecap="round"/>
   <path d="M197 328 C148 292 122 236 154 252 C178 266 190 304 197 328Z" fill="#1A2618"/>
@@ -15,10 +15,10 @@
     <g transform="rotate(240)"><path d="M0 6 C-16 28 -30 68 0 114 C30 68 16 28 0 6Z" fill="url(#petal)"/></g>
     <g transform="rotate(300)"><path d="M0 6 C-16 28 -30 68 0 114 C30 68 16 28 0 6Z" fill="url(#petal)"/></g>
     <ellipse cx="0" cy="10" rx="36" ry="22" fill="url(#cup)"/>
-    <ellipse cx="0" cy="6" rx="22" ry="13" fill="#FF5A36"/>
-    <ellipse cx="0" cy="2" rx="9" ry="6" fill="#c4361b"/>
-    <circle cx="-5" cy="8" r="2.2" fill="#FF5A36"/>
-    <circle cx="5" cy="8" r="2.2" fill="#FF5A36"/>
-    <circle cx="0" cy="3" r="2.2" fill="#FF5A36"/>
+    <ellipse cx="0" cy="6" rx="22" ry="13" fill="#155dfc"/>
+    <ellipse cx="0" cy="2" rx="9" ry="6" fill="#155dfc"/>
+    <circle cx="-5" cy="8" r="2.2" fill="#155dfc"/>
+    <circle cx="5" cy="8" r="2.2" fill="#155dfc"/>
+    <circle cx="0" cy="3" r="2.2" fill="#155dfc"/>
   </g>
 </svg>

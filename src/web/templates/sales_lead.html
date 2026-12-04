@@ -23,11 +23,11 @@
             <div class="bg-white rounded-2xl shadow p-6" id="next-action-card">
                 <h3 class="text-lg font-semibold text-gray-900 mb-3"><i class="fas fa-forward text-blue-600 me-2"></i>{% if _lang == 'ar' %}<span>الإجراء التالي</span>{% else %}<span data-inline>Next action</span>{% endif %}</h3>
                 <div class="grid sm:grid-cols-2 gap-3 text-sm" id="next-action-facts"></div>
-                <div id="next-action-missing" class="text-xs text-amber-700 mt-3"></div>
+                <div id="next-action-missing" class="text-xs text-[#155dfc] mt-3"></div>
             </div>
 
             <div class="bg-white rounded-2xl shadow p-6">
-                <h3 class="text-lg font-semibold text-gray-900 mb-3"><i class="fas fa-lightbulb text-amber-500 me-2"></i>{% if _lang == 'ar' %}<span>لماذا نستهدف هذه الشركة؟</span>{% else %}<span data-inline>Why this lead</span>{% endif %}</h3>
+                <h3 class="text-lg font-semibold text-gray-900 mb-3"><i class="fas fa-lightbulb text-[#155dfc] me-2"></i>{% if _lang == 'ar' %}<span>لماذا نستهدف هذه الشركة؟</span>{% else %}<span data-inline>Why this lead</span>{% endif %}</h3>
                 <ul id="reasons" class="list-disc ps-5 text-sm text-gray-700 space-y-1"></ul>
             </div>
 
@@ -62,7 +62,7 @@
                     <label class="text-xs text-gray-500">متابعة بعد (أيام)</label>
                     <div class="flex gap-2 mt-1">
                         <input id="followup-days" type="number" value="3" min="1" class="w-full border rounded px-2 py-1.5">
-                        <button id="btn-followup" class="px-3 py-1.5 rounded bg-amber-500 text-white text-sm whitespace-nowrap">جدولة</button>
+                        <button id="btn-followup" class="px-3 py-1.5 rounded bg-[#155dfc] text-white text-sm whitespace-nowrap">جدولة</button>
                     </div>
                 </div>
                 <button id="btn-dnc" class="w-full mt-3 px-3 py-2 rounded border border-red-300 text-red-700 text-sm">عدم التواصل (DO_NOT_CONTACT)</button>
@@ -85,7 +85,7 @@ const STATUSES = ["NEW","READY","CONTACTED","REPLIED","INTERESTED","DEMO","PROPO
 let current = null;
 
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function prBadge(p){const c=p==='HIGH'?'bg-red-100 text-red-700':p==='MEDIUM'?'bg-amber-100 text-amber-700':'bg-gray-100 text-gray-600';return `<span class="px-2 py-1 rounded-full text-xs font-bold ${c}">${p} · ${current.priority_score}</span>`;}
+function prBadge(p){const c=p==='HIGH'?'bg-red-100 text-red-700':p==='MEDIUM'?'bg-[#eaf0ff] text-[#155dfc]':'bg-gray-100 text-gray-600';return `<span class="px-2 py-1 rounded-full text-xs font-bold ${c}">${p} · ${current.priority_score}</span>`;}
 
 async function api(path,opts){const r=await fetch(path,opts);return r.json();}
 
@@ -147,7 +147,7 @@ function setMessage(draft){
 function renderEvents(events){
     const el=document.getElementById('events');
     if(!events||!events.length){el.innerHTML='<p class="text-gray-400">لا يوجد نشاط بعد</p>';return;}
-    el.innerHTML=events.map(e=>`<div class="border-s-2 ps-3" style="border-color:#e2c98a;">
+    el.innerHTML=events.map(e=>`<div class="border-s-2 ps-3" style="border-color:#c7d6fe;">
         <div class="text-xs text-gray-400">${e.created_at?new Date(e.created_at).toLocaleString():''} · ${esc(e.event_type)}</div>
         <div>${e.status_before?`<span class="text-gray-400">${esc(e.status_before)} →</span> `:''}${e.status_after?`<b>${esc(e.status_after)}</b>`:''}${e.note?` <span class="text-gray-600">${esc(e.note)}</span>`:''}</div>
         ${e.message?`<pre class="text-xs whitespace-pre-wrap bg-gray-50 border rounded p-2 mt-1" style="direction:rtl;">${esc(e.message)}</pre>`:''}

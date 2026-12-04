@@ -3,7 +3,7 @@
    production and is blocked by the site CSP anyway. */
 :root {
   --sx-ink: #12131C; --sx-ink-2: #3A4152; --sx-ink-3: #5B6274;
-  --sx-bg: #F4F6FB; --sx-accent: #FF5A36; --sx-accent-ink: #C2381A;
+  --sx-bg: #F4F6FB; --sx-accent: #155dfc; --sx-accent-ink: #155dfc;
   --sx-blue: #2F7FE0; --sx-sky: #0E8FD6;
   --sx-glass: rgba(255,255,255,.64); --sx-line: rgba(18,19,28,.09);
   --sx-r: 28px;
@@ -13,7 +13,7 @@ html { scroll-behavior: smooth; }
 body.sx {
   margin: 0; color: var(--sx-ink); font: 400 16px/1.75 "IBM Plex Sans Arabic", system-ui, sans-serif;
   background:
-    radial-gradient(900px 600px at 88% -5%, rgba(255,122,84,.26), transparent 60%),
+    radial-gradient(900px 600px at 88% -5%, rgba(21,93,252,0.26), transparent 60%),
     radial-gradient(800px 620px at 5% 10%, rgba(84,160,255,.24), transparent 62%),
     radial-gradient(700px 520px at 55% 45%, rgba(80,190,255,.14), transparent 60%),
     radial-gradient(760px 560px at 95% 75%, rgba(255,140,170,.16), transparent 60%),
@@ -50,7 +50,7 @@ img { max-width: 100%; }
 .sx-btn:hover { transform: translateY(-1px); }
 .sx-btn-lg { min-height: 54px; padding: 14px 26px; font-size: 17px; }
 .sx-btn-dark { background: var(--sx-ink); color: #fff; box-shadow: 0 12px 28px rgba(18,19,28,.22); }
-.sx-btn-accent { background: var(--sx-accent); color: var(--sx-ink); box-shadow: 0 12px 28px rgba(255,90,54,.30); }
+.sx-btn-accent { background: var(--sx-accent); color: var(--sx-ink); box-shadow: 0 12px 28px rgba(21,93,252,0.3); }
 .sx-btn-ghost { background: #fff; color: var(--sx-ink); border: 1px solid var(--sx-line); }
 .sx-btn-glass { background: rgba(255,255,255,.75); color: var(--sx-ink); border: 1px solid rgba(255,255,255,.95); }
 .sx-btn-line { background: transparent; color: var(--sx-ink); border: 1.5px solid var(--sx-ink); }
@@ -58,9 +58,9 @@ img { max-width: 100%; }
 /* hero */
 .sx-hero { position: relative; overflow: hidden; margin-top: 24px; border-radius: 44px; padding: clamp(28px, 5vw, 64px); display: flex; flex-wrap: wrap; gap: 32px; align-items: center; min-height: 620px;
   background:
-    radial-gradient(380px 380px at 28% 62%, rgba(255,248,246,.95), rgba(255,214,206,.5) 40%, transparent 70%),
-    radial-gradient(1100px 340px at 50% 114%, #E9B27E 0%, #D98F5E 40%, transparent 72%),
-    linear-gradient(180deg, #5FA8F2 0%, #8CC3F6 32%, #CFE3F4 55%, #FFD0D6 76%, #FF9F7C 100%);
+    radial-gradient(380px 380px at 28% 62%, rgba(255,248,246,.95), #eaf0ff 40%, transparent 70%),
+    radial-gradient(1100px 340px at 50% 114%, #155dfc 0%, #155dfc 40%, transparent 72%),
+    linear-gradient(180deg, #5FA8F2 0%, #8CC3F6 32%, #CFE3F4 55%, #FFD0D6 76%, #155dfc 100%);
   box-shadow: 0 40px 100px rgba(40,60,110,.18); }
 .sx-hero-copy { flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 18px; position: relative; }
 .sx-pill { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; padding: 7px 14px; border-radius: 999px; font-size: 14px; }
@@ -97,7 +97,7 @@ img { max-width: 100%; }
 .sx-demo-out { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .sx-out-head { display: flex; justify-content: space-between; align-items: center; }
 .sx-copy { font: inherit; font-size: 13px; min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--sx-line); background: #fff; cursor: pointer; }
-.sx-out { flex: 1; margin: 0; min-height: 220px; white-space: pre-wrap; word-wrap: break-word; font: inherit; font-size: 16px; line-height: 1.9; background: #fff; border-radius: 22px; padding: 18px; border: 1px solid rgba(255,90,54,.28); }
+.sx-out { flex: 1; margin: 0; min-height: 220px; white-space: pre-wrap; word-wrap: break-word; font: inherit; font-size: 16px; line-height: 1.9; background: #fff; border-radius: 22px; padding: 18px; border: 1px solid rgba(21,93,252,0.28); }
 .sx-demo-msg { margin: 0; font-size: 14px; color: var(--sx-accent-ink); }
 
 /* solutions */
@@ -107,7 +107,7 @@ img { max-width: 100%; }
 .sx-sol ul { margin: 0; padding-inline-start: 20px; color: var(--sx-ink-2); }
 .sx-ico { width: 52px; height: 52px; border-radius: 18px; display: grid; place-items: center; }
 .sx-ico svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.sx-ico-orange { background: linear-gradient(140deg, #FF5A36, #FF9A7A); }
+.sx-ico-orange { background: linear-gradient(140deg, #155dfc, #155dfc); }
 .sx-ico-blue { background: linear-gradient(140deg, #2F7FE0, #8CC4FF); }
 
 /* pricing */

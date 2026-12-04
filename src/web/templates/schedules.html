@@ -39,7 +39,7 @@
 </div>
 
 <!-- Create/Edit Modal -->
-<div id="schedule-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+<div id="schedule-modal" class="fixed inset-0 bg-blue-600 bg-opacity-50 hidden items-center justify-center z-50">
     <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
         <div class="p-4 border-b border-gray-200 flex justify-between items-center">
             <h3 id="modal-title" class="text-lg font-semibold">Create Schedule</h3>
@@ -105,7 +105,7 @@
 </div>
 
 <!-- Schedule Detail Modal -->
-<div id="detail-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+<div id="detail-modal" class="fixed inset-0 bg-blue-600 bg-opacity-50 hidden items-center justify-center z-50">
     <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
         <div class="p-4 border-b border-gray-200 flex justify-between items-center">
             <h3 id="detail-title" class="text-lg font-semibold">Schedule Details</h3>
@@ -160,7 +160,7 @@
                             <i class="fas fa-eye"></i>
                         </button>
                         <button onclick="toggleSchedule('${s.id}', ${s.next_run_time ? 'true' : 'false'})" 
-                                class="p-2 text-gray-500 hover:text-yellow-600" title="${s.next_run_time ? 'Disable' : 'Enable'}">
+                                class="p-2 text-gray-500 hover:text-[#155dfc]" title="${s.next_run_time ? 'Disable' : 'Enable'}">
                             <i class="fas ${s.next_run_time ? 'fa-pause' : 'fa-play'}"></i>
                         </button>
                         <button onclick="deleteSchedule('${s.id}')" class="p-2 text-gray-500 hover:text-red-600" title="Delete">

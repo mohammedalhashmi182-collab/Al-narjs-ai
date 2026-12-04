@@ -9,7 +9,7 @@ body.pf-page { margin: 0; background: #F5F4F0; color: #111; min-height: 100vh; }
 .pf-back:hover { color: #111; }
 .pf-foot { margin-top: 28px; font-size: .85rem; color: #57534e; line-height: 2; }
 .pf-foot a { color: #57534e; }
-.pf-page a:focus-visible { outline: 3px solid #ff5a36; outline-offset: 2px; }
+.pf-page a:focus-visible { outline: 3px solid #155dfc; outline-offset: 2px; }
 .pf-page .pf-name, .pf-page .pf-cta h2 { font-weight: 400; }
 .pf-page .pf-desc, .pf-page .pf-lead, .pf-page .pf-note, .pf-page .pf-cta p { font-weight: 300; }
 .pf-wrap { max-width: 72rem; margin: 0 auto; }
@@ -46,18 +46,18 @@ body.pf-page { margin: 0; background: #F5F4F0; color: #111; min-height: 100vh; }
 .pf-btn {
   display: inline-flex; align-items: center; justify-content: center;
   padding: 11px 22px; border-radius: 12px; font-weight: 400; font-size: .95rem;
-  background: #111; color: #fff !important; text-decoration: none !important;
-  border: 1px solid #111; transition: background .2s ease;
+  background: #155dfc; color: #fff !important; text-decoration: none !important;
+  border: 1px solid #155dfc; transition: background .2s ease;
 }
-.pf-btn:hover { background: #333; }
-.pf-btn:focus-visible, .pf-btn-alt:focus-visible { outline: 3px solid #ff5a36; outline-offset: 2px; }
+.pf-btn:hover { background: #155dfc; }
+.pf-btn:focus-visible, .pf-btn-alt:focus-visible { outline: 3px solid #155dfc; outline-offset: 2px; }
 .pf-btn-alt {
   display: inline-flex; align-items: center; justify-content: center;
   padding: 11px 22px; border-radius: 12px; font-weight: 400; font-size: .95rem;
   background: #fff; color: #111 !important; text-decoration: none !important;
   border: 1px solid rgba(17, 17, 17, .18); transition: border-color .2s ease;
 }
-.pf-btn-alt:hover { border-color: #111; }
+.pf-btn-alt:hover { border-color: #e5e5e5; }
 .pf-cta {
   margin-top: 36px; padding: 28px; border-radius: 16px; text-align: center;
   background: #fff; border: 1px solid rgba(17, 17, 17, .08);

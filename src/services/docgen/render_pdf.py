@@ -52,18 +52,18 @@ body {{
   line-height: 1.7;
 }}
 header {{
-  background: #141414;
+  background: #155dfc;
   color: #f6f5f4;
   padding: 18px 20px 14px;
-  border-bottom: 6px solid #ff5a36;
+  border-bottom: 6px solid #155dfc;
 }}
 header .brand {{ font-size: 12pt; letter-spacing: 0; margin: 0 0 6px; }}
 header h1 {{ font-size: 26pt; line-height: 1.25; margin: 0; font-weight: 700; color: #f6f5f4; }}
 header p {{ margin: 8px 0 0; color: #b9b8c0; font-size: 11pt; }}
 main {{ padding: 16px 4px 0; }}
-h2 {{ font-size: 16pt; color: #ff5a36; margin: 16px 0 8px; }}
+h2 {{ font-size: 16pt; color: #155dfc; margin: 16px 0 8px; }}
 table {{ width: 100%; border-collapse: collapse; margin-top: 6px; }}
-th {{ background: #ff5a36; color: #141414; text-align: right; padding: 8px 10px; font-size: 11pt; }}
+th {{ background: #155dfc; color: #fff; text-align: right; padding: 8px 10px; font-size: 11pt; }}
 td {{ border-bottom: 1px solid #e7e5e4; padding: 7px 10px; vertical-align: top; }}
 td.num {{ direction: ltr; unicode-bidi: isolate; text-align: left; font-weight: 700; }}
 ul {{ margin: 0; padding-inline-start: 18px; }}
