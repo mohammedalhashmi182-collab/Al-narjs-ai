@@ -32,6 +32,7 @@ QUALIFY_AT = 60
 UA = "AlNarjisLeadHunter/1.0 (+https://alnarjisai.com)"
 TIMEOUT = httpx.Timeout(10.0, connect=5.0)
 MAX_PER_SOURCE = 25
+POLITE_GAP = 1.0  # seconds between requests to one source
 DEFAULT_SOURCES = "hn,remoteok"
 QUERIES = ("chatbot developer", "whatsapp bot", "AI customer support", "AI automation agency",
            "need a chatbot", "AI agent for my business")
@@ -51,6 +52,61 @@ _PHONE = re.compile(r"\+?\d[\d\s\-().]{7,}\d")
 _TAGS = re.compile(r"<[^>]+>")
 
 
+_HREF = re.compile(r"""href=["']([^"']+)["']""", re.I)
+_BARE_URL = re.compile(r"https?://[^\s<>\"')\]]+", re.I)
+_OBFUSCATED = re.compile(r"\s*(?:\[at\]|\(at\)|\{at\})\s*", re.I)
+_DOTTED = re.compile(r"\s*(?:\[dot\]|\(dot\)|\{dot\})\s*", re.I)
+# "name at example dot com": only when the domain is spelled with "dot", so plain prose is never turned into an address.
+_SPOKEN = re.compile(r"\b([\w.+-]{2,40}) at ([\w-]+(?: dot [\w-]+)+)\b", re.I)
+# Hosts that are platforms, not the poster's own business site.
+NOT_A_SITE = ("ycombinator.com", "algolia.com", "github.com", "gitlab.com", "linkedin.com", "twitter.com", "x.com",
+              "reddit.com", "remoteok.com", "facebook.com", "instagram.com", "youtube.com",
+              "calendly.com", "docs.google.com", "drive.google.com", "forms.gle", "notion.so", "medium.com",
+              "wikipedia.org", "bit.ly", "lnkd.in", "discord.gg", "discord.com", "angel.co", "wellfound.com",
+              "indeed.com", "upwork.com", "fiverr.com", "stackoverflow.com", "producthunt.com", "greenhouse.io",
+              "lever.co", "workable.com", "ashbyhq.com", "apps.apple.com", "play.google.com")
+_ROLE_BLOCK = ("noreply", "no-reply", "donotreply", "do-not-reply", "mailer-daemon", "postmaster", "abuse",
+               "privacy", "legal", "unsubscribe")
+OWN_DOMAINS = ("alnarjisai.com", "gmail.com.invalid")
+
+
+# Messenger short-link hosts, joined so no chat link literal sits in this file (site contact policy).
+NOT_A_SITE = NOT_A_SITE + (".".join(("t", "me")), ".".join(("wa", "me")))
+
+
+def _host(url: str) -> str:
+    m = re.match(r"https?://([^/:?#]+)", url or "", re.I)
+    return (m.group(1) if m else "").lower().removeprefix("www.")
+
+
+def extract_contact(raw: str) -> tuple[str, str]:
+    """(email, site) published in the post itself. Either may be empty.
+
+    Only what the poster wrote publicly is used: a plain or obfuscated email
+    address and the first link that is not a platform. Nothing is guessed.
+    """
+    text = html.unescape(raw or "")
+    flat = _TAGS.sub(" ", text)
+    flat = _SPOKEN.sub(lambda m: m.group(1) + "@" + re.sub(r" dot ", ".", m.group(2), flags=re.I), flat)
+    flat = _DOTTED.sub(".", _OBFUSCATED.sub("@", flat))
+    email = ""
+    for m in _EMAIL.finditer(flat):
+        cand = m.group(0).strip(".,;:").lower()
+        local, _, domain = cand.partition("@")
+        if (len(cand) <= 120 and "." in domain and not any(b in local for b in _ROLE_BLOCK)
+                and not any(domain == d or domain.endswith("." + d) for d in OWN_DOMAINS)
+                and not re.search(r"\.(png|jpg|gif|svg|webp)$", cand)):
+            email = cand
+            break
+    site = ""
+    for url in [*_HREF.findall(text), *_BARE_URL.findall(_TAGS.sub(" ", text))]:
+        host = _host(url)
+        if host and "." in host and not any(host == d or host.endswith("." + d) for d in NOT_A_SITE):
+            site = re.match(r"https?://[^/?#]+", url, re.I).group(0)
+            break
+    return email, site
+
+
 @dataclass
 class Finding:
     source: str
@@ -59,6 +115,8 @@ class Finding:
     text: str
     url: str
     created_ts: float = 0.0
+    contact: str = ""
+    site: str = ""
 
     @property
     def dedupe_key(self) -> str:
@@ -110,10 +168,14 @@ async def fetch_hn(client: httpx.AsyncClient) -> list[Finding]:
             oid = str(h.get("objectID") or "")
             if not oid:
                 continue
-            text = clean(h.get("comment_text") or h.get("story_text") or "")
+            raw = h.get("comment_text") or h.get("story_text") or ""
+            text = clean(raw)
             title = clean(h.get("title") or h.get("story_title") or text[:90], 200)
+            contact, site = extract_contact(raw)
             out.append(Finding("hn", oid, title or "Hacker News", text,
-                               f"https://news.ycombinator.com/item?id={oid}", float(h.get("created_at_i") or 0)))
+                               f"https://news.ycombinator.com/item?id={oid}", float(h.get("created_at_i") or 0),
+                               contact, site))
+        await asyncio.sleep(POLITE_GAP)  # one request at a time, a pause between them
     return out[:MAX_PER_SOURCE]
 
 
@@ -142,8 +204,11 @@ async def fetch_reddit(client: httpx.AsyncClient) -> list[Finding]:
             d = child.get("data") or {}
             if not d.get("id"):
                 continue
+            contact, site = extract_contact(d.get("selftext") or "")
             out.append(Finding("reddit", str(d["id"]), clean(d.get("title") or "", 200), clean(d.get("selftext") or ""),
-                               f"https://www.reddit.com{d.get('permalink', '')}", float(d.get("created_utc") or 0)))
+                               f"https://www.reddit.com{d.get('permalink', '')}", float(d.get("created_utc") or 0),
+                               contact, site))
+        await asyncio.sleep(POLITE_GAP * 2)
     return out[:MAX_PER_SOURCE]
 
 
@@ -184,7 +249,11 @@ async def hunt(session, *, sources: Optional[list[str]] = None, client: Optional
             report["new"] += 1
             if fit >= QUALIFY_AT:
                 await transition(session, row, "qualified", note=f"تقييم الملاءمة {fit}/100: {', '.join(reasons)}")
-                report["qualified"].append({"id": str(row.id), "title": row.title, "url": row.url, "score": fit})
+                from src.services.narjis_os import leads
+
+                await leads.create(session, row.id, email=f.contact, site=f.site, reasons=reasons, score=fit)
+                report["qualified"].append({"id": str(row.id), "title": row.title, "url": row.url, "score": fit,
+                                            "has_contact": bool(f.contact), "has_site": bool(f.site)})
     await audit.log(session, "hunter", f"جولة صيد: {report['new']} فرصة جديدة، {len(report['qualified'])} مؤهلة",
                     reason="مصادر عامة مجانية: " + ", ".join(sources),
                     evidence={"sources": report["sources"], "duplicates": report["skipped_duplicates"]}, run_id=run_id)

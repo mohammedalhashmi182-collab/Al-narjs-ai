@@ -1,17 +1,17 @@
 {% extends "base.html" %}
 {# Al-Narjis OS: the owner's view of the agent team. Saudi Arabic, owner-only.
-   Shows the team and hand-offs, a new client mission, the pipeline, the
-   money-only approval queue, the global lead board, demos and the audit log. #}
+   Shows what the team did on its own today, the money-only approval queue, the
+   «ready to send» messages, the team, the pipeline, the lead board and the audit log. #}
 {% block title %}منصة النرجس | فريق الوكلاء{% endblock %}
 {% block page_title %}منصة النرجس — فريق الوكلاء{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="/static/css/narjis-os.css?v=20261204b">
+<link rel="stylesheet" href="/static/css/narjis-os.css?v=20261205">
 <div class="nos" id="nos" dir="rtl">
   <section class="nos-hero">
     <div>
       <span class="nos-eyebrow">AL-NARJIS OS</span>
       <h1 class="nos-h1">فريقك يشتغل لحاله، ويرجع لك بس في الفلوس.</h1>
-      <p class="nos-mut">ستة وكلاء بحالة مشتركة: يصطادون العملاء، يحللون مواقعهم، يبنون لهم بوت تجريبي، يكتبون عرضاً بهوية النرجس، والناقد يراجعه قبل ما يطلع. ولا شي يُرسل لأي أحد من هنا.</p>
+      <p class="nos-mut">ستة وكلاء يشتغلون كل ساعة بدون أمرك: يصطادون الطلبات العلنية، يحللون مواقع أصحابها، يبنون لهم بوت تجريبي، يكتبون عرضاً بهوية النرجس والناقد يراجعه، وبعدها يرسلون رسالة واحدة محترمة (بالبريد فقط، حد أقصى ١٠ باليوم). يوقفون عندك بس لو فيه فلوس.</p>
     </div>
     <div class="nos-actions">
       <button type="button" class="nos-qa" id="nosRefresh">تحديث</button>
@@ -19,6 +19,22 @@
       <a class="nos-qa" href="/demo/bot/alnarjis" target="_blank" rel="noopener">بوت تجريبي لموقعنا</a>
       <a class="nos-qa" href="/owner">لوحة المالك</a>
     </div>
+  </section>
+
+  <section class="nos-card nos-wide" aria-labelledby="todayT">
+    <h2 class="nos-h2" id="todayT">اللي سوّاه الفريق لحاله اليوم</h2>
+    <p class="nos-mut" id="nosCycle" role="status"></p>
+    <p class="nos-mut" id="nosSendStatus"></p>
+    <div class="nos-counts" id="nosCounts"></div>
+    <h3 class="nos-h3">جاهز للإرسال <b id="nosReadyCount"></b></h3>
+    <p class="nos-mut">رسائل مراجَعة جودتها وتنتظر الإرسال (ما فيه قناة بريد، أو وصلنا الحد اليومي). انسخها وأرسلها من بريدنا، وبعدها اضغط «أرسلتها».</p>
+    <div id="nosReady" class="nos-list"></div>
+    <h3 class="nos-h3">أُرسل اليوم</h3>
+    <div id="nosSent" class="nos-list"></div>
+    <h3 class="nos-h3">طلبات جديدة اليوم</h3>
+    <div id="nosTodayLeads" class="nos-list"></div>
+    <h3 class="nos-h3">عروض وبوتات اليوم</h3>
+    <div id="nosTodayWork" class="nos-list"></div>
   </section>
 
   <section class="nos-card nos-wide" aria-labelledby="teamT">
@@ -38,7 +54,7 @@
 
   <div class="nos-grid">
     <section class="nos-card" aria-labelledby="runT">
-      <h2 class="nos-h2" id="runT">مهمة جديدة لعميل</h2>
+      <h2 class="nos-h2" id="runT">مهمة يدوية (اختياري)</h2>
       <form id="nosRun" class="nos-form">
         <label>رابط موقع العميل<input name="url" type="text" required maxlength="300" placeholder="example.com" dir="ltr"></label>
         <label>اسم العميل (اختياري)<input name="company_name" type="text" maxlength="80"></label>
@@ -77,7 +93,7 @@
     <section class="nos-card nos-wide" aria-labelledby="huntT">
       <h2 class="nos-h2" id="huntT">صيد العملاء حول العالم</h2>
       <p class="nos-mut" id="nosHuntSources"></p>
-      <button type="button" class="nos-btn" id="nosHunt">اصطد الآن</button>
+      <button type="button" class="nos-btn" id="nosHunt">اصطد الآن (اختياري، يصطاد لحاله كل ساعة)</button>
       <p class="nos-mut" id="nosHuntMsg" role="status" aria-live="polite"></p>
       <div class="nos-scroll" tabindex="0" role="region" aria-labelledby="huntT"><table class="nos-t">
         <thead><tr><th scope="col">الفرصة</th><th scope="col">المصدر</th><th scope="col">الملاءمة</th><th scope="col">الحالة</th><th scope="col"></th></tr></thead>
@@ -98,5 +114,5 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="/static/js/narjis-os.js?v=20261204" defer></script>
+<script src="/static/js/narjis-os.js?v=20261205" defer></script>
 {% endblock %}

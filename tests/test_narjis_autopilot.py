@@ -1,0 +1,294 @@
+"""Al-Narjis OS autopilot: hourly hunt -> pipeline -> capped, audited outreach; money-only owner stops."""
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+import httpx
+import pytest
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import StaticPool
+
+from src.core.owner_auth import make_session_token
+from src.db.session import Base
+from src.models import Decision
+from src.models.orchestration import MarketOpportunity
+from src.services import client_brand, live_demo, schedule_service
+from src.services.narjis_os import audit, autopilot, crawler, hunter, leads, outreach
+from tests.test_narjis_os import FAQ_HTML, SITE_HTML, _site_transport  # noqa: F401
+
+
+@pytest.fixture
+async def maker():
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    yield async_sessionmaker(engine, expire_on_commit=False)
+    await engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def _env(monkeypatch):
+    live_demo.reset_limits()
+
+    async def _public(host):
+        return None
+
+    monkeypatch.setattr(client_brand, "_assert_public", _public)
+    monkeypatch.setenv("NARJIS_DEMO_LLM", "0")
+    monkeypatch.setenv("NARJIS_HUNTER_SOURCES", "hn")
+    monkeypatch.setattr(hunter, "POLITE_GAP", 0)
+    real = crawler.crawl
+
+    async def fake(url, *, max_pages=crawler.MAX_PAGES, client=None):
+        async with httpx.AsyncClient(transport=_site_transport()) as c:
+            return await real(url, max_pages=max_pages, client=c)
+
+    monkeypatch.setattr(crawler, "crawl", fake)
+    yield
+    live_demo.reset_limits()
+
+
+def _findings(items):
+    async def fetch(client):
+        return items
+    return fetch
+
+
+def _finding(i, *, email="", site="", text=None, title=None):
+    import time
+
+    return hunter.Finding(
+        "hn", f"id{i}", title or f"Looking for a chatbot developer for WhatsApp customer support {i}",
+        text or "We are looking for a chatbot developer. WhatsApp customer support automation. Need help.",
+        f"https://news.ycombinator.com/item?id={i}", float(time.time()), email, site)
+
+
+class Sink:
+    def __init__(self, ok=True):
+        self.sent, self.ok = [], ok
+
+    async def __call__(self, to, msg):
+        self.sent.append((to, msg))
+        return self.ok
+
+
+# ----------------------------------------------------------------- contact extraction
+def test_extract_contact_uses_only_what_the_poster_published():
+    raw = ('Hiring a chatbot dev. Mail jobs at rosecafe dot sa or ahmad@rosecafe.sa. '
+           '<a href="https://news.ycombinator.com/item?id=1">hn</a> <a href="https://github.com/x/y">gh</a> '
+           '<a href="https://www.rosecafe.sa/menu?x=1">our site</a>')
+    email, site = hunter.extract_contact(raw)
+    assert email == "jobs@rosecafe.sa" and site == "https://www.rosecafe.sa"
+    assert hunter.extract_contact("We were looking at stripe.com and want a chatbot")[0] == ""
+    assert hunter.extract_contact("mail ahmad@rosecafe.sa")[0] == "ahmad@rosecafe.sa"
+    assert hunter.extract_contact("write to dev [at] shop [dot] example")[0] == "dev@shop.example"
+    assert hunter.extract_contact("noreply@shop.example or hello@alnarjisai.com") == ("", "")
+    assert hunter.extract_contact("no contact here https://linkedin.com/in/x") == ("", "")
+
+
+async def test_hunt_keeps_the_contact_only_on_the_private_card(maker, monkeypatch):
+    monkeypatch.setitem(hunter.FETCHERS, "hn", _findings([_finding(1, email="a@rose.sa", site="https://rose.example.sa")]))
+    async with maker() as s:
+        rep = await hunter.hunt(s)
+        await s.commit()
+        opp = (await s.execute(select(MarketOpportunity))).scalar_one()
+        card = await leads.get(s, opp.id)
+        trail = await audit.recent(s)
+    assert rep["qualified"][0]["has_contact"] and rep["qualified"][0]["has_site"]
+    assert "a@rose.sa" not in (opp.summary or "") and card.evidence["email"] == "a@rose.sa"
+    assert card.actor == "narjis-lead" and all("a@rose.sa" not in str(r) for r in trail)
+
+
+# ----------------------------------------------------------------- the message
+def test_messages_pass_the_critic_in_both_languages_and_never_use_whatsapp():
+    for lang in ("en", "ar"):
+        msg = outreach.compose(lang=lang, post_url="https://news.ycombinator.com/item?id=1", reasons=["chatbot", "whatsapp"],
+                               site="https://rose.example.sa", company="Rose Cafe",
+                               proposal_url="https://alnarjisai.com/proposal/abc", demo_url="https://alnarjisai.com/demo/bot/rose",
+                               plan_name="Bidaya", monthly_sar=790)
+        assert outreach.check(msg)["passed"], (lang, outreach.check(msg))
+        assert "wa.me" not in msg["body"] and "karma" not in msg["body"].lower()
+        generic = outreach.compose(lang=lang, post_url="https://x.example/p", reasons=[])
+        assert outreach.check(generic)["passed"] and "/demo/bot/alnarjis" in generic["body"]
+
+
+def test_the_critic_blocks_a_made_up_price_or_a_missing_link():
+    msg = outreach.compose(lang="en", post_url="https://x.example/p", reasons=["chatbot"],
+                           proposal_url="https://alnarjisai.com/proposal/abc", demo_url="https://alnarjisai.com/demo/bot/r",
+                           plan_name="Bidaya", monthly_sar=333)
+    assert not outreach.check(msg)["passed"]
+    msg = outreach.compose(lang="en", post_url="https://x.example/p", reasons=[], proposal_url="https://alnarjisai.com/proposal/abc",
+                           demo_url="https://alnarjisai.com/demo/bot/r")
+    msg["body"] = msg["body"].replace("/proposal/abc", "/x")
+    assert "missing_links" in outreach.check(msg)["issues"]
+
+
+# ----------------------------------------------------------------- the hourly cycle
+async def test_cycle_hunts_runs_the_pipeline_and_sends_one_message_per_lead(maker, monkeypatch):
+    items = [_finding(1, email="ahmad@rose.example.sa", site="https://rose.example.sa"),
+             _finding(2, email="ahmad@rose.example.sa", site="https://rose.example.sa")]  # same address twice
+    monkeypatch.setitem(hunter.FETCHERS, "hn", _findings(items))
+    sink = Sink()
+    report = await autopilot.run_cycle(maker, None, sender=sink, force_hunt=True)
+    assert report["new"] == 2 and report["runs"] == 2 and report["sent"] == 1
+    assert len(sink.sent) == 1 and sink.sent[0][0] == "ahmad@rose.example.sa"
+    body = sink.sent[0][1]["body"]
+    assert "/proposal/" in body and "/demo/bot/" in body and "wa.me" not in body
+    async with maker() as s:
+        states = {o.dedupe_key: o.state for o in (await s.execute(select(MarketOpportunity))).scalars()}
+        trail = [d.decision for d in (await s.execute(select(Decision).where(Decision.actor.like("narjis-os:%")))).scalars()]
+        today = await autopilot.today(s)
+    assert sorted(states.values()) == ["contacted", "qualified"]
+    assert any("أُرسل العرض" in t for t in trail) and any("دورة الفريق" in t for t in trail)
+    assert today["counts"]["sent"] == 1 and today["counts"]["leads"] == 2 and today["counts"]["demos"] >= 1
+    # Next hour: nothing new, no second message to the same lead.
+    again = await autopilot.run_cycle(maker, None, sender=sink)
+    assert again["sent"] == 0 and len(sink.sent) == 1 and again["hunt_skipped"] is True
+
+
+async def test_no_sending_channel_queues_ready_to_send_and_the_owner_can_mark_it(maker, monkeypatch):
+    monkeypatch.setitem(hunter.FETCHERS, "hn", _findings([_finding(1, email="sara@rose.example.sa", site="https://rose.example.sa")]))
+    monkeypatch.setattr(outreach, "channel_ready", lambda: False)
+    report = await autopilot.run_cycle(maker, None, force_hunt=True)
+    assert report["sent"] == 0 and report["held"] == 1
+    async with maker() as s:
+        t = await autopilot.today(s)
+        opp_id = t["ready_to_send"][0]["opp"]
+    assert t["outreach"]["will_send"] is False and t["ready_to_send"][0]["hold"] == "no_channel"
+    assert "/proposal/" in t["ready_to_send"][0]["body"]
+    from src.main import app
+
+    app.state.session_factory = maker
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test",
+                                 cookies={"narjis_owner": make_session_token()}) as c:
+        ov = (await c.get("/api/owner/os/overview")).json()
+        assert ov["today"]["counts"]["ready_to_send"] == 1 and ov["today"]["schedule"]["cron"] == "17 * * * *"
+        assert (await c.post(f"/api/owner/os/outreach/{opp_id}", json={"action": "sent"})).status_code == 200
+        assert (await c.post(f"/api/owner/os/outreach/{opp_id}", json={"action": "sent"})).status_code == 409
+        page = await c.get("/owner/os")
+        assert "اللي سوّاه الفريق لحاله اليوم" in page.text and "جاهز للإرسال" in page.text
+    async with maker() as s:
+        assert (await autopilot.today(s))["counts"]["ready_to_send"] == 0
+
+
+async def test_lead_without_a_site_gets_the_generic_reply_with_our_own_demo(maker, monkeypatch):
+    monkeypatch.setitem(hunter.FETCHERS, "hn", _findings([_finding(1, email="x@nosite.example")]))
+    sink = Sink()
+    report = await autopilot.run_cycle(maker, None, sender=sink, force_hunt=True)
+    assert report["runs"] == 0 and report["sent"] == 1
+    assert "/demo/bot/alnarjis" in sink.sent[0][1]["body"] and "/proposal/" not in sink.sent[0][1]["body"]
+
+
+async def test_lead_without_a_published_email_is_never_contacted(maker, monkeypatch):
+    monkeypatch.setitem(hunter.FETCHERS, "hn", _findings([_finding(1, site="https://rose.example.sa")]))
+    sink = Sink()
+    report = await autopilot.run_cycle(maker, None, sender=sink, force_hunt=True)
+    assert report["runs"] == 1 and report["sent"] == 0 and report["held"] == 0 and not sink.sent
+    async with maker() as s:
+        assert (await autopilot.today(s))["counts"]["proposals"] == 1
+
+
+async def test_daily_cap_is_ten_and_the_rest_wait_for_tomorrow(maker, monkeypatch):
+    async with maker() as s:
+        for i in range(10):
+            opp = MarketOpportunity(dedupe_key=f"k{i}", source="hunter:hn", title=f"t{i}", state="contacted")
+            s.add(opp)
+            await s.flush()
+            c = await leads.create(s, opp.id, email=f"u{i}@x.example")
+            leads.update(c, state="done", outreach="sent", sent_at=datetime.now(UTC).isoformat())
+        await s.commit()
+    monkeypatch.setitem(hunter.FETCHERS, "hn", _findings([_finding(99, email="late@x.example", site="https://rose.example.sa")]))
+    sink = Sink()
+    report = await autopilot.run_cycle(maker, None, sender=sink, force_hunt=True)
+    assert report["sent"] == 0 and report["held"] == 1 and not sink.sent
+    async with maker() as s:
+        assert await leads.sent_today(s) == 10
+        card = next(c for c in await leads.all_cards(s) if c.evidence.get("email") == "late@x.example")
+        assert card.evidence["hold"] == "cap" and card.evidence["outreach"] == "ready"
+
+
+async def test_switching_autosend_off_holds_everything(maker, monkeypatch):
+    monkeypatch.setenv("NARJIS_AUTOSEND", "0")
+    monkeypatch.setitem(hunter.FETCHERS, "hn", _findings([_finding(1, email="a@x.example", site="https://rose.example.sa")]))
+    sink = Sink()
+    report = await autopilot.run_cycle(maker, None, sender=sink, force_hunt=True)
+    assert report["sent"] == 0 and report["held"] == 1 and not sink.sent
+
+
+async def test_a_failing_source_does_not_stop_the_cycle(maker, monkeypatch):
+    async def boom(client):
+        raise RuntimeError("source down")
+
+    monkeypatch.setitem(hunter.FETCHERS, "hn", boom)
+    report = await autopilot.run_cycle(maker, None, force_hunt=True)
+    assert report["status"] == "ok" and report["new"] == 0 and report["sources"]["hn"]["ok"] is False
+
+
+# ----------------------------------------------------------------- schedule + guards
+def test_schedule_is_hourly_in_riyadh_time_and_pauses_with_the_kill_switch():
+    from src.services import automation_switch
+
+    assert autopilot.SCHEDULE_CRON == "17 * * * *"
+    nxt = autopilot.next_run(datetime(2026, 12, 5, 10, 30, tzinfo=UTC))
+    assert nxt.endswith("+03:00") and nxt.startswith("2026-12-05T14:17")
+    assert automation_switch.blocks("narjis_autopilot", True) and not automation_switch.blocks("narjis_autopilot", False)
+
+
+async def test_ensure_schedule_registers_once_and_the_dispatcher_runs_it(maker, monkeypatch):
+    added = []
+
+    class FakeScheduler:
+        session_factory = maker
+
+        async def add_schedule(self, cfg):
+            added.append(cfg)
+            return "id"
+
+    await autopilot.ensure_schedule(FakeScheduler())
+    cfg = added[0]
+    assert cfg.target_type == "narjis_autopilot" and cfg.cron_expression == "17 * * * *" and cfg.timezone == "Asia/Riyadh"
+    called = {}
+
+    async def fake_cycle(factory, provider, **kw):
+        called["ok"] = True
+        return {"status": "ok", "errors": 0, "sent": 0}
+
+    async def fake_factory():
+        return maker
+
+    monkeypatch.setattr(autopilot, "run_cycle", fake_cycle)
+    import src.db.session as dbs
+
+    monkeypatch.setattr(dbs, "get_session_factory", fake_factory)
+    res = await schedule_service._run_narjis_autopilot()
+    assert called["ok"] and res["status"] == "ok"
+
+
+async def test_cron_endpoint_needs_the_existing_secret(maker, monkeypatch):
+    from src.main import app
+
+    app.state.session_factory = maker
+    started = []
+
+    async def fake_cycle(factory, provider, **kw):
+        started.append(1)
+        return {}
+
+    monkeypatch.setattr(autopilot, "run_cycle", fake_cycle)
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        monkeypatch.delenv("CRON_SECRET", raising=False)
+        assert (await c.post("/webhooks/cron/narjis-os")).status_code == 503
+        monkeypatch.setenv("CRON_SECRET", "s3cret-for-tests")
+        assert (await c.post("/webhooks/cron/narjis-os", headers={"x-cron-secret": "nope"})).status_code == 401
+        ok = await c.post("/webhooks/cron/narjis-os", headers={"authorization": "Bearer s3cret-for-tests"})
+        assert ok.status_code == 202
+
+
+async def test_whatsapp_is_never_a_channel():
+    assert outreach.status()["whatsapp"] == "never"
+    import inspect
+
+    assert "whatsapp" not in inspect.getsource(outreach._send).lower()

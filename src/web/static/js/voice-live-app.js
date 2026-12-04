@@ -144,6 +144,7 @@
     card.classList.add(name === "connecting" ? "ready" : name);
     card.classList.toggle("call-active", speechActive || name === "connecting" || !!socket);
     if (name === "connecting") card.classList.add("connecting");
+    if (window.NarjisOrb) window.NarjisOrb.setMode(name);
     status.textContent = chatOpen && name !== "thinking" ? T.textChat : name === "listening" && isMuted() ? T.muted : ST[name];
     updateWave();
   }
@@ -153,6 +154,7 @@
   function updateWave() {
     const signal = chatOpen || (motion && motion.matches) ? null : mode === "speaking" ? outAnalyser
       : mode === "listening" && !isMuted() ? micAnalyser : null;
+    if (window.NarjisOrb) window.NarjisOrb.setSignal(mode === "speaking" ? outAnalyser : mode === "listening" && !isMuted() ? micAnalyser : null);
     if (signal !== waveSignal) {
       waveSignal = signal;
       waveData = signal ? new Uint8Array(signal.frequencyBinCount) : null;

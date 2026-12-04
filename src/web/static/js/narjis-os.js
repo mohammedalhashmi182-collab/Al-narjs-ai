@@ -150,8 +150,88 @@
     });
   }
 
+  var HOLD_AR = { no_channel: "ما فيه قناة بريد مفعّلة", cap: "وصلنا الحد اليومي (١٠)", disabled: "الإرسال التلقائي موقوف",
+    send_failed: "فشل الإرسال، نعيد المحاولة" };
+  var RESULT_AR = { ready: "عرض + بوت جاهزين", no_site: "بدون موقع (رد عام)", failed: "تعذّر تحليل الموقع",
+    awaiting_owner: "بانتظار اعتمادك المالي", needs_review: "يحتاج مراجعة جودة" };
+  function fmtTime(iso) {
+    if (!iso) return "—";
+    try { return new Date(iso).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh", hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }); }
+    catch (e) { return iso; }
+  }
+  function copyText(text, btn) {
+    var done = function () { var o = btn.textContent; btn.textContent = "تم النسخ ✓"; setTimeout(function () { btn.textContent = o; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {});
+  }
+  function renderToday(t) {
+    t = t || {};
+    var c = t.counts || {}, o = t.outreach || {};
+    var last = t.last_cycle;
+    $("nosCycle").textContent = "الجدولة: " + ((t.schedule || {}).every || "كل ساعة") + " (بتوقيت الرياض). آخر دورة: " +
+      (last ? fmtTime(last.at) + " — فرص جديدة " + (last.new || 0) + "، مهام " + (last.runs || 0) + "، أُرسل " + (last.sent || 0) : "ما اشتغلت للحين") +
+      ". الدورة الجاية: " + fmtTime(t.next_run) + ". دورات اليوم: " + (t.cycles_today || 0) + ".";
+    $("nosSendStatus").textContent = o.will_send
+      ? "الإرسال: شغّال بالبريد (قناة الموقع الحالية)، رسالة واحدة لكل صاحب طلب، وبحد أقصى " + (o.daily_cap || 10) + " باليوم. واتساب ما يُستخدم أبداً."
+      : "الإرسال: " + (o.enabled === false ? "موقوف بإعداد NARJIS_AUTOSEND" : "ما فيه قناة بريد مفعّلة") +
+        " — الرسائل تنتظر في «جاهز للإرسال» وأنت ترسلها من بريدك.";
+    var box = $("nosCounts"); box.textContent = "";
+    [["leads", "طلبات جديدة"], ["demos", "بوتات"], ["proposals", "عروض"], ["sent", "أُرسل"], ["ready_to_send", "جاهز للإرسال"]].forEach(function (k) {
+      var d = el("div", "nos-count"); d.appendChild(el("b", "", String(c[k[0]] || 0))); d.appendChild(el("span", "", k[1])); box.appendChild(d);
+    });
+    var ready = t.ready_to_send || [];
+    $("nosReadyCount").textContent = ready.length ? "(" + ready.length + ")" : "";
+    var rb = $("nosReady"); rb.textContent = "";
+    if (!ready.length) rb.appendChild(el("p", "nos-mut", "ما فيه رسائل معلّقة."));
+    ready.forEach(function (r) {
+      var it = el("div", "nos-item");
+      it.appendChild(link(r.url || "#", r.title));
+      it.appendChild(el("small", "nos-mut", " · " + (HOLD_AR[r.hold] || "جاهزة") + " · جودة " + (r.quality || "—") + "/100"));
+      it.appendChild(el("div", "nos-mut", "إلى: " + (r.email || "")));
+      it.appendChild(el("div", "", "العنوان: " + (r.subject || "")));
+      it.appendChild(el("div", "nos-msg", r.body || ""));
+      var row = el("div", "nos-row");
+      var cp = el("button", "nos-mini", "نسخ الرسالة"); cp.type = "button";
+      cp.addEventListener("click", function () { copyText((r.subject || "") + "\n\n" + (r.body || ""), cp); });
+      var ok = el("button", "nos-mini ok", "أرسلتها"); ok.type = "button";
+      var no = el("button", "nos-mini bad", "أسقطها"); no.type = "button";
+      ok.addEventListener("click", function () { mark(r.opp, "sent", ok, no); });
+      no.addEventListener("click", function () { mark(r.opp, "skip", ok, no); });
+      row.appendChild(cp); row.appendChild(ok); row.appendChild(no); it.appendChild(row); rb.appendChild(it);
+    });
+    var sb = $("nosSent"); sb.textContent = "";
+    if (!(t.sent || []).length) sb.appendChild(el("p", "nos-mut", "ما أُرسل شي اليوم."));
+    (t.sent || []).forEach(function (r) {
+      var it = el("div", "nos-item"); it.appendChild(link(r.url || "#", r.title));
+      it.appendChild(el("small", "nos-mut", " · إلى " + r.to + " · " + fmtTime(r.sent_at))); sb.appendChild(it);
+    });
+    var lb = $("nosTodayLeads"); lb.textContent = "";
+    if (!(t.leads || []).length) lb.appendChild(el("p", "nos-mut", "ما فيه طلبات مؤهلة جديدة اليوم للحين."));
+    (t.leads || []).forEach(function (r) {
+      var it = el("div", "nos-item"); it.appendChild(link(r.url || "#", r.title));
+      it.appendChild(el("small", "nos-mut", " · " + (r.score == null ? "" : r.score + "/100 · ") + (r.has_site ? "له موقع" : "بدون موقع") +
+        (r.has_email ? " · بريد منشور" : " · بدون بريد") + " · " + (RESULT_AR[r.result] || (r.state === "new" ? "بانتظار الدورة" : r.state || "")))); lb.appendChild(it);
+    });
+    var wb = $("nosTodayWork"); wb.textContent = "";
+    var work = (t.proposals || []).length + (t.demos || []).length;
+    if (!work) wb.appendChild(el("p", "nos-mut", "ما انبنى شي اليوم للحين."));
+    (t.proposals || []).forEach(function (r) {
+      var it = el("div", "nos-item"); it.appendChild(link("/api/owner/os/proposal/" + encodeURIComponent(r.proposal_path.split("/").pop()), "عرض: " + (r.client || r.url || "")));
+      it.appendChild(el("small", "nos-mut", " · " + r.status_ar + " · جودة " + (r.quality == null ? "—" : r.quality))); wb.appendChild(it);
+    });
+    (t.demos || []).forEach(function (d) {
+      var it = el("div", "nos-item"); it.appendChild(link("/demo/bot/" + encodeURIComponent(d.slug), "بوت: " + d.company));
+      it.appendChild(el("small", "nos-mut", " · " + d.pages + " صفحة")); wb.appendChild(it);
+    });
+  }
+  function mark(opp, action, b1, b2) {
+    b1.disabled = b2.disabled = true;
+    api("/api/owner/os/outreach/" + encodeURIComponent(opp), { method: "POST", body: JSON.stringify({ action: action }) })
+      .then(load).catch(function () { b1.disabled = b2.disabled = false; });
+  }
+
   function load() {
     return api("/api/owner/os/overview").then(function (d) {
+      renderToday(d.today);
       renderRuns(d.runs || []); renderApprovals(d.approvals || []); renderLeads(d.leads || []);
       renderDemos(d.demos || []); renderAudit(d.audit || []);
       var c = d.config || {};

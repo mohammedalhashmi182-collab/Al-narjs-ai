@@ -23,6 +23,7 @@ CATCHUP_WINDOW: dict[str, timedelta] = {
     "ceo_engine.daily": timedelta(hours=20),
     "ceo_engine.intraday": timedelta(hours=5),
     "owner-daily-digest": timedelta(hours=10),
+    "narjis-os-autopilot": timedelta(hours=2),
 }
 GRACE = timedelta(minutes=2)
 _LOOKBACK = timedelta(hours=26)
