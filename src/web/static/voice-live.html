@@ -41,7 +41,7 @@
 </nav>
 <main>
  <div class="video voice-stage" id="vid" role="img" aria-label="موجات تفاعل مستشار النرجس الصوتي">
-  <div class="voice-orb gem" data-narjis-gem><img class="voice-diamond" src="/static/logo-512.webp" alt="" width="148" height="148"></div>
+  <div class="voice-orb"><canvas id="voiceOrb" width="320" height="320" aria-hidden="true"><img class="voice-diamond" src="/static/logo-512.webp" alt="" width="148" height="148"></canvas></div>
   <div class="voice-stage-ribbon" aria-hidden="true">
    <i style="--ng-wave-index:0;--ng-wave-height:12px" aria-hidden="true"></i>
    <i style="--ng-wave-index:1;--ng-wave-height:14px" aria-hidden="true"></i>
@@ -130,5 +130,6 @@
  <span class="en-only">If the call cannot start: <a href="/en/consult">Continue by chat</a> · <a href="/en/privacy">Privacy</a></span>
 </p>
 <script src="/static/js/narjis-diamond.js" defer></script>
-<script src="/static/js/voice-live-app.js?v=neutral-20261127"></script>
+<script src="/static/js/narjis-orb.js?v=orb-20261205"></script>
+<script src="/static/js/voice-live-app.js?v=orb-20261205"></script>
 </body></html>
