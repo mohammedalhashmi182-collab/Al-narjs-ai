@@ -33,7 +33,7 @@ Description = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
 ]
 RIYADH = ZoneInfo("Asia/Riyadh")
-RESERVED_DOMAINS = ("alnarjisai.com", "karmaai.online")
+RESERVED_DOMAINS = ("alnarjisai.com",)
 DOMAIN_RE = re.compile(
     r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})"
 )
