@@ -1,0 +1,283 @@
+"""The CEO's hourly loop. No owner click needed; only money waits for the owner.
+
+Every cycle (cron ``17 * * * *`` Asia/Riyadh, inside the existing web service,
+no new service and nothing paid):
+
+1. hunter   - free public sources, politely paced, deduplicated.
+2. ceo      - for each new qualified lead (at most ``MAX_PER_CYCLE``): run the full
+              pipeline (analyse the lead's own site, build the demo bot, write the
+              proposal, critic loop). A lead with no site gets the generic reply.
+3. outreach - one quality-checked email per lead who published a contact email,
+              at most ``DAILY_CAP`` a day, only through the existing email
+              sender; otherwise the message waits as «جاهز للإرسال» on /owner/os.
+
+The owner kill switch (``automation_switch``) pauses this job like every other.
+"""
+from __future__ import annotations
+
+import asyncio
+from datetime import UTC, datetime, timedelta
+from typing import Any, Optional
+from uuid import UUID, uuid4
+
+from sqlalchemy import select
+
+from src.services.narjis_os import audit, hunter, leads, orchestrator, outreach
+from src.utils.logger import get_logger
+
+logger = get_logger(__name__)
+
+SCHEDULE_NAME = "narjis-os-autopilot"
+SCHEDULE_CRON = "17 * * * *"  # every hour at :17, Asia/Riyadh
+MAX_PER_CYCLE = 3
+MIN_HUNT_GAP = timedelta(minutes=45)
+CYCLE_ACTOR = "narjis-cycle"
+_LOCK = asyncio.Lock()
+
+
+async def ensure_schedule(scheduler) -> None:
+    from src.automation.scheduler import ScheduleConfig
+    from src.models import Schedule
+
+    try:
+        async with scheduler.session_factory() as session:
+            exists = (await session.execute(select(Schedule).where(Schedule.name == SCHEDULE_NAME))).scalar_one_or_none()
+        if exists is not None:
+            return
+        await scheduler.add_schedule(ScheduleConfig(
+            name=SCHEDULE_NAME, target_type="narjis_autopilot", target_id=uuid4(), payload={},
+            cron_expression=SCHEDULE_CRON, timezone="Asia/Riyadh"))
+    except Exception:  # noqa: BLE001 - never crash startup
+        logger.warning("Could not register the Al-Narjis OS autopilot schedule")
+
+
+async def last_cycle(session) -> Optional[dict]:
+    from src.models import Decision
+
+    row = (await session.execute(select(Decision).where(Decision.actor == CYCLE_ACTOR)
+                                 .order_by(Decision.created_at.desc()).limit(1))).scalar_one_or_none()
+    if row is None:
+        return None
+    return {"at": row.created_at.isoformat() if row.created_at else None, **(row.evidence or {})}
+
+
+async def _record_cycle(session, report: dict) -> None:
+    from src.models import Decision
+
+    session.add(Decision(id=uuid4(), decision="cycle", evidence=audit.scrub(report), actor=CYCLE_ACTOR, status="done"))
+    await session.flush()
+
+
+def _mission_need(opp, card_ev: dict) -> str:
+    return f"{opp.title}. {', '.join(card_ev.get('reasons') or [])}"[:400]
+
+
+async def _process_lead(session_factory, provider, card_id, report: dict) -> None:
+    """One lead end to end. Failures stay inside this lead."""
+    from src.models import Decision, WorkflowExecution
+    from src.models.orchestration import MarketOpportunity
+
+    async with session_factory() as s:
+        card = (await s.execute(select(Decision).where(Decision.id == card_id))).scalar_one()
+        ev = dict(card.evidence or {})
+        opp = (await s.execute(select(MarketOpportunity).where(MarketOpportunity.id == UUID(ev["opp"])))).scalar_one()
+        site, email = ev.get("site") or "", ev.get("email") or ""
+        leads.update(card, state="processing")
+        await audit.log(s, "ceo", f"فرصة جديدة مؤهلة: {opp.title[:90]}", reason=("لها موقع" if site else "بدون موقع منشور")
+                        + ("، وفيها بريد منشور" if email else ""), evidence={"opp": ev["opp"], "score": ev.get("score")})
+        await s.commit()
+        title, summary, reasons = opp.title, opp.summary or "", ev.get("reasons") or []
+        need = _mission_need(opp, ev)
+
+    run_id = None
+    status = "no_site"
+    if site:
+        run_id = await orchestrator.start(session_factory, provider, url=site, need=need, opportunity_id=ev["opp"],
+                                          background=False, trigger="autopilot")
+        report["runs"] += 1
+        async with session_factory() as s:
+            ex = (await s.execute(select(WorkflowExecution).where(WorkflowExecution.id == UUID(run_id)))).scalar_one()
+            status = (ex.context or {}).get("status") or ex.status
+    async with session_factory() as s:
+        card = (await s.execute(select(Decision).where(Decision.id == card_id))).scalar_one()
+        opp = (await s.execute(select(MarketOpportunity).where(MarketOpportunity.id == UUID(ev["opp"])))).scalar_one()
+        lang = outreach.language_of(title, summary)
+        post_url = opp.url or ""
+        msg = None
+        if status == "ready" and run_id:
+            ex = (await s.execute(select(WorkflowExecution).where(WorkflowExecution.id == UUID(run_id)))).scalar_one()
+            p = (ex.context or {}).get("proposal") or {}
+            demo = ((ex.context or {}).get("state") or {}).get("demo") or {}
+            if demo.get("path"):
+                msg = outreach.compose(
+                    lang=lang, post_url=post_url, reasons=reasons, site=site,
+                    company=((ex.context or {}).get("state") or {}).get("profile", {}).get("company_name", ""),
+                    proposal_url=f"{outreach.SITE}/proposal/{p['token']}", demo_url=f"{outreach.SITE}{demo['path']}",
+                    plan_name=(p.get("offer") or {}).get("plan_name", ""),
+                    monthly_sar=int((p.get("offer") or {}).get("monthly_halalas") or 0) // 100 or None)
+        if msg is None and status in ("no_site", "failed"):
+            msg = outreach.compose(lang=lang, post_url=post_url, reasons=reasons)  # generic reply, our own demo
+        ev_changes: dict[str, Any] = {"state": "done", "result": status, "run_id": run_id}
+        if msg is not None:
+            verdict = outreach.check(msg)
+            ev_changes["message_quality"] = verdict["score"]
+            await audit.log(s, "critic", f"مراجعة رسالة التواصل: {verdict['score']}/100" + (" ✓" if verdict["passed"] else ""),
+                            reason="، ".join(verdict["issues"]) or "لا ملاحظات", status="done" if verdict["passed"] else "revise")
+            if verdict["passed"] and (card.evidence or {}).get("email"):
+                ev_changes.update(message=msg, outreach="ready")
+                report["ready"] += 1
+            elif not verdict["passed"]:
+                ev_changes["outreach"] = "skipped"
+                ev_changes["hold"] = "message_failed_quality"
+        leads.update(card, **ev_changes)
+        await s.commit()
+
+
+async def run_cycle(session_factory, provider: Any = None, *, force_hunt: bool = False, sender=None,
+                    max_leads: int = MAX_PER_CYCLE) -> dict:
+    """One full pass. Safe to call twice: a second call while one runs returns immediately."""
+    from src.models import Decision
+    from src.models.orchestration import MarketOpportunity
+
+    if _LOCK.locked():
+        return {"status": "busy"}
+    async with _LOCK:
+        report: dict[str, Any] = {"status": "ok", "hunted": 0, "new": 0, "qualified": 0, "runs": 0, "ready": 0,
+                                  "sent": 0, "held": 0, "errors": 0, "hunt_skipped": False}
+        now = datetime.now(UTC)
+        async with session_factory() as s:
+            last = await last_cycle(s)
+            recent_hunt = False
+            if last and last.get("at") and not force_hunt:
+                try:
+                    at = datetime.fromisoformat(last["at"])
+                    recent_hunt = (now - (at if at.tzinfo else at.replace(tzinfo=UTC))) < MIN_HUNT_GAP
+                except ValueError:
+                    pass
+            if recent_hunt:
+                report["hunt_skipped"] = True
+            else:
+                try:
+                    h = await hunter.hunt(s)
+                    report.update(hunted=sum(v.get("found", 0) for v in h["sources"].values()),
+                                  new=h["new"], qualified=len(h["qualified"]))
+                    report["sources"] = h["sources"]
+                except Exception as exc:  # noqa: BLE001 - a source outage must not stop the team
+                    report["errors"] += 1
+                    await audit.log(s, "hunter", "تعذّرت جولة الصيد", reason=type(exc).__name__, status="failed")
+            # Qualified opportunities that never got a card (hunted before the loop existed).
+            known = {(c.evidence or {}).get("opp") for c in await leads.all_cards(s, 500)}
+            for o in (await s.execute(select(MarketOpportunity).where(
+                    MarketOpportunity.state == "qualified", MarketOpportunity.source.like("hunter:%"))
+                    .order_by(MarketOpportunity.created_at.desc()).limit(50))).scalars().all():
+                if str(o.id) not in known:
+                    await leads.create(s, o.id, reasons=[], score=None)
+            await s.commit()
+            todo = [c.id for c in reversed(await leads.all_cards(s, 300)) if (c.evidence or {}).get("state") == "new"]
+        for card_id in todo[:max_leads]:
+            try:
+                await _process_lead(session_factory, provider, card_id, report)
+            except Exception as exc:  # noqa: BLE001
+                report["errors"] += 1
+                logger.warning("autopilot lead failed: %s", type(exc).__name__)
+                async with session_factory() as s:
+                    card = (await s.execute(select(Decision).where(Decision.id == card_id))).scalar_one_or_none()
+                    if card is not None:
+                        leads.update(card, state="done", result="failed")
+                        await audit.log(s, "ceo", "تعذّرت معالجة فرصة", reason=type(exc).__name__, status="failed")
+                        await s.commit()
+        report["backlog"] = max(0, len(todo) - max_leads)
+        # Outreach: oldest ready first, until the daily cap.
+        async with session_factory() as s:
+            for card in reversed(await leads.all_cards(s, 300)):
+                ev = card.evidence or {}
+                if ev.get("outreach") != "ready":
+                    continue
+                opp = (await s.execute(select(MarketOpportunity).where(MarketOpportunity.id == UUID(ev["opp"])))).scalar_one_or_none()
+                if opp is None:
+                    continue
+                try:
+                    res = await outreach.attempt(s, card, opp, sender=sender)
+                except Exception as exc:  # noqa: BLE001
+                    report["errors"] += 1
+                    logger.warning("outreach failed: %s", type(exc).__name__)
+                    continue
+                if res == "sent":
+                    report["sent"] += 1
+                elif res == "ready":
+                    report["held"] += 1
+            await s.commit()
+            report["sent_today"] = await leads.sent_today(s)
+            await audit.log(s, "ceo", f"دورة الفريق: {report['new']} فرصة جديدة، {report['runs']} مهمة، {report['sent']} رسالة أُرسلت",
+                            reason=(f"{report['held']} جاهزة تنتظر الإرسال" if report["held"] else "لا شي معلّق"),
+                            evidence={k: report[k] for k in ("hunted", "new", "qualified", "runs", "ready", "sent", "held", "errors")})
+            await _record_cycle(s, report)
+            await s.commit()
+        return report
+
+
+def next_run(now: Optional[datetime] = None) -> str:
+    """Next top-of-the-hour :17 in Asia/Riyadh (ISO, with offset)."""
+    now = (now or datetime.now(UTC)).astimezone(leads.RIYADH)
+    nxt = now.replace(minute=17, second=0, microsecond=0)
+    if nxt <= now:
+        nxt += timedelta(hours=1)
+    return nxt.isoformat()
+
+
+def _mask(email: str) -> str:
+    local, _, domain = (email or "").partition("@")
+    return (local[:2] + "***@" + domain) if domain else ""
+
+
+async def today(session, now: Optional[datetime] = None) -> dict:
+    """What the team did on its own today (Riyadh day). Numbers come only from stored rows."""
+    from src.models import Decision
+    from src.models.orchestration import MarketOpportunity
+    from src.services.narjis_os import bot_factory
+
+    start = leads.riyadh_day_start(now)
+    cards = await leads.all_cards(session, 500)
+    opp_ids = [UUID(c.evidence["opp"]) for c in cards if (c.evidence or {}).get("opp")]
+    opps = {}
+    if opp_ids:
+        opps = {o.id: o for o in (await session.execute(
+            select(MarketOpportunity).where(MarketOpportunity.id.in_(opp_ids)))).scalars().all()}
+
+    def item(c) -> dict:
+        ev = c.evidence or {}
+        o = opps.get(UUID(ev["opp"])) if ev.get("opp") else None
+        return {"opp": ev.get("opp"), "title": (o.title if o else "—"), "url": (o.url if o else None),
+                "score": ev.get("score"), "has_site": bool(ev.get("site")), "has_email": bool(ev.get("email")),
+                "state": ev.get("state"), "result": ev.get("result"), "outreach": ev.get("outreach"),
+                "hold": ev.get("hold"), "run_id": ev.get("run_id")}
+
+    def created_today(c) -> bool:
+        return leads.is_today(c.created_at, now)
+
+    new_leads = [item(c) for c in cards if created_today(c)]
+    ready = []
+    for c in cards:
+        ev = c.evidence or {}
+        if ev.get("outreach") == "ready":
+            msg = ev.get("message") or {}
+            ready.append({**item(c), "email": ev.get("email"), "subject": msg.get("subject"), "body": msg.get("body"),
+                          "quality": ev.get("message_quality")})
+    sent = [{**item(c), "to": _mask((c.evidence or {}).get("email", "")), "sent_at": (c.evidence or {}).get("sent_at")}
+            for c in cards if (c.evidence or {}).get("outreach") in ("sent", "sent_manual")
+            and leads.is_today((c.evidence or {}).get("sent_at"), now)]
+    runs = [r for r in await orchestrator.runs(session, limit=60) if leads.is_today(r.get("created_at"), now)]
+    demos = [d for d in await bot_factory.list_demos(session, limit=60) if leads.is_today(d.get("created_at"), now)]
+    cycles = (await session.execute(select(Decision).where(Decision.actor == CYCLE_ACTOR, Decision.created_at >= start)
+                                    .order_by(Decision.created_at.desc()).limit(48))).scalars().all()
+    last = await last_cycle(session)
+    return {
+        "cycles_today": len(cycles), "last_cycle": last, "next_run": next_run(now),
+        "schedule": {"cron": SCHEDULE_CRON, "timezone": "Asia/Riyadh", "every": "كل ساعة (الدقيقة 17)"},
+        "leads": new_leads, "demos": demos,
+        "proposals": [r for r in runs if r.get("proposal_path")],
+        "sent": sent, "ready_to_send": ready,
+        "counts": {"leads": len(new_leads), "demos": len(demos), "proposals": len([r for r in runs if r.get("proposal_path")]),
+                   "sent": len(sent), "ready_to_send": len(ready), "daily_cap": outreach.DAILY_CAP},
+        "outreach": outreach.status(),
+    }
