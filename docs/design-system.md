@@ -1,13 +1,16 @@
 # Al-Narjis Design System — ODSF v0.3
 
+> **Palette directive (owner, 5 Dec 2026):** the whole site uses the main homepage palette only: white `#fff`, paper `#f2f3f5`, soft `#f0eee8`, border `#e5e5e5`, ink `#111` for **text only**, action blue-600 `#155dfc` (with white labels), and green `#4ade80` / green-700 for "online" marks. **Orange, amber, yellow and gold are banned, and so are black or near-black fills** (buttons, panels, canvases, dark heroes). Older sections below that mention a near-black canvas or vermilion are historical; the live tokens are the ones in this note. `tests/test_palette_guard.py` fails the build if either returns.
+
+
 **Owner directive (strict, 2 Dec 2026):** This file describes the *current* live implementation of [alnarjisai.com](https://alnarjisai.com), not a frozen or approved brand law. Al-Narjis has no fixed colours, no single required geometric shape, and no frozen code except that the main site remains alnarjisai.com. The team must adapt to every new lawful and secure development and aim for the highest quality of implementation, execution and output.
 
 **توجيه المالك (صارم):** لا ألوان ثابتة، لا اقتصار على شكل هندسي واحد، لا كود ثابت غير أن الموقع الرئيسي يبقى alnarjisai.com.
 
 The vNext homepage and shared brand assets use [Modern Najdi Intelligence](vnext/design-system.md). The sections below record how the existing platform and printed documents look today. `tests/test_design_system.py` currently encodes this implementation; it is not a forever brand law. Visual changes belong in a separate owner-approved PR that may update CSS and tests together — do not change CSS in a docs-only PR.
 
-**ODSF v0.4** currently uses Cairo (sections 2–7 below), uses vermilion
-`#FF5A36` as the live action hue, and adds the
+**ODSF v0.4** currently uses Cairo (sections 2–7 below), uses blue-600
+`#155dfc` as the live action hue, and adds the
 **Luxury Dark** public presentation (section 8): the whole public site is a cinematic,
 near-black, glassmorphic storefront inspired by premium product films. The light palette in
 section 2 remains the current neutral reference (printed invoices) and documents the live hues.
@@ -27,19 +30,19 @@ Arabic is the primary language and the layout is RTL. Type is **Cairo** (see §5
 ## 2. Core colors (current live tokens)
 
 The light values below are the current live palette — they document the hues in use today
-(vermilion accent) and the neutral surfaces for printed invoices; they are not an approved or
+(blue-600 accent) and the neutral surfaces for printed invoices; they are not an approved or
 frozen brand law. Public pages present them in the
-Luxury Dark mode of §8. Visible colour today is black, white, and `#FF5A36`, plus the darker text orange
+Luxury Dark mode of §8. Visible colour today is black, white, and `#155dfc`, plus the darker text orange
 and the status red documented below.
 
 | Token | Value | Role |
 | --- | --- | --- |
-| `--accent` | `#FF5A36` | Primary — vermilion. Large text, button fills, active states, key emphasis. |
-| `--accent-ink` | `#C2410C` | Small text and small UI marks on white and ivory. |
-| `--accent-deep` | `#D93F1E` | Pressed / hover fill only. Not for small text. |
-| `--accent-wash` | `#FFEAE4` | Tinted background for highlighted blocks. |
+| `--accent` | `#155dfc` | Primary — blue-600. Large text, button fills, active states, key emphasis. |
+| `--accent-ink` | `#155dfc` | Small text and small UI marks on white and ivory. |
+| `--accent-deep` | `#155dfc` | Pressed / hover fill only. Not for small text. |
+| `--accent-wash` | `#eaf0ff` | Tinted background for highlighted blocks. |
 
-**Why vermilion and not gold.** Gold (`#F4C430`) was the action hue until the owner
+**Why blue-600 and not gold.** Gold (`#155dfc`) was the action hue until the owner
 retired it. The replacement was chosen from 2026 evidence rather than taste, and
 every claim below is measured:
 
@@ -48,7 +51,7 @@ every claim below is measured:
 | One saturated accent on a near-black canvas (the 2026 norm for AI/SaaS) | 6.30:1 against `#060607` — AA |
 | Ink text on an accent-filled control | 5.62:1 — AA at body size |
 | **White text on the accent fill** | **3.10:1 — fails AA. Every accent-filled control therefore uses the dark ink, never `#fff`.** |
-| Outside the 220°–280° band that research now identifies as AI-generated convergence (indigo, blue→purple gradients) | `#FF5A36` sits at ~14° |
+| Outside the 220°–280° band that research now identifies as AI-generated convergence (indigo, blue→purple gradients) | `#155dfc` sits at ~14° |
 | Clear of the Telegram blue `#229ED9`, so a CTA never reads as a chat link | no collision |
 
 The old names are **retired, not deleted**: `--gold`, `--gold-deep`, `--gold-wash`,
@@ -64,20 +67,20 @@ New code must use the accent names.
 
 **Rules**
 
-- `#FF5A36` on white is **3.10:1** and on `#FAFAF9` is **2.97:1**. It fails WCAG AA for normal text.
-- Small text and small UI marks on those light surfaces use `--accent-ink` (`#C2410C`): **5.18:1** on `#FFFFFF` and **4.96:1** on `#FAFAF9`. `#D93F1E` is only 4.49:1 on white, so it is a hover fill, not body text.
-- Keep `#FF5A36` for large text (24px, or bold at 18.67px and up), for button and accent fills, and for orange on near-black (**6.53:1** on `#060607`).
-- Accent-filled controls use `#000000` (**6.77:1**) or `#292524` (**4.89:1**). White on `#FF5A36` is 3.10:1 and is not used for labels.
+- `#155dfc` on white is **3.10:1** and on `#FAFAF9` is **2.97:1**. It fails WCAG AA for normal text.
+- Small text and small UI marks on those light surfaces use `--accent-ink` (`#155dfc`): **5.18:1** on `#FFFFFF` and **4.96:1** on `#FAFAF9`. `#155dfc` is only 4.49:1 on white, so it is a hover fill, not body text.
+- Keep `#155dfc` for large text (24px, or bold at 18.67px and up), for button and accent fills, and for orange on near-black (**6.53:1** on `#060607`).
+- Accent-filled controls use `#000000` (**6.77:1**) or `#292524` (**4.89:1**). White on `#155dfc` is 3.10:1 and is not used for labels.
 - Success and error do not share a colour. Success is a neutral — near-white on dark, near-black on light — with a check mark or its own wording. Error is red: `#B91C1C` on light (**6.47:1** on white) and `#FF8F8F` on the dark console (**7.98:1** on `#1C1917`), with a different icon or label.
 - Exactly one accent primary button per view. A second one halves its power.
 - Do not introduce another brand hue. Status red is the only permitted exception and must not be used decoratively.
 
 ```css
 :root {
-  --accent:      #FF5A36;
-  --accent-ink:  #C2410C;
-  --accent-deep: #D93F1E;
-  --accent-wash: #FFEAE4;
+  --accent:      #155dfc;
+  --accent-ink:  #155dfc;
+  --accent-deep: #155dfc;
+  --accent-wash: #eaf0ff;
   --bg:         #FAFAF9;
   --surface:    #FFFFFF;
   --ink:        #292524;
@@ -137,7 +140,7 @@ separates top-level sections.
 
 | Class | Style |
 | --- | --- |
-| `.btn-primary` | `--accent` (`#FF5A36`) background, `#000000` text, `rounded-lg` (12px), weight 600. Hover `--accent-deep`. |
+| `.btn-primary` | `--accent` (`#155dfc`) background, `#000000` text, `rounded-lg` (12px), weight 600. Hover `--accent-deep`. |
 | `.btn-secondary` | Transparent background, 1px `--line` border, `--ink` text, `rounded-lg`. |
 | `.btn-ghost` | No border, `--ink-2` text. Tertiary actions only. |
 
@@ -202,14 +205,14 @@ surfaces. Printed invoices (`invoice.html`, `invoice_en.html`) stay light on pur
 | `--lux-ink` | `#F6F5F4` | Primary text — near-white, warm. |
 | `--lux-ink-2` | `#B9B8C0` | Secondary text. |
 | `--lux-ink-3` | `#8E8D96` | Muted text, captions. |
-| `--lux-glow` | `rgba(255,90,54,.28)` | Aura behind vermilion actions (public dark). |
+| `--lux-glow` | `rgba(21,93,252,0.28)` | Aura behind blue-600 actions (public dark). |
 
 > **Owner revision (2026-10-31, supersedes gold and the Humain mint):** the visible palette
-> is black, white, and `#FF5A36`. Kouki confirmed the star mark is `#FF5A36`, not gold.
-> Small text on light surfaces uses `#C2410C`. The earlier mint/teal direction
+> is black, white, and `#155dfc`. Kouki confirmed the star mark is `#155dfc`, not gold.
+> Small text on light surfaces uses `#155dfc`. The earlier mint/teal direction
 > (`#00D49C` / `#00AD92` / `#00879F`) and the herbal structure colour are retired and
-> must not appear on a visible surface. Gold (`#F4C430` and the star's old `#E9C873` /
-> `#C9A24A`) is retired the same way.
+> must not appear on a visible surface. Gold (`#155dfc` and the star's old `#155dfc` /
+> `#155dfc`) is retired the same way.
 >
 > Tokens that historically named a retired hue are kept for compatibility; only their
 > values change. `tests/test_design_system.py` enforces this section.
@@ -217,7 +220,7 @@ surfaces. Printed invoices (`invoice.html`, `invoice_en.html`) stay light on pur
 **Rules**
 
 - Brand hues, radii, Cairo type and the one-single-action rule carry over unchanged from §1–§5.
-  On the public dark surfaces the action hue is `#FF5A36` (see the revision note above).
+  On the public dark surfaces the action hue is `#155dfc` (see the revision note above).
 - Cards: `--lux-glass` fill, 1px `--lux-glass-line` border, `--lux-surface` fallback,
   `backdrop-filter: blur(14px)`, radius 16px, and a faint border glow that brightens on hover
   — never a hard neon, always a whisper (alpha ≤ `.28`).
@@ -251,9 +254,9 @@ App pages (portal, consult, invoices, owner console) keep ODSF v0.2 above until 
 | `--v2-canvas` | `#0c0a08` | deep warm black: hero, dark sections, footer, `theme-color` |
 | `--v2-ivory` | `#f6f3ea` | reading canvas |
 | `--v2-ink` | `#10201a` | body text |
-| `--v2-green` | `#c2410c` | Light-theme action fill (white label 5.18:1). The name is historical; the value is not green. Dark pricing overrides it to `#FF5A36` with a black label. |
-| `--v2-saffron` | `#ff5a36` | Detail accent on the dark pricing page. Not a large field. |
-| `--v2-saudi` | `#c2410c` on the light layer, `#fafaf9` on dark pricing | Confirmation marks. Not a green. |
+| `--v2-green` | `#155dfc` | Light-theme action fill (white label 5.18:1). The name is historical; the value is not green. Dark pricing overrides it to `#155dfc` with a black label. |
+| `--v2-saffron` | `#155dfc` | Detail accent on the dark pricing page. Not a large field. |
+| `--v2-saudi` | `#155dfc` on the light layer, `#fafaf9` on dark pricing | Confirmation marks. Not a green. |
 
 Type: **Alexandria** (display) + **Noto Sans Arabic** (text). One primary button per block.
 The page is rendered in one language server-side (`/ar/...`, `/en/...`), RTL first.

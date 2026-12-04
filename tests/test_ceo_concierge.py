@@ -67,7 +67,7 @@ def test_landing_exposes_render_for_the_concierge():
 
 def test_concierge_css_respects_identity_and_motion():
     css = CSS.read_text(encoding="utf-8").lower()
-    assert "#ff5a36" in css
+    assert "#155dfc" in css
     for banned in ("purple", "violet", "lavender", "#7a5cb8", "#f4c430", "#4f7942"):
         assert banned not in css
     assert "prefers-reduced-motion" in css

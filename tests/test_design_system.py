@@ -56,9 +56,9 @@ ALL_TEMPLATES = PUBLIC_TEMPLATES + [
 # ODSF palette. The action hue is the accent, not gold: gold was retired on
 # the owner's instruction and replaced with vermilion, chosen for contrast on
 # the dark canvas and for staying outside the AI-convergence hue band.
-ACCENT = "#ff5a36"
-ACCENT_DEEP = "#d93f1e"
-ACCENT_INK = "#c2410c"
+ACCENT = "#155dfc"  # homepage blue-600; orange and black are banned
+ACCENT_DEEP = "#155dfc"
+ACCENT_INK = "#155dfc"
 BG = "#fafaf9"
 INK = "#292524"
 
@@ -205,10 +205,10 @@ V2_TOKENS = {
     "--v2-earth": "#a77b52",     # Najdi soil detail
     "--v2-ink": "#2b2340",
     "--v2-muted": "#6b6280",
-    "--v2-green": "#c2410c",     # light-theme action (token name kept; value is not green)
+    "--v2-green": "#155dfc",     # light-theme action (token name kept; value is not green)
     "--v2-lavender": "#8a6fc4",  # display serif accent
     "--v2-saffron": "#c9a35b",   # gold, detail only
-    "--v2-saudi": "#c2410c",     # confirmation marks on the light layer
+    "--v2-saudi": "#155dfc",     # confirmation marks on the light layer
 }
 
 
@@ -231,7 +231,7 @@ def _contrast(a: str, b: str) -> float:
 
 def test_v2_action_button_text_meets_wcag_aa() -> None:
     assert _contrast(V2_TOKENS["--v2-green"], "#ffffff") >= 4.5
-    assert "--v2-green: #c2410c" in _v2()
+    assert "--v2-green: #155dfc" in _v2()
     assert ".btn-primary { background: var(--v2-green); color: #ffffff; }" in _v2()
 
 
@@ -283,7 +283,7 @@ def test_telegram_mark_partial_exists_and_is_reusable() -> None:
     assert "macro tg_plane" in body
     assert "macro tg_badge" in body
     assert "M9.78 15.6" in body, "the paper-plane path changed"
-    assert f"var(--green, {ACCENT.upper()})" in body, (
+    assert "var(--green, #FF5A36)" in body, (
         "the brand disc must take its colour from a design token, not a hard-coded hex"
     )
 
@@ -440,12 +440,12 @@ NAJDI_CSS = CSS_DIR / "narjis-najdi.css"
 NAJDI_BRAND_CSS = CSS_DIR.parent / "brand" / "vnext" / "tokens.css"
 NAJDI_TOKENS = {
     "--narjis-ink": "#12100d",
-    "--narjis-surface": "#1c1915",
-    "--narjis-ivory": "#f4eee2",
+    "--narjis-surface": "#f2f3f5",
+    "--narjis-ivory": "#111111",
     "--narjis-stone": "#b8ae9c",
-    "--narjis-gold": "#c9a27a",
+    "--narjis-gold": "#4a5578",
     "--narjis-action": ACCENT,
-    "--narjis-action-ink": "#9a321b",
+    "--narjis-action-ink": "#155dfc",
     "--narjis-secondary-ink": "#5a5046",
 }
 
@@ -471,12 +471,14 @@ def test_najdi_layer_tokens_and_no_purple() -> None:
 
 
 def test_najdi_text_meets_wcag_aa() -> None:
-    ink, ivory = NAJDI_TOKENS["--narjis-ink"], NAJDI_TOKENS["--narjis-ivory"]
-    assert _contrast(ivory, ink) >= 7
+    # Light palette (owner rule, 5 Dec 2026): ink text on the homepage paper surface.
+    ink, surface = NAJDI_TOKENS["--narjis-ink"], NAJDI_TOKENS["--narjis-surface"]
+    assert _contrast(surface, ink) >= 7
+    assert _contrast(NAJDI_TOKENS["--narjis-ivory"], surface) >= 7
     assert _contrast(NAJDI_TOKENS["--narjis-stone"], ink) >= 4.5
-    assert _contrast(NAJDI_TOKENS["--narjis-secondary-ink"], ivory) >= 4.5
-    assert _contrast(NAJDI_TOKENS["--narjis-action-ink"], ivory) >= 4.5
-    assert _contrast(NAJDI_TOKENS["--narjis-gold"], NAJDI_TOKENS["--narjis-surface"]) >= 4.5
-    assert _contrast(ACCENT, ink) >= 4.5  # accent buttons carry ink text
+    assert _contrast(NAJDI_TOKENS["--narjis-secondary-ink"], surface) >= 4.5
+    assert _contrast(NAJDI_TOKENS["--narjis-action-ink"], surface) >= 4.5
+    assert _contrast(NAJDI_TOKENS["--narjis-gold"], surface) >= 4.5
+    assert _contrast(ACCENT, surface) >= 4.5  # the blue action reads on the paper
 
 

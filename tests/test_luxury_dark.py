@@ -79,7 +79,7 @@ class TestVermilionIsThePublicActionHue:
     quietly grow a second action colour again.
     """
 
-    ACCENT = "#ff5a36"
+    ACCENT = "#155dfc"  # homepage blue-600; orange and black are banned
 
     def test_the_layer_defines_the_accent(self, luxury: str) -> None:
         for token in ("--n-accent", "--odsf-accent"):
@@ -120,19 +120,20 @@ class TestVermilionIsThePublicActionHue:
         for retired in ("f4c430", "e0b824"):
             assert retired not in body, f"{page} still hardcodes the retired gold #{retired}"
 
-    def test_the_dark_canvas_is_near_black(self, luxury: str) -> None:
-        assert re.search(r"--n-sand:\s*#060607", luxury, re.I), "the page canvas is not #060607"
-        assert re.search(r"background-color:\s*#060607", luxury, re.I)
+    def test_the_canvas_is_the_homepage_paper(self, luxury: str) -> None:
+        # Owner rule (5 Dec 2026): no black canvas. The layer uses the homepage paper.
+        assert re.search(r"--n-sand:\s*#f2f3f5", luxury, re.I), "the page canvas is not #f2f3f5"
+        assert re.search(r"background-color:\s*#f2f3f5", luxury, re.I)
 
     def test_the_accent_is_the_only_action_colour_on_public_pages(self) -> None:
         """One action hue per view. The accent owns it."""
         layer = read(CSS_DIR / "narjis-luxury.css")
-        assert re.search(r"--n-accent:\s*#ff5a36", layer, re.I), (
+        assert re.search(r"--n-accent:\s*#155dfc", layer, re.I), (
             "the luxury pages no longer resolve the action colour to the accent"
         )
 
-    def test_the_accent_is_readable_on_the_dark_canvas(self) -> None:
-        """The reason vermilion: measurable contrast on a near-black canvas."""
+    def test_the_accent_is_readable_on_the_paper_canvas(self) -> None:
+        """Blue-600 keeps measurable contrast on the homepage paper canvas."""
         def luminance(hex_value: str) -> float:
             value = hex_value.lstrip("#")
             channels = [int(value[i : i + 2], 16) / 255 for i in (0, 2, 4)]
@@ -146,8 +147,8 @@ class TestVermilionIsThePublicActionHue:
             first, second = sorted((luminance(a), luminance(b)), reverse=True)
             return (first + 0.05) / (second + 0.05)
 
-        assert ratio(self.ACCENT, "#060607") >= 4.5, (
-            "the accent fails AA against the dark canvas"
+        assert ratio(self.ACCENT, "#f2f3f5") >= 4.5, (
+            "the accent fails AA against the paper canvas"
         )
 
     def test_white_text_is_never_put_on_the_accent_fill(self) -> None:
@@ -204,7 +205,7 @@ class TestGlassAndMotion:
         radial washes behind the hero. A 1px border ring and the text selection
         highlight are a border and a highlight, not auras, so they are excluded.
         """
-        pattern = r"rgba\(\s*255,\s*90,\s*54,\s*([\d.]+)\s*\)"
+        pattern = r"rgba\(\s*21,\s*93,\s*252,\s*([\d.]+)\s*\)"
         glows: list[float] = []
 
         for declaration in re.findall(r"box-shadow:[^;]+;", luxury):
