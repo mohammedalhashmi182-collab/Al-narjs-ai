@@ -249,7 +249,7 @@ async def test_pipeline_ready_run_is_persisted_audited_and_public(maker, monkeyp
         assert page.status_code == 200 and "Rose Cafe" in page.text
         assert "noindex" in page.headers["x-robots-tag"]
         demo = await c.get(detail["demo_path"])
-        assert demo.status_code == 200 and "Rose Cafe" in demo.text and "/ar/voice" in demo.text
+        assert demo.status_code == 200 and "Rose Cafe" in demo.text and "/en/voice" in demo.text
         slug = detail["demo_path"].rsplit("/", 1)[-1]
         r = await c.post(f"/api/demo-bot/{slug}/chat", json={"text": "Do you have vegan options?"})
         assert r.status_code == 200 and "vegan" in r.json()["reply"].lower()
@@ -336,7 +336,7 @@ async def test_hunter_scores_stores_dedupes_and_strips_contacts(maker):
 
 def test_hunter_sources_are_free_and_env_controlled(monkeypatch):
     monkeypatch.delenv("NARJIS_HUNTER_SOURCES", raising=False)
-    assert hunter.enabled_sources() == ["hn_freelance", "hn"]
+    assert hunter.enabled_sources() == ["freelancer", "hn_freelance", "hn"]
     monkeypatch.setenv("NARJIS_HUNTER_SOURCES", "reddit,unknown")
     assert hunter.enabled_sources() == ["reddit"]
 
@@ -404,3 +404,34 @@ def test_self_demo_may_mention_al_narjis_but_client_demos_may_not():
     assert bot_factory.is_self_demo({"source_url": "https://alnarjisai.com"})
     assert not bot_factory.is_self_demo({"source_url": "https://rose.example.sa"})
     assert not bot_factory.is_self_demo({"source_url": "https://alnarjisai.com.evil.example"})
+
+
+async def test_failed_demo_holds_offer_even_after_three_reviews(maker, monkeypatch):
+    _patch_crawl(monkeypatch)
+
+    async def unavailable(*args, **kwargs):
+        raise ValueError("empty_knowledge_base")
+
+    monkeypatch.setattr(bot_factory, "build", unavailable)
+    await orchestrator.start(maker, None, url="https://rose.example.sa/", discount_percent=10, background=False)
+    async with maker() as s:
+        run = (await s.execute(select(WorkflowExecution))).scalar_one()
+        p = run.context["proposal"]
+        assert not run.context["money_asks"]
+        assert run.context["status"] == "needs_review" and not p["shareable"]
+        assert "no_demo" in p["quality"]["issues"] and len(p["quality"]["rounds"]) == 3
+        assert "demo" not in p["summary"].lower() and not await orchestrator.find_proposal(s, p["token"])
+
+
+async def test_english_customer_in_riyadh_gets_source_links_and_english_demo(maker, monkeypatch):
+    _patch_crawl(monkeypatch)
+    await orchestrator.start(maker, None, url="https://rose.example.sa/", background=False)
+    async with maker() as s:
+        run = (await s.execute(select(WorkflowExecution))).scalar_one()
+        p = run.context["proposal"]
+        assert p["lang"] == "en" and p["quality"]["passed"]
+        assert any(o["evidence"].endswith("/faq") and o["title"] == "Published FAQs" for o in p["observations"])
+        assert 'href="https://rose.example.sa/faq"' in proposal.render_html(p)
+        bot = await bot_factory.get_demo(s, p["demo_url"].rsplit("/", 1)[1])
+        assert bot_factory.info(bot)["lang"] == "en"
+        assert "demo" in (await bot_factory.chat(s, bot, "Can I pay now?"))["reply"]

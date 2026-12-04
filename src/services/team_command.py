@@ -42,12 +42,12 @@ PROMPT_LIMIT = 1800
 GUARD_AR = (
     "قواعد ثابتة: أنت تعمل داخل لوحة المالك فقط. كل ما تكتبه مسودة يراجعها المالك. "
     "لا ترسل رسائل، ولا تعد بأسعار أو خصومات أو مواعيد، ولا تخترع أرقامًا أو نتائج أو عملاء. "
-    "إذا نقصتك معلومة فاذكرها صراحة كسؤال للمالك."
+    "دوّن المعلومة الناقصة وسلّم سؤال التحقق للعضو المختص. ارفع للمالك الالتزام المالي فقط."
 )
 GUARD_EN = (
     "Fixed rules: you work inside the owner console only. Everything you write is a draft the owner reviews. "
     "Do not send messages, promise prices, discounts or dates, or invent numbers, results or clients. "
-    "If information is missing, say so as a question for the owner."
+    "Route missing evidence to the responsible member. Escalate financial decisions to the owner."
 )
 
 
@@ -116,15 +116,16 @@ def parse_plan(text: str, members: list[str]) -> dict[str, str]:
 
 def _plan_prompt(command: str, members: list[str], client: str, lang: str) -> str:
     listing = "\n".join(f"- {m}: {_name(m, lang)}" for m in members)
+    client_section = (("Client brief" if lang == "en" else "ملف العميل") + ":\n" + client + "\n\n") if client else ""
     if lang == "en":
         return (
-            f"Owner command:\n{command}\n\n{('Client brief:\n' + client + chr(10) * 2) if client else ''}"
+            f"Owner command:\n{command}\n\n{client_section}"
             f"Team members available:\n{listing}\n\n"
             "Give each member one concrete task that serves the command, in hand-off order. "
             'Reply with JSON only, e.g. {"sales": "...", "execution": "..."}.'
         )
     return (
-        f"أمر المالك:\n{command}\n\n{('ملف العميل:\n' + client + chr(10) * 2) if client else ''}"
+        f"أمر المالك:\n{command}\n\n{client_section}"
         f"أعضاء الفريق المتاحون:\n{listing}\n\n"
         "أعطِ كل عضو مهمة واحدة محددة تخدم الأمر، بترتيب التسليم. "
         'أجب بـ JSON فقط، مثل {"sales": "...", "execution": "..."}.'
@@ -133,20 +134,22 @@ def _plan_prompt(command: str, members: list[str], client: str, lang: str) -> st
 
 def _member_prompt(command: str, task: str, client: str, handoff: list[tuple[str, str]], lang: str) -> str:
     prev = "\n\n".join(f"{n}:\n{t}" for n, t in handoff)
+    client_section = (("Client brief" if lang == "en" else "ملف العميل") + ":\n" + client + "\n\n") if client else ""
+    handoff_section = (("Work handed to you by the team" if lang == "en" else "ما سلّمه لك الفريق") + ":\n" + prev + "\n\n") if prev else ""
     if lang == "en":
         return (
             f"Owner command:\n{command}\n\nYour task:\n{task}\n\n"
-            f"{('Client brief:\n' + client + chr(10) * 2) if client else ''}"
-            f"{('Work handed to you by the team:\n' + prev + chr(10) * 2) if prev else ''}"
+            f"{client_section}"
+            f"{handoff_section}"
             "Build on the team's work; do not repeat it. Deliver your part in at most 6 short bullet points, "
-            "then one line starting with 'Hand-off:' saying what the next member should use."
+            "then one line starting with 'Hand-off:' naming the next role, the buyer requirement, its source, and a test for the proposed deliverable."
         )
     return (
         f"أمر المالك:\n{command}\n\nمهمتك:\n{task}\n\n"
-        f"{('ملف العميل:\n' + client + chr(10) * 2) if client else ''}"
-        f"{('ما سلّمه لك الفريق:\n' + prev + chr(10) * 2) if prev else ''}"
+        f"{client_section}"
+        f"{handoff_section}"
         "ابنِ على عمل الفريق ولا تكرره. سلّم جزءك في 6 نقاط قصيرة كحد أقصى، "
-        "ثم سطر يبدأ بـ «تسليم:» يوضح ما يستخدمه العضو التالي."
+        "ثم سطر يبدأ بـ «تسليم:» يسمّي العضو التالي واحتياج العميل ومصدره واختبار قبول المخرج."
     )
 
 
@@ -180,12 +183,18 @@ def _final_prompt(command: str, work: list[tuple[str, str]], review: str, lang: 
 
 
 def verdict_of(review: str) -> str:
-    low = (review or "").lower()
-    if "needs changes" in low or "يحتاج تعديل" in review:
-        return "needs_changes"
-    if "approved" in low or "معتمد" in review:
-        return "approved"
-    return "unknown"
+    lines = (review or "").strip().splitlines()
+    if not lines:
+        return "unknown"
+    first = lines[0].replace("**", "").strip(" #\t«»").casefold()
+    match = re.fullmatch(r"(?:الحكم|verdict)\s*[:：]\s*(.*?)\s*[.!。]?", first)
+    if not match:
+        return "unknown"
+    return {
+        "معتمد": "approved", "approved": "approved",
+        "يحتاج تعديل": "needs_changes", "needs changes": "needs_changes",
+        "غير معتمد": "needs_changes", "not approved": "needs_changes",
+    }.get(match.group(1), "unknown")
 
 
 async def run(
@@ -231,10 +240,11 @@ async def run(
     work: list[tuple[str, str]] = []
     for m in members:
         name = _name(m, lang)
+        handoff = work[-3:]
         yield {"type": "member_start", "role": m, "code": DEPS[m], "name": name, "task": tasks[m],
-               "from": [n for n, _ in work[-2:]]}
+               "from": [n for n, _ in handoff]}
         try:
-            answer = await _ask(provider, _system(m, lang), _member_prompt(text, tasks[m], client, work[-3:], lang), MEMBER_TOKENS)
+            answer = await _ask(provider, _system(m, lang), _member_prompt(text, tasks[m], client, handoff, lang), MEMBER_TOKENS)
         except Exception:  # noqa: BLE001 - one member failing must not hide the others
             answer = ""
         if answer:

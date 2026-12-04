@@ -68,8 +68,8 @@ async def _record_cycle(session, report: dict) -> None:
     await session.flush()
 
 
-def _mission_need(opp, card_ev: dict) -> str:
-    return f"{opp.title}. {', '.join(card_ev.get('reasons') or [])}"[:400]
+def _mission_need(opp) -> str:
+    return f"{opp.title}. {opp.summary or ''}"[:600]
 
 
 async def _process_lead(session_factory, provider, card_id, report: dict) -> None:
@@ -87,7 +87,7 @@ async def _process_lead(session_factory, provider, card_id, report: dict) -> Non
                         + ("، وفيها بريد منشور" if email else ""), evidence={"opp": ev["opp"], "score": ev.get("score")})
         await s.commit()
         title, summary, reasons = opp.title, opp.summary or "", ev.get("reasons") or []
-        need = _mission_need(opp, ev)
+        need = _mission_need(opp)
 
     run_id = None
     status = "no_site"
@@ -115,7 +115,9 @@ async def _process_lead(session_factory, provider, card_id, report: dict) -> Non
                     proposal_url=f"{outreach.SITE}/proposal/{p['token']}", demo_url=f"{outreach.SITE}{demo['path']}",
                     plan_name=(p.get("offer") or {}).get("plan_name", ""),
                     monthly_sar=int((p.get("offer") or {}).get("monthly_halalas") or 0) // 100 or None)
-        if msg is None and status in ("no_site", "failed"):
+        if opp.source == "hunter:freelancer":
+            msg = outreach.marketplace_draft(title, summary, lang)
+        elif msg is None and status == "no_site":
             msg = outreach.compose(lang=lang, post_url=post_url, reasons=reasons)  # generic reply, our own demo
         ev_changes: dict[str, Any] = {"state": "done", "result": status, "run_id": run_id}
         if msg is not None:
@@ -123,7 +125,9 @@ async def _process_lead(session_factory, provider, card_id, report: dict) -> Non
             ev_changes["message_quality"] = verdict["score"]
             await audit.log(s, "critic", f"مراجعة رسالة التواصل: {verdict['score']}/100" + (" ✓" if verdict["passed"] else ""),
                             reason="، ".join(verdict["issues"]) or "لا ملاحظات", status="done" if verdict["passed"] else "revise")
-            if verdict["passed"] and (card.evidence or {}).get("email"):
+            if verdict["passed"] and msg.get("channel") == "freelancer":
+                ev_changes.update(message=msg, outreach="bid_draft")
+            elif verdict["passed"] and (card.evidence or {}).get("email"):
                 ev_changes.update(message=msg, outreach="ready")
                 report["ready"] += 1
             elif not verdict["passed"]:
@@ -235,6 +239,7 @@ async def today(session, now: Optional[datetime] = None) -> dict:
     from src.models import Decision
     from src.models.orchestration import MarketOpportunity
     from src.services.narjis_os import bot_factory
+    from src.services.revenue_radar import revenue_progress
 
     start = leads.riyadh_day_start(now)
     cards = await leads.all_cards(session, 500)
@@ -248,7 +253,7 @@ async def today(session, now: Optional[datetime] = None) -> dict:
         ev = c.evidence or {}
         o = opps.get(UUID(ev["opp"])) if ev.get("opp") else None
         return {"opp": ev.get("opp"), "title": (o.title if o else "—"), "url": (o.url if o else None),
-                "score": ev.get("score"), "has_site": bool(ev.get("site")), "has_email": bool(ev.get("email")),
+                "score": ev.get("score"), "budget": ev.get("budget"), "has_site": bool(ev.get("site")), "has_email": bool(ev.get("email")),
                 "state": ev.get("state"), "result": ev.get("result"), "outreach": ev.get("outreach"),
                 "hold": ev.get("hold"), "run_id": ev.get("run_id")}
 
@@ -259,11 +264,12 @@ async def today(session, now: Optional[datetime] = None) -> dict:
     ready = []
     for c in cards:
         ev = c.evidence or {}
-        if ev.get("outreach") == "ready":
+        if ev.get("outreach") in ("ready", "bid_draft"):
             msg = ev.get("message") or {}
             ready.append({**item(c), "email": ev.get("email"), "subject": msg.get("subject"), "body": msg.get("body"),
-                          "quality": ev.get("message_quality")})
-    sent = [{**item(c), "to": _mask((c.evidence or {}).get("email", "")), "sent_at": (c.evidence or {}).get("sent_at")}
+                          "quality": ev.get("message_quality"), "channel": msg.get("channel", "email")})
+    sent = [{**item(c), "to": "Freelancer" if ((c.evidence or {}).get("message") or {}).get("channel") == "freelancer"
+             else _mask((c.evidence or {}).get("email", "")), "sent_at": (c.evidence or {}).get("sent_at")}
             for c in cards if (c.evidence or {}).get("outreach") in ("sent", "sent_manual")
             and leads.is_today((c.evidence or {}).get("sent_at"), now)]
     runs = [r for r in await orchestrator.runs(session, limit=60) if leads.is_today(r.get("created_at"), now)]
@@ -272,6 +278,7 @@ async def today(session, now: Optional[datetime] = None) -> dict:
                                     .order_by(Decision.created_at.desc()).limit(48))).scalars().all()
     last = await last_cycle(session)
     return {
+        "revenue": await revenue_progress(session, now or datetime.now(UTC)),
         "cycles_today": len(cycles), "last_cycle": last, "next_run": next_run(now),
         "schedule": {"cron": SCHEDULE_CRON, "timezone": "Asia/Riyadh", "every": "كل ساعة (الدقيقة 17)"},
         "leads": new_leads, "demos": demos,

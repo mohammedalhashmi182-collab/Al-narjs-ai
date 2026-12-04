@@ -180,7 +180,7 @@ async def owner_os_outreach_mark(opp_id: str, body: OutreachMark, request: Reque
 
     async with _factory(request)() as session:
         card = await leads.get(session, opp_id)
-        if card is None or (card.evidence or {}).get("outreach") != "ready":
+        if card is None or (card.evidence or {}).get("outreach") not in ("ready", "bid_draft"):
             raise HTTPException(409, "not ready")
         from uuid import UUID
 
@@ -189,7 +189,7 @@ async def owner_os_outreach_mark(opp_id: str, body: OutreachMark, request: Reque
         if body.action == "sent":
             leads.update(card, outreach="sent_manual", sent_at=datetime.now(UTC).isoformat(), hold=None)
             if "contacted" in allowed_targets(opp.state):
-                await transition(session, opp, "contacted", note="أرسله المالك من بريده")
+                await transition(session, opp, "contacted", note="سجّل المالك تقديم العرض عبر قناته")
             await audit.log(session, "owner", f"أرسل العرض بنفسه: {opp.title[:80]}", status="sent")
         else:
             leads.update(card, outreach="skipped", hold="owner_skipped")

@@ -51,7 +51,7 @@ section { margin-top: 26px; padding: 26px; background: var(--surface); border: 1
 .np-card { padding: 16px; border-radius: 14px; background: var(--tint); border: 1px solid var(--line); }
 .np-card h3 { font-size: 15px; font-weight: 500; margin: 0 0 6px; }
 .np-card p { margin: 0; font-size: 14px; color: var(--ink-2); }
-.np-ev { margin-top: 8px !important; font-size: 11.5px !important; color: var(--ink-3) !important; }
+.np-ev { overflow-wrap: anywhere; margin-top: 8px !important; font-size: 11.5px !important; color: var(--ink-3) !important; }
 .np-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
 .np-chips li { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 13px; color: var(--ink-2); background: #fff; }
 .np-steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
@@ -115,7 +115,7 @@ section { padding: 18px; margin-top: 16px; }
     <h2 id="obsT">{{ t('من موقعكم، بالدليل', 'From your site, with evidence') }}</h2>
     <div class="np-grid">
       {% for o in p.observations %}
-      <div class="np-card"><h3>{{ o.title }}</h3><p>{{ o.text }}</p><p class="np-ev">{{ o.evidence }}</p></div>
+      <div class="np-card"><h3>{{ o.title }}</h3><p>{{ o.text }}</p><p class="np-ev">{% if o.evidence and o.evidence.startswith(('https://', 'http://')) %}<a href="{{ o.evidence }}" dir="auto" rel="noopener">{{ o.evidence }}</a>{% else %}{{ o.evidence }}{% endif %}</p></div>
       {% endfor %}
     </div>
   </section>

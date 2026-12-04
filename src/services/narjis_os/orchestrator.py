@@ -146,7 +146,7 @@ async def execute(session_factory, provider: Any, run_id: str) -> None:
 
             async def engineer():
                 demo = await bot_factory.build(session, company_name=profile["company_name"], source_url=profile["url"],
-                                               pages=pages, run_id=run_id)
+                                               pages=pages, run_id=run_id, lang=profile["language"])
                 state["demo"] = demo
                 await audit.log(session, "bot_engineer", f"بناء بوت تجريبي من {demo['docs']} صفحة ({demo['chunks']} مقطع معرفة)",
                                 reason="ردود مستندة إلى محتوى الموقع فقط", evidence={"path": demo["path"]}, run_id=run_id)
@@ -183,7 +183,9 @@ async def execute(session_factory, provider: Any, run_id: str) -> None:
                     await audit.log(session, "ceo", "لا قرار مالي مطلوب: أسعار منشورة بلا خصم",
                                     reason="البوابة المالية لم تتوقف", run_id=run_id)
                 return made, {"money_asks": len(made)}
-            asks = await _step(session, ex, "money_gate", "ceo", gate)
+            asks = []
+            if p["quality"]["passed"]:
+                asks = await _step(session, ex, "money_gate", "ceo", gate)
             if asks:
                 status = "awaiting_owner"
             elif not p["quality"]["passed"]:
@@ -297,7 +299,7 @@ async def on_money_decision(session, run_id: Optional[str]) -> None:
     p = dict(ctx.get("proposal") or {})
     if money_gate.REJECTED in statuses:
         ctx["status"], p["shareable"] = "rejected", False
-    elif statuses == {money_gate.APPROVED}:
+    elif len(tasks) == len(ids) and statuses == {money_gate.APPROVED}:
         ok = (p.get("quality") or {}).get("passed")
         ctx["status"], p["shareable"] = ("ready", True) if ok else ("needs_review", False)
     ctx["proposal"] = p
