@@ -50,7 +50,8 @@
 
 /* ---------------------------------------------------------------- public demo bot */
 .nbd-body{margin:0;background:#fafaf8;color:rgba(0,0,0,.86);font-family:"IBM Plex Sans Arabic","Geist",system-ui,sans-serif;font-weight:300;line-height:1.75}
-.nbd{max-width:760px;margin:0 auto;padding:28px 18px 56px}
+.nbd{max-width:760px;margin:0 auto;padding:28px 18px 56px;box-sizing:border-box;overflow-wrap:anywhere}
+.nbd *,.nbd *::before,.nbd *::after{box-sizing:border-box}
 .nbd-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:rgba(255,255,255,.8);border:1px solid rgba(0,0,0,.07);border-radius:16px}
 .nbd-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
 .nbd-brand img{width:34px;height:34px;border-radius:10px;display:block}
@@ -67,8 +68,8 @@
 .nbd-examples{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .nbd-ex{border:1px solid rgba(0,0,0,.12);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
 .nbd-form{display:flex;gap:8px}
-.nbd-form input{flex:1;border:1px solid rgba(0,0,0,.1);border-radius:12px;padding:11px 13px;font:inherit;background:#F5F4F0}
-.nbd-send{border:0;border-radius:12px;padding:0 18px;background:#111;color:#fff;font:inherit;font-weight:500;cursor:pointer;min-height:44px}
+.nbd-form input{flex:1;min-width:0;width:100%;border:1px solid rgba(0,0,0,.1);border-radius:12px;padding:11px 13px;font:inherit;background:#F5F4F0}
+.nbd-send{flex:none;border:0;border-radius:12px;padding:0 18px;background:#111;color:#fff;font:inherit;font-weight:500;cursor:pointer;min-height:44px}
 .nbd-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .nbd-foot{margin-top:18px;font-size:13px;color:rgba(0,0,0,.55)}
 .nbd-cta{display:flex;flex-wrap:wrap;gap:8px}
