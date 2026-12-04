@@ -68,7 +68,7 @@ body.v2 {
 /* `.v2 a { color: inherit }` outranks `.btn-primary`, so anchor buttons lost the white label (2.85:1). */
 .v2 a.btn-primary { color: #ffffff; }
 .btn-primary:hover { background: var(--v2-green-deep); transform: translateY(-1px); }
-.btn-ghost { background: transparent; color: inherit; border-color: currentColor; }
+.btn-ghost { background: transparent; color: inherit; border-color: rgba(17,17,17,.2); }
 .btn-ghost:hover { background: rgba(21,93,252,0.08); }
 .btn-block { width: 100%; }
 .btn svg { width: 1.15em; height: 1.15em; flex: none; }
