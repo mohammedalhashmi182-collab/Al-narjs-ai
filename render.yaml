@@ -45,7 +45,7 @@ services:
       - key: TELEGRAM_WEBHOOK_SECRET
         sync: false
       - key: CORS_ORIGINS
-        value: '["https://alnarjisai.com","https://www.alnarjisai.com","https://karmaai.online","https://www.karmaai.online"]'
+        value: '["https://alnarjisai.com","https://www.alnarjisai.com"]'
       - key: DOMAIN
         value: alnarjisai.com
       - key: TIMEZONE
