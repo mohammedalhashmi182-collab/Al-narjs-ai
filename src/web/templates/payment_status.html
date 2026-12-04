@@ -4,10 +4,10 @@
 <html lang="{{ _lang }}" dir="{{ 'rtl' if _lang == 'ar' else 'ltr' }}">
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/brand/favicon.png" type="image/png" sizes="48x48">
-    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
-    <link rel="manifest" href="/static/site.webmanifest">
+    <link rel="icon" href="/static/favicon.svg?v=20261204" type="image/svg+xml">
+    <link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
+    <link rel="manifest" href="/static/site.webmanifest?v=20261204">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% if _lang == 'ar' %}حالة الدفع | النرجس للذكاء الاصطناعي{% else %}Payment Status | Al Narjis AI{% endif %}</title>
     <link rel="stylesheet" href="/static/css/app-tw.css">
@@ -28,7 +28,7 @@
 </head>
 <body data-lang="{{ _lang }}" class="luxury bg-sand min-h-screen flex items-center justify-center p-6 n-geo">
     <div class="n-card w-full max-w-md text-center">
-        <img src="/static/logo.svg" alt="Al Narjis AI" class="mx-auto mb-3" style="height:40px;width:auto;object-fit:contain;border-radius:8px;">
+        <img src="/static/logo.svg?v=20261204" alt="Al Narjis AI" class="mx-auto mb-3" style="height:40px;width:auto;object-fit:contain;border-radius:8px;">
         <div class="text-xs mb-5 tracking-widest" style="color:var(--n-gold);">{% if _lang == 'ar' %}النرجس للذكاء الاصطناعي{% else %}Al Narjis AI{% endif %}</div>
         <div class="text-5xl mb-5">
             {% if result == "success" %}
