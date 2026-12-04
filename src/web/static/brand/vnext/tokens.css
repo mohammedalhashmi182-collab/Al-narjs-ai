@@ -1,13 +1,13 @@
 :root {
   --narjis-ink: #12100d;
-  --narjis-surface: #f2f3f5;
-  --narjis-ivory: #111111;
+  --narjis-surface: #1c1915;
+  --narjis-ivory: #f4eee2;
   --narjis-stone: #b8ae9c;
-  --narjis-gold: #4a5578;
-  --narjis-action: #155dfc;
-  --narjis-action-ink: #155dfc;
+  --narjis-gold: #c9a27a;
+  --narjis-action: #ff5a36;
+  --narjis-action-ink: #9a321b;
   --narjis-secondary-ink: #5a5046;
-  --narjis-on-dark-line: rgba(21,93,252,0.2);
+  --narjis-on-dark-line: rgba(244,238,226,.2);
   --narjis-on-light-line: rgba(18,16,13,.2);
   --narjis-font: 'IBM Plex Sans', system-ui, sans-serif;
   --narjis-font-ar: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;

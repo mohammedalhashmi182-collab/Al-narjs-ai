@@ -12,7 +12,7 @@
   --tint: #F0EEE8;
   --line: rgba(17, 17, 17, .08);
   --line-2: rgba(17, 17, 17, .16);
-  --night: #155dfc;
+  --night: #0B0B0C;
   --brand: #111;
   --brand-ink: #fff;
   --r: 18px;
@@ -39,7 +39,7 @@ img { max-width: 100%; display: block; }
 .cd-btn:hover { color: var(--ink); border-color: rgba(17, 17, 17, .32); }
 .cd-btn:active { transform: translateY(1px); }
 .cd-btn--ink { background: var(--ink); color: #fff; border-color: var(--ink); }
-.cd-btn--ink:hover { background: #155dfc; color: #fff; }
+.cd-btn--ink:hover { background: #2a2a2a; color: #fff; }
 .cd-btn--brand { background: var(--brand-ink); color: var(--brand); border-color: transparent; font-weight: 500; }
 .cd-btn--brand:hover { opacity: .9; color: var(--brand); }
 .cd-btn--ghost-light { color: var(--brand-ink); border-color: color-mix(in srgb, var(--brand-ink) 35%, transparent); }

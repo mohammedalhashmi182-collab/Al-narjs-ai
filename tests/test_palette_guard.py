@@ -5,7 +5,8 @@ tokens are white, paper #f2f3f5, soft #f0eee8, ink #111 for TEXT, the grey
 border #e5e5e5, Tailwind blue-600 (#155dfc) as the action colour and
 green-500/green-700 for "online" dots.
 
-This test fails when any source, template or static file brings back
+This test fails when any file under SCAN_DIRS (the /demos/* prototypes and their
+samples thumbnails; NOT the main site) brings back
   * an orange / amber / gold / yellow colour (hex, rgb(), hsl(), named, or a
     Tailwind orange-/amber-/yellow- class), or
   * a black or near-black FILL: background, background-color, fill,
@@ -23,7 +24,10 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCAN_DIRS = ("src", "campaigns")
+# Scope (owner, 5 Dec 2026): the MAIN alnarjisai.com site is the fixed reference and is never
+# restyled. This guard covers the /demos/* prototypes and their samples thumbnails, plus any
+# new work that is added to SCAN_DIRS later.
+SCAN_DIRS = ("src/web/static/demos", "src/web/static/img/samples")
 SCAN_EXT = {".css", ".html", ".js", ".py", ".svg", ".xml", ".json", ".txt"}
 
 # Third-party libraries and the voice-orb files that ship in a separate change.

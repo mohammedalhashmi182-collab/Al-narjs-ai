@@ -139,17 +139,17 @@ _PRICING_LINK = "https://alnarjisai.com/pricing"
 def _pricing_html() -> str:
     return f"""
     <div style="margin:20px 0;text-align:center;">
-      <a href="{_PRICING_LINK}" style="display:inline-block;background:#155dfc;color:#fff;text-decoration:none;padding:10px 26px;border-radius:8px;font-weight:bold;">اطلع على الباقات</a>
+      <a href="{_PRICING_LINK}" style="display:inline-block;background:#e6c665;color:#0a0b0e;text-decoration:none;padding:10px 26px;border-radius:8px;font-weight:bold;">اطلع على الباقات</a>
     </div>
     """
 
 
 def _welcome_html(name: str) -> str:
     return f"""
-    <div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #c7d6fe;border-radius:14px;overflow:hidden;">
-      <div style="background:#f0eee8;color:#155dfc;text-align:center;padding:22px;">
-        <div style="font-size:20px;font-weight:bold;color:#111;">النرجس للذكاء الاصطناعي</div>
-        <div style="font-size:12px;letter-spacing:2px;color:#155dfc;">AL-NARJIS AI · RIYADH</div>
+    <div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #e3dcc8;border-radius:14px;overflow:hidden;">
+      <div style="background:#0b3d2e;color:#e6c665;text-align:center;padding:22px;">
+        <div style="font-size:20px;font-weight:bold;color:#fff;">النرجس للذكاء الاصطناعي</div>
+        <div style="font-size:12px;letter-spacing:2px;color:#e6c665;">AL-NARJIS AI · RIYADH</div>
       </div>
       <div style="padding:26px;color:#3f3526;font-size:15px;line-height:1.9;">
         <p>أهلاً <b>{name}</b>،</p>
@@ -204,10 +204,10 @@ def _followup_html(step: int, name: str) -> str:
     cta = copy["cta"]
     link = _PRICING_LINK
     return f"""
-    <div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #c7d6fe;border-radius:14px;overflow:hidden;">
-      <div style="background:#f0eee8;color:#155dfc;text-align:center;padding:22px;">
-        <div style="font-size:20px;font-weight:bold;color:#111;">النرجس للذكاء الاصطناعي</div>
-        <div style="font-size:12px;letter-spacing:2px;color:#155dfc;">AL-NARJIS AI · RIYADH</div>
+    <div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #e3dcc8;border-radius:14px;overflow:hidden;">
+      <div style="background:#0b3d2e;color:#e6c665;text-align:center;padding:22px;">
+        <div style="font-size:20px;font-weight:bold;color:#fff;">النرجس للذكاء الاصطناعي</div>
+        <div style="font-size:12px;letter-spacing:2px;color:#e6c665;">AL-NARJIS AI · RIYADH</div>
       </div>
       <div style="padding:26px;color:#3f3526;font-size:15px;line-height:1.9;">
         <p>أهلاً <b>{name}</b>،</p>
@@ -215,7 +215,7 @@ def _followup_html(step: int, name: str) -> str:
         <p>الباقات والأسعار منشورة على الموقع، ويبدأ تجهيز الفريق بعد تأكيد الدفع.</p>
         {_pricing_html()}
         <div style="text-align:center;margin:26px 0;">
-          <a href="{link}" style="background:#155dfc;color:#fff;text-decoration:none;padding:14px 34px;border-radius:10px;font-weight:bold;font-size:16px;">{cta}</a>
+          <a href="{link}" style="background:#c8a45e;color:#0a0b0e;text-decoration:none;padding:14px 34px;border-radius:10px;font-weight:bold;font-size:16px;">{cta}</a>
         </div>
         <p style="color:#0b3d2e;font-weight:bold;">— فريق النرجس</p>
       </div>
@@ -278,13 +278,13 @@ def _invoice_html(payment, base_halalas: int, vat_halalas: int, total_halalas: i
     ) if vat_halalas else ""
 
     return f"""
-    <div dir="{ 'rtl' if ar else 'ltr' }" style="font-family:Tahoma,Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #e5e5e5;border-radius:14px;overflow:hidden;">
-      <div style="background:#f2f3f5;color:#155dfc;text-align:center;padding:22px;">
-        <div style="font-size:20px;font-weight:bold;color:#111;">النرجس للذكاء الاصطناعي</div>
-        <div style="font-size:11px;letter-spacing:2px;color:#155dfc;">AL-NARJIS AI · RIYADH</div>
+    <div dir="{ 'rtl' if ar else 'ltr' }" style="font-family:Tahoma,Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #d8d0bd;border-radius:14px;overflow:hidden;">
+      <div style="background:#0a0b0e;color:#e6c98a;text-align:center;padding:22px;">
+        <div style="font-size:20px;font-weight:bold;color:#fff;">النرجس للذكاء الاصطناعي</div>
+        <div style="font-size:11px;letter-spacing:2px;color:#c8a45e;">AL-NARJIS AI · RIYADH</div>
       </div>
       <div style="padding:26px;color:#2b2620;font-size:14px;line-height:1.8;">
-        <div style="display:flex;justify-content:space-between;font-weight:bold;border-bottom:2px solid #e5e5e5;padding-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;font-weight:bold;border-bottom:2px solid #0a0b0e;padding-bottom:10px;">
           <span>{label_inv}</span>
           <span style="color:#6b7280;">{label_num} {str(payment.id)[:8].upper()}</span>
         </div>
@@ -300,7 +300,7 @@ def _invoice_html(payment, base_halalas: int, vat_halalas: int, total_halalas: i
             <td align="right" style="padding:8px 12px;">{fmt(base_halalas)}</td>
           </tr>
           {vat_row}
-          <tr style="border-top:2px solid #e5e5e5;">
+          <tr style="border-top:2px solid #0a0b0e;">
             <td style="padding:10px 12px;font-weight:bold;">{label_total}</td>
             <td align="right" style="padding:10px 12px;font-weight:bold;color:#0b3d2e;">{fmt(total_halalas)}</td>
           </tr>

@@ -137,7 +137,7 @@ def create_app() -> Starlette:
     return build_app(manifest, manifest_path.parent / "brand_assets")
 
 
-_CSS = """html { color-scheme: dark; background: #155dfc; color: #155dfc; }
+_CSS = """html { color-scheme: dark; background: #12100d; color: #f4eee2; }
 body { font: 1rem/1.65 system-ui, sans-serif; margin: auto; max-inline-size: 64rem;
        padding-inline: clamp(1.25rem, 6vw, 4rem); }
 header { display: flex; justify-content: flex-end; padding-block: 1.25rem; }
@@ -146,7 +146,7 @@ h1 { font-size: clamp(2rem, 8vw, 4rem); line-height: 1.2; margin-block: 1rem; }
 p { color: #b8ae9c; max-inline-size: 45ch; overflow-wrap: anywhere; }
 img { object-fit: contain; max-width: 100%; }
 a { color: inherit; text-underline-offset: 0.35em; }
-a:focus-visible { outline: 2px solid #c7d6fe; outline-offset: 0.25rem; }
+a:focus-visible { outline: 2px solid #f4eee2; outline-offset: 0.25rem; }
 .contact { display: inline-block; margin-block-start: 1rem; padding: 0.7em 1.1em;
            border: 1px solid #b8ae9c; border-radius: 0.5rem; }
 """

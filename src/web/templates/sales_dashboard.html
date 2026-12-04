@@ -7,9 +7,9 @@
 {% block content %}
 <div class="max-w-7xl mx-auto">
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
-        <div class="bg-white rounded-2xl shadow p-5 border-t-4 border-[#155dfc]">
+        <div class="bg-white rounded-2xl shadow p-5 border-t-4 border-amber-500">
             {% if _lang == 'ar' %}<p class="text-xs text-gray-500">متابعات اليوم</p>{% else %}<p class="text-xs text-gray-500" data-inline>Follow-ups due</p>{% endif %}
-            <p id="today-followups" class="text-3xl font-bold text-[#155dfc]">-</p>
+            <p id="today-followups" class="text-3xl font-bold text-amber-600">-</p>
         </div>
         <div class="bg-white rounded-2xl shadow p-5 border-t-4 border-blue-500">
             {% if _lang == 'ar' %}<p class="text-xs text-gray-500">عملاء جدد</p>{% else %}<p class="text-xs text-gray-500" data-inline>New leads</p>{% endif %}
@@ -35,7 +35,7 @@
 
     <div class="bg-white rounded-2xl shadow p-5 mb-8">
         <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
-            <h3 class="text-lg font-semibold text-gray-900"><i class="fas fa-stream text-[#155dfc] me-2"></i>{% if _lang == 'ar' %}<span>مسار البيع</span>{% else %}<span data-inline>Pipeline</span>{% endif %}</h3>
+            <h3 class="text-lg font-semibold text-gray-900"><i class="fas fa-stream text-amber-600 me-2"></i>{% if _lang == 'ar' %}<span>مسار البيع</span>{% else %}<span data-inline>Pipeline</span>{% endif %}</h3>
             <div id="conversion" class="text-xs text-gray-500"></div>
         </div>
         <div id="pipeline" class="flex flex-wrap gap-3 text-sm"></div>
@@ -111,8 +111,8 @@
 const STAGE_ORDER = ["NEW","READY","CONTACTED","REPLIED","INTERESTED","DEMO","PROPOSAL","FOLLOW_UP","WON","LOST","DO_NOT_CONTACT"];
 
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function prBadge(p){const c=p==='HIGH'?'bg-red-100 text-red-700':p==='MEDIUM'?'bg-[#eaf0ff] text-[#155dfc]':'bg-gray-100 text-gray-600';return `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${c}">${p}</span>`;}
-function stBadge(s){const map={NEW:'bg-blue-100 text-blue-700',READY:'bg-cyan-100 text-cyan-700',CONTACTED:'bg-[#eaf0ff] text-[#155dfc]',REPLIED:'bg-purple-100 text-purple-700',INTERESTED:'bg-fuchsia-100 text-fuchsia-700',DEMO:'bg-emerald-100 text-emerald-700',PROPOSAL:'bg-indigo-100 text-indigo-700',FOLLOW_UP:'bg-[#eaf0ff] text-[#155dfc]',WON:'bg-green-100 text-green-700',LOST:'bg-gray-200 text-gray-600',DO_NOT_CONTACT:'bg-red-200 text-red-800'};return `<span class="px-2 py-0.5 rounded-full text-xs ${map[s]||'bg-gray-100 text-gray-600'}">${escapeHtml(s)}</span>`;}
+function prBadge(p){const c=p==='HIGH'?'bg-red-100 text-red-700':p==='MEDIUM'?'bg-amber-100 text-amber-700':'bg-gray-100 text-gray-600';return `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${c}">${p}</span>`;}
+function stBadge(s){const map={NEW:'bg-blue-100 text-blue-700',READY:'bg-cyan-100 text-cyan-700',CONTACTED:'bg-yellow-100 text-yellow-700',REPLIED:'bg-purple-100 text-purple-700',INTERESTED:'bg-fuchsia-100 text-fuchsia-700',DEMO:'bg-emerald-100 text-emerald-700',PROPOSAL:'bg-indigo-100 text-indigo-700',FOLLOW_UP:'bg-orange-100 text-orange-700',WON:'bg-green-100 text-green-700',LOST:'bg-gray-200 text-gray-600',DO_NOT_CONTACT:'bg-red-200 text-red-800'};return `<span class="px-2 py-0.5 rounded-full text-xs ${map[s]||'bg-gray-100 text-gray-600'}">${escapeHtml(s)}</span>`;}
 
 async function loadOverview(){
     try{

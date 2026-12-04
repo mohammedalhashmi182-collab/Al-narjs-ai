@@ -68,7 +68,7 @@
         <option value="general">عام</option>
     </select>
     <div class="flex rounded-2xl overflow-hidden" style="border:1px solid var(--n-line);">
-        <button id="view-grid" onclick="setView('grid')" class="px-4 py-2" style="background:#155dfc;color:#ffffff;"> <i class="fas fa-th-large"></i></button>
+        <button id="view-grid" onclick="setView('grid')" class="px-4 py-2" style="background:#111111;color:#ffffff;"> <i class="fas fa-th-large"></i></button>
         <button id="view-table" onclick="setView('table')" class="px-4 py-2" style="background:transparent;color:var(--n-brown-2);"><i class="fas fa-list-ul"></i></button>
     </div>
     <button onclick="openCreateModal()" class="btn btn-gold" style="white-space:nowrap;">
@@ -163,7 +163,7 @@
 </div>
 
 <!-- Create/Edit Modal -->
-<div id="agent-modal" class="fixed inset-0 bg-blue-600 bg-opacity-60 hidden items-center justify-center z-50" style="display:none;">
+<div id="agent-modal" class="fixed inset-0 bg-black bg-opacity-60 hidden items-center justify-center z-50" style="display:none;">
     <div class="n-card max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" style="background:var(--n-cream);">
         <div class="p-4 border-b flex justify-between items-center" style="border-color:var(--n-line);">
             <h3 id="modal-title" class="text-lg font-bold" style="color:var(--n-brown);">Create Agent</h3>
@@ -213,7 +213,7 @@
 </div>
 
 <!-- Agent Detail Modal -->
-<div id="detail-modal" class="fixed inset-0 bg-blue-600 bg-opacity-60 hidden items-center justify-center z-50" style="display:none;">
+<div id="detail-modal" class="fixed inset-0 bg-black bg-opacity-60 hidden items-center justify-center z-50" style="display:none;">
     <div class="n-card max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto" style="background:var(--n-cream);">
         <div class="p-4 border-b flex justify-between items-center" style="border-color:var(--n-line);">
             <div class="flex items-center gap-3">
@@ -235,15 +235,15 @@
     .agent-card { padding: 20px; display: flex; flex-direction: column; gap: 13px; }
     .emp-ava {
         width: 52px; height: 52px; border-radius: 20px; flex: 0 0 auto;
-        background: linear-gradient(135deg, #155dfc, #155dfc 60%, #155dfc);
+        background: linear-gradient(135deg, #111111, #111111 60%, #111111);
         color: #ffffff; font-weight: 800; font-size: 1.2rem;
         display: grid; place-items: center;
     }
     .emp-ava.muted { background: var(--n-sand-2); color: var(--n-brown-2); border: 1px solid var(--n-line); }
     .status-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
-    .status-dot.busy { background: #155dfc; animation: pulseDot 1.6s ease-in-out infinite; }
+    .status-dot.busy { background: #111111; animation: pulseDot 1.6s ease-in-out infinite; }
     .status-dot.idle { background: rgba(0,0,0,.6); }
-    .status-dot.done { background: #155dfc; }
+    .status-dot.done { background: #111111; }
     .status-dot.off { background: #57534E; }
     @keyframes pulseDot {
         0%, 100% { box-shadow: 0 0 0 0 rgba(0,0,0,.45); }
@@ -273,7 +273,7 @@
     .rev-ava {
         width: 42px; height: 42px; border-radius: 50%; flex: 0 0 auto;
         display: grid; place-items: center; font-weight: 800; color: #ffffff;
-        background: linear-gradient(135deg, #155dfc, #155dfc 60%, #155dfc);
+        background: linear-gradient(135deg, #111111, #111111 60%, #111111);
     }
     .toggle-switch { position: relative; display: inline-block; width: 38px; height: 21px; }
     .toggle-switch input { opacity: 0; width: 0; height: 0; }
@@ -285,8 +285,8 @@
         content: ""; position: absolute; width: 15px; height: 15px; border-radius: 50%;
         left: 3px; top: 2px; background: var(--n-brown-2); transition: .2s;
     }
-    .toggle-switch input:checked + .slider { background: #155dfc; border-color: #155dfc; }
-    .toggle-switch input:checked + .slider::before { transform: translateX(17px); background: #155dfc; }
+    .toggle-switch input:checked + .slider { background: #111111; border-color: #111111; }
+    .toggle-switch input:checked + .slider::before { transform: translateX(17px); background: #111111; }
     [dir="ltr"] .toggle-switch .slider::before { left: auto; right: 3px; }
     [dir="ltr"] .toggle-switch input:checked + .slider::before { transform: translateX(-17px); }
 </style>

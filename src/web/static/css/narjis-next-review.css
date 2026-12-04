@@ -59,17 +59,17 @@
 }
 .nj .hero .copy {max-width:680px}
 .nj .hero .display {font-size:clamp(45px,5.8vw,88px);line-height:1.17;letter-spacing:-.05em;text-wrap:balance;font-weight:700}
-.nj .hero .display em {color:#155dfc;text-shadow:0 0 38px rgba(0,0,0,.17);font-style:normal}
+.nj .hero .display em {color:#ff795a;text-shadow:0 0 38px rgba(0,0,0,.17);font-style:normal}
 .nj .hero .lead {font-size:clamp(17px,1.7vw,21px);max-width:550px;line-height:1.95;color:#111111}
 .nj .hero .eyebrow {color:#111111;letter-spacing:.01em}
 .nj .hero .ctas {gap:12px;flex-wrap:wrap}
-.nj .btn,.nj .nav-cta,.nj .skip {background:#155dfc;color:#F5F4F0;border-radius:9px;border:1px solid rgba(0,0,0,.13);box-shadow:none}
+.nj .btn,.nj .nav-cta,.nj .skip {background:#111111;color:#F5F4F0;border-radius:9px;border:1px solid rgba(0,0,0,.13);box-shadow:none}
 .nj .btn:hover {box-shadow:0 13px 30px rgba(0,0,0,.2)}
 .nj .btn-sec,.nj .btn-login {border-color:rgba(0,0,0,.38)}
-.nj .btn-sec:hover,.nj .btn-login:hover {border-color:#e5e5e5}
+.nj .btn-sec:hover,.nj .btn-login:hover {border-color:#111111}
 .nj :focus-visible {outline:3px solid var(--ng-focus);outline-offset:4px}
-.nj .simtag {color:#155dfc}
-.nj .badge {background:#155dfc;color:#F5F4F0}
+.nj .simtag {color:#ff7f61}
+.nj .badge {background:#111111;color:#F5F4F0}
 /* An interactive CEO intake occupies the old illustrative hero portal */
 .nj .ng-ceo-portal {
   width:100%;max-width:580px;
@@ -94,8 +94,8 @@
 .nj .ng-app-top b {font-family:"IBM Plex Sans",sans-serif;font-size:12px;letter-spacing:.13em;color:#111111}
 .nj .ng-app-top span {font-size:11px;color:rgba(0,0,0,.62)}
 .nj .ng-app-body {padding:clamp(22px,3vw,38px)}
-.nj .ng-app-eyebrow {display:inline-flex;align-items:center;gap:9px;font-size:12px;font-weight:700;color:#155dfc;letter-spacing:.04em}
-.nj .ng-app-eyebrow::before {content:"";width:24px;height:1px;background:#155dfc;display:inline-block}
+.nj .ng-app-eyebrow {display:inline-flex;align-items:center;gap:9px;font-size:12px;font-weight:700;color:#ff977e;letter-spacing:.04em}
+.nj .ng-app-eyebrow::before {content:"";width:24px;height:1px;background:#111111;display:inline-block}
 .nj .ng-app-body h2 {font-size:clamp(24px,3vw,36px);line-height:1.45;margin:15px 0 9px;color:#111111;font-weight:700;letter-spacing:-.035em}
 .nj .ng-app-body>p {color:rgba(0,0,0,.62);font-size:14px;line-height:1.85;margin:0 0 25px}
 .nj .ng-hero-field {display:block;font-size:14px;font-weight:700;color:#111111;margin:0 0 9px}
@@ -106,13 +106,13 @@
   font:500 16px/1.8 "IBM Plex Sans Arabic",system-ui,sans-serif;
 }
 .nj #ngHeroProblem::placeholder {color:rgba(0,0,0,.62)}
-.nj #ngHeroProblem:focus-visible {outline:2px solid #e5e5e5;outline-offset:2px}
+.nj #ngHeroProblem:focus-visible {outline:2px solid #111111;outline-offset:2px}
 .nj .ng-hero-choices {display:flex;gap:8px;flex-wrap:wrap;margin:13px 0 22px}
 .nj .ng-hero-choice {
   padding:8px 12px;border:1px solid #F0EEE8;border-radius:7px;
   background:#ffffff;color:#111111;font:inherit;font-size:13px;cursor:pointer;
 }
-.nj .ng-hero-choice:hover,.nj .ng-hero-choice:focus-visible {border-color:#155dfc;color:#fff}
+.nj .ng-hero-choice:hover,.nj .ng-hero-choice:focus-visible {border-color:#ff795a;color:#fff}
 .nj .ng-hero-submit {width:100%;display:flex;justify-content:space-between;align-items:center;min-height:54px;font-size:16px}
 .nj .ng-app-proof {margin-top:15px;font-size:12px;color:rgba(0,0,0,.62);line-height:1.8}
 .nj .ng-app-bottom {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--ng-line)}
@@ -131,18 +131,18 @@
 .nj .ng-workspace {width:100%;margin:23px 0 26px;padding:0;border:0;background:transparent;overflow:visible}
 .nj .ng-visual-shell {border:1px solid #F0EEE8;border-radius:21px;background:#ffffff;overflow:hidden;box-shadow:0 28px 80px rgba(245,244,240,.28)}
 .nj .ng-workspace-heading {display:flex;justify-content:space-between;align-items:start;gap:14px;padding:24px clamp(17px,3vw,30px) 13px}
-.nj .ng-kicker {font:700 11px/1.6 "IBM Plex Sans",sans-serif;letter-spacing:.13em;color:#155dfc}
+.nj .ng-kicker {font:700 11px/1.6 "IBM Plex Sans",sans-serif;letter-spacing:.13em;color:#ff8a6f}
 .nj .ng-preview-title {margin:9px 0!important;font-size:clamp(21px,3vw,32px)!important;line-height:1.32!important;color:#111}
 .nj .ng-preview-badge {display:inline-block;flex:none;padding:7px 12px;border:1px solid rgba(0,0,0,.35);border-radius:8px;color:#111111;font-size:11px;line-height:1.5}
 .nj .ng-preview-note {font-size:14px;line-height:1.8;color:rgba(0,0,0,.62);margin:8px 0!important}
 .nj .ng-vertical-tabs {display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px clamp(17px,3vw,30px) 19px}
 .nj .ng-sector-choice {padding:9px 16px;background:#ffffff;color:#111111;border:1px solid #F0EEE8;border-radius:8px;font:inherit;font-size:13px;cursor:pointer}
-.nj .ng-sector-choice[aria-pressed="true"] {background:#155dfc;color:#F5F4F0;border-color:#155dfc;font-weight:700}
+.nj .ng-sector-choice[aria-pressed="true"] {background:#111111;color:#F5F4F0;border-color:#111111;font-weight:700}
 .nj .ng-sector-choice:hover {filter:brightness(1.13)}
 .nj .ng-mini-dash {margin:0 clamp(17px,3vw,30px);border:1px solid #F0EEE8;border-radius:14px;overflow:hidden;background:#ffffff}
 .nj .ng-dash-title {padding:14px 19px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #F0EEE8;color:#111111}
 .nj .ng-dash-title strong {font-size:15px}
-.nj .ng-dash-dot {background:#155dfc;width:8px;height:8px;display:inline-block;border-radius:2px}
+.nj .ng-dash-dot {background:#111111;width:8px;height:8px;display:inline-block;border-radius:2px}
 .nj .ng-dash-right {margin-inline-start:auto;font:500 12px/1.5 "IBM Plex Sans",sans-serif;color:rgba(0,0,0,.62)}
 .nj .ng-preview-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:14px}
 .nj .ng-preview-card {background:#ffffff;min-height:104px;border:1px solid #F0EEE8;border-radius:10px;padding:17px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
@@ -151,15 +151,15 @@
 .nj .ng-dash-footer {display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:rgba(0,0,0,.62);font-size:12px;padding:14px 19px;border-top:1px solid #F0EEE8}
 .nj .ng-flow-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:27px clamp(17px,3vw,30px) 12px}
 .nj .ng-flow-heading h5 {font-size:17px;font-weight:700;color:#111111;margin:0}
-.nj .ng-download-blueprint {font:inherit;font-size:13px;font-weight:700;color:#fff;background:#155dfc;border:1px solid #F0EEE8;border-radius:8px;padding:10px 14px;cursor:pointer}
-.nj .ng-download-blueprint:hover {border-color:#e5e5e5}
+.nj .ng-download-blueprint {font:inherit;font-size:13px;font-weight:700;color:#fff;background:#111111;border:1px solid #F0EEE8;border-radius:8px;padding:10px 14px;cursor:pointer}
+.nj .ng-download-blueprint:hover {border-color:#111111}
 .nj .ng-blueprint-scroll {overflow-x:auto;overflow-y:hidden;margin:0 clamp(17px,3vw,30px);border-radius:13px;scrollbar-color:rgba(0,0,0,.35) #ffffff}
 .nj .ng-blueprint-scroll svg {width:100%;min-width:620px;height:auto;display:block;background:#ffffff;border-radius:14px}
 .nj .ng-preview-team {margin-top:19px;padding:19px clamp(17px,3vw,30px) 26px;border-top:1px solid #F0EEE8}
 .nj .ng-preview-team strong {display:block;color:#111111;font-size:15px}
 .nj .ng-agent-chips {display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 .nj .ng-agent-chips a,.nj .ng-agent-chips span {display:inline-block;padding:7px 11px;background:#ffffff;color:#111111;border:1px solid #F0EEE8;border-radius:7px;font-size:13px;text-decoration:none}
-.nj .ng-agent-chips a:hover {border-color:#e5e5e5}
+.nj .ng-agent-chips a:hover {border-color:#111111}
 .nj .ng-preview-disclaimer {font-size:12px;color:rgba(0,0,0,.62);line-height:1.8;margin:11px 0 0!important}
 .nj .ng-msg-alt {font-size:12px;color:rgba(0,0,0,.62)}
 /* Actual owner dashboard, not fictitious KPI tiles; preserved /company API data. */
@@ -185,7 +185,7 @@ body.narjis-owner-next main .bg-gradient-to-r,
 body.narjis-owner-next main .bg-cyan-100,
 body.narjis-owner-next main .bg-blue-100,
 body.narjis-owner-next main .bg-emerald-50,
-body.narjis-owner-next main .bg-\[\#eaf0ff\],
+body.narjis-owner-next main .bg-amber-50,
 body.narjis-owner-next main .bg-rose-50,
 body.narjis-owner-next main .bg-gray-100 {
   background:#ffffff!important;color:#111111!important;border-color:#F0EEE8!important;
@@ -201,8 +201,8 @@ body.narjis-owner-next main [class*="text-rose-"] {color:#111111!important}
 body.narjis-owner-next main .border-cyan-500,
 body.narjis-owner-next main .border-blue-500,
 body.narjis-owner-next main .border-emerald-500,
-body.narjis-owner-next main .border-\[\#155dfc\],
-body.narjis-owner-next main .border-t-4 {border-top-color:#e5e5e5!important}
+body.narjis-owner-next main .border-amber-500,
+body.narjis-owner-next main .border-t-4 {border-top-color:#111111!important}
 body.narjis-owner-next main .rounded-2xl {border-radius:13px}
 body.narjis-owner-next main .shadow {box-shadow:none!important}
 body.narjis-owner-next main input,
@@ -216,7 +216,7 @@ body.narjis-owner-next main tbody tr:hover {background:#ffffff}
 body.narjis-owner-next main button,
 body.narjis-owner-next main a {transition:filter .15s,transform .15s}
 body.narjis-owner-next main button:hover {filter:brightness(1.1)}
-body.narjis-owner-next #runCEO {background:#155dfc!important;color:#F5F4F0!important;border-radius:9px!important;padding:12px 18px}
+body.narjis-owner-next #runCEO {background:#111111!important;color:#F5F4F0!important;border-radius:9px!important;padding:12px 18px}
 body.narjis-owner-next .ng-owner-hero {
   position:relative;display:flex;align-items:center;justify-content:space-between;gap:30px;
   padding:clamp(25px,3.5vw,47px);margin-bottom:27px;border-radius:17px;
@@ -233,11 +233,11 @@ body.narjis-owner-next .ng-owner-hero h1 {font-size:clamp(27px,3.4vw,47px);line-
 body.narjis-owner-next .ng-owner-hero p {font-size:14px;line-height:1.9;color:rgba(0,0,0,.62);max-width:690px}
 body.narjis-owner-next .ng-owner-actions {display:flex;gap:9px;flex-wrap:wrap;z-index:1}
 body.narjis-owner-next .ng-owner-actions a {display:inline-flex;align-items:center;justify-content:center;padding:11px 15px;color:#111111;border:1px solid #F0EEE8;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none;background:#ffffff}
-body.narjis-owner-next .ng-owner-actions a:first-child {background:#155dfc;color:#F5F4F0;border-color:#155dfc}
+body.narjis-owner-next .ng-owner-actions a:first-child {background:#111111;color:#F5F4F0;border-color:#111111}
 body.narjis-owner-next .ng-owner-actions a:hover {filter:brightness(1.1)}
 body.narjis-owner-next .ng-metric-legend {margin:-10px 0 24px;display:flex;flex-wrap:wrap;gap:18px;font-size:12px;color:rgba(0,0,0,.62)}
 body.narjis-owner-next .ng-metric-legend span {display:inline-flex;align-items:center;gap:7px}
-body.narjis-owner-next .ng-metric-legend i {width:7px;height:7px;border-radius:50%;display:inline-block;background:#155dfc}
+body.narjis-owner-next .ng-metric-legend i {width:7px;height:7px;border-radius:50%;display:inline-block;background:#111111}
 body.narjis-owner-next .ng-metric-legend span:last-child i {background:rgba(0,0,0,.45)}
 @media(max-width:1050px) {
   .nj .hero>.wrap {grid-template-columns:1fr;gap:38px;padding-top:135px;padding-bottom:70px}
@@ -301,7 +301,7 @@ body.narjis-owner-next .ng-revenue-track {
   overflow:hidden;border:1px solid #F0EEE8;
 }
 body.narjis-owner-next .ng-revenue-track>span {
-  display:block;height:100%;width:0%;background:#155dfc;
+  display:block;height:100%;width:0%;background:#111111;
   border-radius:3px;transition:width .35s ease-out
 }
 body.narjis-owner-next .ng-revenue-potential-track>span {background:rgba(0,0,0,.45)}

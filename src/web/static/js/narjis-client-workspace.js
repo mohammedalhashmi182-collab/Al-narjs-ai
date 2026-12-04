@@ -67,7 +67,7 @@
     });
     visual.appendChild(svgNode('title', { id: 'ngSvgTitle' }, ar ? 'الرسم المقترح لرحلة عملك مع النرجس' : 'Your proposed workflow with Narjis AI'));
     visual.appendChild(svgNode('desc', { id: 'ngSvgDesc' }, ar ? 'رسم تخطيطي قابل للتنزيل: الطلب، التشخيص، فريق الوكلاء، آلية العمل، المراجعة. لا توجد عمليات مفعلة.' : 'Downloadable workflow illustration. No live integrations are active.'));
-    addSvg(visual, 'rect', { x: 0, y: 0, width: 1120, height: 372, rx: 22, fill: '#155dfc' });
+    addSvg(visual, 'rect', { x: 0, y: 0, width: 1120, height: 372, rx: 22, fill: '#17191b' });
     for (var x = 12; x < 1120; x += 42) {
       addSvg(visual, 'line', { x1: x, y1: 0, x2: x, y2: 372, stroke: '#34383d', 'stroke-opacity': .20 });
     }
@@ -91,9 +91,9 @@
       addSvg(visual, 'rect', {
         x: xp, y: 83, width: 198, height: 225, rx: 14,
         fill: i === 1 ? '#2c3034' : '#24272a',
-        stroke: i === 1 ? '#155dfc' : '#464b50', 'stroke-width': i === 1 ? 2 : 1
+        stroke: i === 1 ? '#ff5a36' : '#464b50', 'stroke-width': i === 1 ? 2 : 1
       });
-      addSvg(visual, 'rect', { x: xp + 17, y: 101, width: 36, height: 30, rx: 6, fill: i === 1 ? '#155dfc' : '#41464a' });
+      addSvg(visual, 'rect', { x: xp + 17, y: 101, width: 36, height: 30, rx: 6, fill: i === 1 ? '#ff5a36' : '#41464a' });
       addSvg(visual, 'text', {
         x: xp + 35, y: 122, 'text-anchor': 'middle',
         'font-family': 'IBM Plex Sans, sans-serif', 'font-weight': 700,
@@ -111,7 +111,7 @@
       }, short(sub[i], 23));
       addSvg(visual, 'path', {
         d: 'M' + (xp + 18) + ' 266H' + (xp + 180),
-        stroke: i === 1 ? '#155dfc' : '#61696d',
+        stroke: i === 1 ? '#ff5a36' : '#61696d',
         'stroke-width': 2, 'stroke-linecap': 'round'
       });
       if (i < 4) {

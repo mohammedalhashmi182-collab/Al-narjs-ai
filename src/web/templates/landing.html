@@ -372,7 +372,7 @@
           <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-black/40 bg-black/[0.04]">{% if ar %}قواعد الرد{% else %}RULES{% endif %}</span>
           <h3 class="mt-3 text-lg font-light mb-2">{% if ar %}ردود على مقاس متجرك{% else %}Replies made for your store{% endif %}</h3>
           <p class="text-xs text-black/45 leading-relaxed mb-4">{% if ar %}نكتب مع فريقك متى يرد الوكيل، ومتى يحوّل لك المحادثة.{% else %}We write with your team when the agent answers and when it hands over to you.{% endif %}</p>
-          <div dir="ltr" lang="en" class="bg-black/[0.05] rounded-lg border border-black/[0.07] p-3 font-mono text-[11px] text-black/50 leading-relaxed"><span class="text-black/25">// {% if ar %}مثال توضيحي{% else %}example{% endif %}</span><br><span class="text-blue-600/70">rule</span>({<br>&nbsp;&nbsp;<span class="text-[#155dfc]/70">channel</span>: <span class="text-green-700/70">'whatsapp'</span>,<br>&nbsp;&nbsp;<span class="text-[#155dfc]/70">when</span>: <span class="text-green-700/70">'shipping'</span>,<br>&nbsp;&nbsp;<span class="text-[#155dfc]/70">handoff</span>: <span class="text-black/35">'owner'</span><br>})</div>
+          <div dir="ltr" lang="en" class="bg-black/[0.05] rounded-lg border border-black/[0.07] p-3 font-mono text-[11px] text-black/50 leading-relaxed"><span class="text-black/25">// {% if ar %}مثال توضيحي{% else %}example{% endif %}</span><br><span class="text-blue-600/70">rule</span>({<br>&nbsp;&nbsp;<span class="text-amber-700/70">channel</span>: <span class="text-green-700/70">'whatsapp'</span>,<br>&nbsp;&nbsp;<span class="text-amber-700/70">when</span>: <span class="text-green-700/70">'shipping'</span>,<br>&nbsp;&nbsp;<span class="text-amber-700/70">handoff</span>: <span class="text-black/35">'owner'</span><br>})</div>
         </div>
         <div class="rounded-xl border border-white/50 p-6" style="backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);background:rgba(255,255,255,0.60)">
           <div class="flex items-center gap-2 mb-2"><div class="w-2 h-2 rounded-full bg-emerald-500/80 animate-pulse"></div><span class="text-xs text-black/40 tracking-widest">{% if ar %}واتساب مباشر{% else %}LIVE WHATSAPP{% endif %}</span></div>
@@ -531,8 +531,8 @@
       {{ eyebrow("الأسعار" if ar else "PRICING") }}
       <h2 class="mt-5 text-4xl md:text-5xl font-light tracking-tight leading-[1.05]" style="display:block;overflow:hidden" data-ag-words>{{ words("ادفع على قدر|نمو فريقك." if ar else "Pay as your|team grows.") }}</h2>
       <div class="mt-8 inline-flex items-center gap-1 p-1 rounded-xl border border-black/[0.07] bg-white" id="billingToggle" role="group" aria-label="{% if ar %}دورة الفوترة{% else %}Billing period{% endif %}">
-        <button type="button" data-billing="monthly" aria-pressed="true" class="text-[11px] px-4 py-2 rounded-lg tracking-widest transition-all duration-200 text-black/60 aria-pressed:bg-[#155dfc] aria-pressed:text-white">{% if ar %}شهري{% else %}MONTHLY{% endif %}</button>
-        <button type="button" data-billing="annual" aria-pressed="false" class="text-[11px] px-4 py-2 rounded-lg tracking-widest transition-all duration-200 text-black/60 aria-pressed:bg-[#155dfc] aria-pressed:text-white">{% if ar %}سنوي{% else %}ANNUAL{% endif %}</button>
+        <button type="button" data-billing="monthly" aria-pressed="true" class="text-[11px] px-4 py-2 rounded-lg tracking-widest transition-all duration-200 text-black/60 aria-pressed:bg-[#111] aria-pressed:text-white">{% if ar %}شهري{% else %}MONTHLY{% endif %}</button>
+        <button type="button" data-billing="annual" aria-pressed="false" class="text-[11px] px-4 py-2 rounded-lg tracking-widest transition-all duration-200 text-black/60 aria-pressed:bg-[#111] aria-pressed:text-white">{% if ar %}سنوي{% else %}ANNUAL{% endif %}</button>
       </div>
     </div>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -551,7 +551,7 @@
           <li class="flex items-center gap-3 text-sm text-black/55"><div class="w-1 h-1 rounded-full bg-black/25 shrink-0"></div>{% if ar %}{{ plan.display_agents }} وكلاء{% else %}{{ plan.display_agents }} agents{% endif %}</li>
           {% for item in (plan.scope if ar else plan.scope_en) %}<li class="flex items-center gap-3 text-sm text-black/55"><div class="w-1 h-1 rounded-full bg-black/25 shrink-0"></div>{{ item }}</li>{% endfor %}
         </ul>
-        <a href="{{ subscribe_path(plan.key) }}" data-href-monthly="{{ subscribe_path(plan.key) }}" data-href-annual="{{ subscribe_path(plan.key, billing='annual') }}" class="block text-center w-full py-3 rounded-xl text-sm tracking-widest transition-all duration-200 {{ 'bg-[#155dfc] text-white hover:bg-[#333]' if plan.recommended else 'border border-black/10 text-black/60 hover:border-black/25 hover:text-black hover:bg-black/[0.04]' }}">{% if not payments_open() %}{% if ar %}اطلب باقة {{ plan.name }}{% else %}Request {{ plan.name_en }}{% endif %}{% else %}{% if ar %}اشترك في {{ plan.name }}{% else %}GET STARTED{% endif %}{% endif %}</a>
+        <a href="{{ subscribe_path(plan.key) }}" data-href-monthly="{{ subscribe_path(plan.key) }}" data-href-annual="{{ subscribe_path(plan.key, billing='annual') }}" class="block text-center w-full py-3 rounded-xl text-sm tracking-widest transition-all duration-200 {{ 'bg-[#111] text-white hover:bg-[#333]' if plan.recommended else 'border border-black/10 text-black/60 hover:border-black/25 hover:text-black hover:bg-black/[0.04]' }}">{% if not payments_open() %}{% if ar %}اطلب باقة {{ plan.name }}{% else %}Request {{ plan.name_en }}{% endif %}{% else %}{% if ar %}اشترك في {{ plan.name }}{% else %}GET STARTED{% endif %}{% endif %}</a>
       </div>
       {% endfor %}
     </div>
@@ -584,7 +584,7 @@
     <p class="text-sm text-black/45 leading-relaxed mb-10">{% if ar %}فريق يعمل على مدار الساعة لمتجرك، يبدأ بمحادثة واحدة مع الرئيس التنفيذي الذكي.{% else %}A team that works around the clock for your store, starting with one conversation with the AI CEO.{% endif %}</p>
     <div class="flex flex-col sm:flex-row gap-2 max-w-md mx-auto">
       <a href="#start-ceo" class="flex-1 bg-white border border-black/10 rounded-xl px-4 py-3 text-sm text-black/60 hover:text-black hover:border-black/25 transition-colors">{% if ar %}ناقش هدفك مع الرئيس التنفيذي{% else %}Talk to the AI CEO{% endif %}</a>
-      <a id="mbarWhatsapp" href="{{ wa }}" target="_blank" rel="noopener noreferrer" class="px-8 py-3 bg-[#155dfc] text-white text-sm rounded-xl hover:bg-[#333] transition-colors tracking-widest font-medium">{% if ar %}واتساب{% else %}WHATSAPP{% endif %}</a>
+      <a id="mbarWhatsapp" href="{{ wa }}" target="_blank" rel="noopener noreferrer" class="px-8 py-3 bg-[#111] text-white text-sm rounded-xl hover:bg-[#333] transition-colors tracking-widest font-medium">{% if ar %}واتساب{% else %}WHATSAPP{% endif %}</a>
     </div>
   </div>
 </section>

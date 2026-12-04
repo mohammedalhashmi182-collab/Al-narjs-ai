@@ -118,9 +118,9 @@ html.cine-fallback .nj .nj-nav .nav-cta {
 }
 html.cine-on .nj .nj-nav .nav-cta:hover,
 html.cine-fallback .nj .nj-nav .nav-cta:hover {
-  background: #155dfc;
+  background: #161412;
   color: #f7f6f4;
-  border-color: #155dfc;
+  border-color: #161412;
 }
 html.cine-on .nj .mobile-nav summary,
 html.cine-fallback .nj .mobile-nav summary {
@@ -508,7 +508,7 @@ html.cine-fallback .nj .plan.is-rec li {
 }
 html.cine-on .nj .plan .ribbon,
 html.cine-fallback .nj .plan .ribbon {
-  background: #155dfc;
+  background: #161412;
   color: #f7f6f4;
 }
 html.cine-on .nj .track,

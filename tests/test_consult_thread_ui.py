@@ -34,8 +34,8 @@ def test_thread_css_is_a_reading_column() -> None:
     assert "position: sticky" in css
     assert "bottom: 0" in css
     assert "border-radius: 28px" in css
-    assert "#155dfc" in css
-    assert "color: #fff" in css
+    assert "#ff5a36" in css
+    assert "color: #000000" in css
     assert "prefers-reduced-motion: reduce" in css
     for foreign in ("grok", "x.ai", "grok.com"):
         assert foreign not in css
