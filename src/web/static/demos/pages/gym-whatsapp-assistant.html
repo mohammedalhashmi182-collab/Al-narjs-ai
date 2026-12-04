@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F5F4F0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Gym WhatsApp assistant with owner #update and edit panel | Al Narjis AI</title>
+<meta name="description" content="Demo prototype: a WhatsApp-style gym membership assistant, an owner #update command and a mobile edit-gym-info panel.">
+<link rel="canonical" href="https://alnarjisai.com/demos/gym-whatsapp-assistant">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="/static/demos/demo.css?v=1">
+<style>
+.gy-phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+@media(max-width:1000px){.gy-phones{grid-template-columns:minmax(0,1fr)}}
+.gy-phone{max-width:380px;width:100%;margin:0 auto;background:#111;border-radius:30px;padding:10px;box-shadow:var(--shadow)}
+.gy-scr{background:#efeae2;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;height:560px}
+.gy-wh{background:#0b6b5c;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 12px}
+.gy-wh b{font-weight:500;font-size:.92rem;line-height:1.2;display:block}.gy-wh small{opacity:.8;font-size:.72rem}
+.gy-wh .nd-av{background:#fff;color:#0b6b5c;width:34px;height:34px}
+.gy-scr .nd-log{background:transparent;max-height:none;min-height:0;flex:1;padding:10px}
+.gy-scr .nd-msg{border-radius:10px;box-shadow:0 1px 1px rgba(0,0,0,.08);font-size:.88rem}
+.gy-scr .nd-msg.in{background:#fff;border:0}.gy-scr .nd-msg.out{background:#d9fdd3;color:#111}
+.gy-scr .nd-form{background:#f0f0f0;border:0;padding:8px}.gy-scr .nd-form input{border:0;padding:9px 14px}
+.gy-scr .nd-form button{background:#0b6b5c}
+.gy-scr .nd-chips{background:transparent;padding:6px 10px 0}
+.gy-scr .nd-chip{font-size:.74rem;padding:4px 10px}
+.gy-lbl{text-align:center;font-size:.8rem;color:var(--muted);margin-bottom:8px}
+.gy-panel{background:#fff;padding:14px;overflow-y:auto;flex:1}
+.gy-panel h3{font-size:.88rem;margin:10px 0 6px}
+.gy-pl{display:grid;grid-template-columns:1fr 70px;gap:6px;margin-bottom:6px}
+.gy-pl input{border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0;width:100%}
+.gy-ok{color:var(--ok)}.gy-no{color:var(--bad)}
+</style>
+</head>
+<body class="nd">
+<header class="nd-top"><div class="nd-top-in">
+  <a class="nd-brand" href="/en/samples"><img src="/static/logo-512.webp" alt="" width="34" height="34"><span><b>Al Narjis AI</b><small>Demo prototype</small></span></a>
+  <span class="nd-flag"><i></i>Demo prototype by Al Narjis AI</span>
+  <a class="nd-home" href="/en/samples">All samples</a>
+</div></header>
+<div class="nd-wrap">
+<section class="nd-hero"><h1>A WhatsApp assistant for gym memberships that the owner updates from their phone</h1><p>Ask about plans, prices and joining on the left phone. Change a price with #update on the middle phone, or from the edit page, and watch the answer change instantly.</p></section>
+<div class="nd-note" role="note"><b>Demo prototype:</b> a fictional gym, "Sample Fitness Club". Plans, prices and contact details are sample data. This is a WhatsApp-style simulation in your browser: no WhatsApp, Twilio or AI service is connected.</div>
+
+<div class="nd-tabs" role="tablist" aria-label="Sections">
+  <button class="nd-tab" role="tab" data-tab="live">Live demo</button>
+  <button class="nd-tab" role="tab" data-tab="logs">Logs &amp; analytics</button>
+  <button class="nd-tab" role="tab" data-tab="how">How it works</button>
+</div>
+<section class="nd-panel" id="p-live">
+  <div class="gy-phones">
+    <div><div class="gy-lbl"><b>1 · A prospective member</b><br>asks about plans</div>
+      <div class="gy-phone"><div class="gy-scr"><div class="gy-wh"><span class="nd-av">SF</span><div><b>Sample Fitness Club</b><small>Business account · AI assistant</small></div></div>
+        <div class="nd-log" id="logC" aria-live="polite"></div><div class="nd-chips" id="chipsC"></div>
+        <form class="nd-form" id="formC"><input id="inC" placeholder="Message" aria-label="Customer message" autocomplete="off"><button>➤</button></form></div></div></div>
+    <div><div class="gy-lbl"><b>2 · The owner</b><br>updates info from their own phone with <span class="nd-mono">#update</span></div>
+      <div class="gy-phone"><div class="gy-scr"><div class="gy-wh"><span class="nd-av">AI</span><div><b>Gym assistant (owner line)</b><small>Only your number can use #update</small></div></div>
+        <div class="nd-log" id="logO" aria-live="polite"></div><div class="nd-chips" id="chipsO"></div>
+        <form class="nd-form" id="formO"><input id="inO" placeholder="#update ..." aria-label="Owner message" autocomplete="off"><button>➤</button></form></div></div></div>
+    <div><div class="gy-lbl"><b>3 · Or the mobile “edit gym info” page</b><br>same data, simple form</div>
+      <div class="gy-phone"><div class="gy-scr"><div class="gy-wh"><span class="nd-av">✎</span><div><b>Edit gym info</b><small>Changes go live instantly</small></div></div>
+        <div class="gy-panel" id="edit"></div></div></div></div>
+  </div>
+</section>
+<section class="nd-panel" id="p-logs" hidden>
+  <div class="nd-grid nd-g4 keep2" style="margin-bottom:14px"><div class="nd-kpi"><small>Questions this session</small><b id="kQ">0</b></div><div class="nd-kpi"><small>Answered</small><b id="kA">0</b></div><div class="nd-kpi"><small>Escalated / unanswered</small><b id="kU">0</b></div><div class="nd-kpi"><small>Avg reply time (ms)</small><b id="kT">—</b></div></div>
+  <div class="nd-split"><div class="nd-card"><h2>Conversation log</h2><div class="nd-table-wrap"><table class="nd-table"><thead><tr><th>Time</th><th>Question</th><th>Topic</th><th>Result</th><th>ms</th></tr></thead><tbody id="lg"><tr><td colspan="5" class="nd-sub">Ask something in the live demo first.</td></tr></tbody></table></div></div>
+   <div class="nd-card"><h2>Unanswered questions</h2><p class="nd-sub">Review these and teach the bot with one message: <span class="nd-mono">#update faq: question | answer</span></p><ul class="nd-list" id="un"><li class="nd-sub">None yet.</li></ul></div></div>
+  <div class="nd-card" style="margin-top:14px"><div class="nd-row"><h2 style="margin:0">Sample membership test set</h2><span class="nd-sp"></span><button class="nd-btn-sm" id="runT">Run test set</button></div>
+   <p class="nd-sub">Twelve common questions checked against the topic the bot should pick, with the reply time measured in your browser. It shows how the acceptance test works. It is not an accuracy claim for a real gym.</p>
+   <div class="nd-table-wrap" style="margin-top:8px"><table class="nd-table"><thead><tr><th>Question</th><th>Expected topic</th><th>Bot topic</th><th>Result</th><th>ms</th></tr></thead><tbody id="tb"></tbody></table></div><p class="nd-sub" id="tsum" style="margin-top:6px"></p></div>
+</section>
+<section class="nd-panel" id="p-how" hidden>
+ <div class="nd-grid nd-g2"><div class="nd-card"><h2>What the real setup looks like</h2><ul class="nd-list nd-sub"><li>• A WhatsApp Business (or Twilio WhatsApp) number connected to an AI engine.</li><li>• Membership plans, prices, joining steps and hours stored in a small knowledge base.</li><li>• You send <span class="nd-mono">#update ...</span> from your own phone and the bot uses it right away. Only your number is allowed to.</li><li>• Questions outside the info are never guessed. They go to the live number or email you choose.</li><li>• Logs of every conversation and the unanswered list.</li><li>• Documentation to retrain or extend it later (class schedules, facilities).</li></ul></div>
+ <div class="nd-card"><h2>Owner commands in this demo</h2><pre class="nd-code">#update plan Premium 59
+#update new plan Family | 70 | up to 4 people
+#update requirements: Valid ID, Signed waiver
+#update hours: Mon-Sat 6am-10pm, Sun 8am-6pm
+#update contact: +00 000 000 000 / desk@example.com
+#update trial: Free 3-day pass for first visit
+#update faq: do you have showers | Yes, free showers.
+#show      list what the bot knows
+#unanswered   questions it could not answer</pre></div></div>
+</section>
+
+<footer class="nd-foot"><span>Demo prototype with sample data. Not a real client system, no external services are called; everything runs in your browser.</span><span><a href="https://alnarjisai.com">alnarjisai.com</a> · <a href="/en/contact">Contact us</a></span></footer>
+</div>
+<script src="/static/demos/demo.js?v=1"></script>
+<script>
+const $=ND.$,h=ND.h;
+const K={name:'Sample Fitness Club',cur:'$',plans:[{n:'Basic',p:25,d:'gym floor access, 6am to 10pm'},{n:'Standard',p:35,d:'gym floor, locker and group classes'},{n:'Premium',p:49,d:'everything in Standard plus a monthly personal-training session'}],
+ req:['A valid photo ID','Be 16 or older (under 18 needs a parent signature)','Signed liability waiver','First month paid at sign-up'],steps:['Pick a plan','Visit the front desk with your ID, or send us the details here','Sign the waiver and pay the first month','Get your access card the same day'],
+ hours:'Mon to Sat 6am to 10pm, Sun 8am to 6pm',contact:'+00 000 000 000 / desk@example.com',trial:'We offer a free 1-day pass for first visits. Bring your ID.',freeze:'You can freeze a membership for up to 2 months with 7 days notice. Cancel anytime with 30 days notice.',pay:'We accept cards and cash at the front desk, and monthly card payments.',faq:[]};
+const STOP=new Set('do you your the and are have has there any can does what how for with about'.split(' '));
+const cust=ND.Chat($('#logC')),own=ND.Chat($('#logO'));
+const LOG=[],UN=[];
+const $c=n=>K.cur+n;
+function plansList(){return K.plans.map(p=>'• '+p.n+': '+$c(p.p)+'/month — '+p.d).join('\n');}
+function intent(q){const t=ND.norm(q);const w=new Set(ND.words(q));
+ for(const f of K.faq){const fw=ND.words(f.q).filter(x=>x.length>2&&!STOP.has(x));if(fw.length&&fw.filter(x=>w.has(x)).length/fw.length>=.6)return{k:'faq',f};}
+ const plan=K.plans.find(p=>t.includes(p.n.toLowerCase()));
+ if(/(cheap|lowest|least|budget|affordable)/.test(t))return{k:'cheapest'};
+ if(/(price|cost|how much|fee|rate|\bpay\b.*month|monthly)/.test(t)&&!/payment method|how (do|can) i pay|cash|card/.test(t))return plan?{k:'price',plan}:{k:'prices'};
+ if(plan&&!/(join|sign)/.test(t))return{k:'plan',plan};
+ if(/(requirement|need to join|what do i need|bring|document|\bid\b|age limit|minimum age|how old|waiver)/.test(t))return{k:'req'};
+ if(/(how (do|can|to) (i )?(join|sign|register|enrol|enroll|start|become)|join|sign up|register|enroll|become a member)/.test(t))return{k:'join'};
+ if(/(hour|open|close|opening|what time|when are you)/.test(t))return{k:'hours'};
+ if(/(trial|free pass|day pass|try (it|out)|first visit|guest pass)/.test(t))return{k:'trial'};
+ if(/(freeze|pause|cancel|contract|commitment|lock.?in)/.test(t))return{k:'freeze'};
+ if(/(payment|how (do|can) i pay|credit card|cash|installment)/.test(t))return{k:'pay'};
+ if(/(plan|membership|package|option|offer|tier)/.test(t))return{k:'plans'};
+ if(/(contact|phone|call|email|speak|human|person|staff)/.test(t))return{k:'contact'};
+ if(/^(hi|hello|hey|salam|good (morning|evening|afternoon))\b/.test(t))return{k:'hi'};
+ if(/(thank|thanks|thx|ok|great)/.test(t))return{k:'thanks'};
+ return{k:'none'};}
+function reply(i){switch(i.k){
+ case 'hi':return 'Hi! 👋 Welcome to '+K.name+'. I can help with membership plans, prices and how to join. What would you like to know?';
+ case 'thanks':return "You're welcome! Message me anytime. 💪";
+ case 'plans':return 'Our membership plans:\n'+plansList()+'\n\nWant the joining steps?';
+ case 'prices':return 'Current prices:\n'+K.plans.map(p=>'• '+p.n+': '+$c(p.p)+'/month').join('\n')+'\n\nTell me which plan interests you and I will share details.';
+ case 'price':return i.plan.n+' is '+$c(i.plan.p)+' per month and includes '+i.plan.d+'.';
+ case 'plan':return i.plan.n+' costs '+$c(i.plan.p)+'/month and includes '+i.plan.d+'.';
+ case 'cheapest':{const p=K.plans.slice().sort((a,b)=>a.p-b.p)[0];return 'Our most affordable plan is '+p.n+' at '+$c(p.p)+'/month ('+p.d+').';}
+ case 'req':return 'To join you need:\n'+K.req.map(r=>'• '+r).join('\n');
+ case 'join':return 'Joining is easy:\n'+K.steps.map((s,n)=>(n+1)+'. '+s).join('\n')+'\n\nYou will need:\n'+K.req.map(r=>'• '+r).join('\n');
+ case 'hours':return 'We are open '+K.hours+'.';
+ case 'trial':return K.trial;
+ case 'freeze':return K.freeze;
+ case 'pay':return K.pay;
+ case 'contact':return 'You can reach the front desk on '+K.contact+'. Want me to pass your question to them?';
+ case 'faq':return i.f.a;
+ default:return null;}}
+async function custAsk(q){cust.add('out',q);const t0=performance.now();const i=intent(q);const r=reply(i);const ms=Math.round(performance.now()-t0);
+ const small=i.k==='none';await cust.bot(r||"I don't want to give you wrong information, so I'm passing this to our team. They'll reply on "+K.contact+". Meanwhile, I can help with plans, prices and joining. 🙏",{delay:600+ND.rand(0,500)});
+ LOG.unshift({t:ND.clock(),q,k:i.k==='none'?'—':(i.k==='faq'?'custom FAQ':i.k),ok:!small,ms});if(small)UN.unshift(q);renderLogs();
+ setChips(i.k==='none'?['What are your plans?','How do I join?']:['How much is Premium?','What do I need to join?','What are your hours?']);}
+function setChips(a){ND.chips($('#chipsC'),a,custAsk);}
+function plan_find(s){return K.plans.find(p=>p.n.toLowerCase()===s.trim().toLowerCase());}
+async function ownerCmd(txt){own.add('out',txt);const m=txt.trim();let out=null;
+ const mm=(r)=>m.match(r);let x;
+ if(/^#show\b/i.test(m)){out='I currently know:\n'+plansList()+'\nRequirements: '+K.req.join('; ')+'\nHours: '+K.hours+'\nContact: '+K.contact+'\nTrial: '+K.trial+(K.faq.length?'\nCustom FAQs: '+K.faq.length:'');}
+ else if(/^#unanswered\b/i.test(m)){out=UN.length?'Unanswered so far:\n'+UN.map((u,n)=>(n+1)+'. '+u).join('\n'):'No unanswered questions so far. 🎉';}
+ else if(/^#update\b/i.test(m)){
+  if((x=mm(/^#update\s+new plan\s+([^|]+)\|\s*(\d+(?:\.\d+)?)\s*\|\s*(.+)$/i))){K.plans.push({n:x[1].trim(),p:+x[2],d:x[3].trim()});out='✅ Added plan '+x[1].trim()+' at '+$c(+x[2])+'/month. Customers can ask about it now.';}
+  else if((x=mm(/^#update\s+(?:plan\s+|price\s+)?(?:price\s+)?([A-Za-z ]+?)\s+(?:price\s+|to\s+|is\s+)?\$?(\d+(?:\.\d+)?)$/i))&&plan_find(x[1])){const p=plan_find(x[1]);const old=p.p;p.p=+x[2];out='✅ '+p.n+' changed from '+$c(old)+' to '+$c(p.p)+'/month. The assistant is already using it.';}
+  else if((x=mm(/^#update\s+req(?:uirements)?\s*:\s*(.+)$/i))){K.req=x[1].split(/[,;]/).map(s=>s.trim()).filter(Boolean);out='✅ Joining requirements updated ('+K.req.length+' items).';}
+  else if((x=mm(/^#update\s+hours\s*:\s*(.+)$/i))){K.hours=x[1].trim();out='✅ Opening hours updated: '+K.hours;}
+  else if((x=mm(/^#update\s+contact\s*:\s*(.+)$/i))){K.contact=x[1].trim();out='✅ Escalation contact updated: '+K.contact;}
+  else if((x=mm(/^#update\s+trial\s*:\s*(.+)$/i))){K.trial=x[1].trim();out='✅ Trial info updated.';}
+  else if((x=mm(/^#update\s+faq\s*:\s*(.+?)\s*\|\s*(.+)$/i))){K.faq.push({q:x[1].trim(),a:x[2].trim()});UN.splice(0,UN.length,...UN.filter(u=>!(ND.words(x[1]).filter(w=>w.length>2).every(w=>ND.words(u).includes(w)))));renderLogs();out='✅ Learned a new answer for "'+x[1].trim()+'".';}
+  else out='I could not read that update. Examples:\n#update plan Premium 59\n#update hours: Mon-Fri 6am-9pm\n#update new plan Family | 70 | up to 4 people\n#update faq: question | answer';
+  renderEdit();}
+ else out='Owner line: send #update ... to change what the assistant knows, #show to see it, or #unanswered for questions it missed.';
+ await own.bot(out,{delay:500});}
+function renderEdit(){const e=$('#edit');const keep=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#edit');if(keep)return;e.innerHTML='';
+ e.append(h('h3',{},'Membership plans'));K.plans.forEach(p=>e.append(h('div',{class:'gy-pl'},h('input',{value:p.n,'aria-label':'Plan name',onchange:ev=>{p.n=ev.target.value;ND.toast('Saved');}}),h('input',{type:'number',value:p.p,'aria-label':p.n+' price',onchange:ev=>{p.p=+ev.target.value;ND.toast('Saved. Live now.');}}))));
+ e.append(h('button',{class:'nd-btn-sm nd-btn-alt',onclick:()=>{K.plans.push({n:'New plan',p:30,d:'details to add'});renderEdit();}},'+ Add plan'));
+ const f=(lbl,key,rows)=>{e.append(h('h3',{},lbl));const el=rows?h('textarea',{class:'nd-in',style:'min-height:70px'}):h('input',{class:'nd-in'});el.value=key==='req'?K.req.join('\n'):K[key];el.setAttribute('aria-label',lbl);el.addEventListener('change',()=>{K[key]=key==='req'?el.value.split('\n').map(s=>s.trim()).filter(Boolean):el.value;ND.toast('Saved. Live now.');});e.append(el);};
+ f('Joining requirements (one per line)','req',1);f('Opening hours','hours');f('Free trial','trial');f('Escalation contact (phone or email)','contact');}
+function renderLogs(){const a=LOG.filter(l=>l.ok).length;$('#kQ').textContent=LOG.length;$('#kA').textContent=a;$('#kU').textContent=LOG.length-a;$('#kT').textContent=LOG.length?Math.round(LOG.reduce((s,l)=>s+l.ms,0)/LOG.length):'—';
+ const b=$('#lg');b.innerHTML='';LOG.forEach(l=>b.append(h('tr',{},h('td',{class:'nd-mono'},l.t),h('td',{},l.q),h('td',{},l.k),h('td',{},h('span',{class:'nd-pill '+(l.ok?'ok':'bad')},l.ok?'answered':'escalated')),h('td',{},l.ms))));
+ const u=$('#un');u.innerHTML='';if(!UN.length)u.append(h('li',{class:'nd-sub'},'None yet.'));UN.forEach(q=>u.append(h('li',{class:'nd-ev'},h('span',{},q),h('button',{class:'nd-btn-sm nd-btn-alt',style:'margin-inline-start:auto',onclick:()=>{document.querySelector('[data-tab=live]').click();$('#inO').value='#update faq: '+q+' | ';$('#inO').focus();}},'Teach'))));}
+const TS=[['How much is the Premium plan?','price'],['What plans do you have?','plans'],['What do I need to join?','req'],['How do I sign up?','join'],['What are your opening hours?','hours'],['Do you have a free trial?','trial'],['Which is your cheapest membership?','cheapest'],['Can I freeze my membership?','freeze'],['How can I pay?','pay'],['Is there a minimum age?','req'],['How much does Basic cost per month?','price'],['Do you offer a day pass?','trial']];
+$('#runT').onclick=()=>{const b=$('#tb');b.innerHTML='';let ok=0,tot=0;TS.forEach(([q,e])=>{const t0=performance.now();const i=intent(q);const r=reply(i);const ms=Math.max(1,Math.round(performance.now()-t0));const pass=i.k===e&&r;if(pass)ok++;tot+=ms;b.append(h('tr',{},h('td',{},q),h('td',{},e),h('td',{},i.k),h('td',{},h('span',{class:pass?'gy-ok':'gy-no'},pass?'✓ pass':'✗ fail')),h('td',{},ms)));});$('#tsum').textContent='Sample run: '+ok+' of '+TS.length+' matched the expected topic; each reply computed in under '+(Math.max(...[...b.querySelectorAll('tr')].map(r=>+r.lastChild.textContent))+1)+' ms in the browser (the 5-second target covers the live WhatsApp round trip).';};
+ND.bindForm($('#formC'),$('#inC'),custAsk);
+ND.bindForm($('#formO'),$('#inO'),ownerCmd);
+ND.chips($('#chipsO'),['#show','#update plan Premium 59','#update hours: Mon-Fri 6am to 9pm','#unanswered'],t=>{$('#inO').value=t;$('#inO').focus();});
+cust.bot('Hi! 👋 Welcome to Sample Fitness Club. Ask me about membership plans, prices, and how to join.',{delay:300});setChips(['What are your plans?','How much is Premium?','How do I join?','Do you have a swimming pool?']);
+own.bot('Owner line ready. Send #update to change plans, prices, requirements or hours. Try the buttons below, then ask the customer phone again.',{delay:300});
+renderEdit();renderLogs();setInterval(()=>{if(!document.activeElement.closest('#edit'))renderEdit();},4000);
+ND.tabs($('.nd-tabs'));
+</script>
+</body>
+</html>

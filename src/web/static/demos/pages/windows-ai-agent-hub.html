@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F5F4F0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>One interface for AI writing, media and desktop automation on Windows | Al Narjis AI</title>
+<meta name="description" content="Demo prototype: an architecture walkthrough and a mock control panel showing one command palette that triggers writing, media generation and safe desktop automation.">
+<link rel="canonical" href="https://alnarjisai.com/demos/windows-ai-agent-hub">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="/static/demos/demo.css?v=1">
+<style>
+.wa-diag{display:grid;grid-template-columns:1fr 40px 1fr 40px 1.3fr;gap:6px;align-items:center}
+@media(max-width:900px){.wa-diag{grid-template-columns:1fr}.wa-ar{transform:rotate(90deg)}}
+.wa-ar{text-align:center;color:var(--muted);font-size:1.3rem}
+.wa-node{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;font-size:.84rem;transition:all .3s}
+.wa-node b{display:block;font-weight:500;margin-bottom:2px}
+.wa-node.on{border-color:var(--accent);background:var(--accent-wash);box-shadow:0 0 0 3px rgba(255,90,54,.15)}
+.wa-lanes{display:flex;flex-direction:column;gap:6px}
+.wa-dots{display:flex;gap:6px}.wa-dots i{width:10px;height:10px;border-radius:50%;background:#d0cdc4;display:block;cursor:pointer}.wa-dots i.on{background:var(--accent)}
+.wa-win{border:1px solid rgba(17,17,17,.2);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 20px 50px rgba(17,17,17,.12)}
+.wa-title{background:#1f2933;color:#fff;display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:.8rem}
+.wa-title .btns{margin-inline-start:auto;display:flex;gap:6px}.wa-title .btns i{width:11px;height:11px;border-radius:50%;background:#555;display:block}
+.wa-body{display:grid;grid-template-columns:minmax(0,1fr) 250px;min-height:520px}
+@media(max-width:800px){.wa-body{grid-template-columns:1fr}}
+.wa-main{padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0;background:#fafaf8}
+.wa-side{border-inline-start:1px solid var(--line);padding:12px;background:#fff;font-size:.8rem;display:flex;flex-direction:column;gap:10px}
+@media(max-width:800px){.wa-side{border-inline-start:0;border-top:1px solid var(--line)}}
+.wa-pal{display:flex;gap:8px;align-items:center;border:2px solid #111;border-radius:12px;padding:6px 10px;background:#fff}
+.wa-pal input{flex:1;border:0;outline:0;min-width:0;padding:6px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92rem;background:transparent}
+.wa-sug{display:flex;gap:6px;flex-wrap:wrap}
+.wa-out{flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto;max-height:420px}
+.wa-res{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.88rem;animation:ndin .25s}
+.wa-res .hd{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px;font-size:.76rem;color:var(--muted)}
+.wa-res canvas{width:100%;max-width:420px;border-radius:10px;display:block;background:#222}
+.wa-tog{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.78rem}
+.wa-tog select{border:1px solid var(--line);border-radius:8px;padding:2px 6px;font-size:.76rem;background:#fff}
+.wa-log{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.7rem;color:#333;background:#f4f2ec;border-radius:8px;padding:6px 8px;max-height:140px;overflow:auto;direction:ltr;text-align:left}
+.wa-dlg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:grid;place-items:center;z-index:80;padding:16px}
+.wa-dlg>div{background:#fff;border-radius:16px;padding:20px;max-width:440px;width:100%}
+</style>
+</head>
+<body class="nd">
+<header class="nd-top"><div class="nd-top-in">
+  <a class="nd-brand" href="/en/samples"><img src="/static/logo-512.webp" alt="" width="34" height="34"><span><b>Al Narjis AI</b><small>Demo prototype</small></span></a>
+  <span class="nd-flag"><i></i>Demo prototype by Al Narjis AI</span>
+  <a class="nd-home" href="/en/samples">All samples</a>
+</div></header>
+<div class="nd-wrap">
+<section class="nd-hero"><h1>One command palette for writing, media and desktop automation</h1><p>See how a single interface routes your request to the right skill and engine, then try the mock control panel: write, summarise, draw, speak, make a clip, or plan a desktop task with a dry run and a confirmation.</p></section>
+<div class="nd-note" role="note"><b>Demo prototype:</b> a mock window running entirely in your browser. There is no AI model behind it. Images and clips are procedural placeholders, text is templated, and automation only simulates steps. It shows the shape of the real system.</div>
+
+<div class="nd-tabs" role="tablist" aria-label="Sections">
+  <button class="nd-tab" role="tab" data-tab="arch">Architecture walkthrough</button>
+  <button class="nd-tab" role="tab" data-tab="panel">Mock control panel</button>
+  <button class="nd-tab" role="tab" data-tab="setup">Setup &amp; hardware</button>
+</div>
+<section class="nd-panel" id="p-arch">
+  <div class="nd-card"><div class="nd-row"><h2 style="margin:0" id="aT">1</h2><span class="nd-sp"></span><div class="wa-dots" id="aDots" aria-hidden="true"></div></div>
+   <p id="aD" class="nd-sub" style="margin:6px 0 14px;font-size:.92rem;min-height:3.4em"></p>
+   <div class="wa-diag">
+     <div class="wa-node" id="nUser"><b>You</b>Hotkey or tray icon opens one command palette. Type a command or plain language.</div><div class="wa-ar">→</div>
+     <div class="wa-node" id="nRouter"><b>Router</b>Reads the request, picks a skill, explains why. Unclear? It asks you.</div><div class="wa-ar">→</div>
+     <div class="wa-lanes">
+       <div class="wa-node" id="nText"><b>Text skill</b>Write, summarise, answer. Local model (Ollama) or a cloud API.</div>
+       <div class="wa-node" id="nMedia"><b>Media skill</b>Images (Stable Diffusion), speech and short audio, short video clips.</div>
+       <div class="wa-node" id="nAuto"><b>Desktop automation</b>PowerShell and Python scripts behind an allow-list, dry-run and confirmation.</div>
+     </div></div>
+   <div class="wa-node" id="nOut" style="margin-top:8px"><b>Result + history</b>Everything comes back to the same window, with an activity log you can read and a stop button.</div>
+   <div class="nd-row" style="margin-top:14px"><button class="nd-btn-alt" id="aP">← Back</button><button class="nd-btn" id="aN">Next →</button><button class="nd-btn-alt" id="aPlay">▶ Auto-play</button></div></div>
+</section>
+<section class="nd-panel" id="p-panel" hidden>
+  <div class="wa-win"><div class="wa-title"><span>⌘ Agent Hub (mock window)</span><div class="btns"><i></i><i></i><i></i></div></div>
+   <div class="wa-body"><div class="wa-main">
+     <div class="wa-pal"><span aria-hidden="true">⌘</span><input id="cmd" placeholder="Type a command, e.g. /image a lighthouse at dawn" aria-label="Command palette" autocomplete="off"><button class="nd-btn nd-btn-sm" id="run">Run</button></div>
+     <div class="wa-sug" id="sug"></div>
+     <div class="wa-out" id="out"><div class="nd-sub">Try a command above. Everything here is a mock: results are generated in your browser, with no AI model behind them.</div></div>
+   </div>
+   <aside class="wa-side"><div><b style="font-weight:500">Engines (mock status)</b>
+     <div class="wa-tog"><span>Text</span><select id="eT" aria-label="Text engine"><option>Local · Ollama</option><option>Cloud API</option></select></div>
+     <div class="wa-tog"><span>Images</span><select id="eI" aria-label="Image engine"><option>Local · Stable Diffusion</option><option>Cloud API</option></select></div>
+     <div class="wa-tog"><span>Audio</span><select id="eA" aria-label="Audio engine"><option>Local · TTS</option><option>Cloud API</option></select></div>
+     <div class="wa-tog"><span>Video</span><select id="eV" aria-label="Video engine"><option>Cloud API</option><option>Local (needs strong GPU)</option></select></div></div>
+     <div><b style="font-weight:500">Shortcuts</b><div class="nd-sub nd-mono" style="line-height:1.9">Ctrl+Space open<br>/write /summarize /ask<br>/image /audio /video<br>/do automation<br>Esc stop current task</div></div>
+     <div><b style="font-weight:500">Activity log</b><div class="wa-log" id="alog">— idle —</div></div>
+     <button class="nd-btn-alt nd-btn-sm" id="stop">■ Stop task</button></aside></div></div>
+  <p class="nd-sub" style="margin-top:8px">Speech output uses your browser's built-in voice if available. Images and clips are procedural mock renders: a real build calls Stable Diffusion or a cloud service.</p>
+</section>
+<section class="nd-panel" id="p-setup" hidden>
+  <div class="nd-grid nd-g2"><div class="nd-card"><h2>Hardware check</h2><p class="nd-sub">The first thing we ask for. It decides what runs locally and what uses the cloud.</p>
+    <div class="nd-field"><label for="vram">GPU memory</label><select class="nd-in" id="vram"><option value="0">No dedicated GPU</option><option value="4">4 GB</option><option value="8" selected>8 GB</option><option value="12">12 GB or more</option></select></div>
+    <div class="nd-field"><label for="ram">System RAM</label><select class="nd-in" id="ram"><option value="8">8 GB</option><option value="16" selected>16 GB</option><option value="32">32 GB or more</option></select></div>
+    <ul class="nd-list" id="rec"></ul></div>
+   <div class="nd-card"><h2>Setup checklist (what we install and document)</h2><ul class="nd-list" id="chk"></ul>
+    <h3 style="margin-top:12px">Examples of the commands we use</h3><pre class="nd-code">winget install Python.Python.3.12
+winget install Ollama.Ollama
+ollama pull llama3.2
+# image tools such as ComfyUI are set up with a one-click launcher
+# and every step is written into your setup guide</pre></div></div>
+  <div class="nd-card" style="margin-top:14px"><h2>Keeping it up to date without us</h2><ul class="nd-list nd-sub"><li>• One page in the guide per skill: how to update a model, add a command, or switch engine.</li><li>• Every automation lives in a plain script folder you can read, with a changelog.</li><li>• Extra libraries are listed with versions, so a re-install takes minutes.</li></ul></div>
+</section>
+
+<footer class="nd-foot"><span>Demo prototype with sample data. Not a real client system, no external services are called; everything runs in your browser.</span><span><a href="https://alnarjisai.com">alnarjisai.com</a> · <a href="/en/contact">Contact us</a></span></footer>
+</div>
+<script src="/static/demos/demo.js?v=1"></script>
+<script>
+const $=ND.$,h=ND.h;
+const ST=[['1 · You ask once, in one place','A global hotkey opens a command palette. You type /image, /write, /do, or just say what you want in plain language. No switching between apps.',['nUser']],
+ ['2 · The router chooses a skill','A small router reads the request and picks writing and Q&A, media, or desktop automation. It shows its choice and why, and asks a question when it is unsure.',['nUser','nRouter']],
+ ['3 · The skill picks an engine','Local models first for privacy and cost: Ollama for text and Stable Diffusion for images. Cloud APIs are used where they make sense, for example video clips on a modest GPU. You can flip each one in settings.',['nRouter','nText','nMedia']],
+ ['4 · Automation stays on a leash','Desktop tasks run from an allow-list of scripts. You see a dry run of the steps first, confirm, and can stop at any time. Risky words such as delete or format are blocked until you approve.',['nRouter','nAuto']],
+ ['5 · Results come back to one window','Text, images, audio, clips and automation results all land in the same panel, with a readable activity log and history. A short guide explains how to maintain it.',['nText','nMedia','nAuto','nOut']]];
+let ai=0,tm=null;const ALL=['nUser','nRouter','nText','nMedia','nAuto','nOut'];
+const dots=$('#aDots');ST.forEach((s,i)=>dots.append(h('i',{onclick:()=>step(i)})));
+function step(i){ai=(i+ST.length)%ST.length;$('#aT').textContent=ST[ai][0];$('#aD').textContent=ST[ai][1];ALL.forEach(n=>$('#'+n).classList.toggle('on',ST[ai][2].includes(n)));ND.$$('#aDots i').forEach((d,k)=>d.classList.toggle('on',k===ai));}
+$('#aN').onclick=()=>step(ai+1);$('#aP').onclick=()=>step(ai-1);
+$('#aPlay').onclick=function(){if(tm){clearInterval(tm);tm=null;this.textContent='▶ Auto-play';return;}this.textContent='⏸ Pause';tm=setInterval(()=>step(ai+1),3200);};step(0);
+// panel
+const log=(m)=>{const l=$('#alog');if(l.textContent.startsWith('—'))l.textContent='';l.textContent+=ND.clock()+'  '+m+'\n';l.scrollTop=l.scrollHeight;};
+let cancel=false;$('#stop').onclick=()=>{cancel=true;log('stop requested');};document.addEventListener('keydown',e=>{if(e.key==='Escape')cancel=true;});
+function route(t){const x=' '+ND.norm(t)+' ';const m=t.match(/^\/(\w+)\s*(.*)$/s);
+ if(m){const map={write:'write',summarize:'summarize',summarise:'summarize',ask:'ask',image:'image',img:'image',audio:'audio',say:'audio',video:'video',do:'do'};if(map[m[1]])return{skill:map[m[1]],arg:m[2],why:'explicit command /'+m[1],conf:1};}
+ const rules=[['do',/ organi[sz]e | rename | backup | back up | open | launch | move | copy | clean up | tidy | type /,'sounds like an action on your PC'],['image',/ image | picture | draw | logo | poster | illustration | photo /,'asks for a picture'],['video',/ video | clip | animate | animation /,'asks for a moving clip'],['audio',/ audio | voice | speak | say | read aloud | narrat /,'asks for sound or speech'],['summarize',/ summari[sz]e | tl dr | shorten /,'asks to condense text'],['write',/ write | draft | compose | email | letter | caption /,'asks for new writing'],['ask',/ what | how | why | where | which | can you | explain | \? /,'looks like a question']];
+ for(const [s,r,w] of rules)if(r.test(x))return{skill:s,arg:t,why:w,conf:.75};return{skill:null,arg:t,why:'no clear intent',conf:.2};}
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function card(title,badges,content){const r=h('div',{class:'wa-res'},h('div',{class:'hd'},h('b',{style:'color:#111;font-weight:500'},title),...badges.map(b=>h('span',{class:'nd-pill '+(b[1]||'')},b[0]))),content);$('#out').prepend(r);return r;}
+function summarize(t){const s=t.match(/[^.!?]+[.!?]*/g)||[t];if(s.length<=2)return t;const f={};ND.words(t).forEach(w=>{if(w.length>3)f[w]=(f[w]||0)+1;});const sc=s.map((x,i)=>[i,ND.words(x).reduce((a,w)=>a+(f[w]||0),0)/Math.sqrt(ND.words(x).length||1)]).sort((a,b)=>b[1]-a[1]).slice(0,Math.max(1,Math.ceil(s.length/3))).map(x=>x[0]).sort((a,b)=>a-b);return sc.map(i=>s[i].trim()).join(' ');}
+const FAQ=[[/update|upgrade|new model/,'To update a model, open the Setup page in your guide: one command pulls the new version, and the Engines panel shows it as ready. Your commands stay the same.'],[/local|cloud|offline|privacy/,'Local models keep your text and images on your PC and work offline. Cloud APIs are used only for the skills you switch to cloud, and each is a one-line setting.'],[/install|setup|set up/,'Setup is a checklist: Python, an agent framework, Ollama for text, a Stable Diffusion tool for images, then the glue scripts. Each step is documented.'],[/slow|gpu|vram|memory/,'Speed depends on GPU memory. With no GPU, text still runs on a small local model and images use a cloud API instead. See the Hardware check.'],[/automation|desktop|safe|danger/,'Automation runs only scripts on an allow-list. You always see a dry run first, then confirm. You can stop any task with Esc.']];
+async function exec(raw){const r=route(raw);const eng={write:$('#eT').value,summarize:$('#eT').value,ask:$('#eT').value,image:$('#eI').value,audio:$('#eA').value,video:$('#eV').value,do:'Allow-listed scripts'};cancel=false;
+ if(!r.skill){card('Router: not sure',[['asks you','warn']],h('div',{},"I couldn't tell what you want. Did you mean to ",h('b',{},'write'),', ',h('b',{},'make an image'),' or ',h('b',{},'do something on the PC'),'? Try /write, /image or /do.'));log('router: unclear, asked user');return;}
+ log('router → '+r.skill+' ('+r.why+')');const badges=[['skill: '+r.skill,'acc'],[eng[r.skill],'info'],['mock output','']];
+ if(r.skill==='write'||r.skill==='summarize'||r.skill==='ask'){let t;if(r.skill==='summarize')t=r.arg.length>40?summarize(r.arg):'Paste the text after /summarize and I will condense it.';
+  else if(r.skill==='ask'||/\?/.test(raw)){const f=FAQ.find(x=>x[0].test(ND.norm(r.arg)));t=f?f[1]:'This is a mock model, so I can only answer questions about how the environment works. Try: "can it work offline?" or "how do I update a model?"';}
+  else{const topic=r.arg.replace(/^(write|draft|compose)\s*/i,'').trim()||'your topic';t='Draft about "'+topic+'":\n\nOpening: a short, friendly line that states the point.\nBody: two or three plain sentences with the key details about '+topic+'.\nClose: one clear next step.\n\n(A real run would generate the full text with your chosen model.)';}
+  const c=card('Text result',badges,h('div',{style:'white-space:pre-wrap'},'')); const el=c.lastChild;for(const ch of t){if(cancel){el.textContent+=' …stopped';log('stopped');return;}el.textContent+=ch;if(ch===' '||ch==='\n')await ND.sleep(12);}log('text done');return;}
+ if(r.skill==='image'||r.skill==='video'){const cv=h('canvas',{width:420,height:260,'aria-label':'Mock '+r.skill+' result'});const c=card(r.skill==='image'?'Image result':'Video clip result',badges,h('div',{},cv,h('div',{class:'nd-sub',style:'margin-top:6px'},'Prompt: '+r.arg+(r.skill==='video'?' · 3 s loop, mock render':' · mock render, not a real model output'))));
+  const bar=h('div',{class:'nd-bar',style:'margin-bottom:6px'},h('i'));c.firstChild.after(bar);const g=cv.getContext('2d');const hs=hash(r.arg||'x');const hue=hs%360;
+  for(let i=1;i<=10;i++){if(cancel){bar.remove();log('stopped');return;}bar.firstChild.style.width=i*10+'%';g.fillStyle='hsl('+hue+',40%,'+(95-i*6)+'%)';g.fillRect(0,0,420,260);await ND.sleep(170);}bar.remove();
+  const draw=t=>{const g2=cv.getContext('2d');const gr=g2.createLinearGradient(0,0,420,260);gr.addColorStop(0,'hsl('+hue+',70%,18%)');gr.addColorStop(1,'hsl('+((hue+60)%360)+',75%,55%)');g2.fillStyle=gr;g2.fillRect(0,0,420,260);let s=hs;const rnd=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
+   for(let i=0;i<14;i++){const x=rnd()*420,y=rnd()*260,rr=14+rnd()*60,sp=r.skill==='video'?t:0;g2.beginPath();g2.arc(x+Math.sin(sp+i)*18,y+Math.cos(sp*1.3+i)*14,rr,0,7);g2.fillStyle='hsla('+((hue+rnd()*120)%360)+',80%,'+(50+rnd()*30)+'%,.35)';g2.fill();}
+   g2.fillStyle='rgba(255,255,255,.85)';g2.font='13px sans-serif';g2.fillText('MOCK RENDER · '+(r.arg||'').slice(0,34),12,248);};
+  draw(0);if(r.skill==='video'){let t=0;const t0=Date.now();const iv=setInterval(()=>{t+=.12;draw(t);if(Date.now()-t0>9000||!cv.isConnected)clearInterval(iv);},60);}log(r.skill+' done');return;}
+ if(r.skill==='audio'){const txt=r.arg||'Hello from the agent hub.';const cv=h('canvas',{width:420,height:70,'aria-label':'Waveform'});card('Audio result',badges,h('div',{},cv,h('div',{class:'nd-sub',style:'margin-top:6px'},'“'+txt+'” · spoken with your browser voice if available')));const g=cv.getContext('2d');let t=0;const iv=setInterval(()=>{t+=.3;g.clearRect(0,0,420,70);g.fillStyle='#ff5a36';for(let i=0;i<70;i++){const a=(Math.sin(t+i*.4)+1)*14*(0.4+0.6*Math.sin(i*.17+t*.3)**2);g.fillRect(i*6,35-a,4,a*2);}if(!cv.isConnected)clearInterval(iv);},60);setTimeout(()=>clearInterval(iv),5000);
+  try{if('speechSynthesis' in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(txt));}}catch(e){}log('audio done');return;}
+ if(r.skill==='do'){const t=ND.norm(r.arg);const block=/delete|format|shutdown|registry|uninstall|password|rm |wipe/.test(t);let steps;
+  if(/organi[sz]e|tidy|clean/.test(t)&&/download/.test(t))steps=['List files in Downloads','Group by type (PDF, images, installers, other)','Create folders if missing','Move files into folders (nothing deleted)','Write a report to the activity log'];
+  else if(/backup|back up/.test(t))steps=['Check the target drive has free space','Copy Documents to a dated backup folder','Verify the file count matches','Write a report to the activity log'];
+  else if(/rename/.test(t))steps=['List the files in the chosen folder','Preview the new names (dry run)','Rename after your confirmation','Log old → new names so it can be undone'];
+  else if(/open|launch|type/.test(t))steps=['Check the app is on the allow-list','Launch the app','Wait for its window','Perform the typing or clicks you asked for'];
+  else steps=['Parse your request into a short plan','Match each step to an allow-listed script','Show a dry run for confirmation'];
+  const body=h('div',{},h('ol',{style:'margin:0 0 8px;padding-inline-start:20px'},...steps.map(s=>h('li',{},s))));
+  if(block){card('Automation blocked',[['skill: do','acc'],['needs approval','bad']],h('div',{},'This request contains a risky action (delete, format, shutdown, registry or similar), so it is blocked. A person must approve it outside the agent, and it would not be on the allow-list by default.'));log('blocked: risky action');return;}
+  const status=h('div',{class:'nd-sub'},'Dry run only. Nothing has been touched.');const btn=h('button',{class:'nd-btn nd-btn-sm',onclick:()=>confirmRun()},'Run for real (mock)');body.append(status,btn);const c=card('Automation plan (dry run)',[['skill: do','acc'],['Allow-listed scripts','info'],['mock output','']],body);
+  function confirmRun(){const d=h('div',{class:'wa-dlg',role:'dialog','aria-modal':'true','aria-label':'Confirm'},h('div',{},h('h3',{style:'margin:0 0 8px'},'Confirm this task?'),h('p',{class:'nd-sub'},'The agent will run '+steps.length+' steps from the allow-list. You can stop with Esc at any time.'),h('div',{class:'nd-row'},h('button',{class:'nd-btn-alt',onclick:()=>d.remove()},'Cancel'),h('button',{class:'nd-btn',onclick:async()=>{d.remove();btn.disabled=true;cancel=false;const lis=body.querySelectorAll('li');for(let i=0;i<lis.length;i++){if(cancel){status.textContent='Stopped by you at step '+(i+1)+'.';log('automation stopped');return;}lis[i].style.fontWeight=500;log('step '+(i+1)+': '+steps[i]);await ND.sleep(700);lis[i].textContent='✓ '+lis[i].textContent;lis[i].style.fontWeight=400;}status.textContent='Done (simulated). No real file was changed.';log('automation done (mock)');}},'Confirm and run'))));document.body.append(d);d.querySelector('.nd-btn').focus();}
+  log('automation planned ('+steps.length+' steps), waiting for confirm');return;}}
+function go(){const v=$('#cmd').value.trim();if(!v)return;$('#cmd').value='';exec(v);}
+$('#run').onclick=go;$('#cmd').addEventListener('keydown',e=>{if(e.key==='Enter')go();});
+ND.chips($('#sug'),['/write a welcome email for new clients','/summarize The agent hub opens from a hotkey. It routes each request to the right skill. Local models run offline. Cloud services are used only where they help. Every automation is logged and can be stopped.','/image a lighthouse at dawn','/audio Good morning, your backup is complete','/video waves rolling on a beach','/do organize my Downloads folder','how do I update a model?','/do delete all my documents'],t=>{$('#cmd').value=t;$('#cmd').focus();});
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.code==='Space'){e.preventDefault();document.querySelector('[data-tab=panel]').click();$('#cmd').focus();}});
+// setup
+function rec(){const v=+$('#vram').value,r=+$('#ram').value;const L=[];
+ L.push(['Text',v>=8?'Local model on the GPU (fast). Cloud API as fallback.':r>=16?'Small local model on CPU. Cloud API for heavy tasks.':'Cloud API for most text; a tiny local model for offline basics.']);
+ L.push(['Images',v>=8?'Local Stable Diffusion is comfortable.':v>=4?'Local Stable Diffusion works but slowly; cloud API for speed.':'Cloud API recommended (no GPU).']);
+ L.push(['Audio',r>=8?'Local text-to-speech runs fine on CPU.':'Cloud API.']);
+ L.push(['Video clips',v>=12?'Short local clips are possible; cloud API still faster.':'Cloud API recommended.']);
+ L.push(['Automation','Runs locally on any machine (PowerShell and Python scripts).']);
+ const u=$('#rec');u.innerHTML='';L.forEach(x=>u.append(h('li',{class:'nd-row',style:'align-items:flex-start'},h('span',{class:'nd-pill info',style:'min-width:70px;justify-content:center'},x[0]),h('span',{class:'nd-sub'},x[1]))));}
+$('#vram').onchange=$('#ram').onchange=rec;rec();
+['Hardware check (GPU, RAM, disk space)','Install Python and the agent framework','Install a local text engine and pull a model','Install an image generation tool','Set up speech and audio tools','Install the command palette and hotkey','Add the allow-listed automation scripts','Test every command and write the usage cheat-sheet','Hand over the setup and maintenance guide'].forEach((t,i)=>{const id='c'+i;$('#chk').append(h('li',{class:'nd-row'},h('input',{type:'checkbox',id,style:'width:auto'}),h('label',{for:id,class:'nd-sub'},t)));});
+ND.tabs($('.nd-tabs'));
+</script>
+</body>
+</html>
