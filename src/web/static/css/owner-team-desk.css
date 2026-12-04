@@ -1,0 +1,25 @@
+#my-team-desk { padding-block: 1.5rem; scroll-margin-top: 5rem }
+#my-team-desk .mt-desk-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:1rem;margin-block:1rem }
+#my-team-desk :is(.mt-desk-grid>form,.mt-desk-grid>section,.mt-section) { border:1px solid #dedbd6;border-radius:1rem;padding:clamp(.9rem,3vw,1.5rem);background:#fff;min-width:0 }
+#my-team-desk h3 {font-size:1.15rem;margin-bottom:.65rem;font-weight:600}
+#my-team-desk label {display:block;margin-block:.6rem}
+#my-team-desk :is(input,textarea,select) {display:block;width:100%;margin-top:.3rem;padding:.55rem .7rem;background:#f5f4f0;color:#191919;border:1px solid #ccc8c2;border-radius:.6rem;font:inherit}
+#my-team-desk :is(button,.mt-link) {display:inline-block;padding:.5rem .8rem;margin-block:.5rem;margin-inline-end:.4rem;border:1px solid #aaa49a;border-radius:.6rem;color:#1b1917;cursor:pointer}
+#my-team-desk .btn {background:#181817;color:#fff;border-color:#181817}
+#my-team-desk .mt-fields {display:grid;grid-template-columns:2fr 1fr;gap:.6rem}
+#my-team-desk :is(article,li) {padding-block:.6rem;border-bottom:1px solid #e6e3de}
+#my-team-desk article strong {display:block}
+#my-team-desk :is(p,li,article,code) {overflow-wrap:anywhere}
+#my-team-desk summary {cursor:pointer;padding:.5rem 0}
+#my-team-desk [hidden] {display:none}
+#my-team-desk .mt-register {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));column-gap:1.2rem}
+#my-team-desk .mt-evidence {font-size:.83rem;color:#57534e}
+#my-team-desk .mt-section {margin-block:1rem}
+#my-team-desk :is(a,summary,button,input,select,textarea):focus-visible {outline:2px solid #a7381c;outline-offset:3px}
+#my-team-desk .mt-review {max-width:36rem;margin-block:1rem}
+#my-team-desk button:disabled {opacity:.6;cursor:default}
+#my-team-desk :is(.mt-desk-grid>form,.mt-desk-grid>section,.mt-section) {color:#201d1b}
+#mtCase ol { padding-inline-start: 1.5rem; }
+#mtCase li { margin-block: .5rem; }
+#mtCase select { max-inline-size: 100%; }
+#mtCase code, #mtCaseLink { overflow-wrap: anywhere; }

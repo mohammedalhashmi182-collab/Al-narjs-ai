@@ -345,6 +345,8 @@ class AuditLog(Base):
 
     __table_args__ = (
         Index("ix_audit_log_user_created", "user_id", "created_at"),
+        Index("ix_audit_action_resource", "action", "resource_id"),
+        Index("ix_audit_action_created", "action", "created_at"),
     )
 
 

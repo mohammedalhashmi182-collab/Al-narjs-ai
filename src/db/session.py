@@ -3,11 +3,19 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import UUID, create_engine, text
+from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
 from src.config.settings import settings
+
+
+@compiles(UUID, "sqlite")
+def _sqlite_uuid_as_text(type_, compiler, **kwargs):
+    # SQLite's numeric affinity for a column named UUID can turn an all-digit
+    # hex identifier (or one resembling scientific notation) into an integer/inf.
+    return "CHAR(32)"
 
 
 class Base(DeclarativeBase):

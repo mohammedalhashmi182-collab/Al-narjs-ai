@@ -180,12 +180,18 @@ def _final_prompt(command: str, work: list[tuple[str, str]], review: str, lang: 
 
 
 def verdict_of(review: str) -> str:
-    low = (review or "").lower()
-    if "needs changes" in low or "يحتاج تعديل" in review:
-        return "needs_changes"
-    if "approved" in low or "معتمد" in review:
-        return "approved"
-    return "unknown"
+    lines = (review or "").strip().splitlines()
+    if not lines:
+        return "unknown"
+    first = lines[0].replace("**", "").strip(" #\t«»").casefold()
+    match = re.fullmatch(r"(?:الحكم|verdict)\s*[:：]\s*(.*?)\s*[.!。]?", first)
+    if not match:
+        return "unknown"
+    return {
+        "معتمد": "approved", "approved": "approved",
+        "يحتاج تعديل": "needs_changes", "needs changes": "needs_changes",
+        "غير معتمد": "needs_changes", "not approved": "needs_changes",
+    }.get(match.group(1), "unknown")
 
 
 async def run(
@@ -294,6 +300,7 @@ async def record_event(session, ex, event: dict) -> None:
     if kind == "review":
         ctx = dict(ex.context or {})
         ctx["verdict"] = event.get("verdict")
+        ctx["explicit_verdict"] = True
         ex.context = ctx
     if kind == "final":
         ctx = dict(ex.context or {})
@@ -314,7 +321,8 @@ def run_summary(ex) -> dict:
     return {
         "id": str(ex.id), "status": ex.status, "command": payload.get("command", ""),
         "members": payload.get("members", []), "lead_id": payload.get("lead_id"),
-        "verdict": ctx.get("verdict"), "created_at": ex.created_at.isoformat() if ex.created_at else None,
+        "verdict": ctx.get("verdict") if ctx.get("explicit_verdict") else None,
+        "created_at": ex.created_at.isoformat() if ex.created_at else None,
     }
 
 
@@ -328,4 +336,8 @@ def run_detail(ex, steps) -> dict:
          "text": (s.output_data or {}).get("text", ""), "verdict": (s.output_data or {}).get("verdict"), "status": s.status}
         for s in steps
     ]
+    for step in out["steps"]:
+        if step["step"] == "review:quality":
+            step["verdict"] = verdict_of(step["text"])
+            out["verdict"] = step["verdict"]
     return out

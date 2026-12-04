@@ -316,6 +316,12 @@
     var runLead = null;
     var STEP_STATE = { wait: T('بالانتظار', 'Waiting'), work: T('يشتغل…', 'Working…'), done: T('سلّم', 'Handed off'), fail: T('تعذّر', 'Failed'), review: T('راجع', 'Reviewed') };
 
+    function qualityLabel(verdict) {
+      if (verdict === 'approved') return T('الجودة: معتمد', 'Quality: approved');
+      if (verdict === 'needs_changes') return T('الجودة: يحتاج تعديل', 'Quality: needs changes');
+      return T('لم يثبت اعتماد الجودة', 'Quality approval unconfirmed');
+    }
+
     function stepNode(role, code, name) {
       if (nodes[role]) return nodes[role];
       var li = el('li', 'rounded-xl border border-black/[0.06] bg-[#faf9f7] px-4 py-3');
@@ -376,7 +382,7 @@
           });
           n.li.appendChild(qb);
         }
-        if (ev.type === 'review') $('cmdVerdict').textContent = ev.verdict === 'approved' ? T('الجودة: معتمد', 'Quality: approved') : ev.verdict === 'needs_changes' ? T('الجودة: يحتاج تعديل', 'Quality: needs changes') : '';
+        if (ev.type === 'review') $('cmdVerdict').textContent = qualityLabel(ev.verdict);
         return;
       }
       if (ev.type === 'final') {
@@ -476,7 +482,7 @@
           var when = run.created_at ? new Date(run.created_at) : null;
           b.appendChild(el('span', 'text-[10px] text-black/25 font-mono min-w-[84px]', when ? when.toLocaleDateString('en-GB') + ' ' + when.toTimeString().slice(0, 5) : ''));
           b.appendChild(el('span', 'text-[12px] text-black/60 flex-1 truncate', run.command));
-          b.appendChild(el('span', 'text-[10px] text-black/35', run.status === 'completed' ? (run.verdict === 'approved' ? T('معتمد', 'approved') : T('مكتمل', 'done')) : run.status === 'running' ? T('يعمل', 'running') : T('تعذّر', 'failed')));
+          b.appendChild(el('span', 'text-[10px] text-black/35', run.status === 'completed' ? qualityLabel(run.verdict) : run.status === 'running' ? T('يعمل', 'running') : T('تعذّر', 'failed')));
           b.addEventListener('click', function () { openRun(run.id); });
           box.appendChild(b);
         });
@@ -494,7 +500,7 @@
           setState(n, s.status === 'failed' || !s.text ? 'fail' : (kind === 'review' ? 'review' : 'done'));
           if (s.text) { n.det.hidden = false; n.out.textContent = s.text; }
         });
-        $('cmdVerdict').textContent = d.verdict === 'approved' ? T('الجودة: معتمد', 'Quality: approved') : d.verdict === 'needs_changes' ? T('الجودة: يحتاج تعديل', 'Quality: needs changes') : '';
+        $('cmdVerdict').textContent = qualityLabel(d.verdict);
         $('cmdFinal').hidden = !d.final; $('cmdFinalText').textContent = d.final || '';
         $('cmdStatus').textContent = T('أمر سابق من السجل.', 'A past command from the log.');
         $('command').scrollIntoView({ block: 'start' });

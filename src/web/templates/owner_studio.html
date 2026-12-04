@@ -14,8 +14,10 @@
 {%- endmacro %}
 {% block content %}
 <link rel="stylesheet" href="/static/css/owner-studio.css?v=20261130d">
+<link rel="stylesheet" href="/static/css/owner-team-desk.css">
 <div id="ownerStudio" class="ag-studio" data-lang="{{ _lang }}">
 <nav class="mb-6 flex flex-wrap gap-2" aria-label="{% if ar %}أقسام اللوحة{% else %}Sections{% endif %}">
+  <a href="#my-team-desk" class="text-[11px] px-4 py-2 rounded-xl border border-black/10">{% if ar %}فريقي · مركز القيادة{% else %}My Team · Command centre{% endif %}</a>
   <a href="#command" class="text-[11px] px-4 py-2 rounded-xl bg-[#111] text-white hover:bg-[#333]">{% if ar %}مركز الأوامر{% else %}Command center{% endif %}</a>
   <a href="#queue" class="text-[11px] px-4 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:bg-black/[0.03]">{% if ar %}قائمة الاعتماد{% else %}Approval queue{% endif %} <b id="qCountNav" class="font-normal"></b></a>
   <a href="#team" class="text-[11px] px-4 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:bg-black/[0.03]">{% if ar %}الفريق السبعة{% else %}Team of seven{% endif %}</a>
@@ -23,6 +25,7 @@
   <a href="#send" class="text-[11px] px-4 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:bg-black/[0.03]">{% if ar %}الإرسال{% else %}Send{% endif %}</a>
   <a href="#operations" class="text-[11px] px-4 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:bg-black/[0.03]">{% if ar %}التشغيل والمدفوعات{% else %}Operations & payments{% endif %}</a>
 </nav>
+{% include "partials/_my_team_desk.html" %}
 {% if pipeline_report %}
 <section id="pipeline-day" class="mb-8 rounded-2xl border border-black/[0.07] bg-white p-6" aria-labelledby="dayTitle">
   <h2 id="dayTitle" class="text-lg">{% if ar %}تقرير اليوم{% else %}Today's report{% endif %}</h2>
@@ -368,5 +371,6 @@
 {% block scripts %}
 {{ super() }}
 <script type="application/json" id="studioData">{{ studio_data | tojson }}</script>
-<script src="/static/js/narjis-owner-studio.js?v=20261130d" defer></script>
+<script src="/static/js/my-team-desk.js?v=20261204a" defer></script>
+<script src="/static/js/narjis-owner-studio.js?v=20261204a" defer></script>
 {% endblock %}

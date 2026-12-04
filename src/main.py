@@ -80,6 +80,11 @@ def _log_database_target() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    from src.services.my_team_runner import running as run_owner_team
+
+    team_preview = settings.owner_team_preview
+    if team_preview and settings.environment.lower() == "production":
+        raise RuntimeError("OWNER_TEAM_PREVIEW requires an isolated non-production environment")
     await init_db()
     await ensure_pgvector()  # RAG: pgvector when available, else in-process cosine
     _log_database_target()
@@ -114,7 +119,7 @@ async def lifespan(app: FastAPI):
     test_sqlite_fast_start = _engine.dialect.name == "sqlite" and bool(
         os.getenv("PYTEST_CURRENT_TEST")
     )
-    if not background_sync and not test_sqlite_fast_start:
+    if not background_sync and not test_sqlite_fast_start and not team_preview:
         await agent_registry.sync_base_agents()
 
     model_provider = ModelProvider(settings)
@@ -138,6 +143,30 @@ async def lifespan(app: FastAPI):
     self_correction_loop = SelfCorrectionLoop(
         dynamic_router, OutputValidator(), max_corrections=2
     )
+
+    app.state.agent_registry = agent_registry
+    app.state.model_provider = model_provider
+    app.state.prompt_engine = prompt_engine
+    app.state.context_manager = context_manager
+    app.state.state_manager = state_manager
+    app.state.workflow_engine = workflow_engine
+    app.state.queue_worker = queue_worker
+    app.state.scheduler = scheduler
+    app.state.trigger_engine = trigger_engine
+    app.state.company_brain = company_brain
+    app.state.session_factory = session_factory
+    app.state.agent_catalog = agent_catalog
+    app.state.dynamic_router = dynamic_router
+    app.state.self_correction = self_correction_loop
+
+    if team_preview:
+        # Only the internal team consumes jobs in the isolated review service.
+        try:
+            async with run_owner_team(session_factory):
+                yield
+        finally:
+            await close_db()
+        return
 
     # Fast boot (Postgres): the scheduler starts empty and its ~25 DB-backed
     # jobs are registered in the background after the port binds. SQLite
@@ -207,21 +236,6 @@ async def lifespan(app: FastAPI):
     except Exception:  # pragma: no cover - seeding must never block startup
         logger.exception("policy FAQ seed failed")
 
-    app.state.agent_registry = agent_registry
-    app.state.model_provider = model_provider
-    app.state.prompt_engine = prompt_engine
-    app.state.context_manager = context_manager
-    app.state.state_manager = state_manager
-    app.state.workflow_engine = workflow_engine
-    app.state.queue_worker = queue_worker
-    app.state.scheduler = scheduler
-    app.state.trigger_engine = trigger_engine
-    app.state.company_brain = company_brain
-    app.state.session_factory = session_factory
-    app.state.agent_catalog = agent_catalog
-    app.state.dynamic_router = dynamic_router
-    app.state.self_correction = self_correction_loop
-
     if background_sync:
         scheduler_task = asyncio.create_task(_register_scheduler_jobs(threaded=True), name="scheduler-jobs")
         # Started last, after every other startup DB write, so the port binds
@@ -236,7 +250,8 @@ async def lifespan(app: FastAPI):
 
     kb_index_task = asyncio.create_task(_index_public_kb(), name="public-kb-index")
 
-    yield
+    async with run_owner_team(session_factory):
+        yield
 
     if not kb_index_task.done():
         kb_index_task.cancel()
@@ -1008,6 +1023,10 @@ from src.interfaces.automation_routes import router as automation_router  # noqa
 
 app.include_router(automation_router)
 
+from src.interfaces.my_team_desk import router as my_team_desk_router  # noqa: E402
+
+app.include_router(my_team_desk_router)
+
 from src.interfaces.portal_routes import router as portal_router  # noqa: E402
 
 app.include_router(portal_router)
@@ -1197,6 +1216,9 @@ def _owner_studio(request: Request, pipeline_report: dict | None = None):
     from src.services.team_specialists import DEPS, authoring, preview
 
     ar = _page_lang(request) == "ar"
+    from src.services.owner_team_center import role_cards
+    from src.services.owner_readiness import GATES
+
     definitions = authoring()
     specialists = [{"key": key, "role": DEPS[key], **role} for key, role in definitions.items()]
     selected_key = request.query_params.get("specialist")
@@ -1220,6 +1242,8 @@ def _owner_studio(request: Request, pipeline_report: dict | None = None):
         "segments": segments, "systems": SYSTEMS, "variants": variants,
         "studio_data": studio_data,
         "pipeline_report": pipeline_report,
+        "owner_role_cards": role_cards(),
+        "readiness_gates": GATES,
     }, headers={"Cache-Control": "private, no-store"})
 
 
@@ -1957,6 +1981,9 @@ async def agents_page(request: Request):
     import json
     from src.services.team_specialists import DEPS, authoring, preview
 
+    from src.services.owner_team_center import role_cards
+    from src.services.owner_readiness import GATES
+
     definitions = authoring()
     specialists = [{"key": key, "role": DEPS[key], **role} for key, role in definitions.items()]
     selected_key = request.query_params.get("specialist")
@@ -1964,6 +1991,7 @@ async def agents_page(request: Request):
     result = preview(selected_key, selected["facts"]) if selected is not None else None
     return templates.TemplateResponse(request, "agents.html", {
         "active": "agents", "owner_specialists": specialists,
+        "owner_role_cards": role_cards(), "readiness_gates": GATES,
         "selected_specialist": selected_key if selected is not None else None,
         "specialist_result": result,
         "specialist_json": json.dumps(result, ensure_ascii=False, indent=2) if result else None,
