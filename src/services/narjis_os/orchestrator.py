@@ -47,20 +47,20 @@ def _now() -> datetime:
 
 async def start(session_factory, provider: Any, *, url: str, company_name: str = "", need: str = "",
                 roi_inputs: Optional[dict] = None, discount_percent: float = 0.0,
-                opportunity_id: Optional[str] = None, background: bool = True) -> str:
+                opportunity_id: Optional[str] = None, background: bool = True, trigger: str = "owner") -> str:
     from src.models import WorkflowExecution
 
     payload = {"url": (url or "").strip()[:300], "company_name": (company_name or "").strip()[:80],
                "need": (need or "").strip()[:600], "roi_inputs": roi_inputs or {},
                "discount_percent": float(discount_percent or 0), "opportunity_id": opportunity_id}
     async with session_factory() as session:
-        ex = WorkflowExecution(workflow_id=WORKFLOW_ID, trigger_type="owner", trigger_payload=audit.scrub(payload),
+        ex = WorkflowExecution(workflow_id=WORKFLOW_ID, trigger_type=trigger[:20], trigger_payload=audit.scrub(payload),
                                status="running", started_at=_now(), current_step="ceo_plan",
                                context={"state": {"input": payload}, "status": "running"})
         session.add(ex)
         await session.flush()
         run_id = str(ex.id)
-        await audit.log(session, "ceo", "استلام مهمة جديدة من المالك", reason=payload["url"],
+        await audit.log(session, "ceo", "استلام مهمة جديدة من المالك" if trigger == "owner" else "مهمة جديدة من دورة الفريق", reason=payload["url"],
                         evidence={"need": payload["need"]}, run_id=run_id)
         await session.commit()
     if background:

@@ -50,6 +50,8 @@ async def execute_schedule(session, schedule_id) -> dict:
             from src.services import daily_digest
 
             result = await daily_digest.send_digest(session)
+        elif target_type == "narjis_autopilot":
+            result = await _run_narjis_autopilot()
         elif target_type == "demo_purge":
             from src.services import live_demo
 
@@ -95,6 +97,23 @@ async def _touch_run(session, sched) -> None:
     if sched.max_runs and sched.run_count >= sched.max_runs:
         sched.is_active = False
     await session.commit()
+
+
+async def _run_narjis_autopilot() -> dict:
+    """Hourly: the Al-Narjis OS CEO hunts, runs the pipeline for new leads and sends the capped outreach."""
+    from src.db.session import get_session_factory
+    from src.services.narjis_os import autopilot
+
+    factory = await get_session_factory()
+    try:
+        from src.main import app
+
+        provider = getattr(app.state, "model_provider", None)
+    except Exception:  # noqa: BLE001 - rules-only mode still works
+        provider = None
+    report = await autopilot.run_cycle(factory, provider)
+    return {"status": "ok" if report.get("errors", 0) == 0 else "error",
+            "message": f"errors={report.get('errors')}", **{k: v for k, v in report.items() if isinstance(v, (int, str))}}
 
 
 async def _run_ops_uptime() -> dict:

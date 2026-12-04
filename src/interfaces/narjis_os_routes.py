@@ -21,6 +21,7 @@ NOINDEX = {"X-Robots-Tag": "noindex, nofollow, noarchive", "Cache-Control": "pri
 NO_STORE = {"Cache-Control": "no-store"}
 SELF_DEMO_SLUG = "alnarjis"
 _self_demo_lock = asyncio.Lock()
+_BG: set = set()
 
 
 def _factory(request: Request):
@@ -49,7 +50,7 @@ async def owner_os_page(request: Request):
 
 @router.get("/api/owner/os/overview", dependencies=[Depends(require_owner)])
 async def owner_os_overview(request: Request):
-    from src.services.narjis_os import audit, bot_factory, hunter, llm, money_gate, orchestrator, team
+    from src.services.narjis_os import audit, autopilot, bot_factory, hunter, llm, money_gate, orchestrator, team
 
     async with _factory(request)() as session:
         data = {
@@ -61,6 +62,7 @@ async def owner_os_overview(request: Request):
             "audit": await audit.recent(session, limit=40),
             "leads": await hunter.board(session),
             "demos": await bot_factory.list_demos(session, limit=12),
+            "today": await autopilot.today(session),
             "config": {"model_ready": llm.ready(_provider(request)), "hunter_sources": hunter.enabled_sources(),
                        "pass_score": 90, "money_kinds": money_gate.MONEY_KINDS},
         }
@@ -119,6 +121,81 @@ async def owner_os_hunt(request: Request):
         report = await hunter.hunt(session)
         await session.commit()
     return JSONResponse(report, headers=NO_STORE)
+
+
+class CycleIn(BaseModel):
+    force_hunt: bool = False
+
+
+@router.post("/api/owner/os/cycle", dependencies=[Depends(require_owner)])
+async def owner_os_cycle(request: Request, body: Optional[CycleIn] = None):
+    """Optional: run the hourly cycle now. The team does not need this; it runs on its own."""
+    from src.services.narjis_os import autopilot
+
+    task = asyncio.create_task(autopilot.run_cycle(_factory(request), _provider(request),
+                                                   force_hunt=bool(body and body.force_hunt)))
+    _BG.add(task)
+    task.add_done_callback(_BG.discard)
+    return JSONResponse({"status": "started"}, status_code=202, headers=NO_STORE)
+
+
+@router.api_route("/webhooks/cron/narjis-os", methods=["GET", "POST"], include_in_schema=False)
+async def cron_narjis_os(request: Request):
+    """Free external trigger (e.g. a GitHub Actions cron) guarded by the existing CRON_SECRET."""
+    import hmac
+
+    from src.services.capabilities.config import cron_secret
+
+    secret = cron_secret()
+    if not secret:
+        raise HTTPException(503, "cron_disabled")
+    provided = request.headers.get("x-cron-secret") or ""
+    auth = request.headers.get("authorization") or ""
+    if auth.lower().startswith("bearer "):
+        provided = provided or auth.split(" ", 1)[1].strip()
+    if not provided or not hmac.compare_digest(provided, secret):
+        raise HTTPException(401, "unauthorized")
+    from src.services.narjis_os import autopilot
+
+    task = asyncio.create_task(autopilot.run_cycle(_factory(request), _provider(request)))
+    _BG.add(task)
+    task.add_done_callback(_BG.discard)
+    return JSONResponse({"status": "started"}, status_code=202, headers=NO_STORE)
+
+
+class OutreachMark(BaseModel):
+    action: str = Field(pattern="^(sent|skip)$")
+
+
+@router.post("/api/owner/os/outreach/{opp_id}", dependencies=[Depends(require_owner)])
+async def owner_os_outreach_mark(opp_id: str, body: OutreachMark, request: Request):
+    """The owner sent a ready message himself (or drops it): the lead is never mailed again by the app."""
+    from datetime import UTC, datetime
+
+    from sqlalchemy import select
+
+    from src.models.orchestration import MarketOpportunity
+    from src.services.narjis_os import audit, leads
+    from src.services.opportunity_pipeline import allowed_targets, transition
+
+    async with _factory(request)() as session:
+        card = await leads.get(session, opp_id)
+        if card is None or (card.evidence or {}).get("outreach") != "ready":
+            raise HTTPException(409, "not ready")
+        from uuid import UUID
+
+        opp = (await session.execute(select(MarketOpportunity).where(
+            MarketOpportunity.id == UUID(card.evidence["opp"])))).scalar_one()
+        if body.action == "sent":
+            leads.update(card, outreach="sent_manual", sent_at=datetime.now(UTC).isoformat(), hold=None)
+            if "contacted" in allowed_targets(opp.state):
+                await transition(session, opp, "contacted", note="أرسله المالك من بريده")
+            await audit.log(session, "owner", f"أرسل العرض بنفسه: {opp.title[:80]}", status="sent")
+        else:
+            leads.update(card, outreach="skipped", hold="owner_skipped")
+            await audit.log(session, "owner", f"أسقط رسالة جاهزة: {opp.title[:80]}", status="skipped")
+        await session.commit()
+    return JSONResponse({"ok": True}, headers=NO_STORE)
 
 
 class DecisionIn(BaseModel):
