@@ -111,7 +111,7 @@ def _plan_lines(tp: dict) -> list[str]:
              f"المتبقي: {_sar(tp['remaining_halalas'])} ريال."]
     if tp["remaining_halalas"]:
         lines.append("عدد الصفقات الحقيقية اللي تقفل الفجوة (أول فاتورة = الشهر + التجهيز):")
-        lines += [f"• {r['name']}: {r['deals_needed']} صفقة (أول فاتورة {_sar(r['first_invoice_halalas'])} ريال)" for r in tp["per_plan"]]
+        lines += [f"{r['name']}: {r['deals_needed']} صفقة (أول فاتورة {_sar(r['first_invoice_halalas'])} ريال)" for r in tp["per_plan"]]
     else:
         lines.append("الهدف محقق في آخر 24 ساعة.")
     return lines
@@ -137,7 +137,7 @@ async def _write(provider: Any, session, kind: str, prompt: str, fallback: str) 
             break
         issues = critic.review(kind, text)
         if not issues:
-            return text.strip(), [], source
+            return _plain(text), [], source
         text, _ = await llm.ask(provider, system, prompt + "\n\nالناقد رفض المسودة لهذه الأسباب: " + "، ".join(issues)
                                 + ". أعد الكتابة وأصلحها كلها.", max_tokens=900)
     return fallback, critic.review(kind, fallback), "template"
@@ -149,12 +149,25 @@ async def _today(session) -> dict:
     return await autopilot.today(session)
 
 
+def _clock(iso: Optional[str]) -> str:
+    try:
+        return datetime.fromisoformat(str(iso)).strftime("%H:%M")
+    except (TypeError, ValueError):
+        return "—"
+
+
+def _plain(text: str) -> str:
+    """Model markdown -> clean text for the page (no ** or # marks)."""
+    text = re.sub(r"\*\*|__|^#{1,6}\s*", "", text or "", flags=re.M)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
 def _report_lines(t: dict) -> list[str]:
     c = t.get("counts") or {}
     f = t.get("freelancer") or {}
     lc = t.get("last_cycle") or {}
     return [
-        f"دورات اليوم: {t.get('cycles_today', 0)}، الدورة الجاية: {t.get('next_run') or '—'}.",
+        f"دورات اليوم: {t.get('cycles_today', 0)}، الدورة الجاية: {_clock(t.get('next_run'))} بتوقيت الرياض.",
         f"فرص جديدة اليوم: {c.get('leads', 0)}، ديمو: {c.get('demos', 0)}، عروض: {c.get('proposals', 0)}.",
         f"إرسال اليوم (بريد + نماذج + عروض Freelancer): {c.get('sent_total', 0)} من حد {c.get('daily_cap', 0)}.",
         f"Freelancer: قُدّم اليوم {f.get('placed_today', 0)} من {f.get('max_per_day', 0)}، في الطابور {len(f.get('queue') or [])}.",
@@ -196,7 +209,7 @@ async def run(session_factory, provider: Any, text: str, *, background: Optional
             t = await _today(session)
             tp = target_plan(t.get("revenue") or {})
             out["title"] = "خطة الفريق للوصول للهدف"
-            out["items"] = _plan_lines(tp) + [
+            out["items"] = _plan_lines(tp)[1:] + [
                 "كيف يشتغل الفريق عليها كل ساعة: صيد طلبات علنية ← ديمو من موقع العميل ← عرض بأسعار الكتالوج ← تواصل مجاني واحد.",
                 "الأولوية للفرص الأعلى ملاءمة والأقرب لباقة «النمو» و«الشركات» لأن الفاتورة الأولى أكبر.",
             ] + _report_lines(t)
