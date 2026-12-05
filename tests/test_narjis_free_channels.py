@@ -482,3 +482,65 @@ async def test_bluesky_and_mastodon_posts_use_their_official_free_apis(monkeypat
     record = json.loads(seen[1][2])["record"]
     assert len(record["text"]) <= 300 and seen[1][1] == "Bearer jwt"
     assert m["success"] and seen[2][0] == "https://mastodon.social/api/v1/statuses" and seen[2][1] == "Bearer mt"
+
+
+def test_bidder_skips_human_roles_and_custom_software_but_keeps_bot_asks():
+    from src.services.narjis_os import freelancer_bid as f
+
+    assert f.out_of_scope("Customer Support Agent needed for night shift chat") == "human_role"
+    assert f.out_of_scope("Hire customer service representative, part-time") == "human_role"
+    assert f.out_of_scope("Build automated property matching software") == "custom_software"
+    for ask in ("Need WhatsApp chatbot for my clinic bookings", "AI customer support agent for our store FAQ"):
+        assert f.out_of_scope(ask) is None and f.SCOPE_IN.search(ask)
+
+
+def _mk_project(title, desc="", budget=(500, 1500)):
+    return {"id": 1, "title": title, "description": desc, "status": "active", "frontend_project_status": "open",
+            "type": "fixed", "currency": {"code": "USD", "exchange_rate": 1.0}, "budget": {"minimum": budget[0], "maximum": budget[1]},
+            "bid_stats": {"bid_count": 5}, "language": "en", "upgrades": {}}
+
+
+def test_marketplace_lines_need_the_owner_price_first_then_bid_at_it(monkeypatch):
+    from src.services.narjis_os import freelancer_bid as f
+    from src.services.narjis_os import marketplace_services as ms
+
+    for k in ms.LINES:
+        monkeypatch.delenv(ms.LINES[k]["env"], raising=False)
+    cases = {"Build a Shopify store for my perfume brand": "store",
+             "Arabic content writer for Instagram posts and product descriptions": "content",
+             "Saudi voice over for a restaurant video ad": "ads"}
+    for title, line in cases.items():
+        fit = f.assess(_mk_project(title))
+        assert fit["service"] == line and fit["reasons"] == [f"needs_price:{line}"], (title, fit)
+    monkeypatch.setenv("NARJIS_PRICE_STORE_SAR", "1500")
+    fit = f.assess(_mk_project("Build a Shopify store for my perfume brand"))
+    assert fit["ok"] and fit["amount"] == 400  # 1500 SAR / 3.75, rounded up, never under
+    msg = f.compose(_mk_project("Build a Shopify store for my perfume brand"), fit)
+    assert "400 USD" in msg["body"] and "http" not in msg["body"] and msg["channel"] == "freelancer"
+    # The chatbot line still wins when the post asks for a bot.
+    assert f.assess(_mk_project("WhatsApp chatbot for our Shopify store"))["service"] == "chatbot"
+    assert ms.detect("cold call dialer with arabic voice over") is None
+
+
+def test_marketplace_lines_are_not_on_the_public_site():
+    from pathlib import Path
+
+    for tpl in Path("src/web/templates").rglob("*.html"):
+        if tpl.name == "owner_os.html":
+            continue
+        txt = tpl.read_text(encoding="utf-8")
+        assert "NARJIS_PRICE_STORE_SAR" not in txt and "كتابة المحتوى العربي والترجمة" not in txt, tpl
+
+
+def test_delivery_agents_have_free_toolkits_and_arabic_and_script_checks():
+    from src.services.narjis_os import marketplace_services as ms
+
+    for key in ms.LINES:
+        plan = ms.delivery_plan(key)
+        assert plan["toolkit"] and plan["steps"]
+    assert ms.arabic_qa("منتج عناية طبيعي، يناسب البشرة الحساسة.") == []
+    bad = ms.arabic_qa("قم بشراء المنتج المنتج الآن, يتم استخدامه من قبل الجميع click here")
+    assert {"latin_leftovers", "english_punctuation", "repeated_word", "machine_translation_tells"} <= set(bad)
+    ok = ms.script_fit("جوعان؟ برقر وهج يوصلك حار\nاطلب الحين من التطبيق", 15)
+    assert ok["ok"] and ok["max_words"] == 33
+    assert "too_long_for_duration" in ms.script_fit("كلمة " * 80 + "اطلب", 15)["issues"]

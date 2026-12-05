@@ -493,11 +493,11 @@ async def test_freelancer_search_uses_every_query_and_dedupes_by_project():
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
         findings = await hunter.fetch_freelancer(client)
-    assert calls == list(hunter.HUNT_QUERIES)
+    assert calls == list(hunter.FREELANCER_QUERIES)
     ids = [f.ext_id for f in findings]
     assert ids.count("1") == 1
     assert "50" not in ids and "51" not in ids
-    assert len(findings) == 1 + len(hunter.HUNT_QUERIES)
+    assert len(findings) == 1 + len(hunter.FREELANCER_QUERIES)
     for term in ("بوت", "واتساب", "خدمة العملاء", "automation"):
         assert term in calls
 
@@ -505,17 +505,17 @@ async def test_freelancer_search_uses_every_query_and_dedupes_by_project():
 async def test_freelancer_search_keeps_later_queries_when_the_first_is_huge():
     def handler(request: httpx.Request) -> httpx.Response:
         q = request.url.params["query"]
-        if q == hunter.HUNT_QUERIES[0]:
+        if q == hunter.FREELANCER_QUERIES[0]:
             projects = [_open_project(i) for i in range(1, 91)]
         else:
-            projects = [_open_project(10_000 + hunter.HUNT_QUERIES.index(q))]
+            projects = [_open_project(10_000 + hunter.FREELANCER_QUERIES.index(q))]
         return httpx.Response(200, json={"status": "success", "result": {"projects": projects}})
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
         findings = await hunter.fetch_freelancer(client)
     ids = {f.ext_id for f in findings}
     assert len(findings) == hunter.FREELANCER_MAX
-    assert all(str(10_000 + i) in ids for i in range(1, len(hunter.HUNT_QUERIES)))
+    assert all(str(10_000 + i) in ids for i in range(1, len(hunter.FREELANCER_QUERIES)))
 
 
 async def test_freelancer_search_stops_after_three_failures_and_a_single_failure_does_not():
@@ -545,7 +545,7 @@ async def test_freelancer_search_stops_after_three_failures_and_a_single_failure
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(one_fail)) as client:
         findings = await hunter.fetch_freelancer(client)
-    assert seen == list(hunter.HUNT_QUERIES)
+    assert seen == list(hunter.FREELANCER_QUERIES)
     assert findings and all(f.ext_id != "" for f in findings)
 
 
