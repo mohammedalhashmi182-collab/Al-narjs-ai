@@ -22,7 +22,7 @@ jobs:
       - run: pip install -e . --quiet
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
       - run: npx --yes promptfoo@latest eval -c evals/promptfoo/promptfooconfig.yaml --no-cache
         env:
           PROMPTFOO_DISABLE_TELEMETRY: "1"

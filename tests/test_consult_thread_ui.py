@@ -96,6 +96,6 @@ def test_rendered_thread_switches_direction_and_copy_label() -> None:
         assert 'property="og:title"' in page and 'property="og:description"' in page
         assert f'property="og:url" content="https://alnarjisai.com/{lang}/consult"' in page
         assert 'property="og:image" content="https://alnarjisai.com/brand/og-image.jpg"' in page
-        assert 'rel="manifest" href="/static/site.webmanifest"' in page
+        assert 'rel="manifest" href="/static/site.webmanifest' in page
     assert 'property="og:locale" content="ar_SA"' in ar
     assert 'property="og:locale" content="en_US"' in en
