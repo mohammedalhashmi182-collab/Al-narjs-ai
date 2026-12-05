@@ -70,6 +70,10 @@ def find_url(text: str) -> Optional[str]:
 def _count(text: str, default: int = 3, top: int = 7) -> int:
     m = re.search(r"\d+|[٠-٩]+", text or "")
     if not m:
+        words = [(r"ين\b|اثنين|ثنين|إثنين", 2), (r"ثلاث", 3), (r"[أا]ربع", 4), (r"خمس", 5), (r"ست\b|ستة", 6), (r"سبع", 7), (r"واحد", 1)]
+        for pattern, n in words:
+            if re.search(r"(منشور|بوست|تغريد|اعلان|إعلان)\S*\s*" + pattern if n == 2 else pattern, text or ""):
+                return n
         return default
     n = int(m.group(0).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")))
     return max(1, min(top, n))
@@ -253,7 +257,8 @@ async def run(session_factory, provider: Any, text: str, *, background: Optional
                 fb = social_agent.compose_post(theme, "bidaya" if theme in ("plan_spotlight", "problem_solution") else None)
                 body, issues, src = await _write(provider, session, "post",
                                                  f"اكتب منشوراً قصيراً جذاباً للسوشال ميديا (رقم {i + 1} من {n}) عن خدمات النرجس، "
-                                                 f"بلهجة سعودية خفيفة ومهنية، مع الرابط alnarjisai.com. طلب المالك: {text}", fb)
+                                                 f"بلهجة سعودية خفيفة ومهنية، مع الرابط alnarjisai.com. اكتب نص المنشور نفسه فقط: بدون مقدمة أو ترقيم "
+                                                 f"أو شرح، وبدون علامات تنسيق. طلب المالك: {text}", fb)
                 posts.append({"text": body, "issues": issues, "source": src})
             out.update(title=f"{n} منشورات جاهزة", items=[p["text"] for p in posts], source=posts[0]["source"] if posts else "data",
                        answer="كل منشور مرّ على الناقد. تقدر تنسخها أو تخليها في جدول النشر المجاني.",

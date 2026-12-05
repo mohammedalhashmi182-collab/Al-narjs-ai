@@ -34,6 +34,13 @@ def test_casual_saudi_requests_route_to_the_right_agents(text, intent):
     assert command.route(text)[0] == intent
 
 
+def test_post_count_understands_arabic_words():
+    assert command._count("ابي منشورين") == 2
+    assert command._count("ابي خمس منشورات") == 5
+    assert command._count("ابي ٤ بوستات") == 4
+    assert command._count("ابي منشورات") == 3
+
+
 def test_url_is_found_with_or_without_scheme():
     assert command.find_url("سوّ عرض لـ example.com") == "https://example.com"
     assert command.find_url("هذا الموقع https://shop.sa/ar.") == "https://shop.sa/ar"
