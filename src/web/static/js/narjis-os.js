@@ -166,6 +166,12 @@
   function renderToday(t) {
     t = t || {};
     var c = t.counts || {}, o = t.outreach || {};
+    if (t.revenue) {
+      var sar = new Intl.NumberFormat("ar-SA-u-nu-latn", {maximumFractionDigits: 2});
+      var r = t.revenue;
+      $("nosRevenue").textContent = "الهدف " + sar.format(r.target_halalas / 100) + " ر.س · صافي المبيعات الموثقة "
+        + sar.format(r.net_halalas / 100) + " ر.س · المتبقي " + sar.format(r.remaining_halalas / 100) + " ر.س";
+    }
     var last = t.last_cycle;
     $("nosCycle").textContent = "الجدولة: " + ((t.schedule || {}).every || "كل ساعة") + " (بتوقيت الرياض). آخر دورة: " +
       (last ? fmtTime(last.at) + " — فرص جديدة " + (last.new || 0) + "، مهام " + (last.runs || 0) + "، أُرسل " + (last.sent || 0) : "ما اشتغلت للحين") +
@@ -186,13 +192,20 @@
       var it = el("div", "nos-item");
       it.appendChild(link(r.url || "#", r.title));
       it.appendChild(el("small", "nos-mut", " · " + (HOLD_AR[r.hold] || "جاهزة") + " · جودة " + (r.quality || "—") + "/100"));
-      it.appendChild(el("div", "nos-mut", "إلى: " + (r.email || "")));
+      it.appendChild(el("div", "nos-mut", r.channel === "freelancer"
+        ? "مسودة للتقديم داخل Freelancer بعد مراجعة حالة المشروع وشروطه المالية."
+        : "إلى: " + (r.email || "")));
       it.appendChild(el("div", "", "العنوان: " + (r.subject || "")));
+      if (r.budget) {
+        var bounds = [r.budget.minimum, r.budget.maximum].map(function (n) { return n == null ? "…" : String(n); });
+        it.appendChild(el("p", "nos-mut", "ميزانية العميل المنشورة · " + bounds.join(" – ") + " " + r.budget.currency
+          + (r.budget.type === "hourly" ? " / ساعة" : " للمشروع")));
+      }
       it.appendChild(el("div", "nos-msg", r.body || ""));
       var row = el("div", "nos-row");
       var cp = el("button", "nos-mini", "نسخ الرسالة"); cp.type = "button";
       cp.addEventListener("click", function () { copyText((r.subject || "") + "\n\n" + (r.body || ""), cp); });
-      var ok = el("button", "nos-mini ok", "أرسلتها"); ok.type = "button";
+      var ok = el("button", "nos-mini ok", r.channel === "freelancer" ? "قدّمت العرض" : "أرسلتها"); ok.type = "button";
       var no = el("button", "nos-mini bad", "أسقطها"); no.type = "button";
       ok.addEventListener("click", function () { mark(r.opp, "sent", ok, no); });
       no.addEventListener("click", function () { mark(r.opp, "skip", ok, no); });
@@ -242,7 +255,7 @@
       Array.prototype.forEach.call(document.querySelectorAll(".nos-role"), function (li) {
         li.classList.toggle("is-active", !!running && li.getAttribute("data-role") === "ceo");
       });
-    }).catch(function () {});
+    }).catch(function () { $("nosRevenue").textContent = "تعذرت قراءة البيانات. اضغط تحديث للمحاولة مجدداً."; });
   }
 
   $("nosRefresh").addEventListener("click", load);

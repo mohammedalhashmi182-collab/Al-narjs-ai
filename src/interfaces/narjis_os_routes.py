@@ -43,18 +43,28 @@ def _templates():
 async def owner_os_page(request: Request):
     if not check_owner(request):
         return RedirectResponse("/login", headers={"Cache-Control": "no-store"})
-    from src.services.narjis_os import team
+    from src.services.narjis_os import memory, team
 
-    return _templates().TemplateResponse(request, "owner_os.html", {"team": team.team()}, headers=NO_STORE)
+    lessons: list = []
+    try:
+        async with _factory(request)() as session:
+            lessons = await memory.recall(session, limit=6)
+    except Exception:  # noqa: BLE001 - the page still opens
+        lessons = []
+    return _templates().TemplateResponse(request, "owner_os.html",
+                                         {"team": team.team(), "teams": team.teams(), "lessons": lessons},
+                                         headers=NO_STORE)
 
 
 @router.get("/api/owner/os/overview", dependencies=[Depends(require_owner)])
 async def owner_os_overview(request: Request):
-    from src.services.narjis_os import audit, autopilot, bot_factory, hunter, llm, money_gate, orchestrator, team
+    from src.services.narjis_os import audit, autopilot, bot_factory, hunter, llm, memory, money_gate, orchestrator, team
 
     async with _factory(request)() as session:
         data = {
             "team": team.team(),
+            "teams": team.teams(),
+            "lessons": await memory.recall(session),
             "runs": await orchestrator.runs(session),
             "approvals": await money_gate.queue(session),
             "decided": [a for a in await money_gate.queue(session, include_decided=True, limit=20)
@@ -163,6 +173,49 @@ async def cron_narjis_os(request: Request):
     return JSONResponse({"status": "started"}, status_code=202, headers=NO_STORE)
 
 
+def _cron_ok(request: Request) -> bool:
+    import hmac
+
+    from src.services.capabilities.config import cron_secret
+
+    secret = cron_secret()
+    provided = request.headers.get("x-cron-secret") or ""
+    auth = request.headers.get("authorization") or ""
+    if auth.lower().startswith("bearer "):
+        provided = provided or auth.split(" ", 1)[1].strip()
+    return bool(secret and provided and hmac.compare_digest(provided, secret))
+
+
+class IngestItem(BaseModel):
+    id: str = Field(min_length=1, max_length=80)
+    url: str = Field(min_length=10, max_length=500)
+    title: str = Field(default="", max_length=300)
+    text: str = Field(default="", max_length=4000)
+    created_ts: Optional[float] = None
+
+
+class IngestBody(BaseModel):
+    source: str = Field(default="x", pattern="^(x|rss|mastodon)$")
+    items: list[IngestItem] = Field(default_factory=list, max_length=100)
+
+
+@router.post("/api/owner/os/ingest")
+async def ingest_leads(request: Request, body: IngestBody):
+    """Leads found outside the app (the assistant's hourly X search). Owner session or CRON_SECRET."""
+    if not (_cron_ok(request) or check_owner(request)):
+        raise HTTPException(401, "unauthorized")
+    from src.services.narjis_os import hunter
+
+    async with _factory(request)() as s:
+        try:
+            rep = await hunter.ingest(s, [i.model_dump() for i in body.items], source=body.source)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        await s.commit()
+    return JSONResponse({"new": rep["new"], "qualified": len(rep["qualified"]),
+                         "duplicates": rep["skipped_duplicates"]}, headers=NO_STORE)
+
+
 class OutreachMark(BaseModel):
     action: str = Field(pattern="^(sent|skip)$")
 
@@ -180,7 +233,7 @@ async def owner_os_outreach_mark(opp_id: str, body: OutreachMark, request: Reque
 
     async with _factory(request)() as session:
         card = await leads.get(session, opp_id)
-        if card is None or (card.evidence or {}).get("outreach") != "ready":
+        if card is None or (card.evidence or {}).get("outreach") not in ("ready", "bid_draft"):
             raise HTTPException(409, "not ready")
         from uuid import UUID
 
@@ -189,7 +242,7 @@ async def owner_os_outreach_mark(opp_id: str, body: OutreachMark, request: Reque
         if body.action == "sent":
             leads.update(card, outreach="sent_manual", sent_at=datetime.now(UTC).isoformat(), hold=None)
             if "contacted" in allowed_targets(opp.state):
-                await transition(session, opp, "contacted", note="أرسله المالك من بريده")
+                await transition(session, opp, "contacted", note="سجّل المالك تقديم العرض عبر قناته")
             await audit.log(session, "owner", f"أرسل العرض بنفسه: {opp.title[:80]}", status="sent")
         else:
             leads.update(card, outreach="skipped", hold="owner_skipped")

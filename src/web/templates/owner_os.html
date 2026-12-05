@@ -23,11 +23,14 @@
 
   <section class="nos-card nos-wide" aria-labelledby="todayT">
     <h2 class="nos-h2" id="todayT">اللي سوّاه الفريق لحاله اليوم</h2>
+    <h3 class="nos-h3">هدف مبيعات المنصة خلال آخر 24 ساعة</h3>
+    <p id="nosRevenue" role="status">جارٍ قراءة سجل الفوترة…</p>
+    <p class="nos-mut">على مستوى المنصة كلها. يُحسب صافي الفواتير الصادرة للمدفوعات بالريال قبل الضريبة، بعد خصم الإشعارات الدائنة، بحسب وقت إصدار المستند.</p>
     <p class="nos-mut" id="nosCycle" role="status"></p>
     <p class="nos-mut" id="nosSendStatus"></p>
     <div class="nos-counts" id="nosCounts"></div>
     <h3 class="nos-h3">جاهز للإرسال <b id="nosReadyCount"></b></h3>
-    <p class="nos-mut">رسائل مراجَعة جودتها وتنتظر الإرسال (ما فيه قناة بريد، أو وصلنا الحد اليومي). انسخها وأرسلها من بريدنا، وبعدها اضغط «أرسلتها».</p>
+    <p class="nos-mut">تعرض كل مسودة قناة التواصل المناسبة. تُقدَّم عروض Freelancer داخل المشروع وتُسجَّل بعد التقديم.</p>
     <div id="nosReady" class="nos-list"></div>
     <h3 class="nos-h3">أُرسل اليوم</h3>
     <div id="nosSent" class="nos-list"></div>
@@ -39,16 +42,23 @@
 
   <section class="nos-card nos-wide" aria-labelledby="teamT">
     <h2 class="nos-h2" id="teamT">الفريق والتسليم بينهم</h2>
+    {% set by_key = {} %}{% for r in team %}{% set _ = by_key.update({r.key: r}) %}{% endfor %}
+    {% for tm in teams %}
+    <h3 class="nos-mut" data-team="{{ tm.key }}">{{ tm.name_ar }} · {{ tm.every }}</h3>
     <ol class="nos-team">
-      {% for r in team %}
+      {% for k in tm.members %}{% set r = by_key[k] %}
       <li class="nos-role" data-role="{{ r.key }}">
         <b>{{ r.name_ar }}</b>
         <span class="nos-mut">{{ r.title_ar }}</span>
         <ul>{% for s in r.skills_ar %}<li>{{ s }}</li>{% endfor %}</ul>
+        <span class="nos-mut">يسلّم: {{ r.output_ar }} · القبول: {{ r.acceptance_ar }}</span>
       </li>
       {% endfor %}
     </ol>
-    <p class="nos-mut">المدير ← الصيّاد ← المحلل ← مهندس البوتات ← مصمم العروض ⇄ الناقد (حتى 3 جولات، النجاح من 90/100) ← البوابة المالية.</p>
+    {% endfor %}
+    <p class="nos-mut">المدير ← الصيّاد ← المحلل (ورقة تسليم بالدليل) ← مهندس البوتات (اختبار 20 سؤال) ← مصمم العروض ⇄ الناقد (حتى 3 جولات، النجاح من 90/100) ← مسؤول التواصل ← البوابة المالية.</p>
+    <h3 class="nos-mut">دروس الفريق (ذاكرة مشتركة)</h3>
+    <ul class="nos-list" id="nosLessons">{% for l in lessons %}<li>{{ l.lesson }}</li>{% else %}<li class="nos-mut">لا دروس بعد.</li>{% endfor %}</ul>
     <p class="nos-mut" id="nosModel"></p>
   </section>
 
@@ -114,5 +124,5 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="/static/js/narjis-os.js?v=20261205" defer></script>
+<script src="/static/js/narjis-os.js?v=20261205b" defer></script>
 {% endblock %}
