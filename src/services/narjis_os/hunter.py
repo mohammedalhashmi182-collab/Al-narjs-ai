@@ -2,14 +2,15 @@
 
 Sources are free, keyless public APIs (no paid account, no scraping behind a
 login). Each is optional and listed in ``NARJIS_HUNTER_SOURCES``
-(default ``freelancer,hn_freelance,hn``; ``remoteok`` and ``reddit`` can be added):
+(default ``freelancer,hn_freelance,hn``; ``remoteok`` can be added; ``reddit`` stays off
+unless ``NARJIS_REDDIT=1``):
 
 * ``freelancer`` - active public buyer projects for every hunt query, deduped by project id
 * ``hn_freelance`` - the monthly "Ask HN: Freelancer? Seeking freelancer?" thread: people
   who publicly ask for work to be done and leave a contact (best fit, default)
 * ``hn``       - Hacker News via the Algolia search API (comments and stories)
 * ``remoteok`` - RemoteOK public job API (attribution: the post links back)
-* ``reddit``   - Reddit public search JSON (r/forhire, r/smallbusiness ...)
+* ``reddit``   - public read-only JSON, off unless ``NARJIS_REDDIT=1``; a block skips quietly
 
 A finding becomes a ``MarketOpportunity`` (deduplicated on source + id) and
 moves to ``qualified`` when its fit score passes ``QUALIFY_AT``. Only the
@@ -26,7 +27,7 @@ import re
 import time
 from dataclasses import dataclass
 from typing import Optional
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 import httpx
 
@@ -38,7 +39,7 @@ TIMEOUT = httpx.Timeout(10.0, connect=5.0)
 MAX_PER_SOURCE = 25
 THREAD_MAX_AGE_DAYS = 45
 POLITE_GAP = 1.0  # seconds between requests to one source
-DEFAULT_SOURCES = "freelancer,hn_freelance,hn,reddit,remoteok,remotive,jobicy,wwr,mastodon,rss"
+DEFAULT_SOURCES = "freelancer,hn_freelance,hn,remoteok,remotive,jobicy,wwr,mastodon,rss"
 QUERIES = ("chatbot developer", "whatsapp bot", "AI customer support", "AI automation agency",
            "need a chatbot", "AI agent for my business")
 
@@ -148,6 +149,12 @@ def extract_contact(raw: str) -> tuple[str, str]:
 
 
 @dataclass
+class SourceSkip:
+    """Quiet miss. ``reason`` is a short code for the cycle log, not an exception."""
+    reason: str
+
+
+@dataclass
 class Finding:
     source: str
     ext_id: str
@@ -164,11 +171,21 @@ class Finding:
         return f"hunt:{self.source}:{hashlib.sha1(self.ext_id.encode()).hexdigest()[:20]}"
 
 
+def reddit_enabled() -> bool:
+    """Reddit's public JSON is read-only and off until the owner sets NARJIS_REDDIT=1."""
+    return os.getenv("NARJIS_REDDIT", "0").strip() == "1"
+
+
 def enabled_sources() -> list[str]:
     from src.services.narjis_os import sources as registry
 
     raw = os.getenv("NARJIS_HUNTER_SOURCES", DEFAULT_SOURCES)
-    return registry.gate([s.strip() for s in raw.split(",") if s.strip() in FETCHERS])
+    keys = registry.gate([s.strip() for s in raw.split(",") if s.strip() in FETCHERS])
+    if not reddit_enabled():
+        keys = [k for k in keys if k != "reddit"]
+    elif "reddit" not in keys and not os.getenv("NARJIS_HUNTER_SOURCES") and registry.allowed("reddit"):
+        keys.append("reddit")
+    return keys
 
 
 def clean(text: str, limit: int = 600) -> str:
@@ -429,10 +446,9 @@ REDDIT_SUBS = ("forhire", "slavelabour", "smallbusiness", "shopify", "ecommerce"
 REDDIT_QUERIES = _query_groups(HUNT_QUERIES)
 
 
-async def fetch_reddit(client: httpx.AsyncClient) -> list[Finding]:
-    """Public read only (owner approved). The team never replies or DMs on Reddit."""
+async def fetch_reddit(client: httpx.AsyncClient) -> list[Finding] | SourceSkip:
+    """Public JSON only. The team never replies or DMs. A block becomes a reason code, not an exception."""
     buckets: list[list[Finding]] = []
-    successes = 0
     errors = 0
     first = True
     for sub in REDDIT_SUBS:
@@ -441,22 +457,40 @@ async def fetch_reddit(client: httpx.AsyncClient) -> list[Finding]:
                 await asyncio.sleep(POLITE_GAP * 2)  # Reddit throttles harder than the other public APIs
             first = False
             try:
-                xml_text = await _text(client, f"https://www.reddit.com/r/{sub}/search.rss",
-                                       {"q": q, "restrict_sr": 1, "sort": "new", "t": "month"})
-            except httpx.HTTPError:
+                data = await _json(client, f"https://www.reddit.com/r/{sub}/search.json",
+                                   {"q": q, "restrict_sr": 1, "sort": "new", "t": "month", "limit": 25})
+            except httpx.HTTPStatusError as exc:
+                code = exc.response.status_code
+                if code in (401, 403):
+                    return SourceSkip("reddit_auth_required")
+                errors += 1
+                if code == 429:
+                    return SourceSkip("reddit_unavailable")
+                continue
+            except (httpx.HTTPError, ValueError):
                 errors += 1
                 continue
-            successes += 1
             rows: list[Finding] = []
-            for f in _feed_findings("reddit", parse_feed(xml_text)):
-                f.ext_id = f.ext_id.rsplit("/", 1)[-1] or f.ext_id
-                rows.append(f)
+            children = ((data.get("data") if isinstance(data, dict) else None) or {}).get("children") or []
+            for child in children:
+                post = child.get("data") if isinstance(child, dict) else None
+                if not isinstance(post, dict) or not post.get("id"):
+                    continue
+                raw = f"{post.get('title') or ''}\n{post.get('selftext') or ''}"
+                contact, site = extract_contact(raw)
+                permalink = str(post.get("permalink") or "")
+                url = f"https://www.reddit.com{permalink}" if permalink.startswith("/") else str(post.get("url") or "")
+                rows.append(Finding(
+                    "reddit", str(post["id"]), clean(post.get("title") or "", 200), clean(raw), url,
+                    float(post.get("created_utc") or 0), contact, site,
+                ))
             buckets.append(rows)
-    if successes == 0 and errors:
-        raise ValueError("reddit_unavailable")
-    if not any(buckets):
-        raise ValueError("reddit_unavailable")
-    return _interleave(buckets, MAX_PER_SOURCE * 2)
+    found = _interleave(buckets, MAX_PER_SOURCE * 2)
+    if found:
+        return found
+    if errors:
+        return SourceSkip("reddit_unavailable")
+    return []
 
 
 _AI_TITLE = ("chatbot", "chat bot", "conversational", "ai agent", "agentic", "llm", "automation", "whatsapp", "voice agent",
@@ -531,13 +565,48 @@ async def fetch_mastodon(client: httpx.AsyncClient) -> list[Finding]:
     return _interleave(buckets, MAX_PER_SOURCE * 2)
 
 
-async def fetch_rss(client: httpx.AsyncClient) -> list[Finding]:
-    """Feeds listed in NARJIS_RSS_FEEDS (comma separated), e.g. Google Alerts RSS for "need a chatbot"."""
-    feeds = [u.strip() for u in os.getenv("NARJIS_RSS_FEEDS", "").split(",") if u.strip().startswith("https://")]
+def _gnews(query: str, hl: str, gl: str, ceid: str) -> str:
+    return "https://news.google.com/rss/search?" + urlencode({"q": query, "hl": hl, "gl": gl, "ceid": ceid})
+
+
+# Free public Google News RSS. Used only when NARJIS_RSS_FEEDS is empty. Parsed with the stdlib XML parser.
+DEFAULT_RSS_FEEDS = (
+    _gnews('chatbot OR "whatsapp bot" OR "AI customer support"', "en", "US", "US:en"),
+    _gnews('"AI agent" OR "need a chatbot"', "en", "US", "US:en"),
+    _gnews('بوت واتساب OR "خدمة العملاء"', "ar", "SA", "SA:ar"),
+    _gnews("ذكاء اصطناعي بوت OR أتمتة", "ar", "SA", "SA:ar"),
+)
+
+
+def rss_feeds() -> list[str]:
+    """Owner list when NARJIS_RSS_FEEDS is set; otherwise the built-in public feeds."""
+    raw = os.getenv("NARJIS_RSS_FEEDS")
+    if raw is None or not str(raw).strip():
+        return list(DEFAULT_RSS_FEEDS)
+    return [u.strip() for u in str(raw).split(",") if u.strip().startswith("https://")][:10]
+
+
+async def fetch_rss(client: httpx.AsyncClient) -> list[Finding] | SourceSkip:
+    """RSS/Atom via the stdlib parser. One bad feed does not fail the source."""
+    feeds = rss_feeds()
     out: list[Finding] = []
-    for url in feeds[:10]:
-        out += _feed_findings("rss", parse_feed(await _text(client, url)))
-        await asyncio.sleep(POLITE_GAP)
+    seen: set[str] = set()
+    errors = 0
+    for i, url in enumerate(feeds[:10]):
+        if i:
+            await asyncio.sleep(POLITE_GAP)
+        try:
+            xml_text = await _text(client, url)
+        except (httpx.HTTPError, ValueError):
+            errors += 1
+            continue
+        for item in _feed_findings("rss", parse_feed(xml_text)):
+            if not item.ext_id or item.ext_id in seen:
+                continue
+            seen.add(item.ext_id)
+            out.append(item)
+    if not out and errors:
+        return SourceSkip("rss_unavailable")
     return out[:MAX_PER_SOURCE * 2]
 
 
@@ -592,6 +661,9 @@ async def hunt(session, *, sources: Optional[list[str]] = None, client: Optional
         if own:
             await client.aclose()
     for src, res in zip(sources, results, strict=True):
+        if isinstance(res, SourceSkip):
+            report["sources"][src] = {"ok": False, "error": res.reason, "found": 0, "qualified": 0}
+            continue
         if isinstance(res, BaseException):
             report["sources"][src] = {"ok": False, "error": type(res).__name__, "found": 0}
             continue

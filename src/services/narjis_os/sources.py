@@ -30,13 +30,13 @@ REGISTRY: dict[str, Source] = {s.key: s for s in (
     Source("freelancer", "marketplace", buyer_by_nature=True, note="official public projects API; bids stay on the platform"),
     Source("hn_freelance", "forum", note="monthly Seeking freelancer thread"),
     Source("hn", "forum", note="Algolia public search"),
-    Source("reddit", "forum", note="public read only; no automated replies or DMs (owner approved 5 Dec 2026)"),
+    Source("reddit", "forum", note="off unless NARJIS_REDDIT=1; public JSON read only, no replies or DMs"),
     Source("remoteok", "jobs", buyer_by_nature=True, note="public API, attribution by link"),
     Source("remotive", "jobs", buyer_by_nature=True, note="public API"),
     Source("jobicy", "jobs", buyer_by_nature=True, note="public API"),
     Source("wwr", "jobs", buyer_by_nature=True, note="We Work Remotely public RSS"),
     Source("mastodon", "social", note="public hashtag timelines"),
-    Source("rss", "rss", note="owner/agent configured feeds (e.g. Google Alerts) in NARJIS_RSS_FEEDS"),
+    Source("rss", "rss", note="NARJIS_RSS_FEEDS, or built-in Google News RSS when that var is empty"),
     Source("x", "social", note="ingest only (assistant-side search); no replies on X"),
 )}
 

@@ -142,6 +142,8 @@ async def test_cycle_hunts_runs_the_pipeline_and_sends_one_message_per_lead(make
     assert sorted(states.values()) == ["contacted", "qualified"]
     assert any("أُرسل العرض" in t for t in trail) and any("دورة الفريق" in t for t in trail)
     assert today["counts"]["sent"] == 1 and today["counts"]["leads"] == 2 and today["counts"]["demos"] >= 1
+    hunt = today["hunt_today"]
+    assert hunt["sources"]["hn"]["qualified"] >= 1 and hunt["bids"] == {"placed": 0, "queued": 0, "skipped": 0}
     # Next hour: nothing new, no second message to the same lead.
     again = await autopilot.run_cycle(maker, None, sender=sink)
     assert again["sent"] == 0 and len(sink.sent) == 1 and again["hunt_skipped"] is True
@@ -165,10 +167,14 @@ async def test_no_sending_channel_queues_ready_to_send_and_the_owner_can_mark_it
                                  cookies={"narjis_owner": make_session_token()}) as c:
         ov = (await c.get("/api/owner/os/overview")).json()
         assert ov["today"]["counts"]["ready_to_send"] == 1 and ov["today"]["schedule"]["cron"] == "17 * * * *"
+        hunt = ov["today"]["hunt_today"]
+        assert hunt["sources"]["hn"]["qualified"] >= 1
+        assert set(hunt["bids"]) == {"placed", "queued", "skipped"}
         assert (await c.post(f"/api/owner/os/outreach/{opp_id}", json={"action": "sent"})).status_code == 200
         assert (await c.post(f"/api/owner/os/outreach/{opp_id}", json={"action": "sent"})).status_code == 409
         page = await c.get("/owner/os")
         assert "اللي سوّاه الفريق لحاله اليوم" in page.text and "جاهز للإرسال" in page.text
+        assert 'id="nosSourceCounts"' in page.text and 'id="nosBidSummary"' in page.text
     async with maker() as s:
         assert (await autopilot.today(s))["counts"]["ready_to_send"] == 0
 
@@ -543,22 +549,97 @@ async def test_freelancer_search_stops_after_three_failures_and_a_single_failure
     assert findings and all(f.ext_id != "" for f in findings)
 
 
+def _reddit_post():
+    import time
+
+    return {"data": {"children": [{"data": {
+        "id": "abc", "title": "Need a chatbot", "selftext": "We are looking for a chatbot developer.",
+        "permalink": "/r/forhire/comments/abc/x/", "created_utc": time.time(),
+    }}]}}
+
+
 async def test_reddit_search_covers_hunt_queries_and_dedupes():
     calls = []
-    rss = """<?xml version="1.0"?><rss version="2.0"><channel><item>
-<title>Need a chatbot</title><link>https://www.reddit.com/r/forhire/comments/abc/x/</link>
-<guid>t3_abc</guid><description>We are looking for a chatbot developer.</description>
-<pubDate>Fri, 04 Dec 2026 10:00:00 +0000</pubDate></item></channel></rss>"""
 
     def handler(request: httpx.Request) -> httpx.Response:
-        calls.append(request.url.params.get("q"))
-        return httpx.Response(200, text=rss)
+        calls.append((request.url.path, request.url.params.get("q")))
+        return httpx.Response(200, json=_reddit_post())
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
         found = await hunter.fetch_reddit(client)
-    assert calls == [q for _sub in hunter.REDDIT_SUBS for q in hunter.REDDIT_QUERIES]
-    assert any("بوت" in (q or "") for q in calls) and any("chatbot" in (q or "") for q in calls)
-    assert len(found) == 1 and found[0].ext_id == "t3_abc"
+    assert calls == [(f"/r/{sub}/search.json", q) for sub in hunter.REDDIT_SUBS for q in hunter.REDDIT_QUERIES]
+    assert any("بوت" in (q or "") for _, q in calls) and any("chatbot" in (q or "") for _, q in calls)
+    assert len(found) == 1 and found[0].ext_id == "abc"
+    assert found[0].url == "https://www.reddit.com/r/forhire/comments/abc/x/"
+
+
+async def test_reddit_auth_wall_is_a_reason_code_not_an_exception(maker):
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(str(request.url))
+        return httpx.Response(403, text="blocked")
+
+    async with maker() as s, httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        rep = await hunter.hunt(s, sources=["reddit"], client=client)
+    assert calls and rep["new"] == 0
+    assert rep["sources"]["reddit"] == {"ok": False, "error": "reddit_auth_required", "found": 0, "qualified": 0}
+    assert "ValueError" not in str(rep["sources"]["reddit"])
+
+
+async def test_a_second_cycle_while_one_runs_stays_busy(maker, monkeypatch):
+    import asyncio
+
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    async def slow(client):
+        started.set()
+        await release.wait()
+        return []
+
+    monkeypatch.setitem(hunter.FETCHERS, "hn", slow)
+    first = asyncio.create_task(autopilot.run_cycle(maker, None, force_hunt=True))
+    await asyncio.wait_for(started.wait(), timeout=5)
+    second = await autopilot.run_cycle(maker, None, force_hunt=True)
+    release.set()
+    report = await first
+    assert second == {"status": "busy"}
+    assert report["status"] == "ok" and report["hunt_skipped"] is False
+
+
+def test_external_cycle_workflow_posts_hourly_and_skips_without_the_secret():
+    from pathlib import Path
+
+    text = (Path(__file__).resolve().parents[1] / ".github/workflows/narjis-cycle.yml").read_text()
+    assert 'cron: "17 * * * *"' in text and "workflow_dispatch" in text
+    assert "https://alnarjisai.com/webhooks/cron/narjis-os" in text
+    assert "https://al-narjs-ai-1.onrender.com/webhooks/cron/narjis-os" in text
+    assert "secrets.CRON_SECRET" in text and "x-cron-secret" in text and "exit 0" in text
+    assert "karma" + "ai" not in text and "mostaql" not in text
+
+
+async def test_empty_rss_env_uses_public_google_news_feeds(monkeypatch):
+    monkeypatch.delenv("NARJIS_RSS_FEEDS", raising=False)
+    seen = []
+    rss = """<?xml version="1.0"?><rss version="2.0"><channel><item>
+<title>Need a WhatsApp chatbot</title><link>https://news.example/p</link><guid>g-news</guid>
+<description>We are looking for a chatbot developer for customer support.</description>
+<pubDate>Fri, 04 Dec 2026 10:00:00 +0000</pubDate></item></channel></rss>"""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        return httpx.Response(200, text=rss)
+
+    from pathlib import Path
+
+    assert "import feedparser" not in Path(hunter.__file__).read_text()
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        found = await hunter.fetch_rss(client)
+    assert seen == list(hunter.DEFAULT_RSS_FEEDS)
+    assert len(found) == 1 and found[0].ext_id == "g-news"
+    monkeypatch.setenv("NARJIS_RSS_FEEDS", "https://alerts.example/feed")
+    assert hunter.rss_feeds() == ["https://alerts.example/feed"]
 
 
 async def test_remoteok_keeps_arabic_service_posts():

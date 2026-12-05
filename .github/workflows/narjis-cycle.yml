@@ -1,0 +1,29 @@
+# External hourly trigger for the Al-Narjis OS cycle. The in-app scheduler also
+# fires at minute 17 (Asia/Riyadh, which is the same instant as minute 17 UTC).
+# The app lock and the 45-minute hunt gap keep the two from running one cycle twice.
+# The secret name is CRON_SECRET, the same Render env var the app reads.
+name: narjis-cycle
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+jobs:
+  cycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Trigger the team cycle
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET repository secret is not set; skipping (in-app scheduler still runs)."
+            exit 0
+          fi
+          post() {
+            curl -fsS -m 45 -X POST -H "x-cron-secret: $CRON_SECRET" "$1"
+          }
+          post "https://alnarjisai.com/webhooks/cron/narjis-os" \
+            || post "https://al-narjs-ai-1.onrender.com/webhooks/cron/narjis-os"
