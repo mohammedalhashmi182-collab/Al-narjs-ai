@@ -1,0 +1,4 @@
+# Offline / CI only. Never installed in the web image (512MB plan).
+markitdown[pdf,docx,pptx,xlsx]>=0.1.0
+dspy>=2.6.0
+mem0ai>=0.1.0
