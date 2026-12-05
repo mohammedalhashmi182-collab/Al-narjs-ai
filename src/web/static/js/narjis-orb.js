@@ -2,7 +2,7 @@
    A soft burst of thin iridescent filaments with drifting sparks, drawn on a transparent
    Canvas2D so the page's own pale background shows through. No libraries, no network.
    Colours come only from the site palette: lavender, periwinkle, aqua, soft pink, pearl
-   white and deep indigo (#1E2347 family). No black fills, no orange.
+   white and deep indigo (#1E2347 family). No black fills and no warm accents.
 
    Page contract (all calls optional and safe if this file is missing):
      NarjisOrb.setMode("idle"|"connecting"|"listening"|"thinking"|"speaking")
