@@ -234,7 +234,7 @@ async def run_cycle(session_factory, provider: Any = None, *, force_hunt: bool =
         async with session_factory() as s:
             back = [(c.id, (c.evidence or {}).get("run_id")) for c in reversed(await leads.all_cards(s, 300))
                     if (c.evidence or {}).get("state") == "done" and (c.evidence or {}).get("result") == "ready"
-                    and (c.evidence or {}).get("site") and not (c.evidence or {}).get("outreach")
+                    and (c.evidence or {}).get("site") and (c.evidence or {}).get("outreach") in (None, "", "none")
                     and not (c.evidence or {}).get("contact_checked") and (c.evidence or {}).get("run_id")]
         for card_id, run_id in back[:max_per_cycle()]:
             try:

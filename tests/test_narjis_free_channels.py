@@ -327,3 +327,27 @@ async def test_the_daily_cap_across_all_channels_limits_bids(maker, monkeypatch)
     async with fake.client() as c, maker() as s:
         r = await freelancer_bid.process_queue(s, await _opps(s), client=c)
         assert r["placed"] == 0 and not fake.posted
+
+
+async def test_project_is_read_with_upgrade_details_so_preferred_only_is_visible(maker):
+    seen = {}
+
+    def handler(request):
+        seen.update(dict(request.url.params))
+        return httpx.Response(200, json={"status": "success", "result": _project()})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+        assert (await freelancer_bid.fetch_project(c, 123))["id"] == 99
+    assert seen["upgrade_details"] == "true"
+
+
+async def test_a_preferred_only_rejection_from_the_api_is_skipped_never_retried(maker, monkeypatch):
+    monkeypatch.setenv("FREELANCER_OAUTH_TOKEN", "tok")
+    await _bid_lead(maker, 1)
+    rej = httpx.Response(403, json={"status": "error", "message": "Only preferred freelancers can bid on this project", "error_code": "x"})
+    fake = FakeFreelancer(bid_response=rej)
+    async with fake.client() as c, maker() as s:
+        r = await freelancer_bid.process_queue(s, await _opps(s), client=c)
+        await s.commit()
+        assert r["placed"] == 0 and r["skipped"] == 1 and not r["error"]
+        assert (await leads.all_cards(s))[0].evidence["hold"] == "bid_fit:preferred_only"

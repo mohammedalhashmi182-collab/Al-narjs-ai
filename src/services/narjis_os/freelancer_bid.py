@@ -189,7 +189,7 @@ def _headers(tok: str) -> dict:
 
 async def fetch_project(client: httpx.AsyncClient, pid: int) -> Optional[dict]:
     try:
-        r = await client.get(f"{API}/projects/0.1/projects/{pid}/", params={"full_description": "true"}, timeout=15)
+        r = await client.get(f"{API}/projects/0.1/projects/{pid}/", params={"full_description": "true", "upgrade_details": "true", "compact": "false"}, timeout=15)
         if r.status_code != 200:
             return None
         return ((r.json() or {}).get("result")) or None
@@ -228,7 +228,9 @@ async def place_bid(client: httpx.AsyncClient, tok: str, *, bidder_id: int, proj
     msg = str((data or {}).get("message") or "")[:200]
     code = str((data or {}).get("error_code") or "")
     low = (msg + " " + code).lower()
-    if r.status_code in (401, 403) and not re.search(r"bid|limit|project", low):
+    if re.search(r"preferred", low):
+        kind = "preferred_only"
+    elif r.status_code in (401, 403) and not re.search(r"bid|limit|project", low):
         kind = "auth"
     elif re.search(r"limit|no bids|out of bids|insufficient|membership|upgrade|purchase", low) or r.status_code == 429:
         kind = "limit"
@@ -329,8 +331,8 @@ async def process_queue(session, opps: dict, *, now: Optional[datetime] = None, 
                 await audit.log(session, "ceo", f"قُدّم عرض على Freelancer: {opp.title[:80]}",
                                 reason=f"{fit['amount']:,} {fit['currency']} · {fit['period']} يوماً · ملاءمة {fit['fit']}",
                                 evidence={"opp": str(opp.id), "project": pid, "bid": r.get("bid_id")}, status="sent")
-            elif r["error"] == "already":
-                leads.update(card, outreach="skipped", hold="already_bid")
+            elif r["error"] in ("already", "preferred_only"):
+                leads.update(card, outreach="skipped", hold="already_bid" if r["error"] == "already" else "bid_fit:preferred_only")
                 res["skipped"] += 1
             elif r["error"] in ("auth", "limit", "network"):
                 res["error"] = r["error"]
