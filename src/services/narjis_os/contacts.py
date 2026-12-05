@@ -221,7 +221,7 @@ async def discover(site: str, *, client: Optional[httpx.AsyncClient] = None) -> 
 def sender_identity() -> tuple[str, str]:
     from src.config.settings import settings
 
-    return "Al Narjis AI", (settings.smtp_from or settings.smtp_username or "")
+    return "Al Narjis AI", (settings.smtp_from or settings.smtp_username or "AlNarjisai@gmail.com")
 
 
 async def submit_form(form: dict, msg: dict, *, client: Optional[httpx.AsyncClient] = None) -> dict[str, Any]:

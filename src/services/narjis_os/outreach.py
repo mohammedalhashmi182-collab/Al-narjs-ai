@@ -62,7 +62,16 @@ def status() -> dict:
     return {"channel": "email", "channels": ["email", "form", "freelancer"], "configured": ready, "enabled": enabled(),
             "daily_cap": daily_cap(), "will_send": ready and enabled(), "whatsapp": "never",
             "freelancer": {"token": bool(freelancer_bid.token()), "enabled": freelancer_bid.enabled(),
-                           "max_per_day": freelancer_bid.max_per_day()}}
+                           "max_per_day": freelancer_bid.max_per_day()},
+            "tools": tools_status()}
+
+
+def tools_status() -> dict:
+    """Which free tools are connected (names only, never values)."""
+    from src.services import social_agent
+
+    feeds = [u for u in os.getenv("NARJIS_RSS_FEEDS", "").split(",") if u.strip().startswith("https://")]
+    return {"email": channel_ready(), "rss_feeds": len(feeds), "social_channels": social_agent.configured_channels()}
 
 
 def language_of(*texts: str) -> str:

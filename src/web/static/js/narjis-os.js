@@ -183,6 +183,9 @@
       : "الإرسال: " + (o.enabled === false ? "موقوف بإعداد NARJIS_AUTOSEND" : "ما فيه قناة بريد مفعّلة") +
         " — الرسائل تنتظر في «جاهز للإرسال».";
     var box = $("nosCounts"); box.textContent = "";
+    var tl = o.tools || {};
+    $("nosSendStatus").textContent += " الأدوات: البريد " + (tl.email ? "متصل" : "غير متصل (ينقصه SMTP على Render)") + " · تنبيهات قوقل " + (tl.rss_feeds || 0)
+      + " · نشر عضوي: " + ((tl.social_channels || []).join("، ") || "لا قناة متصلة") + ".";
     [["leads", "طلبات جديدة"], ["demos", "بوتات"], ["proposals", "عروض"], ["sent", "أُرسل"], ["bids_placed", "عروض Freelancer"], ["bids_waiting", "بالطابور"], ["ready_to_send", "جاهز للإرسال"]].forEach(function (k) {
       var d = el("div", "nos-count"); d.appendChild(el("b", "", String(c[k[0]] || 0))); d.appendChild(el("span", "", k[1])); box.appendChild(d);
     });

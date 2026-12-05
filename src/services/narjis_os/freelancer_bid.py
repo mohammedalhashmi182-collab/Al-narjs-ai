@@ -13,7 +13,7 @@ A bid is placed only when ALL of these hold, checked live against the public pro
 * the day's bid allowance (``NARJIS_MAX_BIDS_PER_DAY``, default 3, also counted in the outreach
   cap) is not used up. Only the best-fit projects are bid on.
 
-Without ``FREELANCER_OAUTH_TOKEN`` the bids wait in the ``freelancer_bid`` queue, flagged on
+Without ``FREELANCER_API_TOKEN`` the bids wait in the ``freelancer_bid`` queue, flagged on
 ``/owner/os``. A bid-limit or auth error stops bidding for that cycle: nothing is ever bought.
 """
 from __future__ import annotations
@@ -50,7 +50,8 @@ SCOPE_IN = re.compile(r"chat\s*bot|chat\s+automation|faq|whats\s*app|customer\s+
 
 
 def token() -> str:
-    return (os.environ.get("FREELANCER_OAUTH_TOKEN") or "").strip()
+    """The @alnarjisai account's access token (Render env). FREELANCER_API_TOKEN, or the older FREELANCER_OAUTH_TOKEN."""
+    return (os.environ.get("FREELANCER_API_TOKEN") or os.environ.get("FREELANCER_OAUTH_TOKEN") or "").strip()
 
 
 def enabled() -> bool:
