@@ -1,0 +1,26 @@
+# Backup trigger for the Al-Narjis OS hourly team cycle (the in-app scheduler at :17
+# Riyadh is the primary). Free on a public repository. It only runs the call when
+# the repository secret CRON_SECRET exists (same value as the Render env var); with
+# no secret it skips quietly, so nothing fails and nothing is sent twice (the app
+# holds a lock and skips a hunt that ran less than 45 minutes ago).
+name: narjis-hourly
+
+on:
+  schedule:
+    - cron: "47 * * * *"
+  workflow_dispatch:
+
+jobs:
+  cycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Trigger the team cycle
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET repository secret is not set; skipping (in-app scheduler still runs)."
+            exit 0
+          fi
+          curl -fsS -m 30 -X POST -H "x-cron-secret: $CRON_SECRET" https://alnarjisai.com/webhooks/cron/narjis-os
