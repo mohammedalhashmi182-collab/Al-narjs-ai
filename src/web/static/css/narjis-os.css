@@ -82,3 +82,4 @@
 .nos-count span{font-size:12px;color:rgba(0,0,0,.55)}
 .nos-h3{font-size:15px;font-weight:500;margin:18px 0 6px}
 .nos-msg{white-space:pre-wrap;direction:auto;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:10px 12px;font-size:13px;margin:6px 0;max-height:220px;overflow:auto}
+.nos-item.is-flagged{border-color:#155dfc}

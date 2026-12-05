@@ -181,13 +181,56 @@ async def test_lead_without_a_site_gets_the_generic_reply_with_our_own_demo(make
     assert "/demo/bot/alnarjis" in sink.sent[0][1]["body"] and "/proposal/" not in sink.sent[0][1]["body"]
 
 
-async def test_lead_without_a_published_email_is_never_contacted(maker, monkeypatch):
+async def _site_channel(monkeypatch, **found):
+    from src.services.narjis_os import contacts
+
+    async def discover(site, *, client=None):
+        return {"email": "", "contact_url": "", "form": None, "pages": 1, **found}
+
+    monkeypatch.setattr(contacts, "discover", discover)
+
+
+async def test_lead_whose_site_publishes_no_contact_is_held_not_guessed(maker, monkeypatch):
+    await _site_channel(monkeypatch)
     monkeypatch.setitem(hunter.FETCHERS, "hn", _findings([_finding(1, site="https://rose.example.sa")]))
     sink = Sink()
     report = await autopilot.run_cycle(maker, None, sender=sink, force_hunt=True)
     assert report["runs"] == 1 and report["sent"] == 0 and report["held"] == 0 and not sink.sent
     async with maker() as s:
         assert (await autopilot.today(s))["counts"]["proposals"] == 1
+        assert (await leads.all_cards(s))[0].evidence["hold"] == "no_contact_found"
+
+
+async def test_site_email_found_on_the_leads_own_website_is_used(maker, monkeypatch):
+    await _site_channel(monkeypatch, email="info@rose.example.sa", contact_url="https://rose.example.sa/contact")
+    monkeypatch.setitem(hunter.FETCHERS, "hn", _findings([_finding(1, site="https://rose.example.sa")]))
+    sink = Sink()
+    report = await autopilot.run_cycle(maker, None, sender=sink, force_hunt=True)
+    assert report["sent"] == 1 and sink.sent[0][0] == "info@rose.example.sa"
+    async with maker() as s:
+        ev = (await leads.all_cards(s))[0].evidence
+        assert ev["outreach"] == "sent" and ev["contact_source"] == "site"
+
+
+async def test_public_contact_form_is_used_when_no_email_is_published(maker, monkeypatch):
+    from src.services.narjis_os import contacts
+
+    form = {"action": "https://rose.example.sa/send", "fields": [], "method": "post", "page": "https://rose.example.sa/contact"}
+    await _site_channel(monkeypatch, form=form)
+    posted = []
+
+    async def fake_submit(f, msg):
+        posted.append(f["action"])
+        return {"ok": True, "status": 200}
+
+    monkeypatch.setattr(contacts, "submit_form", fake_submit)
+    monkeypatch.setitem(hunter.FETCHERS, "hn", _findings([_finding(1, site="https://rose.example.sa")]))
+    sink = Sink()
+    report = await autopilot.run_cycle(maker, None, sender=sink, force_hunt=True)
+    assert report["sent"] == 1 and report["forms"] == 1 and posted == ["https://rose.example.sa/send"] and not sink.sent
+    async with maker() as s:
+        assert (await leads.all_cards(s))[0].evidence["outreach"] == "form_sent"
+        assert (await autopilot.today(s))["sent"][0]["to"].startswith("نموذج التواصل")
 
 
 def test_daily_cap_is_25_then_40_seven_days_later():
@@ -324,7 +367,7 @@ async def test_freelance_thread_source_keeps_only_clients_seeking_work_done(monk
     assert hunter.score(found[0])[0] >= hunter.QUALIFY_AT
 
 
-async def test_marketplace_job_becomes_a_private_bid_draft_not_email(maker, monkeypatch):
+async def test_marketplace_job_goes_to_the_freelancer_bid_queue_not_email(maker, monkeypatch):
     import time
     import httpx
 
@@ -344,17 +387,26 @@ async def test_marketplace_job_becomes_a_private_bid_draft_not_email(maker, monk
     monkeypatch.setenv("NARJIS_HUNTER_SOURCES", "freelancer")
     monkeypatch.setitem(hunter.FETCHERS, "freelancer", _findings(findings))
     sink = Sink()
+    monkeypatch.delenv("FREELANCER_OAUTH_TOKEN", raising=False)
+
+    def live(request):
+        assert request.method == "GET"  # no token: nothing is ever posted
+        return httpx.Response(200, json={"status": "success", "result": project})
+
+    bid_client = httpx.AsyncClient(transport=httpx.MockTransport(live))
     for _ in range(2):
-        report = await autopilot.run_cycle(maker, None, sender=sink, force_hunt=True)
-        assert report["sent"] == 0 and not sink.sent
+        report = await autopilot.run_cycle(maker, None, sender=sink, force_hunt=True, bid_client=bid_client)
+        assert report["sent"] == 0 and not sink.sent and report["bids"] == 0
     async with maker() as s:
         cards = await leads.all_cards(s)
-        assert len(cards) == 1 and cards[0].evidence["outreach"] == "bid_draft"
-        queue = (await autopilot.today(s))["ready_to_send"]
-        assert len(queue) == 1 and queue[0]["channel"] == "freelancer"
+        assert len(cards) == 1 and cards[0].evidence["outreach"] == "freelancer_bid"
+        assert cards[0].evidence["hold"] == "needs_token"
+        queue = (await autopilot.today(s))["freelancer"]["queue"]
+        assert len(queue) == 1 and queue[0]["bid"]["amount"] == 211 and queue[0]["bid"]["currency"] == "USD"
         assert queue[0]["budget"] == {"minimum": 250, "maximum": 500, "currency": "USD", "type": "fixed"}
-        assert "booking" in queue[0]["body"] and "https://" not in queue[0]["body"]
-        assert not (await autopilot.today(s))["sent"]
+        assert "https://" not in queue[0]["body"] and "211 USD" in queue[0]["body"]
+        assert not (await autopilot.today(s))["sent"] and not (await autopilot.today(s))["ready_to_send"]
+    await bid_client.aclose()
 
 
 def test_discussions_sellers_and_old_posts_do_not_qualify():

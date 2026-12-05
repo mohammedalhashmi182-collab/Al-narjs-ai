@@ -150,7 +150,9 @@
     });
   }
 
-  var HOLD_AR = { no_channel: "ما فيه قناة بريد مفعّلة", cap: "وصلنا الحد اليومي", disabled: "الإرسال التلقائي موقوف",
+  var HOLD_AR = { needs_token: "بانتظار توكن Freelancer", bid_limit: "رصيد عروض Freelancer خلص", token_invalid: "توكن Freelancer غير صالح",
+    no_contact_found: "ما لقينا قناة تواصل عامة", bid_rejected: "رفضت Freelancer العرض", project_check_failed: "تعذّر فحص المشروع",
+    no_channel: "ما فيه قناة بريد مفعّلة", cap: "وصلنا الحد اليومي", disabled: "الإرسال التلقائي موقوف",
     send_failed: "فشل الإرسال، نعيد المحاولة" };
   var RESULT_AR = { ready: "عرض + بوت جاهزين", no_site: "بدون موقع (رد عام)", failed: "تعذّر تحليل الموقع",
     awaiting_owner: "بانتظار اعتمادك المالي", needs_review: "يحتاج مراجعة جودة" };
@@ -177,11 +179,11 @@
       (last ? fmtTime(last.at) + " — فرص جديدة " + (last.new || 0) + "، مهام " + (last.runs || 0) + "، أُرسل " + (last.sent || 0) : "ما اشتغلت للحين") +
       ". الدورة الجاية: " + fmtTime(t.next_run) + ". دورات اليوم: " + (t.cycles_today || 0) + ".";
     $("nosSendStatus").textContent = o.will_send
-      ? "الإرسال: شغّال بالبريد (قناة الموقع الحالية)، رسالة واحدة لكل صاحب طلب، وبحد أقصى " + (o.daily_cap || 10) + " باليوم. واتساب ما يُستخدم أبداً."
+      ? "الإرسال: شغّال بالبريد ونماذج التواصل العامة وعروض Freelancer، رسالة واحدة لكل جهة، وبحد أقصى " + (o.daily_cap || 25) + " باليوم لكل القنوات. واتساب لمن لم يطلبه ما يُستخدم أبداً."
       : "الإرسال: " + (o.enabled === false ? "موقوف بإعداد NARJIS_AUTOSEND" : "ما فيه قناة بريد مفعّلة") +
-        " — الرسائل تنتظر في «جاهز للإرسال» وأنت ترسلها من بريدك.";
+        " — الرسائل تنتظر في «جاهز للإرسال».";
     var box = $("nosCounts"); box.textContent = "";
-    [["leads", "طلبات جديدة"], ["demos", "بوتات"], ["proposals", "عروض"], ["sent", "أُرسل"], ["ready_to_send", "جاهز للإرسال"]].forEach(function (k) {
+    [["leads", "طلبات جديدة"], ["demos", "بوتات"], ["proposals", "عروض"], ["sent", "أُرسل"], ["bids_placed", "عروض Freelancer"], ["bids_waiting", "بالطابور"], ["ready_to_send", "جاهز للإرسال"]].forEach(function (k) {
       var d = el("div", "nos-count"); d.appendChild(el("b", "", String(c[k[0]] || 0))); d.appendChild(el("span", "", k[1])); box.appendChild(d);
     });
     var ready = t.ready_to_send || [];
@@ -192,9 +194,9 @@
       var it = el("div", "nos-item");
       it.appendChild(link(r.url || "#", r.title));
       it.appendChild(el("small", "nos-mut", " · " + (HOLD_AR[r.hold] || "جاهزة") + " · جودة " + (r.quality || "—") + "/100"));
-      it.appendChild(el("div", "nos-mut", r.channel === "freelancer"
-        ? "مسودة للتقديم داخل Freelancer بعد مراجعة حالة المشروع وشروطه المالية."
-        : "إلى: " + (r.email || "")));
+      it.appendChild(el("div", "nos-mut", r.channel === "form"
+        ? "عبر نموذج التواصل العام في موقعه" + (r.contact_url ? " (" + r.contact_url + ")" : "")
+        : "إلى: " + (r.email || "") + (r.contact_source === "site" ? " (بريد منشور في موقعه)" : "")));
       it.appendChild(el("div", "", "العنوان: " + (r.subject || "")));
       if (r.budget) {
         var bounds = [r.budget.minimum, r.budget.maximum].map(function (n) { return n == null ? "…" : String(n); });
@@ -205,12 +207,13 @@
       var row = el("div", "nos-row");
       var cp = el("button", "nos-mini", "نسخ الرسالة"); cp.type = "button";
       cp.addEventListener("click", function () { copyText((r.subject || "") + "\n\n" + (r.body || ""), cp); });
-      var ok = el("button", "nos-mini ok", r.channel === "freelancer" ? "قدّمت العرض" : "أرسلتها"); ok.type = "button";
+      var ok = el("button", "nos-mini ok", "أرسلتها"); ok.type = "button";
       var no = el("button", "nos-mini bad", "أسقطها"); no.type = "button";
       ok.addEventListener("click", function () { mark(r.opp, "sent", ok, no); });
       no.addEventListener("click", function () { mark(r.opp, "skip", ok, no); });
       row.appendChild(cp); row.appendChild(ok); row.appendChild(no); it.appendChild(row); rb.appendChild(it);
     });
+    renderFreelancer(t.freelancer || {});
     var sb = $("nosSent"); sb.textContent = "";
     if (!(t.sent || []).length) sb.appendChild(el("p", "nos-mut", "ما أُرسل شي اليوم."));
     (t.sent || []).forEach(function (r) {
@@ -234,6 +237,39 @@
     (t.demos || []).forEach(function (d) {
       var it = el("div", "nos-item"); it.appendChild(link("/demo/bot/" + encodeURIComponent(d.slug), "بوت: " + d.company));
       it.appendChild(el("small", "nos-mut", " · " + d.pages + " صفحة")); wb.appendChild(it);
+    });
+  }
+  function bidLine(r) {
+    var b = r.bid || {};
+    return (b.amount != null ? b.amount.toLocaleString("en-US") + " " + (b.currency || "") + " · " : "") + (b.period ? b.period + " يوماً · " : "")
+      + (b.fit != null ? "ملاءمة " + b.fit + "/100" : "");
+  }
+  function renderFreelancer(f) {
+    var placed = f.placed || [], queue = f.queue || [], skipped = f.skipped || [];
+    $("nosBidCount").textContent = placed.length ? "(" + placed.length + ")" : "";
+    $("nosQueueCount").textContent = queue.length ? "(" + queue.length + ")" : "";
+    $("nosBidStatus").textContent = f.token
+      ? "التقديم التلقائي شغّال عبر الواجهة الرسمية، حد أقصى " + (f.max_per_day || 3) + " باليوم لأفضل المشاريع ملاءمة. قُدّم اليوم: " + (f.placed_today || 0) + "."
+      : "التقديم التلقائي جاهز بالكود لكنه ينتظر التوكن: FREELANCER_OAUTH_TOKEN في إعدادات Render. المشاريع المناسبة تنتظر في الطابور.";
+    var pb = $("nosBids"); pb.textContent = "";
+    if (!placed.length) pb.appendChild(el("p", "nos-mut", "ما قدّم الفريق عروض للحين."));
+    placed.forEach(function (r) {
+      var it = el("div", "nos-item"); it.appendChild(link(r.url || "#", r.title));
+      it.appendChild(el("small", "nos-mut", " · " + bidLine(r) + " · " + fmtTime(r.sent_at) + ((r.bid || {}).id ? " · رقم العرض " + r.bid.id : "")));
+      pb.appendChild(it);
+    });
+    var qb = $("nosQueue"); qb.textContent = "";
+    if (!queue.length) qb.appendChild(el("p", "nos-mut", "ما فيه مشاريع بالطابور."));
+    queue.forEach(function (r) {
+      var it = el("div", "nos-item is-flagged"); it.appendChild(link(r.url || "#", r.title));
+      it.appendChild(el("small", "nos-mut", " · " + bidLine(r) + " · " + (HOLD_AR[r.hold] || "يتقدّم بالدورة الجاية")));
+      it.appendChild(el("div", "nos-msg", r.body || "")); qb.appendChild(it);
+    });
+    var sk = $("nosBidSkipped"); sk.textContent = "";
+    if (!skipped.length) sk.appendChild(el("p", "nos-mut", "لا شيء."));
+    skipped.forEach(function (r) {
+      var it = el("div", "nos-item"); it.appendChild(link(r.url || "#", r.title));
+      it.appendChild(el("small", "nos-mut", " · " + String(r.reason || "").replace("bid_fit:", ""))); sk.appendChild(it);
     });
   }
   function mark(opp, action, b1, b2) {
