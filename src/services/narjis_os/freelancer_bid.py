@@ -1,0 +1,353 @@
+"""Freelancer bids placed by the team itself, through the official API.
+
+Owner rule (5 Dec 2026): any free, legal channel; never pay, never touch money.
+A bid is placed only when ALL of these hold, checked live against the public project:
+
+* the project is open and public, and not Preferred-Freelancers-only (``upgrades.pf_only``),
+  invite-only (``hireme``), local, NDA / IP-contract / non-compete / qualified-only, or hourly
+  (the catalogue has no hourly rate);
+* it is inside what we actually sell (see ``out_of_scope``);
+* the client's maximum budget is at or above our real price, converted at the rate Freelancer
+  shows for the project currency. The bid is never below that price, never discounted;
+* the text passes the critic;
+* the day's bid allowance (``NARJIS_MAX_BIDS_PER_DAY``, default 3, also counted in the outreach
+  cap) is not used up. Only the best-fit projects are bid on.
+
+Without ``FREELANCER_OAUTH_TOKEN`` the bids wait in the ``freelancer_bid`` queue, flagged on
+``/owner/os``. A bid-limit or auth error stops bidding for that cycle: nothing is ever bought.
+"""
+from __future__ import annotations
+
+import math
+import os
+import re
+from datetime import UTC, datetime
+from typing import Any, Optional
+
+import httpx
+
+from src.services.narjis_os import audit, leads
+
+API = "https://www.freelancer.com/api"
+SAR_PER_USD = 3.75  # the riyal's official peg; the only conversion used
+PERIOD_DAYS = 14
+MILESTONE_PERCENTAGE = 50
+MIN_FIT = 40
+QUEUE_STATES = ("freelancer_bid", "bid_draft")
+RESTRICTED_UPGRADES = ("pf_only", "nonpublic", "NDA", "ip_contract", "non_compete", "qualified")
+RESTRICTED_FLAGS = ("nonpublic", "hireme", "local", "negotiated")
+
+SCOPE_OUT = (
+    ("voice_calls", r"\b(ai\s+calling|voice\s+(agent|bot|ai)|cold\s+call|dialer|telephony|sip\s+trunk|ivr|call\s+center|text.to.speech)\b|مكالمات صوتية"),
+    ("mobile_app", r"\b(android|ios|flutter|react\s+native|mobile\s+app|app\s+store)\b"),
+    ("build_site", r"\b(build|develop|create|design)\b.{0,30}\b(website|web\s*site|web\s*app|landing\s+page|e-?commerce\s+(site|store)|shopify\s+store|wordpress)\b"),
+    ("custom_workflow_tool", r"\b(n8n|zapier|make\.com|json\s+workflow|workflow\s+json|airtable\s+automation)\b"),
+    ("source_code_delivery", r"\b(self.?hosted|source\s+code|on\s+our\s+server|on.premise|github\s+repo)\b"),
+    ("scraping_or_data", r"\b(scraper|web\s+scraping|data\s+entry|lead\s+list|email\s+list)\b"),
+)
+SCOPE_IN = re.compile(r"chat\s*bot|chat\s+automation|faq|whats\s*app|customer\s+(support|service)|support\s+bot|reply\s+bot|"
+                      r"lead\s+capture|appointment|booking|ai\s+assistant|virtual\s+assistant|بوت|شات|واتساب|خدمة العملاء|chatbot", re.I)
+
+
+def token() -> str:
+    return (os.environ.get("FREELANCER_OAUTH_TOKEN") or "").strip()
+
+
+def enabled() -> bool:
+    return os.environ.get("NARJIS_AUTOBID", "1") != "0"
+
+
+def max_per_day() -> int:
+    try:
+        return max(0, int(os.environ.get("NARJIS_MAX_BIDS_PER_DAY", "3")))
+    except ValueError:
+        return 3
+
+
+def project_id_of(url: str) -> Optional[int]:
+    m = re.search(r"freelancer\.com/projects/(\d+)", url or "")
+    return int(m.group(1)) if m else None
+
+
+def out_of_scope(text: str) -> Optional[str]:
+    for tag, pattern in SCOPE_OUT:
+        if re.search(pattern, text or "", re.I):
+            return tag
+    return None
+
+
+def price_in(project: dict) -> tuple[int, str, float]:
+    """(our price in the project's currency, currency code, USD per unit). Rounded up: never under the real price."""
+    from src.services import catalog
+
+    sar = int(catalog.PACKAGES["bidaya"]["amount"]) // 100 + int(catalog.PACKAGES["bidaya"].get("setup_fee") or 0) // 100
+    cur = project.get("currency") or {}
+    rate = float(cur.get("exchange_rate") or 1.0) or 1.0
+    usd = sar / SAR_PER_USD
+    return math.ceil(usd / rate - 1e-9), str(cur.get("code") or "USD"), rate
+
+
+def assess(project: dict) -> dict[str, Any]:
+    """Fit and eligibility of a live project. ``ok`` only when every check passes."""
+    reasons: list[str] = []
+    ups = project.get("upgrades") or {}
+    if (project.get("status") != "active" or project.get("frontend_project_status") not in (None, "open")
+            or project.get("deleted")):
+        reasons.append("closed")
+    for flag in RESTRICTED_FLAGS:
+        if project.get(flag):
+            reasons.append(f"restricted:{flag}")
+    for up in RESTRICTED_UPGRADES:
+        if ups.get(up):
+            reasons.append("preferred_only" if up == "pf_only" else f"restricted:{up}")
+    if project.get("type") == "hourly":
+        reasons.append("hourly_no_catalog_rate")
+    text = f"{project.get('title') or ''}\n{project.get('description') or project.get('preview_description') or ''}"
+    tag = out_of_scope(text)
+    if tag:
+        reasons.append(f"out_of_scope:{tag}")
+    amount, code, rate = price_in(project)
+    budget = project.get("budget") or {}
+    bmax, bmin = budget.get("maximum"), budget.get("minimum")
+    if project.get("type") != "hourly" and bmax is not None and float(bmax) < amount:
+        reasons.append("under_price")
+    in_scope = bool(SCOPE_IN.search(text))
+    bids = int(((project.get("bid_stats") or {}).get("bid_count")) or 0)
+    fit = 0
+    fit += 45 if in_scope else 0
+    fit += 25 if bmax is not None and float(bmax) >= amount * 1.25 else (10 if bmax is not None and float(bmax) >= amount else 0)
+    fit += 20 if bids <= 30 else (10 if bids <= 80 else 0)
+    fit += 10 if (project.get("language") or "en") in ("en", "ar", "es") else 0
+    if not in_scope:
+        reasons.append("weak_fit")
+    elif fit < MIN_FIT:
+        reasons.append("weak_fit")
+    return {"ok": not reasons, "reasons": reasons, "fit": fit, "amount": amount, "currency": code, "rate": rate,
+            "period": PERIOD_DAYS, "bids": bids, "budget_min": bmin, "budget_max": bmax,
+            "type": project.get("type"), "lang": project.get("language") or "en"}
+
+
+def compose(project: dict, fit: dict) -> dict:
+    """The bid text with our real price. No links or contact details (the marketplace forbids them)."""
+    from src.services import catalog
+
+    pkg = catalog.PACKAGES["bidaya"]
+    sar = int(pkg["amount"]) // 100
+    convs = int(pkg["limits"]["conversations"])
+    usd = sar / SAR_PER_USD
+    title = re.sub(r"\s+", " ", str(project.get("title") or "your project")).strip()[:120]
+    text = f"{title} {project.get('description') or ''}"
+    wa = bool(re.search(r"whats\s*app|واتساب", text, re.I))
+    ig = bool(re.search(r"instagram|انستغرام|إنستغرام", text, re.I))
+    amount, code = fit["amount"], fit["currency"]
+    lang = fit["lang"] if fit["lang"] in ("en", "ar", "es") else "en"
+    if lang == "ar":
+        lines = ["السلام عليكم،", "",
+                 f"قرأت طلبكم «{title}». أنا محمد من النرجس للذكاء الاصطناعي في الرياض، وأقدّم فقط ما نقدّمه فعلاً بأسعار منشورة.", "",
+                 f"أقترح باقة البداية: {sar:,} ريالاً شهرياً بدون رسوم إعداد، حتى {convs:,} محادثة شهرياً ودعم بالبريد. "
+                 f"عطائي للشهر الأول {amount:,} {code}، وهو بسعر الباقة المنشور أو فوقه،", "",
+                 "ما أسلّمه:", "• بوت ردود على موقعكم يُبنى من أسئلتكم وأجوبتكم المعتمدة"]
+        if wa:
+            lines.append("• ردود واتساب من نفس المعرفة")
+        lines += ["• التقاط العميل المحتمل وتحويل المحادثة لشخص عند الحاجة", "• شرح قصير لإضافة الأسئلة وقراءة المحادثات", ""]
+        if ig:
+            lines.append("رسائل إنستغرام «قريباً» عندنا، فهي غير مشمولة الآن.")
+        lines += ["إذا يناسبكم، أرسلوا الأسئلة الشائعة والقناة اللي نبدأ بها."]
+    elif lang == "es":
+        lines = ["Hola,", "",
+                 f"Leí su proyecto «{title}». Soy Mohammed de Al Narjis AI, en Riad, y solo ofrezco lo que realmente publicamos, con precios publicados.", "",
+                 f"Propongo el plan Starter: {sar:,} SAR al mes, sin cuota de instalación, hasta {convs:,} conversaciones al mes y soporte por correo. "
+                 f"Mi oferta para el primer mes es {amount:,} {code}, igual o superior al precio publicado.", "",
+                 "Qué entrego:", "• Un bot de respuestas en su web, creado con sus preguntas frecuentes aprobadas"]
+        if wa:
+            lines.append("• Respuestas por WhatsApp con el mismo conocimiento")
+        lines += ["• Captura de clientes potenciales y traspaso a una persona cuando haga falta",
+                  "• Una guía breve para añadir preguntas y leer las conversaciones", ""]
+        if ig:
+            lines.append("Los mensajes directos de Instagram figuran como «próximamente», por lo que no están incluidos ahora.")
+        lines += ["Si le interesa, envíeme sus preguntas frecuentes y el canal con el que empezar."]
+    else:
+        lines = ["Hello,", "",
+                 f"I read your project, “{title}”. I am Mohammed from Al Narjis AI in Riyadh, and I bid only on what we actually publish, at our published prices.", "",
+                 f"I suggest our Starter plan: {sar:,} SAR a month (about {usd:,.2f} USD at the official 3.75 rate), no setup fee, up to {convs:,} conversations a month and email support. "
+                 f"My bid for the first month is {amount:,} {code}, at or above the published price.", "",
+                 "What I deliver:", "• A reply bot on your website, written from the FAQs and answers you approve"]
+        if wa:
+            lines.append("• WhatsApp replies using the same knowledge")
+        lines += ["• Lead capture, and a handoff to a person when one is needed",
+                  "• A short guide to adding FAQs and reading the conversations", ""]
+        if ig:
+            lines.append("Instagram direct messages are listed as coming soon on our side, so they are not part of this bid.")
+        lines += ["If this fits, send me your FAQs and the channel you want to start with."]
+    return {"subject": title, "body": "\n".join(lines), "lang": lang, "channel": "freelancer", "personal": False}
+
+
+# ------------------------------------------------------------------ API
+def _headers(tok: str) -> dict:
+    return {"freelancer-oauth-v1": tok, "Content-Type": "application/json"}
+
+
+async def fetch_project(client: httpx.AsyncClient, pid: int) -> Optional[dict]:
+    try:
+        r = await client.get(f"{API}/projects/0.1/projects/{pid}/", params={"full_description": "true"}, timeout=15)
+        if r.status_code != 200:
+            return None
+        return ((r.json() or {}).get("result")) or None
+    except (httpx.HTTPError, ValueError):
+        return None
+
+
+async def self_id(client: httpx.AsyncClient, tok: str) -> tuple[Optional[int], str]:
+    try:
+        r = await client.get(f"{API}/users/0.1/self/", headers=_headers(tok), timeout=15)
+    except httpx.HTTPError:
+        return None, "network"
+    if r.status_code in (401, 403):
+        return None, "auth"
+    try:
+        return int(r.json()["result"]["id"]), ""
+    except (KeyError, TypeError, ValueError):
+        return None, "bad_response"
+
+
+async def place_bid(client: httpx.AsyncClient, tok: str, *, bidder_id: int, project_id: int, amount: int, period: int,
+                    description: str) -> dict:
+    """POST /projects/0.1/bids/. Returns {"ok", "bid_id"} or {"ok": False, "error": kind, "detail"}."""
+    body = {"project_id": project_id, "bidder_id": bidder_id, "amount": amount, "period": period,
+            "milestone_percentage": MILESTONE_PERCENTAGE, "description": description}
+    try:
+        r = await client.post(f"{API}/projects/0.1/bids/", json=body, headers=_headers(tok), timeout=20)
+    except httpx.HTTPError as exc:
+        return {"ok": False, "error": "network", "detail": type(exc).__name__}
+    try:
+        data = r.json()
+    except ValueError:
+        data = {}
+    if r.status_code < 300 and (data or {}).get("status") == "success":
+        return {"ok": True, "bid_id": ((data.get("result") or {}).get("id"))}
+    msg = str((data or {}).get("message") or "")[:200]
+    code = str((data or {}).get("error_code") or "")
+    low = (msg + " " + code).lower()
+    if r.status_code in (401, 403) and not re.search(r"bid|limit|project", low):
+        kind = "auth"
+    elif re.search(r"limit|no bids|out of bids|insufficient|membership|upgrade|purchase", low) or r.status_code == 429:
+        kind = "limit"
+    elif re.search(r"already|duplicate", low):
+        kind = "already"
+    else:
+        kind = "rejected"
+    return {"ok": False, "error": kind, "detail": f"{r.status_code} {code} {msg}".strip()}
+
+
+# ------------------------------------------------------------------ queue
+async def placed_today(session, now: Optional[datetime] = None) -> int:
+    return sum(1 for c in await leads.all_cards(session, 500)
+               if (c.evidence or {}).get("outreach") == "bid_placed" and leads.is_today((c.evidence or {}).get("sent_at"), now))
+
+
+async def process_queue(session, opps: dict, *, now: Optional[datetime] = None, client: Optional[httpx.AsyncClient] = None,
+                        tok: Optional[str] = None) -> dict[str, Any]:
+    """Re-check every queued Freelancer lead against the live project, then bid on the best fits.
+
+    ``opps`` maps opportunity id (str) to the MarketOpportunity row. Returns counts.
+    """
+    from src.services import suppression  # noqa: F401  (kept for parity with email channel)
+    from src.services.narjis_os import outreach
+    from src.services.opportunity_pipeline import allowed_targets, transition
+
+    tok = token() if tok is None else tok
+    res = {"placed": 0, "queued": 0, "skipped": 0, "error": "", "waiting_for_token": False}
+    cards = [c for c in reversed(await leads.all_cards(session, 300)) if (c.evidence or {}).get("outreach") in QUEUE_STATES]
+    if not cards:
+        return res
+    own = client is None
+    client = client or httpx.AsyncClient(headers={"User-Agent": "AlNarjisBot/1.0"})
+    try:
+        candidates: list[tuple[int, Any, Any, int, dict, dict]] = []
+        for card in cards:
+            ev = card.evidence or {}
+            opp = opps.get(ev.get("opp"))
+            pid = project_id_of(opp.url if opp else "")
+            if opp is None or pid is None:
+                continue
+            project = await fetch_project(client, pid)
+            if project is None:
+                leads.update(card, hold="project_check_failed")
+                res["queued"] += 1
+                continue
+            fit = assess(project)
+            msg = compose(project, fit)
+            if not fit["ok"]:
+                leads.update(card, outreach="skipped", hold="bid_fit:" + ",".join(fit["reasons"]), bid={k: fit[k] for k in
+                             ("fit", "amount", "currency", "period", "reasons", "budget_min", "budget_max")})
+                await audit.log(session, "ceo", f"تخطّي عرض Freelancer (لا يناسب): {opp.title[:80]}",
+                                reason="، ".join(fit["reasons"]), status="skipped")
+                res["skipped"] += 1
+                continue
+            verdict = outreach.check(msg)
+            if not verdict["passed"]:
+                leads.update(card, outreach="skipped", hold="message_failed_quality")
+                res["skipped"] += 1
+                continue
+            leads.update(card, outreach="freelancer_bid", message=msg, message_quality=verdict["score"], hold=None,
+                         bid={k: fit[k] for k in ("fit", "amount", "currency", "period", "reasons", "budget_min", "budget_max")})
+            candidates.append((fit["fit"], card, opp, pid, fit, msg))
+        candidates.sort(key=lambda t: -t[0])
+        quota = max(0, min(max_per_day() - await placed_today(session, now),
+                           outreach.daily_cap(now) - await leads.sent_today(session, now)))
+        bidder: Optional[int] = None
+        for _fit_score, card, opp, pid, fit, msg in candidates:
+            if not enabled():
+                leads.update(card, hold="disabled")
+                res["queued"] += 1
+                continue
+            if not tok:
+                leads.update(card, hold="needs_token")
+                res["queued"] += 1
+                res["waiting_for_token"] = True
+                continue
+            if res["error"] or quota <= 0:
+                leads.update(card, hold="bid_limit" if res["error"] == "limit" else "cap")
+                res["queued"] += 1
+                continue
+            if bidder is None:
+                bidder, err = await self_id(client, tok)
+                if bidder is None:
+                    res["error"] = err
+                    leads.update(card, hold="token_invalid" if err == "auth" else "bid_error:" + err)
+                    res["queued"] += 1
+                    continue
+            r = await place_bid(client, tok, bidder_id=bidder, project_id=pid, amount=fit["amount"], period=fit["period"],
+                                description=msg["body"])
+            if r["ok"]:
+                quota -= 1
+                res["placed"] += 1
+                leads.update(card, outreach="bid_placed", sent_at=(now or datetime.now(UTC)).isoformat(), hold=None,
+                             bid={**(card.evidence or {}).get("bid", {}), "id": r.get("bid_id"), "project_id": pid})
+                if "contacted" in allowed_targets(opp.state):
+                    await transition(session, opp, "contacted", note="قدّم الفريق عرضاً عبر واجهة Freelancer الرسمية")
+                await audit.log(session, "ceo", f"قُدّم عرض على Freelancer: {opp.title[:80]}",
+                                reason=f"{fit['amount']:,} {fit['currency']} · {fit['period']} يوماً · ملاءمة {fit['fit']}",
+                                evidence={"opp": str(opp.id), "project": pid, "bid": r.get("bid_id")}, status="sent")
+            elif r["error"] == "already":
+                leads.update(card, outreach="skipped", hold="already_bid")
+                res["skipped"] += 1
+            elif r["error"] in ("auth", "limit", "network"):
+                res["error"] = r["error"]
+                leads.update(card, hold={"auth": "token_invalid", "limit": "bid_limit"}.get(r["error"], "bid_error:network"),
+                             bid_error=r["detail"])
+                res["queued"] += 1
+                await audit.log(session, "ceo", "توقّف التقديم على Freelancer", reason=r["error"] + " " + r["detail"], status="failed")
+            else:
+                n = int((card.evidence or {}).get("attempts") or 0) + 1
+                leads.update(card, attempts=n, bid_error=r["detail"], hold="bid_rejected")
+                if n >= 2:
+                    leads.update(card, outreach="skipped", hold="bid_rejected_2x")
+                    res["skipped"] += 1
+                else:
+                    res["queued"] += 1
+                await audit.log(session, "ceo", f"رفضت Freelancer العرض: {opp.title[:80]}", reason=r["detail"], status="failed")
+    finally:
+        if own:
+            await client.aclose()
+    return res

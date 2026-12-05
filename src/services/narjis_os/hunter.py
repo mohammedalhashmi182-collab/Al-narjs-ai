@@ -87,6 +87,23 @@ def _host(url: str) -> str:
     return (m.group(1) if m else "").lower().removeprefix("www.")
 
 
+def all_emails(raw: str) -> list[str]:
+    """Every plausible public address in a page or post, in reading order, de-duplicated."""
+    text = html.unescape(raw or "")
+    flat = _TAGS.sub(" ", text)
+    flat = _SPOKEN.sub(lambda m: m.group(1) + "@" + re.sub(r" dot ", ".", m.group(2), flags=re.I), flat)
+    flat = _DOTTED.sub(".", _OBFUSCATED.sub("@", flat))
+    found: list[str] = []
+    for m in _EMAIL.finditer(flat):
+        cand = m.group(0).strip(".,;:").lower()
+        local, _, domain = cand.partition("@")
+        if (len(cand) <= 120 and "." in domain and not any(b in local for b in _ROLE_BLOCK)
+                and not any(domain == d or domain.endswith("." + d) for d in OWN_DOMAINS)
+                and not re.search(r"\.(png|jpg|gif|svg|webp)$", cand) and cand not in found):
+            found.append(cand)
+    return found
+
+
 def extract_contact(raw: str) -> tuple[str, str]:
     """(email, site) published in the post itself. Either may be empty.
 
@@ -94,18 +111,8 @@ def extract_contact(raw: str) -> tuple[str, str]:
     address and the first link that is not a platform. Nothing is guessed.
     """
     text = html.unescape(raw or "")
-    flat = _TAGS.sub(" ", text)
-    flat = _SPOKEN.sub(lambda m: m.group(1) + "@" + re.sub(r" dot ", ".", m.group(2), flags=re.I), flat)
-    flat = _DOTTED.sub(".", _OBFUSCATED.sub("@", flat))
-    email = ""
-    for m in _EMAIL.finditer(flat):
-        cand = m.group(0).strip(".,;:").lower()
-        local, _, domain = cand.partition("@")
-        if (len(cand) <= 120 and "." in domain and not any(b in local for b in _ROLE_BLOCK)
-                and not any(domain == d or domain.endswith("." + d) for d in OWN_DOMAINS)
-                and not re.search(r"\.(png|jpg|gif|svg|webp)$", cand)):
-            email = cand
-            break
+    emails = all_emails(raw)
+    email = emails[0] if emails else ""
     site = ""
     for url in [*_HREF.findall(text), *_BARE_URL.findall(_TAGS.sub(" ", text))]:
         host = _host(url)
