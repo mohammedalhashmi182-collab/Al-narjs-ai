@@ -8,6 +8,7 @@
   var form = document.getElementById("nbdForm");
   var input = document.getElementById("nbdText");
   var busy = false;
+  var en = document.documentElement.lang === "en";
 
   function bubble(text, who) {
     var el = document.createElement("div");
@@ -32,13 +33,13 @@
       if (!r.ok) throw new Error("http");
       return r.json();
     }).then(function (d) {
-      wait.textContent = d.reply || "ما وصلني رد، جرّب سؤالاً آخر.";
+      wait.textContent = d.reply || (en ? "No answer was returned. Please try another question." : "ما وصلني رد، جرّب سؤالاً آخر.");
     }).catch(function (e) {
-      wait.textContent = e.message === "rate" ? "رسائل كثيرة خلال وقت قصير، جرّب بعد دقيقة." : "تعذّر الاتصال الآن، حاول مرة أخرى.";
+      wait.textContent = e.message === "rate" ? (en ? "Too many messages. Try again in a minute." : "رسائل كثيرة خلال وقت قصير، جرّب بعد دقيقة.") : (en ? "Could not connect. Please try again." : "تعذّر الاتصال الآن، حاول مرة أخرى.");
     }).then(function () { busy = false; });
   }
 
-  bubble("أهلاً! هذه نسخة تجريبية تجاوب من صفحات الموقع العامة فقط. اسألني.", "bot");
+  bubble((en ? "Hi! Ask me a question about the information on this site." : "أهلاً! هذه نسخة تجريبية تجاوب من صفحات الموقع العامة فقط. اسألني."), "bot");
   form.addEventListener("submit", function (ev) {
     ev.preventDefault();
     var t = (input.value || "").trim();

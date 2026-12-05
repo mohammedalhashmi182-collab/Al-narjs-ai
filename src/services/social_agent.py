@@ -95,9 +95,12 @@ async def generate_week(session: AsyncSession, start: date | None = None) -> lis
         if existing is not None:
             rows.append(existing)
             continue
+        from src.services.narjis_os import critic
+
+        held = critic.review("post", item["text"])
         post = SocialPostDraft(platform=item["platform"], plan_key=item["plan_key"], theme=item["theme"],
                                text=item["text"], hashtags=item["hashtags"], scheduled_for=item["scheduled_for"],
-                               status="draft")
+                               status="held" if held else "draft")
         session.add(post)
         rows.append(post)
     await session.flush()
@@ -110,13 +113,18 @@ def post_to_dict(p: SocialPostDraft) -> dict:
             "scheduled_for": p.scheduled_for.isoformat() if p.scheduled_for else None}
 
 
-PUBLISHABLE_PLATFORMS = frozenset({"linkedin", "x"})
+PUBLISHABLE_PLATFORMS = frozenset({"linkedin", "x", "facebook"})
 
 
 async def publish_approved(post: SocialPostDraft) -> dict:
     """Publish one owner-approved draft. Refuses anything that is not approved."""
     if post.status != "approved":
         return {"published": False, "blocker_code": "approval_required", "status": post.status}
+    from src.services.narjis_os import critic
+
+    issues = critic.review("post", post.text or "")
+    if issues:
+        return {"published": False, "blocker_code": "critic_" + issues[0], "status": post.status}
     if post.platform not in PUBLISHABLE_PLATFORMS:
         return {
             "published": False,
@@ -130,6 +138,8 @@ async def publish_approved(post: SocialPostDraft) -> dict:
     body = f"{post.text}\n{tags}".strip()
     if post.platform == "linkedin":
         result = await social_publisher.publish_to_linkedin(body, "https://alnarjisai.com")
+    elif post.platform == "facebook":
+        result = await social_publisher.publish_to_facebook(body, "https://alnarjisai.com")
     else:
         result = await social_publisher.publish_to_twitter(body)
     published = bool(result.get("success"))

@@ -273,6 +273,28 @@ async def publish_to_twitter(text: str) -> dict[str, str | bool]:
     return {"success": False, "url": "", "error": error}
 
 
+META_GRAPH = "https://graph.facebook.com/v21.0"
+
+
+async def publish_to_facebook(text: str, link: str | None = None) -> dict[str, str | bool]:
+    """Post on the Al Narjis Facebook Page via the free Graph API (FB_PAGE_ID + FB_PAGE_TOKEN)."""
+    page_id, token = _env("FB_PAGE_ID"), _env("FB_PAGE_TOKEN")
+    if not page_id or not token:
+        return {"success": False, "error": "facebook_not_configured"}
+    data = {"message": (text or "").strip()[:5000], "access_token": token}
+    if link:
+        data["link"] = link
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.post(f"{META_GRAPH}/{page_id}/feed", data=data)
+    except httpx.HTTPError as exc:
+        return {"success": False, "error": type(exc).__name__}
+    if resp.status_code != HTTP_OK:
+        return {"success": False, "error": f"facebook_http_{resp.status_code}"}
+    post_id = str((resp.json() or {}).get("id") or "")
+    return {"success": bool(post_id), "id": post_id, "url": f"https://www.facebook.com/{post_id}" if post_id else ""}
+
+
 async def publish_to_all(text: str, link: str | None = None) -> dict[str, dict[str, str | bool]]:
     linkedin = await publish_to_linkedin(text, link)
     twitter = await publish_to_twitter(text)
