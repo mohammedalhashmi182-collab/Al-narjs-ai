@@ -5,7 +5,7 @@
 {% block title %}منصة النرجس | فريق الوكلاء{% endblock %}
 {% block page_title %}منصة النرجس — فريق الوكلاء{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="/static/css/narjis-os.css?v=20261205">
+<link rel="stylesheet" href="/static/css/narjis-os.css?v=20261205d">
 <div class="nos" id="nos" dir="rtl">
   <section class="nos-hero">
     <div>
@@ -19,6 +19,21 @@
       <a class="nos-qa" href="/demo/bot/alnarjis" target="_blank" rel="noopener">بوت تجريبي لموقعنا</a>
       <a class="nos-qa" href="/owner">لوحة المالك</a>
     </div>
+  </section>
+
+  <section class="nos-card nos-wide nos-cmd" aria-labelledby="cmdT">
+    <h2 class="nos-h2" id="cmdT">اطلب من الفريق</h2>
+    <p class="nos-mut">اكتب طلبك بكلامك العادي، والمدير التنفيذي يوزّعه على الوكلاء المناسبين ويرجع لك بجواب كامل. أمثلة: «سوّ عرض لـ example.com»، «ابي ٣ منشورات»، «وش صار اليوم»، «دور لي عملاء»، «كيف نوصل للهدف».</p>
+    <form id="nosCmdForm" class="nos-cmd-form">
+      <label for="nosCmdText" class="nos-sr">طلبك</label>
+      <textarea id="nosCmdText" rows="2" maxlength="1200" placeholder="وش تبي الفريق يسوي؟" required></textarea>
+      <button type="submit" class="nos-qa nos-cmd-go" id="nosCmdGo">أرسل للفريق</button>
+    </form>
+    <div id="nosCmdOut" class="nos-cmd-out" role="status" aria-live="polite"></div>
+    <h3 class="nos-h3">هدف المبيعات وخطته</h3>
+    <div id="nosTarget" class="nos-list"></div>
+    <details class="nos-cmd-hist"><summary>آخر الطلبات</summary><div id="nosCmdHist" class="nos-list"></div></details>
+    <p class="nos-mut" id="nosPlatform"></p>
   </section>
 
   <section class="nos-card nos-wide" aria-labelledby="todayT">
@@ -57,6 +72,7 @@
         <b>{{ r.name_ar }}</b>
         <span class="nos-mut">{{ r.title_ar }}</span>
         <ul>{% for s in r.skills_ar %}<li>{{ s }}</li>{% endfor %}</ul>
+        {% if r.playbook %}<details class="nos-playbook"><summary>طريقة العمل ({{ r.playbook|length }})</summary><ul>{% for m in r.playbook %}<li><b>{{ m.area }}:</b> {{ m.behavior }} <a href="{{ m.source }}" target="_blank" rel="noopener noreferrer">المصدر</a></li>{% endfor %}</ul></details>{% endif %}
         <span class="nos-mut">يسلّم: {{ r.output_ar }} · القبول: {{ r.acceptance_ar }}</span>
       </li>
       {% endfor %}
@@ -130,5 +146,5 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="/static/js/narjis-os.js?v=20261205c" defer></script>
+<script src="/static/js/narjis-os.js?v=20261205d" defer></script>
 {% endblock %}

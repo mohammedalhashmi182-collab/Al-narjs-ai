@@ -83,3 +83,19 @@
 .nos-h3{font-size:15px;font-weight:500;margin:18px 0 6px}
 .nos-msg{white-space:pre-wrap;direction:auto;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:10px 12px;font-size:13px;margin:6px 0;max-height:220px;overflow:auto}
 .nos-item.is-flagged{border-color:#155dfc}
+
+/* Owner command box (light glass, site palette only) */
+.nos-cmd { background: rgba(255,255,255,.72); border: 1px solid rgba(120,132,220,.28); backdrop-filter: blur(10px); }
+.nos-cmd-form { display: flex; gap: .6rem; align-items: stretch; flex-wrap: wrap; }
+.nos-cmd-form textarea { flex: 1 1 320px; min-height: 3.2rem; padding: .7rem .9rem; border-radius: 14px; border: 1px solid #c9cdf2;
+  background: #fbfbff; color: #1E2347; font: inherit; resize: vertical; }
+.nos-cmd-form textarea:focus { outline: 2px solid #8a93e8; outline-offset: 1px; }
+.nos-cmd-go { background: linear-gradient(135deg,#7d87e6,#6fc6d8); color: #fff; border: 0; }
+.nos-cmd-out:empty { display: none; }
+.nos-cmd-out { margin-top: .9rem; padding: 1rem 1.1rem; border-radius: 16px; background: rgba(238,240,255,.8); border: 1px solid #d9dcf7; color: #1E2347; }
+.nos-cmd-out .nos-ans { white-space: pre-line; line-height: 1.9; }
+.nos-cmd-out .nos-agents { display: flex; gap: .4rem; flex-wrap: wrap; margin: .3rem 0 .6rem; }
+.nos-cmd-out .nos-agents span { font-size: .82rem; padding: .15rem .6rem; border-radius: 999px; background: #e6f6f8; color: #24536b; }
+.nos-cmd-out ul { margin: .5rem 0 0; padding-inline-start: 1.1rem; }
+.nos-cmd-out li { white-space: pre-line; margin-bottom: .45rem; }
+.nos-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

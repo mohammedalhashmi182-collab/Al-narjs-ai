@@ -216,6 +216,49 @@ async def ingest_leads(request: Request, body: IngestBody):
                          "duplicates": rep["skipped_duplicates"]}, headers=NO_STORE)
 
 
+class CommandIn(BaseModel):
+    text: str = Field(min_length=2, max_length=1200)
+
+
+@router.post("/api/owner/os/command", dependencies=[Depends(require_owner)])
+async def owner_os_command(body: CommandIn, request: Request):
+    """The owner's one command box: casual Saudi Arabic in, a complete Arabic answer out."""
+    from src.services.narjis_os import command
+
+    try:
+        out = await command.run(_factory(request), _provider(request), body.text, background=_BG)
+    except ValueError:
+        raise HTTPException(422, "اكتب طلبك")
+    return JSONResponse(out, headers=NO_STORE)
+
+
+@router.get("/api/owner/os/commands", dependencies=[Depends(require_owner)])
+async def owner_os_commands(request: Request):
+    from src.services.narjis_os import command, platform_bridge
+
+    async with _factory(request)() as session:
+        rows = await command.history(session, limit=10)
+    return JSONResponse({"history": rows, "platform": platform_bridge.status()}, headers=NO_STORE)
+
+
+class MemoryIn(BaseModel):
+    lesson: str = Field(min_length=3, max_length=240)
+    role: str = Field(default="platform", max_length=40)
+
+
+@router.post("/api/owner/os/memory")
+async def owner_os_memory(body: MemoryIn, request: Request):
+    """Shared memory write: the owner page, or the outside platform with CRON_SECRET (one memory for both)."""
+    if not (_cron_ok(request) or check_owner(request)):
+        raise HTTPException(401, "unauthorized")
+    from src.services.narjis_os import memory
+
+    async with _factory(request)() as s:
+        await memory.remember(s, body.lesson, kind="platform", role=body.role)
+        await s.commit()
+    return JSONResponse({"saved": True}, headers=NO_STORE)
+
+
 class OutreachMark(BaseModel):
     action: str = Field(pattern="^(sent|skip)$")
 

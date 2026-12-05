@@ -150,7 +150,8 @@
     });
   }
 
-  var HOLD_AR = { needs_token: "بانتظار توكن Freelancer", bid_limit: "رصيد عروض Freelancer خلص", token_invalid: "توكن Freelancer غير صالح",
+  var HOLD_AR = { "needs_price:store": "بانتظار سعرك لخدمة بناء المتاجر", "needs_price:content": "بانتظار سعرك لخدمة المحتوى والترجمة",
+    "needs_price:ads": "بانتظار سعرك لخدمة الإعلانات والفيديو", needs_token: "بانتظار توكن Freelancer", bid_limit: "رصيد عروض Freelancer خلص", token_invalid: "توكن Freelancer غير صالح",
     no_contact_found: "ما لقينا قناة تواصل عامة", bid_rejected: "رفضت Freelancer العرض", project_check_failed: "تعذّر فحص المشروع",
     no_channel: "ما فيه قناة بريد مفعّلة", cap: "وصلنا الحد اليومي", disabled: "الإرسال التلقائي موقوف",
     send_failed: "فشل الإرسال، نعيد المحاولة" };
@@ -174,6 +175,7 @@
       $("nosRevenue").textContent = "الهدف " + sar.format(r.target_halalas / 100) + " ر.س · صافي المبيعات الموثقة "
         + sar.format(r.net_halalas / 100) + " ر.س · المتبقي " + sar.format(r.remaining_halalas / 100) + " ر.س";
     }
+    renderTarget(t.target_plan);
     var last = t.last_cycle;
     $("nosCycle").textContent = "الجدولة: " + ((t.schedule || {}).every || "كل ساعة") + " (بتوقيت الرياض). آخر دورة: " +
       (last ? fmtTime(last.at) + " — فرص جديدة " + (last.new || 0) + "، مهام " + (last.runs || 0) + "، أُرسل " + (last.sent || 0) : "ما اشتغلت للحين") +
@@ -276,6 +278,9 @@
       + " · في الطابور " + (bids.queued || 0) + " · تُخطّي " + (bids.skipped || 0) + ".";
   }
   function renderFreelancer(f) {
+    var lines = (f.lines || []).map(function (l) { return l.name_ar + (l.price_set ? " (سعر محدد ✓)" : " (بانتظار سعرك: " + l.env + ")"); });
+    if ($("nosBidStatus") && lines.length) $("nosBidStatus").setAttribute("data-lines", "1");
+    if (lines.length) { var ln = $("nosLines") || (function () { var p = el("p", "nos-mut"); p.id = "nosLines"; var anchor = $("nosBidStatus"); if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(p, anchor.nextSibling); return p; })(); ln.textContent = "خدمات المنصات فقط: " + lines.join("، "); }
     var placed = f.placed || [], queue = f.queue || [], skipped = f.skipped || [];
     var bidCount = $("nosBidCount"), queueCount = $("nosQueueCount"), bidStatus = $("nosBidStatus");
     if (bidCount) bidCount.textContent = placed.length ? "(" + placed.length + ")" : "";
@@ -350,5 +355,62 @@
       load();
     }).catch(function (e) { msg.textContent = "تعذّر الصيد الآن: " + e.message; }).then(function () { b.disabled = false; });
   });
+  // ---- owner command box: one request in, one complete answer out
+  var NUM = new Intl.NumberFormat("ar-SA-u-nu-latn", {maximumFractionDigits: 0});
+  function renderTarget(tp) {
+    var box = $("nosTarget"); if (!box || !tp) return;
+    box.textContent = "";
+    box.appendChild(el("div", "nos-item", "الهدف " + NUM.format((tp.target_halalas || 0) / 100) + " ر.س · المحقق آخر 24 ساعة "
+      + NUM.format((tp.net_halalas || 0) / 100) + " ر.س · المتبقي " + NUM.format((tp.remaining_halalas || 0) / 100) + " ر.س"));
+    if (tp.remaining_halalas > 0) (tp.per_plan || []).forEach(function (r) {
+      box.appendChild(el("div", "nos-item", "باقة " + r.name + ": " + r.deals_needed + " صفقة تقفل الفجوة (أول فاتورة "
+        + NUM.format(r.first_invoice_halalas / 100) + " ر.س)"));
+    });
+  }
+  function renderAnswer(d) {
+    var out = $("nosCmdOut"); out.textContent = "";
+    out.appendChild(el("h3", "nos-h3", (d.title || "جواب الفريق") + " · " + (d.intent_ar || "")));
+    var ag = el("div", "nos-agents");
+    (d.agents || []).forEach(function (a) { ag.appendChild(el("span", "", a.name_ar)); });
+    out.appendChild(ag);
+    if (d.answer) out.appendChild(el("div", "nos-ans", d.answer));
+    if ((d.items || []).length) {
+      var ul = el("ul"); d.items.forEach(function (i) { ul.appendChild(el("li", "", i)); }); out.appendChild(ul);
+    }
+    (d.links || []).forEach(function (l) { var p = el("p"); p.appendChild(link(l.url, l.label)); out.appendChild(p); });
+    var q = d.quality || {};
+    out.appendChild(el("p", "nos-mut", q.passed === false ? "الناقد عنده ملاحظات: " + (q.issues || []).join("، ") : "مرّ على الناقد ✓"));
+    if (d.run_id) pollRun(d.run_id, out);
+  }
+  function pollRun(id, out) {
+    var line = el("p", "nos-mut", "جارٍ تجهيز العرض…"); out.appendChild(line);
+    var tries = 0;
+    var tick = function () {
+      api("/api/owner/os/runs/" + encodeURIComponent(id)).then(function (r) {
+        var s = r.summary || r;
+        if (s.proposal_path) { line.textContent = ""; line.appendChild(link(s.proposal_path, "افتح العرض (" + (s.status_ar || "") + ")")); return; }
+        if (s.status === "failed") { line.textContent = "تعذّر العرض: " + (s.error || ""); return; }
+        if (++tries < 60) setTimeout(tick, 5000);
+      }).catch(function () { if (++tries < 60) setTimeout(tick, 8000); });
+    };
+    setTimeout(tick, 4000);
+  }
+  function loadHistory() {
+    api("/api/owner/os/commands").then(function (d) {
+      var h = $("nosCmdHist"); h.textContent = "";
+      (d.history || []).forEach(function (r) { h.appendChild(el("div", "nos-item", (r.intent_ar || "") + " — " + (r.text || "") + " → " + (r.title || ""))); });
+      $("nosPlatform").textContent = (d.platform || {}).configured ? "منصة الربط الخارجية موصولة وتشتغل من هنا." :
+        "منصة الربط الخارجية (اختيارية) غير موصولة؛ الفريق كله يشتغل من هنا بدونها.";
+    }).catch(function () {});
+  }
+  $("nosCmdForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var t = $("nosCmdText").value.trim(), b = $("nosCmdGo"); if (!t) return;
+    b.disabled = true; $("nosCmdOut").textContent = "المدير التنفيذي يوزّع الطلب على الفريق…";
+    api("/api/owner/os/command", { method: "POST", body: JSON.stringify({ text: t }) }).then(function (d) {
+      renderAnswer(d); loadHistory();
+    }).catch(function (e) { $("nosCmdOut").textContent = "ما قدرنا ننفذ الطلب: " + e.message; }).then(function () { b.disabled = false; });
+  });
+  loadHistory();
   load();
 })();
