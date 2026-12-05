@@ -86,8 +86,8 @@ def test_voice_page_is_public_in_both_languages(client: TestClient):
     assert 'name="robots" content="index,follow"' in ar.text
     assert 'rel="canonical" href="https://alnarjisai.com/ar/voice"' in ar.text
     assert 'rel="canonical" href="https://alnarjisai.com/en/voice"' in en.text
-    assert 'rel="manifest" href="/static/site.webmanifest"' in ar.text
-    assert 'rel="manifest" href="/static/site.webmanifest"' in en.text
+    assert re.search(r'rel="manifest" href="/static/site\.webmanifest(?:\?v=\d{8})?"', ar.text)
+    assert re.search(r'rel="manifest" href="/static/site\.webmanifest(?:\?v=\d{8})?"', en.text)
     assert 'property="og:title" content="تحدّث مع مستشار النرجس الذكي"' in ar.text
     assert 'property="og:description" content="مكالمة صوتية حية مع مستشار النرجس. ثلاث دقائق كحد أقصى."' in ar.text
     assert 'property="og:url" content="https://alnarjisai.com/ar/voice"' in ar.text

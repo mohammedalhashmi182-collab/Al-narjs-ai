@@ -1,0 +1,62 @@
+{% set ar = _lang == "ar" %}
+{% macro tr(a,b) %}{{ a if _lang == 'ar' else b }}{% endmacro %}
+<section id="my-team-desk" aria-label="{{ tr('تشغيل فريقي','Run My Team') }}">
+<h2 class="text-4xl md:text-5xl font-light tracking-tight">{{ tr('مركز قيادة الفريق الذاتي','Autonomous team command centre') }}</h2>
+<p>{{ tr('اختر أمرًا للفريق الداخلي أو حدّد هدف التسويق. يمكنك إغلاق اللوحة بعد استلام الأمر والعودة لمراجعة النتيجة وإرسالها.','Give My Team an order or set a target. Work continues when you close the dashboard. Client drafts wait for you to send them.') }}</p>
+<div class="mt-desk-grid">
+<form id="mtOrder"><h3>{{ tr('أمر للفريق','Team order') }}</h3>
+<label>{{ tr('المطلوب','Deliverable') }}<select name="output"><option value="work">{{ tr('تنفيذ طلب','Process a request') }}</option><option value="demo">{{ tr('توليد ديمو للعميل','Generate a client demo') }}</option><option value="agent">{{ tr('توليد وكيل أولي','Generate a prototype agent') }}</option></select></label>
+<label id="mtClient" hidden>{{ tr('اسم المنشأة الظاهر في العرض','Client display name') }}<input name="client" maxlength="100"></label>
+<label>{{ tr('ربط الأمر بفرصة مسجلة (اختياري)','Link to a recorded opportunity (optional)') }}
+<select id="mtOpportunity" name="opportunity_id"><option value="">{{ tr('أمر مستقل','Standalone order') }}</option></select></label>
+<small id="mtOpportunityStatus" role="status"></small>
+<label>{{ tr('ماذا تريد أن ينجز الفريق؟','What should the team deliver?') }}<textarea name="brief" required minlength="3" maxlength="1200" rows="3" placeholder="{{ tr('جهّز عرضاً لـ Wash Out لاستقبال طلبات غسيل الأساطيل','Prepare a fleet-wash intake demo for Wash Out') }}"></textarea></label>
+<button class="btn">{{ tr('ابدأ التنفيذ','Start work') }}</button><p role="status"></p></form>
+<form id="mtGoal"><h3>{{ tr('هدف التسويق','Marketing target') }}</h3>
+<label>{{ tr('الجمهور','Audience') }}<input required name="audience" minlength="2" maxlength="160" placeholder="{{ tr('متاجر العناية بالسيارات في الرياض','Auto care stores in Riyadh') }}"></label>
+<div class="mt-fields"><label>{{ tr('النتيجة المطلوبة','Outcome') }}<select name="metric"><option value="qualified">{{ tr('فرص مؤهلة','Qualified opportunities') }}</option><option value="paid">{{ tr('عملاء دفعوا','Paying customers') }}</option></select></label><label>{{ tr('العدد','Target count') }}<input name="target" type="number" required min="1" max="100000"></label></div>
+<label>{{ tr('آخر يوم للهدف بتوقيت الرياض','Deadline in Riyadh') }}<input name="deadline" type="date" required></label>
+<button class="btn">{{ tr('اعتمد الهدف','Set target') }}</button><p role="status"></p></form></div>
+<section class="mt-section" id="mtCase" aria-labelledby="mtCaseTitle">
+<h3 id="mtCaseTitle">{{ tr('تتبّع أمر','Track an order') }}</h3>
+<label>{{ tr('الأوامر الأخيرة','Recent orders') }}<select id="mtCaseSelect"><option value="">{{ tr('اختر أمرًا','Choose an order') }}</option></select></label>
+<div id="mtCaseReceipt" hidden>
+<p id="mtCaseBrief"></p><a id="mtCaseLink" class="mt-link"></a>
+<p id="mtCaseOpportunity" hidden></p><ol id="mtCaseSteps"></ol>
+</div><small id="mtCaseStatus" role="status"></small>
+</section>
+<p id="mtProgress" role="status"></p><small>{{ tr('يُحسب التقدم من سجلات النرجس الموثقة خلال مدة الهدف.','Progress counts verified company records during the target period.') }}</small><button id="mtControl" type="button" hidden></button>
+<div class="mt-desk-grid"><section><h3>{{ tr('جاهز لإرسالك','Ready for you to send') }}</h3><div id="mtOutbox"></div></section>
+<section><h3>{{ tr('يحتاج تدخلك','Needs your attention') }}</h3><div id="mtExceptions"></div></section></div>
+<details id="mtActivity"><summary>{{ tr('سجل التنفيذ والتسليم بين الوكلاء','Execution and handoff history') }}</summary><ol></ol></details>
+<details class="mt-section" id="mtRegister">
+<summary>{{ tr('سجل الأدوار والصلاحيات','Roles and permissions') }} · {{ owner_role_cards|length }}</summary>
+<div class="mt-register">{% for item in owner_role_cards %}
+<article data-operator="{{ item.id }}"><bdi dir="ltr">{{ item.id }}</bdi>
+<strong>{{ item.ar if ar else item.en }}</strong>
+<p>{{ item.summary_ar if ar else item.summary_en }}</p>
+<p data-role-current aria-live="polite"></p>
+{% if item.group == 'operations' %}<details><summary>{{ tr('تعليمات الدور والتسليم','Role and handoff instructions') }}</summary><p dir="rtl" lang="ar">{{ item.prompt }}</p></details>{% endif %}
+</article>{% endfor %}</div></details>
+<details class="mt-section" id="mtReport"><summary>{{ tr('تقرير آخر أسبوع مكتمل','Last closed week') }}</summary>
+<p>{{ tr('تنتهي فترة التقرير مساء السبت بتوقيت الرياض. يعرض المحلل نسبة الإغلاق وأخطاء التنفيذ وتغطية المصادر.','The reporting week ends on Saturday in Riyadh. The analyst reports conversion, execution failures and source coverage.') }}</p>
+<ul></ul></details>
+<details class="mt-section" id="mtReadiness"><summary>{{ tr('متابعة التنفيذ واختبارات الجاهزية','Implementation and readiness') }}</summary>
+<p>{{ tr('سجّل نتيجة الاختبار في البيئة المعروضة مع رقم التذكرة أو تقرير الاختبار. يبقى سجل القبول منفصلًا عن صلاحيات التشغيل.','Record the check in this environment with its ticket or test report reference. Acceptance records are separate from execution permissions.') }}</p>
+<p id="mtReviewEnvironment" role="status"></p>
+<div class="mt-register">
+{% for key, gate in readiness_gates.items() %}
+<article data-check="{{ key }}"><strong>{{ gate[1] if ar else gate[2] }}</strong><bdi dir="ltr">{{ gate[0] }}</bdi>
+<p data-review></p></article>
+{% endfor %}
+</div>
+<form id="mtReview" class="mt-review">
+<label>{{ tr('اختبار الجاهزية','Readiness check') }}<select name="gate">{% for key, gate in readiness_gates.items() %}<option value="{{ key }}">{{ gate[1] if ar else gate[2] }}</option>{% endfor %}</select></label>
+<label>{{ tr('النتيجة','Review result') }}<select name="state"><option value="passed">{{ tr('اجتاز','Passed') }}</option><option value="blocked">{{ tr('متوقف','Blocked') }}</option><option value="retest">{{ tr('إعادة اختبار','Retest') }}</option></select></label>
+<label>{{ tr('مرجع الدليل','Evidence reference') }}<input name="evidence" dir="ltr" required minlength="3" maxlength="100" placeholder="QA-123" aria-describedby="mtEvidenceHelp"></label>
+<small id="mtEvidenceHelp">{{ tr('استخدم معرّفًا داخليًا بحروف لاتينية أو أرقام، مثل QA-123.','Use an internal identifier in Latin characters or digits, such as QA-123.') }}</small>
+<button class="btn" disabled>{{ tr('حفظ نتيجة الاختبار','Save review') }}</button><p role="status"></p>
+</form>
+</details>
+<p id="mtStatus" role="status"></p>
+</section>

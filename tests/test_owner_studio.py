@@ -178,6 +178,19 @@ async def test_team_command_chains_members_and_reviews(monkeypatch) -> None:
     assert all("لا ترسل رسائل" in c.system_prompt for c in fake.calls)
 
 
+@pytest.mark.parametrize(("review", "expected"), [
+    ("الحكم: غير معتمد\nوردت كلمة معتمد في تعليق سابق", "needs_changes"),
+    ("Verdict: not approved\nPrior sample: approved", "needs_changes"),
+    ("اطلعت على مثال معتمد", "unknown"),
+    ("Verdict: approved only if evidence arrives", "unknown"),
+    ("Verdict: approved.\nThe scope matches.", "approved"),
+])
+def test_quality_decision_comes_from_the_explicit_verdict(review, expected) -> None:
+    from src.services.team_command import verdict_of
+
+    assert verdict_of(review) == expected
+
+
 async def test_team_command_refuses_without_a_model_or_a_command() -> None:
     from src.services import team_command
 

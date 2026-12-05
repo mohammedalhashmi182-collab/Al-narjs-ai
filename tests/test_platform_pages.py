@@ -188,8 +188,10 @@ def test_partnerships_do_not_claim_unreleased_integrations(client: TestClient) -
     assert "9,900" in html and "1,000" in html
     assert 'href="/contact"' in html
     assert "mailto:AlNarjisai@gmail.com" in html
+    # Versioned brand asset URLs can contain a date. Keep checking the product claims.
+    claims = re.sub(r'((?:src|href)="/(?:static|brand)/[^"?#]+)\?v=\d{8}(?=")', r'\1', html)
     for banned in ("2024", "2025", "2026", "2027", "Q1", "Q2", "available today"):
-        assert banned not in html
+        assert banned not in claims
     # The in-development cards must not use the available badge.
     for card in re.findall(r'data-status="in_development".*?</article>', html, re.S):
         assert "Available" not in card
