@@ -22,7 +22,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import select
 
-from src.services.narjis_os import audit, hunter, leads, orchestrator, outreach
+from src.services.narjis_os import audit, contacts, freelancer_bid, hunter, leads, orchestrator, outreach
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -81,7 +81,7 @@ def _mission_need(opp) -> str:
     return f"{opp.title}. {opp.summary or ''}"[:600]
 
 
-async def _process_lead(session_factory, provider, card_id, report: dict) -> None:
+async def _process_lead(session_factory, provider, card_id, report: dict, *, reuse: Optional[tuple] = None) -> None:
     """One lead end to end. Failures stay inside this lead."""
     from src.models import Decision, WorkflowExecution
     from src.models.orchestration import MarketOpportunity
@@ -100,7 +100,9 @@ async def _process_lead(session_factory, provider, card_id, report: dict) -> Non
 
     run_id = None
     status = "no_site"
-    if site:
+    if reuse:
+        run_id, status = reuse
+    elif site:
         run_id = await orchestrator.start(session_factory, provider, url=site, need=need, opportunity_id=ev["opp"],
                                           background=False, trigger="autopilot")
         report["runs"] += 1
@@ -128,16 +130,34 @@ async def _process_lead(session_factory, provider, card_id, report: dict) -> Non
             msg = outreach.marketplace_draft(title, summary, lang)
         elif msg is None and status == "no_site":
             msg = outreach.compose(lang=lang, post_url=post_url, reasons=reasons)  # generic reply, our own demo
-        ev_changes: dict[str, Any] = {"state": "done", "result": status, "run_id": run_id}
+        ev_changes: dict[str, Any] = {"state": "done", "result": status, "run_id": run_id, "contact_checked": True}
+        # Free public channels (owner rule, 5 Dec 2026): a published email, else the lead's own site.
+        channel = "email" if (card.evidence or {}).get("email") else ""
+        if not channel and msg is not None and msg.get("channel") != "freelancer" and site:
+            try:
+                found = await contacts.discover(site)
+            except Exception as exc:  # noqa: BLE001 - a site that will not load is simply "no contact found"
+                found = {"email": "", "form": None, "contact_url": ""}
+                logger.warning("contact discovery failed: %s", type(exc).__name__)
+            if found.get("contact_url"):
+                ev_changes["contact_url"] = found["contact_url"]
+            if found.get("email"):
+                ev_changes.update(email=found["email"], contact_source="site")
+                channel = "email"
+            elif found.get("form"):
+                ev_changes.update(form=found["form"], contact_source="site")
+                channel = "form"
+            else:
+                ev_changes["hold"] = "no_contact_found"
         if msg is not None:
             verdict = outreach.check(msg)
             ev_changes["message_quality"] = verdict["score"]
             await audit.log(s, "critic", f"مراجعة رسالة التواصل: {verdict['score']}/100" + (" ✓" if verdict["passed"] else ""),
                             reason="، ".join(verdict["issues"]) or "لا ملاحظات", status="done" if verdict["passed"] else "revise")
             if verdict["passed"] and msg.get("channel") == "freelancer":
-                ev_changes.update(message=msg, outreach="bid_draft")
-            elif verdict["passed"] and (card.evidence or {}).get("email"):
-                ev_changes.update(message=msg, outreach="ready")
+                ev_changes.update(message=msg, outreach="freelancer_bid")
+            elif verdict["passed"] and channel:
+                ev_changes.update(message=msg, outreach="ready", channel=channel)
                 report["ready"] += 1
             elif not verdict["passed"]:
                 ev_changes["outreach"] = "skipped"
@@ -151,7 +171,7 @@ async def _process_lead(session_factory, provider, card_id, report: dict) -> Non
 
 
 async def run_cycle(session_factory, provider: Any = None, *, force_hunt: bool = False, sender=None,
-                    max_leads: Optional[int] = None) -> dict:
+                    max_leads: Optional[int] = None, bid_client=None) -> dict:
     """One full pass. Safe to call twice: a second call while one runs returns immediately."""
     from src.models import Decision
     from src.models.orchestration import MarketOpportunity
@@ -160,7 +180,8 @@ async def run_cycle(session_factory, provider: Any = None, *, force_hunt: bool =
         return {"status": "busy"}
     async with _LOCK:
         report: dict[str, Any] = {"status": "ok", "hunted": 0, "new": 0, "qualified": 0, "runs": 0, "ready": 0,
-                                  "sent": 0, "held": 0, "errors": 0, "hunt_skipped": False}
+                                  "sent": 0, "held": 0, "errors": 0, "hunt_skipped": False,
+                                  "bids": 0, "bids_queued": 0, "bids_skipped": 0, "forms": 0, "backfilled": 0}
         now = datetime.now(UTC)
         async with session_factory() as s:
             last = await last_cycle(s)
@@ -209,6 +230,19 @@ async def run_cycle(session_factory, provider: Any = None, *, force_hunt: bool =
                         await audit.log(s, "ceo", "تعذّرت معالجة فرصة", reason=type(exc).__name__, status="failed")
                         await s.commit()
         report["backlog"] = max(0, len(todo) - max_leads)
+        # Leads finished before the free-channel rule (a built demo, no contact tried yet): look at their site now.
+        async with session_factory() as s:
+            back = [(c.id, (c.evidence or {}).get("run_id")) for c in reversed(await leads.all_cards(s, 300))
+                    if (c.evidence or {}).get("state") == "done" and (c.evidence or {}).get("result") == "ready"
+                    and (c.evidence or {}).get("site") and not (c.evidence or {}).get("outreach")
+                    and not (c.evidence or {}).get("contact_checked") and (c.evidence or {}).get("run_id")]
+        for card_id, run_id in back[:max_per_cycle()]:
+            try:
+                await _process_lead(session_factory, provider, card_id, report, reuse=(run_id, "ready"))
+                report["backfilled"] += 1
+            except Exception as exc:  # noqa: BLE001
+                report["errors"] += 1
+                logger.warning("autopilot backfill failed: %s", type(exc).__name__)
         # Outreach: oldest ready first, until the daily cap.
         async with session_factory() as s:
             for card in reversed(await leads.all_cards(s, 300)):
@@ -226,13 +260,26 @@ async def run_cycle(session_factory, provider: Any = None, *, force_hunt: bool =
                     continue
                 if res == "sent":
                     report["sent"] += 1
+                    if (card.evidence or {}).get("outreach") == "form_sent":
+                        report["forms"] += 1
                 elif res == "ready":
                     report["held"] += 1
             await s.commit()
+            # Freelancer: live re-check, then the best fits are bid on through the official API.
+            opps = {str(o.id): o for o in (await s.execute(select(MarketOpportunity).where(
+                MarketOpportunity.source == "hunter:freelancer"))).scalars().all()}
+            try:
+                b = await freelancer_bid.process_queue(s, opps, client=bid_client)
+                report.update(bids=b["placed"], bids_queued=b["queued"], bids_skipped=b["skipped"],
+                              bid_error=b["error"], bids_need_token=b["waiting_for_token"])
+            except Exception as exc:  # noqa: BLE001 - a Freelancer outage must not stop the cycle
+                report["errors"] += 1
+                logger.warning("freelancer bidding failed: %s", type(exc).__name__)
+            await s.commit()
             report["sent_today"] = await leads.sent_today(s)
-            await audit.log(s, "ceo", f"دورة الفريق: {report['new']} فرصة جديدة، {report['runs']} مهمة، {report['sent']} رسالة أُرسلت",
+            await audit.log(s, "ceo", f"دورة الفريق: {report['new']} فرصة جديدة، {report['runs']} مهمة، {report['sent']} رسالة أُرسلت، {report['bids']} عرض Freelancer",
                             reason=(f"{report['held']} جاهزة تنتظر الإرسال" if report["held"] else "لا شي معلّق"),
-                            evidence={k: report[k] for k in ("hunted", "new", "qualified", "runs", "ready", "sent", "held", "errors")})
+                            evidence={k: report[k] for k in ("hunted", "new", "qualified", "runs", "ready", "sent", "held", "errors", "bids", "forms")})
             await _record_cycle(s, report)
             await s.commit()
         return report
@@ -280,16 +327,32 @@ async def today(session, now: Optional[datetime] = None) -> dict:
 
     new_leads = [item(c) for c in cards if created_today(c)]
     ready = []
+    queue = []
     for c in cards:
         ev = c.evidence or {}
-        if ev.get("outreach") in ("ready", "bid_draft"):
-            msg = ev.get("message") or {}
+        msg = ev.get("message") or {}
+        if ev.get("outreach") == "ready":
             ready.append({**item(c), "email": ev.get("email"), "subject": msg.get("subject"), "body": msg.get("body"),
-                          "quality": ev.get("message_quality"), "channel": msg.get("channel", "email")})
-    sent = [{**item(c), "to": "Freelancer" if ((c.evidence or {}).get("message") or {}).get("channel") == "freelancer"
-             else _mask((c.evidence or {}).get("email", "")), "sent_at": (c.evidence or {}).get("sent_at")}
-            for c in cards if (c.evidence or {}).get("outreach") in ("sent", "sent_manual")
+                          "quality": ev.get("message_quality"), "channel": ev.get("channel") or "email",
+                          "contact_source": ev.get("contact_source"), "contact_url": ev.get("contact_url")})
+        elif ev.get("outreach") in freelancer_bid.QUEUE_STATES:
+            queue.append({**item(c), "subject": msg.get("subject"), "body": msg.get("body"), "quality": ev.get("message_quality"),
+                          "bid": ev.get("bid"), "bid_error": ev.get("bid_error")})
+
+    def _to(ev: dict) -> str:
+        if ev.get("outreach") == "form_sent":
+            return "نموذج التواصل: " + leads._host_of((ev.get("form") or {}).get("action") or ev.get("site") or "")
+        return _mask(ev.get("email", ""))
+
+    sent = [{**item(c), "to": _to(c.evidence or {}), "sent_at": (c.evidence or {}).get("sent_at")}
+            for c in cards if (c.evidence or {}).get("outreach") in ("sent", "form_sent", "sent_manual")
             and leads.is_today((c.evidence or {}).get("sent_at"), now)]
+    bids = [{**item(c), "bid": (c.evidence or {}).get("bid"), "sent_at": (c.evidence or {}).get("sent_at"),
+             "body": ((c.evidence or {}).get("message") or {}).get("body")}
+            for c in cards if (c.evidence or {}).get("outreach") == "bid_placed"]
+    bids.sort(key=lambda b: b.get("sent_at") or "", reverse=True)
+    bid_skipped = [{**item(c), "reason": (c.evidence or {}).get("hold")} for c in cards
+                   if (c.evidence or {}).get("outreach") == "skipped" and str((c.evidence or {}).get("hold") or "").startswith("bid_fit")][:12]
     runs = [r for r in await orchestrator.runs(session, limit=60) if leads.is_today(r.get("created_at"), now)]
     demos = [d for d in await bot_factory.list_demos(session, limit=60) if leads.is_today(d.get("created_at"), now)]
     cycles = (await session.execute(select(Decision).where(Decision.actor == CYCLE_ACTOR, Decision.created_at >= start)
@@ -302,7 +365,12 @@ async def today(session, now: Optional[datetime] = None) -> dict:
         "leads": new_leads, "demos": demos,
         "proposals": [r for r in runs if r.get("proposal_path")],
         "sent": sent, "ready_to_send": ready,
+        "freelancer": {"placed": bids[:20], "queue": queue, "skipped": bid_skipped,
+                       "token": bool(freelancer_bid.token()), "max_per_day": freelancer_bid.max_per_day(),
+                       "placed_today": len([b for b in bids if leads.is_today(b.get("sent_at"), now)])},
         "counts": {"leads": len(new_leads), "demos": len(demos), "proposals": len([r for r in runs if r.get("proposal_path")]),
-                   "sent": len(sent), "ready_to_send": len(ready), "daily_cap": outreach.daily_cap()},
+                   "sent": len(sent), "ready_to_send": len(ready), "daily_cap": outreach.daily_cap(),
+                   "bids_placed": len([b for b in bids if leads.is_today(b.get("sent_at"), now)]),
+                   "bids_waiting": len(queue), "sent_total": await leads.sent_today(session, now)},
         "outreach": outreach.status(),
     }

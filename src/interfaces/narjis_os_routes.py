@@ -233,7 +233,7 @@ async def owner_os_outreach_mark(opp_id: str, body: OutreachMark, request: Reque
 
     async with _factory(request)() as session:
         card = await leads.get(session, opp_id)
-        if card is None or (card.evidence or {}).get("outreach") not in ("ready", "bid_draft"):
+        if card is None or (card.evidence or {}).get("outreach") not in ("ready", "bid_draft", "freelancer_bid"):
             raise HTTPException(409, "not ready")
         from uuid import UUID
 

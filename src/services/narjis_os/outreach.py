@@ -1,13 +1,18 @@
-"""Outreach: one quality-checked email per lead who publicly asked for what we build.
+"""Outreach: one quality-checked message per lead who publicly asked for what we build.
 
-Rules (owner decision, 5 Dec 2026):
-* Only leads that published a contact email in their own public post.
-* Email only, through the app's existing sender (``email_service``). Never WhatsApp.
-* One message per lead and per address, no follow-ups, at most ``DAILY_CAP`` a day.
-* Prices come from the catalogue; the critic's rules (``draft_qa``) must pass.
-* Every send is written to the audit log. No sender configured, the cap reached
-  or sending switched off: the message waits as «جاهز للإرسال» on ``/owner/os``.
-* ``NARJIS_AUTOSEND=0`` switches sending off without touching code.
+Owner rule (5 Dec 2026, fixed): only money matters go to the owner. The team may contact a
+lead through ANY free, legal channel and never pays or touches money:
+
+* ``email``: the lead's published address, or one published on the lead's own website
+  (``contacts.discover``), through the app's sender (``email_service``);
+* ``form``: a plain public contact form on the lead's website (no CAPTCHA, no login);
+* ``freelancer``: a bid through Freelancer's official API (``freelancer_bid``).
+
+Limits that stay: one message per lead and per address or site, no follow-ups, at most
+``daily_cap`` a day across all channels; prices come from the catalogue; the critic's rules
+(``draft_qa``) must pass. No automated unsolicited replies or DMs on X or Reddit (their terms)
+and no WhatsApp to people who did not ask for it. Every send is written to the audit log.
+``NARJIS_AUTOSEND=0`` switches sending off without touching code.
 """
 from __future__ import annotations
 
@@ -52,8 +57,12 @@ def channel_ready() -> bool:
 
 def status() -> dict:
     ready = channel_ready()
-    return {"channel": "email", "configured": ready, "enabled": enabled(), "daily_cap": daily_cap(),
-            "will_send": ready and enabled(), "whatsapp": "never"}
+    from src.services.narjis_os import freelancer_bid
+
+    return {"channel": "email", "channels": ["email", "form", "freelancer"], "configured": ready, "enabled": enabled(),
+            "daily_cap": daily_cap(), "will_send": ready and enabled(), "whatsapp": "never",
+            "freelancer": {"token": bool(freelancer_bid.token()), "enabled": freelancer_bid.enabled(),
+                           "max_per_day": freelancer_bid.max_per_day()}}
 
 
 def language_of(*texts: str) -> str:
@@ -179,45 +188,61 @@ async def _send(to: str, msg: dict) -> bool:
     return bool(await email_service.send_email(to, msg["subject"], msg["body"]))
 
 
-async def attempt(session, card, opp, *, now: Optional[datetime] = None, sender=None) -> str:
-    """Try to send one ready card. Returns the resulting outreach state."""
+async def attempt(session, card, opp, *, now: Optional[datetime] = None, sender=None, form_sender=None) -> str:
+    """Try to send one ready card by email or public contact form. Returns the resulting outreach state."""
     from src.services import suppression
+    from src.services.narjis_os import contacts
     from src.services.opportunity_pipeline import allowed_targets, transition
 
     ev = card.evidence or {}
     msg = ev.get("message")
     to = ev.get("email") or ""
-    if ev.get("outreach") != "ready" or not msg or not to or msg.get("channel") == "freelancer":
+    channel = ev.get("channel") or "email"
+    form = ev.get("form") if channel == "form" else None
+    if ev.get("outreach") != "ready" or not msg or msg.get("channel") == "freelancer" or not (to if channel == "email" else form):
         return ev.get("outreach", "none")
-    if await suppression.is_suppressed(session, to) or await leads.email_already_used(session, to):
+    key = to if channel == "email" else form.get("action", "")
+    if channel == "email":
+        used = (await suppression.is_suppressed(session, to) or await leads.email_already_used(session, to)
+                or (bool(ev.get("site")) and await leads.contact_already_used(session, ev["site"])))
+    else:
+        used = await leads.contact_already_used(session, ev.get("site") or key)
+    if used:
         leads.update(card, outreach="skipped", hold="duplicate_or_suppressed")
-        await audit.log(session, "ceo", "تخطّي مراسلة: العنوان سبق التواصل معه أو موقوف", reason=opp.title, status="skipped")
+        await audit.log(session, "ceo", "تخطّي مراسلة: سبق التواصل مع هذه الجهة أو موقوفة", reason=opp.title, status="skipped")
         return "skipped"
     hold = None
     if not enabled():
         hold = "disabled"
-    elif not channel_ready() and sender is None:
+    elif channel == "email" and not channel_ready() and sender is None:
         hold = "no_channel"
     elif await leads.sent_today(session, now) >= daily_cap(now):
         hold = "cap"
     if hold:
         leads.update(card, hold=hold)
         return "ready"
-    ok = await (sender or _send)(to, msg)
+    if channel == "email":
+        ok = await (sender or _send)(to, msg)
+    else:
+        r = await (form_sender or contacts.submit_form)(form, msg)
+        ok = bool(r.get("ok"))
+        leads.update(card, form_status=r.get("status"))
     if not ok:
         leads.update(card, hold="send_failed", attempts=int(ev.get("attempts") or 0) + 1)
-        await audit.log(session, "ceo", "تعذّر إرسال العرض بالبريد، يبقى جاهزاً", reason=opp.title, status="failed")
+        await audit.log(session, "ceo", "تعذّر إرسال العرض، يبقى جاهزاً", reason=opp.title, status="failed")
         if int(ev.get("attempts") or 0) + 1 >= 3:
             leads.update(card, outreach="skipped", hold="send_failed_3x")
             return "skipped"
         return "ready"
     sent_at = (now or datetime.now(UTC)).isoformat()
-    leads.update(card, outreach="sent", sent_at=sent_at, hold=None)
-    await suppression.store_fingerprints(session, [("email", suppression.fingerprint(suppression.normalize_email(to) or to))])
+    leads.update(card, outreach="sent" if channel == "email" else "form_sent", sent_at=sent_at, hold=None)
+    if channel == "email":
+        await suppression.store_fingerprints(session, [("email", suppression.fingerprint(suppression.normalize_email(to) or to))])
     if "contacted" in allowed_targets(opp.state):
-        await transition(session, opp, "contacted", note="أُرسل العرض بالبريد (مرة واحدة)")
+        await transition(session, opp, "contacted", note="أُرسل العرض (مرة واحدة)" + (" عبر نموذج التواصل العام" if channel == "form" else " بالبريد"))
     await audit.log(session, "ceo", f"أُرسل العرض مع رابط التجربة إلى صاحب الطلب ({opp.title[:80]})",
-                    reason="طلب علني + بريد منشور من صاحبه؛ رسالة واحدة بلا متابعة",
-                    evidence={"opp": str(opp.id), "run": ev.get("run_id"), "lang": msg.get("lang")}, status="sent",
+                    reason=("طلب علني + " + ("بريد منشور" if ev.get("contact_source") != "site" else "بريد منشور في موقعه") if channel == "email"
+                            else "طلب علني + نموذج تواصل عام في موقعه") + "؛ رسالة واحدة بلا متابعة",
+                    evidence={"opp": str(opp.id), "run": ev.get("run_id"), "lang": msg.get("lang"), "channel": channel}, status="sent",
                     run_id=ev.get("run_id"))
     return "sent"
