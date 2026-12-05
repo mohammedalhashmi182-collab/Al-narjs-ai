@@ -113,7 +113,7 @@ def post_to_dict(p: SocialPostDraft) -> dict:
             "scheduled_for": p.scheduled_for.isoformat() if p.scheduled_for else None}
 
 
-PUBLISHABLE_PLATFORMS = frozenset({"linkedin", "x", "facebook", "telegram"})
+PUBLISHABLE_PLATFORMS = frozenset({"linkedin", "x", "facebook", "telegram", "bluesky", "mastodon"})
 
 
 async def publish_approved(post: SocialPostDraft) -> dict:
@@ -142,6 +142,10 @@ async def publish_approved(post: SocialPostDraft) -> dict:
         result = await social_publisher.publish_to_facebook(body, "https://alnarjisai.com")
     elif post.platform == "telegram":
         result = await social_publisher.publish_to_telegram(body)
+    elif post.platform == "bluesky":
+        result = await social_publisher.publish_to_bluesky(body)
+    elif post.platform == "mastodon":
+        result = await social_publisher.publish_to_mastodon(body)
     else:
         result = await social_publisher.publish_to_twitter(body)
     published = bool(result.get("success"))
@@ -166,6 +170,10 @@ def configured_channels() -> list[str]:
         out.append("facebook")
     if os.environ.get("TELEGRAM_TOKEN") and os.environ.get("TELEGRAM_CHANNEL_ID"):
         out.append("telegram")
+    if os.environ.get("BLUESKY_HANDLE") and os.environ.get("BLUESKY_APP_PASSWORD"):
+        out.append("bluesky")
+    if os.environ.get("MASTODON_ACCESS_TOKEN"):
+        out.append("mastodon")
     return out
 
 
@@ -189,7 +197,8 @@ async def cross_post(session: AsyncSession, now: datetime | None = None, publish
     due = (await session.execute(select(SocialPostDraft).where(
         SocialPostDraft.status.in_(("draft", "approved", "published")), SocialPostDraft.scheduled_for <= now,
         SocialPostDraft.scheduled_for >= now - timedelta(days=2)).order_by(SocialPostDraft.scheduled_for.desc()))).scalars().all()
-    pubs = publishers or {"facebook": social_publisher.publish_to_facebook, "telegram": social_publisher.publish_to_telegram}
+    pubs = publishers or {"facebook": social_publisher.publish_to_facebook, "telegram": social_publisher.publish_to_telegram,
+                          "bluesky": social_publisher.publish_to_bluesky, "mastodon": social_publisher.publish_to_mastodon}
     for channel in result["channels"]:
         if channel in today:
             continue

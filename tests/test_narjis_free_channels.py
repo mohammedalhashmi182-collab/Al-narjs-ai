@@ -446,3 +446,35 @@ def test_status_reports_tools_by_name_only(monkeypatch):
     monkeypatch.setenv("NARJIS_RSS_FEEDS", "https://www.google.com/alerts/feeds/1/2,https://x.example/f")
     t = outreach.status()["tools"]
     assert t["rss_feeds"] == 2 and "email" in t and isinstance(t["social_channels"], list)
+
+
+async def test_bluesky_and_mastodon_posts_use_their_official_free_apis(monkeypatch):
+    from src.services import social_agent, social_publisher
+
+    for k in ("BLUESKY_HANDLE", "BLUESKY_APP_PASSWORD", "MASTODON_ACCESS_TOKEN", "MASTODON_INSTANCE"):
+        monkeypatch.delenv(k, raising=False)
+    assert (await social_publisher.publish_to_bluesky("x"))["error"] == "bluesky_not_configured"
+    assert (await social_publisher.publish_to_mastodon("x"))["error"] == "mastodon_not_configured"
+    monkeypatch.setenv("BLUESKY_HANDLE", "narjis.bsky.social")
+    monkeypatch.setenv("BLUESKY_APP_PASSWORD", "pw")
+    monkeypatch.setenv("MASTODON_ACCESS_TOKEN", "mt")
+    assert social_agent.configured_channels() == ["bluesky", "mastodon"]
+    seen = []
+
+    def handler(request):
+        url = str(request.url)
+        seen.append((url, request.headers.get("authorization"), request.content))
+        if url.endswith("createSession"):
+            return httpx.Response(200, json={"accessJwt": "jwt", "did": "did:plc:1"})
+        if url.endswith("createRecord"):
+            return httpx.Response(200, json={"uri": "at://did:plc:1/app.bsky.feed.post/3abc"})
+        return httpx.Response(200, json={"id": "9", "url": "https://mastodon.social/@n/9"})
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(social_publisher.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler)))
+    b = await social_publisher.publish_to_bluesky("a" * 400, "https://alnarjisai.com")
+    m = await social_publisher.publish_to_mastodon("hello", "https://alnarjisai.com")
+    assert b["success"] and b["url"] == "https://bsky.app/profile/narjis.bsky.social/post/3abc"
+    record = json.loads(seen[1][2])["record"]
+    assert len(record["text"]) <= 300 and seen[1][1] == "Bearer jwt"
+    assert m["success"] and seen[2][0] == "https://mastodon.social/api/v1/statuses" and seen[2][1] == "Bearer mt"
