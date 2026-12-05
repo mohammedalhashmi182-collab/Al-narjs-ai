@@ -345,8 +345,11 @@ async def test_hunter_scores_stores_dedupes_and_strips_contacts(maker, monkeypat
 def test_hunter_sources_are_free_and_env_controlled(monkeypatch):
     monkeypatch.delenv("NARJIS_HUNTER_SOURCES", raising=False)
     assert hunter.enabled_sources()[:3] == ["freelancer", "hn_freelance", "hn"]
-    assert {"reddit", "remotive", "jobicy", "wwr", "mastodon"} <= set(hunter.enabled_sources())
+    assert "reddit" not in hunter.enabled_sources()
+    assert {"remotive", "jobicy", "wwr", "mastodon"} <= set(hunter.enabled_sources())
     monkeypatch.setenv("NARJIS_HUNTER_SOURCES", "reddit,unknown,mostaql")
+    assert hunter.enabled_sources() == []
+    monkeypatch.setenv("NARJIS_REDDIT", "1")
     assert hunter.enabled_sources() == ["reddit"]
 
 

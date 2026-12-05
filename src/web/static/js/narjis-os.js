@@ -216,6 +216,7 @@
       no.addEventListener("click", function () { mark(r.opp, "skip", ok, no); });
       row.appendChild(cp); row.appendChild(ok); row.appendChild(no); it.appendChild(row); rb.appendChild(it);
     });
+    renderHuntToday(t.hunt_today);
     renderFreelancer(t.freelancer || {});
     var sb = $("nosSent"); sb.textContent = "";
     if (!(t.sent || []).length) sb.appendChild(el("p", "nos-mut", "ما أُرسل شي اليوم."));
@@ -247,14 +248,44 @@
     return (b.amount != null ? b.amount.toLocaleString("en-US") + " " + (b.currency || "") + " · " : "") + (b.period ? b.period + " يوماً · " : "")
       + (b.fit != null ? "ملاءمة " + b.fit + "/100" : "");
   }
+  function renderHuntToday(h) {
+    h = h || {};
+    var body = $("nosSourceCounts");
+    if (!body) return;
+    body.textContent = "";
+    var names = Object.keys(h.sources || {}).sort();
+    if (!names.length) {
+      var empty = document.createElement("tr");
+      var cell = el("td", "nos-empty", "لا دورات اليوم.");
+      cell.colSpan = 4;
+      empty.appendChild(cell);
+      body.appendChild(empty);
+    } else {
+      names.forEach(function (name) {
+        var s = h.sources[name] || {};
+        var tr = document.createElement("tr");
+        [name, s.last_found || 0, s.qualified || 0, s.reason || "—"].forEach(function (value) {
+          tr.appendChild(el("td", "", String(value)));
+        });
+        body.appendChild(tr);
+      });
+    }
+    var bids = h.bids || {};
+    var line = $("nosBidSummary");
+    if (line) line.textContent = "عروض Freelancer من ملخص الدورات: قُدّم " + (bids.placed || 0)
+      + " · في الطابور " + (bids.queued || 0) + " · تُخطّي " + (bids.skipped || 0) + ".";
+  }
   function renderFreelancer(f) {
     var placed = f.placed || [], queue = f.queue || [], skipped = f.skipped || [];
-    $("nosBidCount").textContent = placed.length ? "(" + placed.length + ")" : "";
-    $("nosQueueCount").textContent = queue.length ? "(" + queue.length + ")" : "";
-    $("nosBidStatus").textContent = f.token
+    var bidCount = $("nosBidCount"), queueCount = $("nosQueueCount"), bidStatus = $("nosBidStatus");
+    if (bidCount) bidCount.textContent = placed.length ? "(" + placed.length + ")" : "";
+    if (queueCount) queueCount.textContent = queue.length ? "(" + queue.length + ")" : "";
+    if (bidStatus) bidStatus.textContent = f.token
       ? "التقديم التلقائي شغّال عبر الواجهة الرسمية، حد أقصى " + (f.max_per_day || 3) + " باليوم لأفضل المشاريع ملاءمة. قُدّم اليوم: " + (f.placed_today || 0) + "."
       : "التقديم التلقائي جاهز بالكود لكنه ينتظر التوكن: FREELANCER_OAUTH_TOKEN في إعدادات Render. المشاريع المناسبة تنتظر في الطابور.";
-    var pb = $("nosBids"); pb.textContent = "";
+    var pb = $("nosBids");
+    if (!pb) return;
+    pb.textContent = "";
     if (!placed.length) pb.appendChild(el("p", "nos-mut", "ما قدّم الفريق عروض للحين."));
     placed.forEach(function (r) {
       var it = el("div", "nos-item"); it.appendChild(link(r.url || "#", r.title));

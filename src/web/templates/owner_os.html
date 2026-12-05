@@ -29,6 +29,12 @@
     <p class="nos-mut" id="nosCycle" role="status"></p>
     <p class="nos-mut" id="nosSendStatus"></p>
     <div class="nos-counts" id="nosCounts"></div>
+    <h3 class="nos-h3">صيد اليوم حسب المصدر</h3>
+    <div class="nos-scroll" tabindex="0"><table class="nos-t">
+      <thead><tr><th scope="col">المصدر</th><th scope="col">وُجد آخر دورة</th><th scope="col">مؤهّل اليوم</th><th scope="col">الحالة</th></tr></thead>
+      <tbody id="nosSourceCounts"></tbody>
+    </table></div>
+    <p class="nos-mut" id="nosBidSummary"></p>
     <h3 class="nos-h3">جاهز للإرسال <b id="nosReadyCount"></b></h3>
     <p class="nos-mut">تعرض كل مسودة قناة التواصل المناسبة. تُقدَّم عروض Freelancer داخل المشروع وتُسجَّل بعد التقديم.</p>
     <div id="nosReady" class="nos-list"></div>
@@ -124,5 +130,5 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="/static/js/narjis-os.js?v=20261205b" defer></script>
+<script src="/static/js/narjis-os.js?v=20261205c" defer></script>
 {% endblock %}

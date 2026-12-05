@@ -70,8 +70,10 @@ def tools_status() -> dict:
     """Which free tools are connected (names only, never values)."""
     from src.services import social_agent
 
-    feeds = [u for u in os.getenv("NARJIS_RSS_FEEDS", "").split(",") if u.strip().startswith("https://")]
-    return {"email": channel_ready(), "rss_feeds": len(feeds), "social_channels": social_agent.configured_channels()}
+    from src.services.narjis_os import hunter
+
+    return {"email": channel_ready(), "rss_feeds": len(hunter.rss_feeds()),
+            "social_channels": social_agent.configured_channels()}
 
 
 def language_of(*texts: str) -> str:

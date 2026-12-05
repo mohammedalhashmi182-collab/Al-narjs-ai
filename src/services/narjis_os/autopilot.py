@@ -441,6 +441,7 @@ async def today(session, now: Optional[datetime] = None) -> dict:
     cycles = (await session.execute(select(Decision).where(Decision.actor == CYCLE_ACTOR, Decision.created_at >= start)
                                     .order_by(Decision.created_at.desc()).limit(48))).scalars().all()
     last = await last_cycle(session)
+    hunt_today = _hunt_today(cycles)
     return {
         "revenue": await revenue_progress(session, now or datetime.now(UTC)),
         "cycles_today": len(cycles), "last_cycle": last, "next_run": next_run(now),
@@ -455,5 +456,37 @@ async def today(session, now: Optional[datetime] = None) -> dict:
                    "sent": len(sent), "ready_to_send": len(ready), "daily_cap": outreach.daily_cap(),
                    "bids_placed": len([b for b in bids if leads.is_today(b.get("sent_at"), now)]),
                    "bids_waiting": len(queue), "sent_total": await leads.sent_today(session, now)},
+        "hunt_today": hunt_today,
         "outreach": outreach.status(),
     }
+
+
+def _hunt_today(cycles) -> dict:
+    """Today's per-source counts and the bid line, taken from stored cycle reports."""
+    latest = (cycles[0].evidence or {}) if cycles else {}
+    sources: dict[str, dict] = {}
+    placed = 0
+    for row in cycles:
+        ev = row.evidence or {}
+        placed += _n(ev.get("bids"))
+        srcs = ev.get("sources") if isinstance(ev.get("sources"), dict) else {}
+        for name, stats in srcs.items():
+            if not isinstance(stats, dict) or not _SAFE_NAME.fullmatch(str(name)):
+                continue
+            bucket = sources.setdefault(str(name), {"found": 0, "qualified": 0, "last_found": 0, "last_qualified": 0, "reason": ""})
+            bucket["found"] += _n(stats.get("found"))
+            bucket["qualified"] += _n(stats.get("qualified"))
+    latest_sources = latest.get("sources") if isinstance(latest.get("sources"), dict) else {}
+    for name, stats in latest_sources.items():
+        if name not in sources or not isinstance(stats, dict):
+            continue
+        sources[name]["last_found"] = _n(stats.get("found"))
+        sources[name]["last_qualified"] = _n(stats.get("qualified"))
+        if stats.get("ok") is False:
+            err = str(stats.get("error") or "")
+            sources[name]["reason"] = err if _SAFE_CLASS.fullmatch(err) else ""
+    return {"sources": sources, "bids": {
+        "placed": placed,
+        "queued": _n(latest.get("bids_queued")),
+        "skipped": _n(latest.get("bids_skipped")),
+    }}
