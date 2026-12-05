@@ -113,7 +113,7 @@ def post_to_dict(p: SocialPostDraft) -> dict:
             "scheduled_for": p.scheduled_for.isoformat() if p.scheduled_for else None}
 
 
-PUBLISHABLE_PLATFORMS = frozenset({"linkedin", "x", "facebook"})
+PUBLISHABLE_PLATFORMS = frozenset({"linkedin", "x", "facebook", "telegram"})
 
 
 async def publish_approved(post: SocialPostDraft) -> dict:
@@ -140,6 +140,8 @@ async def publish_approved(post: SocialPostDraft) -> dict:
         result = await social_publisher.publish_to_linkedin(body, "https://alnarjisai.com")
     elif post.platform == "facebook":
         result = await social_publisher.publish_to_facebook(body, "https://alnarjisai.com")
+    elif post.platform == "telegram":
+        result = await social_publisher.publish_to_telegram(body)
     else:
         result = await social_publisher.publish_to_twitter(body)
     published = bool(result.get("success"))
@@ -150,3 +152,60 @@ async def publish_approved(post: SocialPostDraft) -> dict:
         "url": str(result.get("url") or ""),
         "status": "published" if published else post.status,
     }
+
+
+CROSS_POST_ACTOR = "narjis-social-post"
+
+
+def configured_channels() -> list[str]:
+    """Free organic channels the team may post to on its own: set by env vars only."""
+    import os
+
+    out = []
+    if os.environ.get("FB_PAGE_ID") and os.environ.get("FB_PAGE_TOKEN"):
+        out.append("facebook")
+    if os.environ.get("TELEGRAM_TOKEN") and os.environ.get("TELEGRAM_CHANNEL_ID"):
+        out.append("telegram")
+    return out
+
+
+async def cross_post(session: AsyncSession, now: datetime | None = None, publishers: dict | None = None) -> dict:
+    """Owner rule (5 Dec 2026): free channels run by the agents. One catalogue-based, critic-checked post a day
+    on each configured channel (Facebook Page, Telegram channel), taken from the week's due drafts. No ads, no spend."""
+    from uuid import uuid4
+
+    from src.models import Decision
+    from src.services import social_publisher
+    from src.services.narjis_os import critic, leads
+
+    now = now or datetime.now(UTC)
+    result: dict = {"channels": configured_channels(), "posted": []}
+    if not result["channels"]:
+        return result
+    await generate_week(session)
+    done = (await session.execute(select(Decision).where(Decision.actor == CROSS_POST_ACTOR))).scalars().all()
+    seen = {((d.evidence or {}).get("post"), (d.evidence or {}).get("channel")) for d in done}
+    today = {(d.evidence or {}).get("channel") for d in done if leads.is_today((d.evidence or {}).get("at"), now)}
+    due = (await session.execute(select(SocialPostDraft).where(
+        SocialPostDraft.status.in_(("draft", "approved", "published")), SocialPostDraft.scheduled_for <= now,
+        SocialPostDraft.scheduled_for >= now - timedelta(days=2)).order_by(SocialPostDraft.scheduled_for.desc()))).scalars().all()
+    pubs = publishers or {"facebook": social_publisher.publish_to_facebook, "telegram": social_publisher.publish_to_telegram}
+    for channel in result["channels"]:
+        if channel in today:
+            continue
+        for post in due:
+            if (str(post.id), channel) in seen or critic.review("post", post.text or ""):
+                continue
+            body = f"{post.text}\n{' '.join(post.hashtags or [])}".strip()
+            r = await pubs[channel](body, "https://alnarjisai.com")
+            ok = bool(r.get("success"))
+            if ok:
+                session.add(Decision(id=uuid4(), decision="cross_post", actor=CROSS_POST_ACTOR, status="done",
+                                     evidence={"post": str(post.id), "channel": channel, "at": now.isoformat(),
+                                               "url": str(r.get("url") or ""), "id": str(r.get("id") or "")}))
+                result["posted"].append({"channel": channel, "post": str(post.id)})
+            else:
+                result.setdefault("errors", []).append({"channel": channel, "error": str(r.get("error") or "")[:120]})
+            break
+    await session.flush()
+    return result

@@ -276,6 +276,17 @@ async def run_cycle(session_factory, provider: Any = None, *, force_hunt: bool =
                 report["errors"] += 1
                 logger.warning("freelancer bidding failed: %s", type(exc).__name__)
             await s.commit()
+            try:
+                from src.services import social_agent
+
+                posted = await social_agent.cross_post(s)
+                report["social"] = len(posted["posted"])
+                if posted.get("errors"):
+                    report["errors"] += 1
+            except Exception as exc:  # noqa: BLE001 - a social outage must not stop the cycle
+                report["errors"] += 1
+                logger.warning("social cross-post failed: %s", type(exc).__name__)
+            await s.commit()
             report["sent_today"] = await leads.sent_today(s)
             await audit.log(s, "ceo", f"دورة الفريق: {report['new']} فرصة جديدة، {report['runs']} مهمة، {report['sent']} رسالة أُرسلت، {report['bids']} عرض Freelancer",
                             reason=(f"{report['held']} جاهزة تنتظر الإرسال" if report["held"] else "لا شي معلّق"),

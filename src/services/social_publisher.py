@@ -295,6 +295,26 @@ async def publish_to_facebook(text: str, link: str | None = None) -> dict[str, s
     return {"success": bool(post_id), "id": post_id, "url": f"https://www.facebook.com/{post_id}" if post_id else ""}
 
 
+async def publish_to_telegram(text: str, link: str | None = None) -> dict[str, str | bool]:
+    """Post to the Al Narjis Telegram channel (bot TELEGRAM_TOKEN must be an admin of TELEGRAM_CHANNEL_ID). Free."""
+    token, chat = _env("TELEGRAM_TOKEN"), _env("TELEGRAM_CHANNEL_ID")
+    if not token or not chat:
+        return {"success": False, "error": "telegram_not_configured"}
+    body = (text or "").strip()[:4000]
+    if link and link not in body:
+        body = f"{body}\n{link}"
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                                     json={"chat_id": chat, "text": body, "disable_web_page_preview": False})
+    except httpx.HTTPError as exc:
+        return {"success": False, "error": type(exc).__name__}
+    if resp.status_code != HTTP_OK:
+        return {"success": False, "error": f"telegram_http_{resp.status_code}"}
+    mid = str(((resp.json() or {}).get("result") or {}).get("message_id") or "")
+    return {"success": bool(mid), "id": mid, "url": ""}
+
+
 async def publish_to_all(text: str, link: str | None = None) -> dict[str, dict[str, str | bool]]:
     linkedin = await publish_to_linkedin(text, link)
     twitter = await publish_to_twitter(text)
