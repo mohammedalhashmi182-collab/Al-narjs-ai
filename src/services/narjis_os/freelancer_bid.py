@@ -148,12 +148,14 @@ def assess(project: dict) -> dict[str, Any]:
     if tag:
         reasons.append(f"out_of_scope:{tag}")
     amount, code, rate = price_in(project)
+    extras: list[str] = []
     if line:
-        sar_price = ms.price_sar(line)
-        if sar_price is None:
+        quoted = ms.quote(line, text)
+        if quoted["sar"] is None:
             reasons.append(f"needs_price:{line}")
         else:
-            amount = math.ceil(sar_price / SAR_PER_USD / rate - 1e-9)
+            amount = math.ceil(quoted["sar"] / SAR_PER_USD / rate - 1e-9)
+            extras = quoted.get("extras") or []
     budget = project.get("budget") or {}
     bmax, bmin = budget.get("maximum"), budget.get("minimum")
     if project.get("type") != "hourly" and bmax is not None and float(bmax) < amount:
@@ -171,7 +173,8 @@ def assess(project: dict) -> dict[str, Any]:
         reasons.append("weak_fit")
     return {"ok": not reasons, "reasons": reasons, "fit": fit, "amount": amount, "currency": code, "rate": rate,
             "period": ms.LINES[line]["period"] if line else PERIOD_DAYS, "service": line or "chatbot", "bids": bids, "budget_min": bmin, "budget_max": bmax,
-            "type": project.get("type"), "lang": project.get("language") or "en"}
+            "type": project.get("type"), "lang": project.get("language") or "en", "extras": extras,
+            "base_sar": (ms.quote(line, text) if line else {}).get("base_sar")}
 
 
 def compose(project: dict, fit: dict) -> dict:
@@ -191,7 +194,8 @@ def compose(project: dict, fit: dict) -> dict:
     if fit.get("service") not in (None, "chatbot"):
         from src.services.narjis_os import marketplace_services as ms
 
-        lines = ms.compose(fit["service"], title, amount, code, "ar" if lang == "ar" else "en")
+        lines = ms.compose(fit["service"], title, amount, code, "ar" if lang == "ar" else "en",
+                           extras=fit.get("extras") or [])
         body = "\n".join(lines)
         return {"subject": title, "body": body, "lang": lang, "channel": "freelancer", "personal": False, "service": fit["service"]}
     if lang == "ar":
@@ -324,6 +328,8 @@ async def process_queue(session, opps: dict, *, now: Optional[datetime] = None, 
 
     tok = token() if tok is None else tok
     res = {"placed": 0, "queued": 0, "skipped": 0, "error": "", "waiting_for_token": False, "reasons": {}}
+    from src.services.narjis_os import marketplace_services as ms
+    await ms.close_answered_price_asks(session)
     cards = [c for c in reversed(await leads.all_cards(session, 300)) if (c.evidence or {}).get("outreach") in QUEUE_STATES]
     if not cards:
         return res

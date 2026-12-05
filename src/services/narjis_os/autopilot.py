@@ -444,6 +444,7 @@ async def today(session, now: Optional[datetime] = None) -> dict:
     hunt_today = _hunt_today(cycles)
     from src.services.narjis_os import command, marketplace_services
 
+    await marketplace_services.close_answered_price_asks(session)
     revenue = await revenue_progress(session, now or datetime.now(UTC))
     return {
         "revenue": revenue, "target_plan": command.target_plan(revenue),

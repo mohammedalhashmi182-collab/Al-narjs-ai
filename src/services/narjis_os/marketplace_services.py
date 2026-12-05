@@ -5,8 +5,10 @@ with a Saudi voice are offered on marketplaces only. They are NOT services of al
 never appear on the site, its catalog, checkout or posts.
 
 Prices are a money matter. Each line reads its starting price from a Render env var
-(``NARJIS_PRICE_STORE_SAR`` / ``NARJIS_PRICE_CONTENT_SAR`` / ``NARJIS_PRICE_ADS_SAR``). Until the owner sets
-it, matching projects wait with ``needs_price`` and one money request asks him for it; nothing is invented.
+(``NARJIS_PRICE_STORE_SAR`` / ``NARJIS_PRICE_CONTENT_SAR`` / ``NARJIS_PRICE_ADS_SAR``).
+Owner delegated the starting prices on 5 Dec 2026, 22:03 Riyadh: store 1,500 SAR, content 350 SAR, ads 600 SAR.
+If a project's scope is larger than the pack below, the bid may go above that starting price; it never goes below.
+Until a var is set, matching projects wait with ``needs_price`` and one money request asks for it; nothing is invented.
 """
 from __future__ import annotations
 
@@ -22,11 +24,12 @@ LINES: dict[str, dict] = {
         "match": re.compile(r"\b(shopify|salla|zid)\b|سلة|زد|متجر\s+(إلكتروني|الكتروني)|\b(online|e-?commerce)\s+store\b", re.I),
         "relax": {"build_site"},
         "samples": ("https://wahaj-store.onrender.com",),
-        "deliver_en": ["Store set up on your platform with theme, pages and navigation",
-                       "Products, categories, shipping and payment settings entered (you keep all accounts)",
-                       "Arabic and English store copy", "A recorded walkthrough so your team can run it"],
-        "deliver_ar": ["تجهيز المتجر على منصتكم بالقالب والصفحات والقوائم", "إدخال المنتجات والتصنيفات وإعدادات الشحن والدفع (الحسابات باسمكم)",
-                       "نصوص المتجر بالعربي والإنجليزي", "شرح مسجّل لفريقكم لتشغيل المتجر"],
+        "scope_en": "full store setup on Shopify, Salla or Zid: theme, up to 20 products, payment and shipping settings guidance, and Arabic pages (you keep the accounts)",
+        "scope_ar": "تجهيز متجر كامل على Shopify أو سلة أو زد: القالب، حتى 20 منتجاً، إرشاد لإعدادات الدفع والشحن، وصفحات بالعربية (الحسابات تبقى باسمكم)",
+        "deliver_en": ["Full store setup on Shopify, Salla or Zid: theme, up to 20 products, payment and shipping settings guidance, and Arabic pages",
+                       "You keep all store and payment accounts"],
+        "deliver_ar": ["تجهيز متجر كامل على Shopify أو سلة أو زد: القالب، حتى 20 منتجاً، إرشاد لإعدادات الدفع والشحن، وصفحات بالعربية",
+                       "الحسابات تبقى باسمكم"],
     },
     "content": {
         "name_ar": "كتابة المحتوى العربي والترجمة", "name_en": "Arabic content writing and translation",
@@ -37,11 +40,12 @@ LINES: dict[str, dict] = {
                             r"\btranslat\w*\b.{0,30}\barabic\b|كتابة\s+محتوى|ترجمة|وصف\s+(المنتجات|منتجات)", re.I),
         "relax": set(),
         "samples": (),
-        "deliver_en": ["Native Saudi/Gulf Arabic copy written for your audience, not machine output",
-                       "Social posts, product descriptions or web pages as listed in your brief",
-                       "One revision round included", "Delivered in Google Docs or your CMS"],
-        "deliver_ar": ["نصوص عربية بلهجة وجمهور مناسبين، مراجعة بشرية لا ترجمة آلية", "منشورات أو أوصاف منتجات أو صفحات موقع حسب طلبكم",
-                       "جولة تعديل واحدة", "التسليم في مستند Google أو في نظامكم"],
+        "scope_en": "a pack of 10 social posts, or about 1,500 words of Arabic copy or translation, native-reviewed (not raw machine output)",
+        "scope_ar": "حزمة 10 منشورات، أو نحو 1,500 كلمة كتابة أو ترجمة بالعربية، بمراجعة بشرية (ليست ترجمة آلية خام)",
+        "deliver_en": ["A pack of 10 social posts, or about 1,500 words of Arabic copy or translation",
+                       "Native Saudi/Gulf review, not raw machine output"],
+        "deliver_ar": ["حزمة 10 منشورات، أو نحو 1,500 كلمة كتابة أو ترجمة بالعربية",
+                       "مراجعة بشرية بلهجة مناسبة، ليست ترجمة آلية خام"],
     },
     "ads": {
         "name_ar": "إعلانات وفيديوهات بالذكاء الاصطناعي بصوت سعودي", "name_en": "AI ads and videos with a Saudi voice",
@@ -53,10 +57,12 @@ LINES: dict[str, dict] = {
                             r"تعليق\s+صوتي|إعلان\s+(فيديو|مصور)|فيديو\s+إعلاني", re.I),
         "relax": {"voice_calls"},
         "samples": (),
-        "deliver_en": ["Script in Saudi dialect for your store or restaurant", "AI-generated visuals and a Saudi-accent voiceover",
-                       "Vertical (Reels/TikTok/Snap) and square versions", "One revision round included"],
-        "deliver_ar": ["سكربت باللهجة السعودية لمتجركم أو مطعمكم", "مشاهد مولّدة بالذكاء الاصطناعي وتعليق صوتي سعودي",
-                       "نسخة طولية (ريلز/تيك توك/سناب) ونسخة مربعة", "جولة تعديل واحدة"],
+        "scope_en": "one 30-second AI ad video with a Saudi-dialect script and voice, and two revision rounds",
+        "scope_ar": "إعلان فيديو واحد بالذكاء الاصطناعي مدته 30 ثانية، بسكربت وتعليق صوتي باللهجة السعودية، وجولتا تعديل",
+        "deliver_en": ["One 30-second AI ad video with a Saudi-dialect script and voice",
+                       "Two revision rounds included"],
+        "deliver_ar": ["إعلان فيديو واحد بالذكاء الاصطناعي مدته 30 ثانية، بسكربت وتعليق صوتي باللهجة السعودية",
+                       "جولتا تعديل مشمولتان"],
     },
 }
 _TELEPHONY = re.compile(r"\b(cold\s+call|dialer|telephony|ivr|call\s+center|sip)\b", re.I)
@@ -85,25 +91,117 @@ def price_sar(key: str) -> Optional[int]:
 
 
 def status() -> list[dict]:
-    return [{"key": k, "name_ar": v["name_ar"], "price_set": price_sar(k) is not None, "env": v["env"], "agent": v["agent"]}
+    return [{"key": k, "name_ar": v["name_ar"], "price_set": price_sar(k) is not None, "env": v["env"], "agent": v["agent"],
+             "base_sar": price_sar(k)}
             for k, v in LINES.items()]
 
 
-def compose(key: str, title: str, amount: int, code: str, lang: str) -> list[str]:
+_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+
+
+def _qty(text: str, units: str, *, gap: int = 3) -> Optional[int]:
+    """Largest whole number sitting next to one of the unit words. Ignores years and versions."""
+    t = (text or "").translate(_DIGITS)
+    mid = rf"(?:[\s\-]+(?:\w+[\s\-]+){{0,{gap}}})?" if gap else r"[\s\-]*"
+    pat = rf"(?:(\d[\d,]*){mid}(?:{units})|(?:{units})\s*(?:of\s*)?(\d[\d,]*))"
+    nums: list[int] = []
+    for m in re.finditer(pat, t, re.I):
+        raw = (m.group(1) or m.group(2) or "").replace(",", "")
+        if raw.isdigit():
+            n = int(raw)
+            if 1 <= n <= 100_000:
+                nums.append(n)
+    return max(nums) if nums else None
+
+
+def quote(key: str, text: str) -> dict:
+    """Starting pack price in SAR, raised when the brief is clearly bigger, never lowered.
+
+    Store pack = 20 products. Content pack = 10 posts or 1,500 words. Ads pack = one 30-second video, 2 revisions.
+    """
+    base = price_sar(key)
+    if base is None:
+        return {"sar": None, "base_sar": None, "factor": 1, "extras": []}
+    factor = 1
+    extras: list[str] = []
+    t = text or ""
+    if key == "store":
+        n = _qty(t, r"products?|items?|skus?|منتج(?:ات)?|صنف|أصناف")
+        if n and n > 20:
+            factor = max(factor, -(-n // 20))  # ceil
+            extras.append(f"{n} products (pack is 20)")
+    elif key == "content":
+        posts = _qty(t, r"posts?|captions?|منشور(?:ات)?")
+        words = _qty(t, r"words?|كلمة|كلمات")
+        if posts and posts > 10:
+            factor = max(factor, -(-posts // 10))
+            extras.append(f"{posts} posts (pack is 10)")
+        if words and words > 1500:
+            factor = max(factor, -(-words // 1500))
+            extras.append(f"{words} words (pack is 1,500)")
+    elif key == "ads":
+        seconds = _qty(t, r"seconds?|secs?|ثانية|ثوان")
+        minutes = _qty(t, r"minutes?|دقيقة|دقائق")
+        if minutes and not seconds:
+            seconds = minutes * 60
+        videos = _qty(t, r"videos?|commercials?|\bads\b|فيديوهات|إعلانات", gap=0)
+        revisions = _qty(t, r"revisions?|edits?|تعديل(?:ات)?|مراجعات")
+        if seconds and seconds > 30:
+            factor = max(factor, -(-seconds // 30))
+            extras.append(f"{seconds}-second video (pack is 30 seconds)")
+        if videos and videos > 1:
+            factor = max(factor, videos)
+            extras.append(f"{videos} videos (pack is 1)")
+        if revisions and revisions > 2:
+            factor = max(factor, -(-revisions // 2))
+            extras.append(f"{revisions} revisions (pack is 2)")
+    return {"sar": base * factor, "base_sar": base, "factor": factor, "extras": extras}
+
+
+def compose(key: str, title: str, amount: int, code: str, lang: str, *, extras: Optional[list[str]] = None) -> list[str]:
     line = LINES[key]
+    extras = extras or []
     if lang == "ar":
         out = ["السلام عليكم،", "", f"قرأت طلبكم «{title}». أنا محمد من النرجس للذكاء الاصطناعي في الرياض.", "",
-               f"عرضي: {line['name_ar']} بمبلغ {amount:,} {code}، والتسليم خلال {line['period']} أيام.", "", "ما أسلّمه:"]
+               f"عرضي: {line['name_ar']} بمبلغ {amount:,} {code}، والتسليم خلال {line['period']} أيام.",
+               f"يشمل العرض: {line['scope_ar']}."]
+        if extras:
+            out.append("المبلغ أعلى من سعر البداية لأن نطاق طلبكم أكبر: " + "؛ ".join(extras) + ".")
+        out += ["", "ما أسلّمه:"]
         out += [f"• {d}" for d in line["deliver_ar"]]
         out += ["", "أرسلوا التفاصيل والمواد المتوفرة، ونبدأ فور الاتفاق داخل المنصة."]
     else:
         out = ["Hello,", "", f"I read your project, “{title}”. I am Mohammed from Al Narjis AI in Riyadh.", "",
-               f"My bid: {line['name_en']} for {amount:,} {code}, delivered in {line['period']} days.", "", "What I deliver:"]
+               f"My bid: {line['name_en']} for {amount:,} {code}, delivered in {line['period']} days.",
+               f"This bid covers: {line['scope_en']}."]
+        if extras:
+            out.append("The amount is above the starting price because your brief is larger: " + "; ".join(extras) + ".")
+        out += ["", "What I deliver:"]
         out += [f"• {d}" for d in line["deliver_en"]]
         if line["samples"]:
             out += ["", "A store we built is available as a sample on request through this chat."]
         out += ["", "Send the details and any material you have, and we start as soon as we agree here on the platform."]
     return out
+
+
+async def close_answered_price_asks(session) -> int:
+    """Drop money-queue price asks once the starting price is set on Render (owner delegated the amounts)."""
+    from src.services.narjis_os import money_gate
+
+    closed = 0
+    for item in await money_gate.queue(session):
+        title = item.get("title") or ""
+        for key, line in LINES.items():
+            if line["name_ar"] not in title:
+                continue
+            sar = price_sar(key)
+            if sar is None:
+                continue
+            await money_gate.decide(
+                session, item["id"], approve=True,
+                note=f"المالك فوّض تحديد السعر، وحُدّد {sar} ريال في {line['env']}.")
+            closed += 1
+    return closed
 
 
 def delivery_plan(key: str) -> dict:

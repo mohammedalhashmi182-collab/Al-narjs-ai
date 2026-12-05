@@ -544,3 +544,33 @@ def test_delivery_agents_have_free_toolkits_and_arabic_and_script_checks():
     ok = ms.script_fit("جوعان؟ برقر وهج يوصلك حار\nاطلب الحين من التطبيق", 15)
     assert ok["ok"] and ok["max_words"] == 33
     assert "too_long_for_duration" in ms.script_fit("كلمة " * 80 + "اطلب", 15)["issues"]
+
+
+
+def test_marketplace_quote_goes_above_for_a_bigger_brief_and_never_below(monkeypatch):
+    from src.services.narjis_os import freelancer_bid as f
+    from src.services.narjis_os import marketplace_services as ms
+
+    monkeypatch.setenv("NARJIS_PRICE_STORE_SAR", "1500")
+    monkeypatch.setenv("NARJIS_PRICE_CONTENT_SAR", "350")
+    monkeypatch.setenv("NARJIS_PRICE_ADS_SAR", "600")
+    assert ms.quote("store", "Build a Shopify store")["sar"] == 1500
+    assert ms.quote("store", "Shopify store with 20 products")["sar"] == 1500
+    q = ms.quote("store", "Salla store with 50 products")
+    assert q["sar"] == 4500 and q["factor"] == 3 and q["sar"] >= q["base_sar"]
+    assert ms.quote("content", "10 Arabic Instagram posts")["sar"] == 350
+    assert ms.quote("content", "Write 25 Arabic social posts")["sar"] == 1050
+    assert ms.quote("content", "Translate 3,000 words into Arabic")["sar"] == 700
+    assert ms.quote("ads", "Saudi voice over for a 30 second restaurant video ad")["sar"] == 600
+    assert ms.quote("ads", "a 60-second Saudi restaurant video ad")["sar"] == 1200
+    assert ms.quote("ads", "3 videos with a Saudi voice")["sar"] == 1800
+    assert ms.quote("ads", "Saudi video ad, 4 revisions")["sar"] == 1200
+
+    fit = f.assess(_mk_project("Build a Shopify store for my perfume brand"))
+    assert fit["ok"] and fit["amount"] == 400  # 1500 SAR / 3.75, never under
+    msg = f.compose(_mk_project("Build a Shopify store for my perfume brand"), fit)
+    assert "400 USD" in msg["body"] and "up to 20 products" in msg["body"] and "http" not in msg["body"]
+    big = f.assess(_mk_project("Build a Salla store", "Please upload 50 products and Arabic pages"))
+    assert big["ok"] and big["amount"] == 1200  # 4500 SAR / 3.75
+    body = f.compose(_mk_project("Build a Salla store", "Please upload 50 products and Arabic pages"), big)["body"]
+    assert "1,200 USD" in body and "50 products" in body
