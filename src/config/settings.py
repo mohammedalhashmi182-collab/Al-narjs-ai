@@ -180,7 +180,7 @@ class Settings(BaseSettings):
     brevo_api_key: str = Field(default="", alias="BREVO_API_KEY")
 
     # Revenue execution (maximum-revenue mode): daily operational target in SAR.
-    revenue_target_sar: int = Field(default=10000, alias="REVENUE_TARGET")
+    revenue_target_sar: int = Field(default=50_000, gt=0, alias="REVENUE_TARGET")
 
     # --- RETIRED: WhatsApp / 360dialog ------------------------------------------
     # Telegram is the only messaging channel (docs/design-system.md). No code path
