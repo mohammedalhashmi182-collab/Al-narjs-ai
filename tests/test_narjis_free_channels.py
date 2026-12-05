@@ -1,0 +1,329 @@
+"""Owner rule 5 Dec 2026: any free, legal channel. Site contacts, contact forms, Freelancer bids by API."""
+from __future__ import annotations
+
+import json
+import time
+from datetime import UTC, datetime
+
+import httpx
+import pytest
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import StaticPool
+
+from src.db.session import Base
+from src.models import Decision
+from src.models.orchestration import MarketOpportunity
+from src.services import client_brand
+from src.services.narjis_os import autopilot, contacts, freelancer_bid, leads, outreach
+
+
+@pytest.fixture
+async def maker():
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    yield async_sessionmaker(engine, expire_on_commit=False)
+    await engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def _public(monkeypatch):
+    async def ok(host):
+        return None
+
+    monkeypatch.setattr(client_brand, "_assert_public", ok)
+
+
+HOME = '<html><body><a href="/contact-us">Contact</a><p>Welcome</p></body></html>'
+CONTACT = ('<html><body><h1>Contact</h1><a href="mailto:info@rose.example.sa">mail</a> or sales at rose dot example dot sa'
+           '<form method="post" action="/send"><input name="your-name"><input type="email" name="your-email" required>'
+           '<textarea name="msg" required></textarea><input type="hidden" name="nonce" value="n1"><button>Send</button></form>'
+           '</body></html>')
+CAPTCHA_PAGE = ('<html><body><div class="g-recaptcha"></div><form method="post"><input name="email">'
+                '<textarea name="m"></textarea></form></body></html>')
+
+
+def _site(pages: dict):
+    def handler(request):
+        path = request.url.path
+        if path == "/robots.txt":
+            return httpx.Response(404)
+        if path in pages:
+            return httpx.Response(200, text=pages[path], headers={"content-type": "text/html"})
+        return httpx.Response(404)
+
+    return httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+
+async def test_discover_finds_the_sites_own_public_email_and_form():
+    async with _site({"/": HOME, "/contact-us": CONTACT}) as c:
+        found = await contacts.discover("https://rose.example.sa", client=c)
+    assert found["email"] == "info@rose.example.sa"
+    assert found["contact_url"].endswith("/contact-us")
+    assert found["form"]["action"] == "https://rose.example.sa/send"
+
+
+async def test_discover_skips_captcha_login_and_file_forms_and_invents_nothing():
+    bad = ('<form method="post" action="/x"><input type="file" name="f"><textarea name="m"></textarea></form>'
+           '<form method="post" action="/login"><input type="password" name="p"><textarea name="m"></textarea></form>'
+           '<form method="post" action="/c"><input type="checkbox" name="agree" required><textarea name="m"></textarea></form>')
+    async with _site({"/": HOME, "/contact-us": CAPTCHA_PAGE + bad}) as c:
+        found = await contacts.discover("https://rose.example.sa", client=c)
+    assert found["form"] is None and found["email"] == ""
+
+
+def test_junk_and_foreign_addresses_rank_below_the_sites_own():
+    ranked = contacts.rank_emails(["x@sentry.io", "dev@agency.com", "info@rose.example.sa", "ceo@rose.example.sa"], "rose.example.sa")
+    assert ranked[0] == "info@rose.example.sa" and "x@sentry.io" not in ranked
+
+
+async def test_submit_form_posts_one_honest_message(monkeypatch):
+    seen = {}
+
+    def handler(request):
+        seen["body"] = request.content.decode()
+        seen["url"] = str(request.url)
+        return httpx.Response(200, text="thanks")
+
+    monkeypatch.setattr(contacts, "sender_identity", lambda: ("Al Narjis AI", "hello@alnarjisai.com"))
+    form = {"action": "https://rose.example.sa/send", "page": "https://rose.example.sa/contact-us",
+            "fields": contacts.parse_forms(CONTACT)[0]["fields"]}
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+        r = await contacts.submit_form(form, {"subject": "Hi", "body": "About your post https://x.example"}, client=c)
+    assert r == {"ok": True, "status": 200} and seen["url"] == "https://rose.example.sa/send"
+    assert "your-email=hello%40alnarjisai.com" in seen["body"] and "nonce=n1" in seen["body"] and "msg=About" in seen["body"]
+
+
+# ------------------------------------------------------------------ outreach by contact form, counted in the cap
+async def _lead(maker, i, *, site="https://rose.example.sa", email=""):
+    async with maker() as s:
+        opp = MarketOpportunity(dedupe_key=f"k{i}", source="hunter:hn", title=f"Need a chatbot {i}", summary="we need a chatbot",
+                                url=f"https://news.ycombinator.com/item?id={i}", state="qualified")
+        s.add(opp)
+        await s.flush()
+        card = await leads.create(s, opp.id, reasons=["chatbot"], score=80, site=site, email=email)
+        await s.commit()
+        return opp.id, card.id
+
+
+async def test_ready_form_lead_is_sent_by_form_once_and_counts_in_the_daily_cap(maker, monkeypatch):
+    opp_id, card_id = await _lead(maker, 1)
+    calls = []
+
+    async def fake_form(form, msg):
+        calls.append(form["action"])
+        return {"ok": True, "status": 200}
+
+    async with maker() as s:
+        card = (await s.execute(select(Decision).where(Decision.id == card_id))).scalar_one()
+        opp = (await s.execute(select(MarketOpportunity))).scalar_one()
+        msg = outreach.compose(lang="en", post_url=opp.url, reasons=["chatbot"])
+        leads.update(card, outreach="ready", channel="form", message=msg,
+                     form={"action": "https://rose.example.sa/send", "fields": [], "page": "https://rose.example.sa/"})
+        assert await outreach.attempt(s, card, opp, form_sender=fake_form) == "sent"
+        assert card.evidence["outreach"] == "form_sent" and calls == ["https://rose.example.sa/send"]
+        assert await leads.sent_today(s) == 1
+        assert await leads.contact_already_used(s, "https://www.rose.example.sa/other")
+
+
+async def test_second_lead_of_the_same_site_is_not_contacted_again(maker):
+    _, c1 = await _lead(maker, 1)
+    _, c2 = await _lead(maker, 2)
+    async with maker() as s:
+        first = (await s.execute(select(Decision).where(Decision.id == c1))).scalar_one()
+        leads.update(first, outreach="form_sent", sent_at=datetime.now(UTC).isoformat())
+        second = (await s.execute(select(Decision).where(Decision.id == c2))).scalar_one()
+        opp = (await s.execute(select(MarketOpportunity).where(MarketOpportunity.dedupe_key == "k2"))).scalar_one()
+        leads.update(second, outreach="ready", channel="email", email="info@rose.example.sa",
+                     message=outreach.compose(lang="en", post_url="https://x.example", reasons=[]))
+        assert await outreach.attempt(s, second, opp, sender=lambda *a: True) == "skipped"
+        assert second.evidence["hold"] == "duplicate_or_suppressed"
+
+
+def test_status_lists_every_free_channel_and_keeps_the_legal_bans():
+    st = outreach.status()
+    assert st["channels"] == ["email", "form", "freelancer"] and st["whatsapp"] == "never"
+    import src.services.narjis_os.sources as sources
+
+    assert not any(getattr(src, "reply_allowed", False) for src in sources.REGISTRY.values())
+
+
+# ------------------------------------------------------------------ Freelancer: fit
+def _project(**kw):
+    p = {"id": 99, "title": "Chatbot for customer support", "description": "We need an FAQ chatbot with lead capture and WhatsApp.",
+         "status": "active", "frontend_project_status": "open", "type": "fixed", "language": "en",
+         "budget": {"minimum": 100, "maximum": 400}, "currency": {"code": "USD", "exchange_rate": 1.0},
+         "upgrades": {"pf_only": False, "NDA": False, "qualified": False}, "bid_stats": {"bid_count": 12}}
+    p.update(kw)
+    return p
+
+
+def test_fit_accepts_an_in_scope_project_at_or_above_our_real_price():
+    fit = freelancer_bid.assess(_project())
+    assert fit["ok"] and fit["amount"] == 211 and fit["currency"] == "USD" and fit["period"] == 14
+
+
+def test_fit_converts_the_price_with_the_projects_own_rate_and_never_bids_under_it():
+    inr = _project(budget={"minimum": 5000, "maximum": 60000}, currency={"code": "INR", "exchange_rate": 0.010754})
+    fit = freelancer_bid.assess(inr)
+    assert fit["ok"] and fit["amount"] * 0.010754 >= 790 / 3.75
+    low = freelancer_bid.assess(_project(budget={"minimum": 10, "maximum": 150}))
+    assert not low["ok"] and "under_price" in low["reasons"]
+
+
+@pytest.mark.parametrize("change,reason", [
+    ({"upgrades": {"pf_only": True}}, "preferred_only"),
+    ({"upgrades": {"NDA": True}}, "restricted:NDA"),
+    ({"hireme": True}, "restricted:hireme"),
+    ({"nonpublic": True}, "restricted:nonpublic"),
+    ({"type": "hourly"}, "hourly_no_catalog_rate"),
+    ({"frontend_project_status": "closed"}, "closed"),
+    ({"title": "AI calling voice agent for loans"}, "out_of_scope:voice_calls"),
+    ({"title": "Chatbot", "description": "Build a website and a chatbot"}, "out_of_scope:build_site"),
+    ({"title": "Logo design", "description": "Need a logo"}, "weak_fit"),
+])
+def test_fit_rejects_what_we_may_not_or_do_not_sell(change, reason):
+    fit = freelancer_bid.assess(_project(**change))
+    assert not fit["ok"] and reason in fit["reasons"]
+
+
+@pytest.mark.parametrize("lang", ["en", "ar", "es"])
+def test_bid_text_states_our_real_price_and_passes_the_critic(lang):
+    project = _project(language=lang, description="Chatbot with WhatsApp and Instagram DMs")
+    fit = freelancer_bid.assess(project)
+    msg = freelancer_bid.compose(project, fit)
+    assert "790" in msg["body"] and "211" in msg["body"]
+    verdict = outreach.check(msg)
+    assert verdict["passed"], verdict
+    assert "https://" not in msg["body"] and "@" not in msg["body"]
+
+
+# ------------------------------------------------------------------ Freelancer: bidding through the API
+class FakeFreelancer:
+    def __init__(self, project=None, *, bid_response=None, self_status=200):
+        self.posted, self.project = [], project or _project()
+        self.bid_response, self.self_status = bid_response, self_status
+
+    def client(self):
+        def handler(request):
+            path = request.url.path
+            if request.method == "GET" and path.startswith("/api/projects/0.1/projects/"):
+                return httpx.Response(200, json={"status": "success", "result": {**self.project, "id": int(path.strip("/").split("/")[-1])}})
+            if path == "/api/users/0.1/self/":
+                assert request.headers["freelancer-oauth-v1"] == "tok"
+                return httpx.Response(self.self_status, json={"status": "success", "result": {"id": 777}})
+            if request.method == "POST" and path == "/api/projects/0.1/bids/":
+                assert request.headers["freelancer-oauth-v1"] == "tok"
+                self.posted.append(json.loads(request.content))
+                return self.bid_response or httpx.Response(200, json={"status": "success", "result": {"id": 5000 + len(self.posted)}})
+            return httpx.Response(404)
+
+        return httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+
+async def _bid_lead(maker, i):
+    async with maker() as s:
+        opp = MarketOpportunity(dedupe_key=f"f{i}", source="hunter:freelancer", title=f"Chatbot project {i}", summary="faq chatbot",
+                                url=f"https://www.freelancer.com/projects/{4000 + i}", state="qualified")
+        s.add(opp)
+        await s.flush()
+        card = await leads.create(s, opp.id, reasons=["chatbot"], score=80)
+        leads.update(card, outreach="freelancer_bid", state="done")
+        await s.commit()
+
+
+async def _opps(s):
+    return {str(o.id): o for o in (await s.execute(select(MarketOpportunity))).scalars().all()}
+
+
+async def test_bids_are_placed_through_the_official_api_and_counted(maker, monkeypatch):
+    monkeypatch.setenv("FREELANCER_OAUTH_TOKEN", "tok")
+    await _bid_lead(maker, 1)
+    fake = FakeFreelancer()
+    async with fake.client() as c, maker() as s:
+        r = await freelancer_bid.process_queue(s, await _opps(s), client=c)
+        await s.commit()
+        assert r["placed"] == 1 and len(fake.posted) == 1
+        body = fake.posted[0]
+        assert body["project_id"] == 4001 and body["bidder_id"] == 777 and body["amount"] == 211 and body["period"] == 14
+        assert body["milestone_percentage"] == 50 and "790" in body["description"]
+        card = (await leads.all_cards(s))[0]
+        assert card.evidence["outreach"] == "bid_placed" and card.evidence["bid"]["id"] == 5001
+        assert await leads.sent_today(s) == 1
+        today = await autopilot.today(s)
+        assert today["freelancer"]["placed"][0]["bid"]["amount"] == 211 and today["counts"]["bids_placed"] == 1
+        # a second pass never bids on the same project twice
+        assert (await freelancer_bid.process_queue(s, await _opps(s), client=c))["placed"] == 0 and len(fake.posted) == 1
+
+
+async def test_only_the_best_fits_up_to_the_daily_limit_are_bid_on(maker, monkeypatch):
+    monkeypatch.setenv("FREELANCER_OAUTH_TOKEN", "tok")
+    monkeypatch.setenv("NARJIS_MAX_BIDS_PER_DAY", "3")
+    for i in range(1, 6):
+        await _bid_lead(maker, i)
+    fake = FakeFreelancer()
+    async with fake.client() as c, maker() as s:
+        r = await freelancer_bid.process_queue(s, await _opps(s), client=c)
+        await s.commit()
+        assert r["placed"] == 3 and r["queued"] == 2 and len(fake.posted) == 3
+        holds = [c.evidence.get("hold") for c in await leads.all_cards(s) if c.evidence["outreach"] == "freelancer_bid"]
+        assert holds == ["cap", "cap"]
+
+
+async def test_preferred_only_and_underpriced_projects_are_skipped_not_bid(maker, monkeypatch):
+    monkeypatch.setenv("FREELANCER_OAUTH_TOKEN", "tok")
+    await _bid_lead(maker, 1)
+    fake = FakeFreelancer(_project(upgrades={"pf_only": True}))
+    async with fake.client() as c, maker() as s:
+        r = await freelancer_bid.process_queue(s, await _opps(s), client=c)
+        await s.commit()
+        assert r["skipped"] == 1 and not fake.posted
+        card = (await leads.all_cards(s))[0]
+        assert card.evidence["outreach"] == "skipped" and "preferred_only" in card.evidence["hold"]
+
+
+async def test_without_a_token_the_bids_wait_flagged_in_the_queue(maker, monkeypatch):
+    monkeypatch.delenv("FREELANCER_OAUTH_TOKEN", raising=False)
+    await _bid_lead(maker, 1)
+    fake = FakeFreelancer()
+    async with fake.client() as c, maker() as s:
+        r = await freelancer_bid.process_queue(s, await _opps(s), client=c)
+        await s.commit()
+        assert r["placed"] == 0 and r["waiting_for_token"] and not fake.posted
+        card = (await leads.all_cards(s))[0]
+        assert card.evidence["outreach"] == "freelancer_bid" and card.evidence["hold"] == "needs_token"
+        assert (await autopilot.today(s))["freelancer"]["token"] is False
+
+
+async def test_a_bid_limit_or_bad_token_stops_bidding_and_buys_nothing(maker, monkeypatch):
+    monkeypatch.setenv("FREELANCER_OAUTH_TOKEN", "tok")
+    for i in (1, 2):
+        await _bid_lead(maker, i)
+    limit = httpx.Response(403, json={"status": "error", "message": "You have no bids left. Upgrade your membership", "error_code": "BidLimit"})
+    fake = FakeFreelancer(bid_response=limit)
+    async with fake.client() as c, maker() as s:
+        r = await freelancer_bid.process_queue(s, await _opps(s), client=c)
+        await s.commit()
+        assert r["placed"] == 0 and r["error"] == "limit" and len(fake.posted) == 1
+        assert {c.evidence["hold"] for c in await leads.all_cards(s)} == {"bid_limit"}
+    await _bid_lead(maker, 3)
+    bad = FakeFreelancer(self_status=401)
+    async with bad.client() as c, maker() as s:
+        r = await freelancer_bid.process_queue(s, await _opps(s), client=c)
+        assert r["error"] == "auth" and not bad.posted
+
+
+async def test_the_daily_cap_across_all_channels_limits_bids(maker, monkeypatch):
+    monkeypatch.setenv("FREELANCER_OAUTH_TOKEN", "tok")
+    monkeypatch.setattr(outreach, "daily_cap", lambda now=None: 1)
+    await _bid_lead(maker, 1)
+    _, other = await _lead(maker, 9)
+    async with maker() as s:
+        card = (await s.execute(select(Decision).where(Decision.id == other))).scalar_one()
+        leads.update(card, outreach="sent", sent_at=datetime.now(UTC).isoformat())
+        await s.commit()
+    fake = FakeFreelancer()
+    async with fake.client() as c, maker() as s:
+        r = await freelancer_bid.process_queue(s, await _opps(s), client=c)
+        assert r["placed"] == 0 and not fake.posted
