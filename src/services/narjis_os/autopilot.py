@@ -16,6 +16,8 @@ The owner kill switch (``automation_switch``) pauses this job like every other.
 from __future__ import annotations
 
 import asyncio
+import re
+import sys
 from datetime import UTC, datetime, timedelta
 from typing import Any, Optional
 from uuid import UUID, uuid4
@@ -30,6 +32,73 @@ logger = get_logger(__name__)
 SCHEDULE_NAME = "narjis-os-autopilot"
 SCHEDULE_CRON = "17 * * * *"  # every hour at :17, Asia/Riyadh
 MAX_PER_CYCLE = 5  # override with NARJIS_MAX_PER_CYCLE (bounded by free model quotas)
+
+
+_SAFE_NAME = re.compile(r"[a-z0-9_]{1,32}")
+_SAFE_REASON = re.compile(r"[a-z0-9_:-]{1,40}")
+_SAFE_CLASS = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,40}")
+_SAFE_STATUS = re.compile(r"[a-z_]{2,16}")
+_SAFE_BID_ERROR = re.compile(r"[a-z0-9_]{1,24}")
+
+
+def _n(value: Any) -> int:
+    try:
+        n = int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+    return n if n >= 0 else 0
+
+
+def cycle_summary(report: dict) -> str:
+    """One stdout line: counts and reason codes only. Extra report fields are ignored."""
+    report = report if isinstance(report, dict) else {}
+    parts: list[str] = []
+    sources = report.get("sources") if isinstance(report.get("sources"), dict) else {}
+    for name, stats in sources.items():
+        if not isinstance(stats, dict) or not _SAFE_NAME.fullmatch(str(name)):
+            continue
+        found, qual = _n(stats.get("found")), _n(stats.get("qualified"))
+        if stats.get("ok") is False:
+            err = str(stats.get("error") or "error")
+            err = err if _SAFE_CLASS.fullmatch(err) else "error"
+            parts.append(f"{name}:{found}/{qual}:{err}")
+        else:
+            parts.append(f"{name}:{found}/{qual}")
+    reasons = report.get("bid_reasons") if isinstance(report.get("bid_reasons"), dict) else {}
+    reason_bits = []
+    for key in sorted(reasons):
+        if not _SAFE_REASON.fullmatch(str(key)):
+            continue
+        n = _n(reasons[key])
+        if n:
+            reason_bits.append(f"{key}:{n}")
+    status = str(report.get("status") or "")
+    bid_error = str(report.get("bid_error") or "")
+    fields = [
+        "narjis-cycle",
+        f"status={status if _SAFE_STATUS.fullmatch(status) else 'unknown'}",
+        f"hunt_skipped={'true' if report.get('hunt_skipped') else 'false'}",
+        f"sources={','.join(parts) if parts else '-'}",
+        f"hunted={_n(report.get('hunted'))}",
+        f"new={_n(report.get('new'))}",
+        f"qualified={_n(report.get('qualified'))}",
+        f"bids_placed={_n(report.get('bids'))}",
+        f"bids_queued={_n(report.get('bids_queued'))}",
+        f"bids_skipped={_n(report.get('bids_skipped'))}",
+        f"bids_need_token={'true' if report.get('bids_need_token') else 'false'}",
+        f"bid_reasons={','.join(reason_bits) if reason_bits else '-'}",
+        f"bid_error={bid_error if _SAFE_BID_ERROR.fullmatch(bid_error) else '-'}",
+        f"outreach_sent={_n(report.get('sent'))}",
+        f"outreach_held={_n(report.get('held'))}",
+        f"errors={_n(report.get('errors'))}",
+    ]
+    return " ".join(fields)
+
+
+def log_cycle(report: dict) -> None:
+    """One hourly line on stdout, where Render collects service logs. Counts only; no secrets."""
+    sys.stdout.write(cycle_summary(report) + "\n")
+    sys.stdout.flush()
 
 
 def max_per_cycle() -> int:
@@ -177,6 +246,7 @@ async def run_cycle(session_factory, provider: Any = None, *, force_hunt: bool =
     from src.models.orchestration import MarketOpportunity
 
     if _LOCK.locked():
+        log_cycle({"status": "busy"})
         return {"status": "busy"}
     async with _LOCK:
         report: dict[str, Any] = {"status": "ok", "hunted": 0, "new": 0, "qualified": 0, "runs": 0, "ready": 0,
@@ -271,7 +341,8 @@ async def run_cycle(session_factory, provider: Any = None, *, force_hunt: bool =
             try:
                 b = await freelancer_bid.process_queue(s, opps, client=bid_client)
                 report.update(bids=b["placed"], bids_queued=b["queued"], bids_skipped=b["skipped"],
-                              bid_error=b["error"], bids_need_token=b["waiting_for_token"])
+                              bid_error=b["error"], bids_need_token=b["waiting_for_token"],
+                              bid_reasons=b.get("reasons") or {})
             except Exception as exc:  # noqa: BLE001 - a Freelancer outage must not stop the cycle
                 report["errors"] += 1
                 logger.warning("freelancer bidding failed: %s", type(exc).__name__)
@@ -293,6 +364,7 @@ async def run_cycle(session_factory, provider: Any = None, *, force_hunt: bool =
                             evidence={k: report[k] for k in ("hunted", "new", "qualified", "runs", "ready", "sent", "held", "errors", "bids", "forms")})
             await _record_cycle(s, report)
             await s.commit()
+        log_cycle(report)
         return report
 
 

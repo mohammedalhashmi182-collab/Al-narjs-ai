@@ -65,6 +65,27 @@ def max_per_day() -> int:
         return 3
 
 
+def _reason_code(hold: str) -> str:
+    """Short stable code for logs. Free-text API details never become a code."""
+    raw = (hold or "unknown").strip().lower()
+    if raw.startswith("bid_fit"):
+        return "bid_fit"
+    if raw.startswith("bid_error"):
+        kind = raw.split(":", 1)[1] if ":" in raw else ""
+        if re.fullmatch(r"[a-z0-9_]{1,24}", kind):
+            return "bid_error:" + kind
+        return "bid_error"
+    if re.fullmatch(r"[a-z0-9_]{1,32}", raw):
+        return raw
+    return "other"
+
+
+def _count_reason(res: dict, hold: str) -> None:
+    reasons = res.setdefault("reasons", {})
+    code = _reason_code(hold)
+    reasons[code] = int(reasons.get(code) or 0) + 1
+
+
 def project_id_of(url: str) -> Optional[int]:
     m = re.search(r"freelancer\.com/projects/(\d+)", url or "")
     return int(m.group(1)) if m else None
@@ -259,7 +280,7 @@ async def process_queue(session, opps: dict, *, now: Optional[datetime] = None, 
     from src.services.opportunity_pipeline import allowed_targets, transition
 
     tok = token() if tok is None else tok
-    res = {"placed": 0, "queued": 0, "skipped": 0, "error": "", "waiting_for_token": False}
+    res = {"placed": 0, "queued": 0, "skipped": 0, "error": "", "waiting_for_token": False, "reasons": {}}
     cards = [c for c in reversed(await leads.all_cards(session, 300)) if (c.evidence or {}).get("outreach") in QUEUE_STATES]
     if not cards:
         return res
@@ -276,20 +297,24 @@ async def process_queue(session, opps: dict, *, now: Optional[datetime] = None, 
             project = await fetch_project(client, pid)
             if project is None:
                 leads.update(card, hold="project_check_failed")
+                _count_reason(res, "project_check_failed")
                 res["queued"] += 1
                 continue
             fit = assess(project)
             msg = compose(project, fit)
             if not fit["ok"]:
-                leads.update(card, outreach="skipped", hold="bid_fit:" + ",".join(fit["reasons"]), bid={k: fit[k] for k in
+                hold = "bid_fit:" + ",".join(fit["reasons"])
+                leads.update(card, outreach="skipped", hold=hold, bid={k: fit[k] for k in
                              ("fit", "amount", "currency", "period", "reasons", "budget_min", "budget_max")})
                 await audit.log(session, "ceo", f"تخطّي عرض Freelancer (لا يناسب): {opp.title[:80]}",
                                 reason="، ".join(fit["reasons"]), status="skipped")
+                _count_reason(res, hold)
                 res["skipped"] += 1
                 continue
             verdict = outreach.check(msg)
             if not verdict["passed"]:
                 leads.update(card, outreach="skipped", hold="message_failed_quality")
+                _count_reason(res, "message_failed_quality")
                 res["skipped"] += 1
                 continue
             leads.update(card, outreach="freelancer_bid", message=msg, message_quality=verdict["score"], hold=None,
@@ -302,22 +327,28 @@ async def process_queue(session, opps: dict, *, now: Optional[datetime] = None, 
         for _fit_score, card, opp, pid, fit, msg in candidates:
             if not enabled():
                 leads.update(card, hold="disabled")
+                _count_reason(res, "disabled")
                 res["queued"] += 1
                 continue
             if not tok:
                 leads.update(card, hold="needs_token")
+                _count_reason(res, "needs_token")
                 res["queued"] += 1
                 res["waiting_for_token"] = True
                 continue
             if res["error"] or quota <= 0:
-                leads.update(card, hold="bid_limit" if res["error"] == "limit" else "cap")
+                hold = "bid_limit" if res["error"] == "limit" else "cap"
+                leads.update(card, hold=hold)
+                _count_reason(res, hold)
                 res["queued"] += 1
                 continue
             if bidder is None:
                 bidder, err = await self_id(client, tok)
                 if bidder is None:
                     res["error"] = err
-                    leads.update(card, hold="token_invalid" if err == "auth" else "bid_error:" + err)
+                    hold = "token_invalid" if err == "auth" else "bid_error:" + err
+                    leads.update(card, hold=hold)
+                    _count_reason(res, hold)
                     res["queued"] += 1
                     continue
             r = await place_bid(client, tok, bidder_id=bidder, project_id=pid, amount=fit["amount"], period=fit["period"],
@@ -333,12 +364,15 @@ async def process_queue(session, opps: dict, *, now: Optional[datetime] = None, 
                                 reason=f"{fit['amount']:,} {fit['currency']} · {fit['period']} يوماً · ملاءمة {fit['fit']}",
                                 evidence={"opp": str(opp.id), "project": pid, "bid": r.get("bid_id")}, status="sent")
             elif r["error"] in ("already", "preferred_only"):
-                leads.update(card, outreach="skipped", hold="already_bid" if r["error"] == "already" else "bid_fit:preferred_only")
+                hold = "already_bid" if r["error"] == "already" else "bid_fit:preferred_only"
+                leads.update(card, outreach="skipped", hold=hold)
+                _count_reason(res, hold)
                 res["skipped"] += 1
             elif r["error"] in ("auth", "limit", "network"):
                 res["error"] = r["error"]
-                leads.update(card, hold={"auth": "token_invalid", "limit": "bid_limit"}.get(r["error"], "bid_error:network"),
-                             bid_error=r["detail"])
+                hold = {"auth": "token_invalid", "limit": "bid_limit"}.get(r["error"], "bid_error:network")
+                leads.update(card, hold=hold, bid_error=r["detail"])
+                _count_reason(res, hold)
                 res["queued"] += 1
                 await audit.log(session, "ceo", "توقّف التقديم على Freelancer", reason=r["error"] + " " + r["detail"], status="failed")
             else:
@@ -346,8 +380,10 @@ async def process_queue(session, opps: dict, *, now: Optional[datetime] = None, 
                 leads.update(card, attempts=n, bid_error=r["detail"], hold="bid_rejected")
                 if n >= 2:
                     leads.update(card, outreach="skipped", hold="bid_rejected_2x")
+                    _count_reason(res, "bid_rejected_2x")
                     res["skipped"] += 1
                 else:
+                    _count_reason(res, "bid_rejected")
                     res["queued"] += 1
                 await audit.log(session, "ceo", f"رفضت Freelancer العرض: {opp.title[:80]}", reason=r["detail"], status="failed")
     finally:

@@ -367,7 +367,7 @@ async def test_freelance_thread_source_keeps_only_clients_seeking_work_done(monk
     assert hunter.score(found[0])[0] >= hunter.QUALIFY_AT
 
 
-async def test_marketplace_job_goes_to_the_freelancer_bid_queue_not_email(maker, monkeypatch):
+async def test_marketplace_job_goes_to_the_freelancer_bid_queue_not_email(maker, monkeypatch, capsys):
     import time
     import httpx
 
@@ -388,6 +388,7 @@ async def test_marketplace_job_goes_to_the_freelancer_bid_queue_not_email(maker,
     monkeypatch.setitem(hunter.FETCHERS, "freelancer", _findings(findings))
     sink = Sink()
     monkeypatch.delenv("FREELANCER_OAUTH_TOKEN", raising=False)
+    monkeypatch.delenv("FREELANCER_API_TOKEN", raising=False)
 
     def live(request):
         assert request.method == "GET"  # no token: nothing is ever posted
@@ -407,6 +408,221 @@ async def test_marketplace_job_goes_to_the_freelancer_bid_queue_not_email(maker,
         assert "https://" not in queue[0]["body"] and "211 USD" in queue[0]["body"]
         assert not (await autopilot.today(s))["sent"] and not (await autopilot.today(s))["ready_to_send"]
     await bid_client.aclose()
+    lines = [ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("narjis-cycle")]
+    assert len(lines) == 2
+    assert all("needs_token:1" in ln and "outreach_sent=0" in ln and "bids_queued=1" in ln and "@" not in ln for ln in lines)
+    assert "freelancer:1/1" in lines[0] and "freelancer:1/0" in lines[1]
+
+
+def _open_project(pid, title="WhatsApp chatbot for customer support"):
+    import time
+
+    return {"id": pid, "title": title, "description": "We need a chatbot for customer support.",
+            "status": "active", "frontend_project_status": "open", "time_submitted": int(time.time()),
+            "budget": {"minimum": 100, "maximum": 400}, "currency": {"code": "USD"}, "type": "fixed"}
+
+
+def test_hunt_queries_cover_the_english_set_and_arabic_terms():
+    folded = [q.casefold() for q in hunter.HUNT_QUERIES]
+    assert len(folded) == len(set(folded))
+    for term in (*hunter.QUERIES, "chatbot", "whatsapp bot", "AI agent", "AI customer support", "automation",
+                 "بوت", "واتساب", "خدمة العملاء"):
+        assert term.casefold() in folded
+
+
+def test_arabic_freelancer_request_can_qualify():
+    import time
+
+    finding = hunter.Finding("freelancer", "5", "مطلوب بوت واتساب لخدمة العملاء", "نحتاج بوت للرد على العملاء",
+                             "https://www.freelancer.com/projects/5", time.time())
+    assert hunter.score(finding)[0] >= hunter.QUALIFY_AT
+
+
+def test_cycle_summary_is_counts_and_reason_codes_only():
+    line = autopilot.cycle_summary({
+        "status": "ok",
+        "sources": {
+            "freelancer": {"ok": True, "found": 4, "qualified": 1},
+            "hn": {"ok": False, "error": "HTTPStatusError", "found": 0},
+            "bad name": {"ok": True, "found": 9, "qualified": 9},
+        },
+        "hunted": 4, "new": 2, "qualified": 1,
+        "bids": 0, "bids_queued": 2, "bids_skipped": 1, "bids_need_token": True,
+        "bid_reasons": {"needs_token": 1, "token_invalid": 1, "bid_error:network": 1, "owner@x.com": 4},
+        "bid_error": "super-secret-token-value",
+        "sent": 1, "held": 2, "errors": 0,
+        "email": "owner@alnarjisai.com", "token": "super-secret-token-value",
+    })
+    assert "freelancer:4/1" in line and "hn:0/0:HTTPStatusError" in line
+    assert "needs_token:1" in line and "token_invalid:1" in line and "bid_error:network:1" in line
+    assert "outreach_sent=1" in line and "outreach_held=2" in line and "bids_need_token=true" in line
+    assert "bid_error=-" in line
+    assert "super-secret" not in line and "@" not in line and "bad name" not in line
+
+
+def test_log_cycle_writes_one_stdout_line(capsys):
+    autopilot.log_cycle({"status": "ok", "sent": 1, "held": 2, "bids_need_token": True,
+                         "bid_reasons": {"needs_token": 2}})
+    out = capsys.readouterr().out
+    assert out.count("narjis-cycle") == 1
+    assert "needs_token:2" in out and "outreach_sent=1" in out and "outreach_held=2" in out
+
+
+async def test_freelancer_search_uses_every_query_and_dedupes_by_project():
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        q = request.url.params["query"]
+        calls.append(q)
+        assert request.url.params["limit"] == str(hunter.FREELANCER_PER_QUERY)
+        projects = [_open_project(1, "Shared chatbot")]
+        projects.append(_open_project(1000 + len(calls), f"Bot {q}"))
+        if q == "chatbot":
+            projects.extend([
+                _open_project(50, "closed"),  # rewritten below
+            ])
+            projects[-1]["frontend_project_status"] = "closed"
+            projects.append({**_open_project(51), "nonpublic": True})
+        return httpx.Response(200, json={"status": "success", "result": {"projects": projects}})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        findings = await hunter.fetch_freelancer(client)
+    assert calls == list(hunter.HUNT_QUERIES)
+    ids = [f.ext_id for f in findings]
+    assert ids.count("1") == 1
+    assert "50" not in ids and "51" not in ids
+    assert len(findings) == 1 + len(hunter.HUNT_QUERIES)
+    for term in ("بوت", "واتساب", "خدمة العملاء", "automation"):
+        assert term in calls
+
+
+async def test_freelancer_search_keeps_later_queries_when_the_first_is_huge():
+    def handler(request: httpx.Request) -> httpx.Response:
+        q = request.url.params["query"]
+        if q == hunter.HUNT_QUERIES[0]:
+            projects = [_open_project(i) for i in range(1, 91)]
+        else:
+            projects = [_open_project(10_000 + hunter.HUNT_QUERIES.index(q))]
+        return httpx.Response(200, json={"status": "success", "result": {"projects": projects}})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        findings = await hunter.fetch_freelancer(client)
+    ids = {f.ext_id for f in findings}
+    assert len(findings) == hunter.FREELANCER_MAX
+    assert all(str(10_000 + i) in ids for i in range(1, len(hunter.HUNT_QUERIES)))
+
+
+async def test_freelancer_search_stops_after_three_failures_and_a_single_failure_does_not():
+    calls = []
+
+    def all_fail(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.params["query"])
+        return httpx.Response(500)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(all_fail)) as client:
+        try:
+            await hunter.fetch_freelancer(client)
+        except ValueError as exc:
+            assert str(exc) == "freelancer_search_unavailable"
+        else:
+            raise AssertionError("expected freelancer_search_unavailable")
+    assert len(calls) == hunter.QUERY_FAIL_STREAK
+
+    seen = []
+
+    def one_fail(request: httpx.Request) -> httpx.Response:
+        q = request.url.params["query"]
+        seen.append(q)
+        if q == "بوت":
+            return httpx.Response(503)
+        return httpx.Response(200, json={"status": "success", "result": {"projects": [_open_project(len(seen))]}})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(one_fail)) as client:
+        findings = await hunter.fetch_freelancer(client)
+    assert seen == list(hunter.HUNT_QUERIES)
+    assert findings and all(f.ext_id != "" for f in findings)
+
+
+async def test_reddit_search_covers_hunt_queries_and_dedupes():
+    calls = []
+    rss = """<?xml version="1.0"?><rss version="2.0"><channel><item>
+<title>Need a chatbot</title><link>https://www.reddit.com/r/forhire/comments/abc/x/</link>
+<guid>t3_abc</guid><description>We are looking for a chatbot developer.</description>
+<pubDate>Fri, 04 Dec 2026 10:00:00 +0000</pubDate></item></channel></rss>"""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.params.get("q"))
+        return httpx.Response(200, text=rss)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        found = await hunter.fetch_reddit(client)
+    assert calls == [q for _sub in hunter.REDDIT_SUBS for q in hunter.REDDIT_QUERIES]
+    assert any("بوت" in (q or "") for q in calls) and any("chatbot" in (q or "") for q in calls)
+    assert len(found) == 1 and found[0].ext_id == "t3_abc"
+
+
+async def test_remoteok_keeps_arabic_service_posts():
+    payload = [
+        {"legal": "Remote OK"},
+        {"id": 1, "position": "دعم", "tags": ["بوت", "واتساب"], "company": "A", "description": "رد آلي",
+         "url": "https://remoteok.com/remote-jobs/1", "epoch": 1},
+        {"id": 2, "position": "Accountant", "tags": ["payroll"], "company": "B", "description": "books",
+         "url": "https://remoteok.com/2", "epoch": 1},
+    ]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=payload)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        found = await hunter.fetch_remoteok(client)
+    assert [f.ext_id for f in found] == ["1"]
+
+
+async def test_mastodon_tags_include_arabic_and_dedupe():
+    from urllib.parse import quote
+
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        return httpx.Response(200, json=[{
+            "id": "9", "content": "<p>نحتاج بوت واتساب</p>", "url": "https://mastodon.social/@a/9",
+            "created_at": "2026-12-04T10:00:00.000Z",
+        }])
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        found = await hunter.fetch_mastodon(client)
+    assert any("/tag/chatbot" in path for path in seen)
+    assert any(quote("بوت") in path for path in seen)
+    assert len(found) == 1 and found[0].ext_id == "9"
+
+
+async def test_remotive_and_jobicy_search_wider_than_one_term():
+    remotive_calls = []
+
+    def remotive(request: httpx.Request) -> httpx.Response:
+        remotive_calls.append(request.url.params.get("search"))
+        return httpx.Response(200, json={"jobs": [{
+            "id": 7, "title": "Chatbot engineer", "company_name": "A", "description": "support bot",
+            "url": "https://remotive.com/job/7", "publication_date": "2026-12-04T10:00:00+00:00"}]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(remotive)) as client:
+        found = await hunter.fetch_remotive(client)
+    assert remotive_calls == list(hunter.HUNT_QUERIES)
+    assert [f.ext_id for f in found] == ["7"]
+
+    jobicy_calls = []
+
+    def jobicy(request: httpx.Request) -> httpx.Response:
+        jobicy_calls.append(request.url.params.get("tag"))
+        return httpx.Response(200, json={"jobs": [{
+            "id": 3, "jobTitle": "WhatsApp chatbot", "jobExcerpt": "customer support automation",
+            "companyName": "B", "url": "https://jobicy.com/jobs/3", "pubDate": "Fri, 04 Dec 2026 10:00:00 +0000"}]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(jobicy)) as client:
+        jobs = await hunter.fetch_jobicy(client)
+    assert jobicy_calls == list(hunter.JOBICY_TAGS)
+    assert "whatsapp" in jobicy_calls and [f.ext_id for f in jobs] == ["3"]
 
 
 def test_discussions_sellers_and_old_posts_do_not_qualify():

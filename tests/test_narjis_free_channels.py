@@ -291,6 +291,7 @@ async def test_without_a_token_the_bids_wait_flagged_in_the_queue(maker, monkeyp
         r = await freelancer_bid.process_queue(s, await _opps(s), client=c)
         await s.commit()
         assert r["placed"] == 0 and r["waiting_for_token"] and not fake.posted
+        assert r["reasons"] == {"needs_token": 1}
         card = (await leads.all_cards(s))[0]
         assert card.evidence["outreach"] == "freelancer_bid" and card.evidence["hold"] == "needs_token"
         assert (await autopilot.today(s))["freelancer"]["token"] is False
@@ -306,12 +307,15 @@ async def test_a_bid_limit_or_bad_token_stops_bidding_and_buys_nothing(maker, mo
         r = await freelancer_bid.process_queue(s, await _opps(s), client=c)
         await s.commit()
         assert r["placed"] == 0 and r["error"] == "limit" and len(fake.posted) == 1
+        assert r["reasons"] == {"bid_limit": 2}
         assert {c.evidence["hold"] for c in await leads.all_cards(s)} == {"bid_limit"}
     await _bid_lead(maker, 3)
     bad = FakeFreelancer(self_status=401)
     async with bad.client() as c, maker() as s:
         r = await freelancer_bid.process_queue(s, await _opps(s), client=c)
         assert r["error"] == "auth" and not bad.posted
+        assert r["reasons"].get("token_invalid") == 1
+        assert "freelancer-oauth" not in str(r)
 
 
 async def test_the_daily_cap_across_all_channels_limits_bids(maker, monkeypatch):
