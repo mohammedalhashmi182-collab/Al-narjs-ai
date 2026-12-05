@@ -2,8 +2,9 @@
 
 Sources are free, keyless public APIs (no paid account, no scraping behind a
 login). Each is optional and listed in ``NARJIS_HUNTER_SOURCES``
-(default ``hn_freelance,hn``; ``remoteok`` and ``reddit`` can be added):
+(default ``freelancer,hn_freelance,hn``; ``remoteok`` and ``reddit`` can be added):
 
+* ``freelancer`` - active public buyer projects, with applications kept on the marketplace
 * ``hn_freelance`` - the monthly "Ask HN: Freelancer? Seeking freelancer?" thread: people
   who publicly ask for work to be done and leave a contact (best fit, default)
 * ``hn``       - Hacker News via the Algolia search API (comments and stories)
@@ -36,7 +37,7 @@ TIMEOUT = httpx.Timeout(10.0, connect=5.0)
 MAX_PER_SOURCE = 25
 THREAD_MAX_AGE_DAYS = 45
 POLITE_GAP = 1.0  # seconds between requests to one source
-DEFAULT_SOURCES = "hn_freelance,hn"
+DEFAULT_SOURCES = "freelancer,hn_freelance,hn,reddit,remoteok,remotive,jobicy,wwr,mastodon,rss"
 QUERIES = ("chatbot developer", "whatsapp bot", "AI customer support", "AI automation agency",
            "need a chatbot", "AI agent for my business")
 SERVICE_TERMS = {
@@ -50,6 +51,10 @@ INTENT_TERMS = {"seeking freelancer": 22, "looking for": 14, "need": 10, "hiring
                 "احتاج": 10, "أحتاج": 10}
 NEGATIVE_TERMS = {"[for hire]": -40, "for hire": -25, "i am a developer": -20, "my portfolio": -15,
                   "who wants to be hired": -40, "seeking work": -30}
+_BUYER = re.compile(
+    r"\b(?:i|we)(?:['’]re| are| am)?\s+(?:looking for|need|want to hire|seek(?:ing)?|hiring)\b"
+    r"|\bseeking freelancer\b|\[hiring\]|\brequest for (?:proposal|quotation)s?\b"
+    r"|نبحث عن|أبحث عن|نحتاج|مطلوب|أحتاج|احتاج", re.I)
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _PHONE = re.compile(r"\+?\d[\d\s\-().]{7,}\d")
 _TAGS = re.compile(r"<[^>]+>")
@@ -120,6 +125,7 @@ class Finding:
     created_ts: float = 0.0
     contact: str = ""
     site: str = ""
+    budget: Optional[dict] = None
 
     @property
     def dedupe_key(self) -> str:
@@ -127,8 +133,10 @@ class Finding:
 
 
 def enabled_sources() -> list[str]:
+    from src.services.narjis_os import sources as registry
+
     raw = os.getenv("NARJIS_HUNTER_SOURCES", DEFAULT_SOURCES)
-    return [s.strip() for s in raw.split(",") if s.strip() in FETCHERS]
+    return registry.gate([s.strip() for s in raw.split(",") if s.strip() in FETCHERS])
 
 
 def clean(text: str, limit: int = 600) -> str:
@@ -150,7 +158,23 @@ def score(f: Finding, now: Optional[float] = None) -> tuple[int, list[str]]:
     negative = sum(w for term, w in NEGATIVE_TERMS.items() if term in low)
     age_days = ((now or time.time()) - f.created_ts) / 86400 if f.created_ts else 30
     recency = 20 if age_days <= 3 else 12 if age_days <= 10 else 5 if age_days <= 30 else 0
-    total = min(service, 50) + min(intent, 30) + recency + negative
+    if f.source == "freelancer" and re.search(
+        r"\b(closer|sales representative|business development partner|proofread|polish marathi)\b", f.title, re.I
+    ):
+        return 0, ["outside_service_scope"]
+    from src.services.narjis_os import sources as registry
+
+    by_nature = bool(getattr(registry.REGISTRY.get(f.source), "buyer_by_nature", False))
+    if f.source == "freelancer":
+        # This adapter only returns active, open buyer projects.
+        intent = 30
+    elif by_nature:
+        intent = max(intent, 20)  # a job/project post is a request to hire, but less direct than a project brief
+    # A recent discussion or a seller advertising services is not a buying request.
+    buyer = by_nature or _BUYER.search(low)
+    if not buyer or negative or not f.created_ts or not 0 <= age_days <= THREAD_MAX_AGE_DAYS:
+        return min(QUALIFY_AT - 1, max(0, min(service, 50) + recency + negative)), reasons[:6]
+    total = min(service, 50) + min(intent, 30) + recency
     return max(0, min(100, int(total))), reasons[:6]
 
 
@@ -182,6 +206,35 @@ async def fetch_hn(client: httpx.AsyncClient) -> list[Finding]:
     return out[:MAX_PER_SOURCE]
 
 
+async def fetch_freelancer(client: httpx.AsyncClient) -> list[Finding]:
+    """Only publicly listed projects open for bids. Contact stays on the platform."""
+    data = await _json(client, "https://www.freelancer.com/api/projects/0.1/projects/active/",
+                       {"query": "chatbot", "limit": MAX_PER_SOURCE, "full_description": "true"})
+    if data.get("status") != "success":
+        raise ValueError("freelancer_search_unavailable")
+    findings = []
+    for project in data["result"]["projects"]:
+        if (project.get("status") != "active" or project.get("frontend_project_status") != "open"
+                or any(project.get(flag) for flag in ("deleted", "nonpublic", "hireme", "local", "negotiated"))):
+            continue
+        project_id = str(project.get("id") or "")
+        if not project_id.isdecimal():
+            continue
+        amounts = project.get("budget") or {}
+        currency = (project.get("currency") or {}).get("code") or ""
+        budget = None
+        if re.fullmatch("[A-Z]{3}", currency) and project.get("type") in ("hourly", "fixed"):
+            budget = {"currency": currency, "type": project["type"],
+                      "minimum": amounts.get("minimum"), "maximum": amounts.get("maximum")}
+        findings.append(Finding(
+            "freelancer", project_id, clean(project.get("title"), 180),
+            clean(project.get("description") or project.get("preview_description"), 1200),
+            f"https://www.freelancer.com/projects/{project_id}",
+            float(project.get("time_submitted") or 0), budget=budget,
+        ))
+    return findings
+
+
 async def fetch_remoteok(client: httpx.AsyncClient) -> list[Finding]:
     data = await _json(client, "https://remoteok.com/api")
     out: list[Finding] = []
@@ -197,22 +250,159 @@ async def fetch_remoteok(client: httpx.AsyncClient) -> list[Finding]:
     return out[:MAX_PER_SOURCE]
 
 
-async def fetch_reddit(client: httpx.AsyncClient) -> list[Finding]:
+_RSS_NS = {"a": "http://www.w3.org/2005/Atom", "dc": "http://purl.org/dc/elements/1.1/"}
+
+
+def _ts(value: str) -> float:
+    from email.utils import parsedate_to_datetime
+    from datetime import datetime
+
+    v = (value or "").strip()
+    if not v:
+        return 0.0
+    try:
+        return parsedate_to_datetime(v).timestamp()
+    except (TypeError, ValueError):
+        pass
+    try:
+        return datetime.fromisoformat(v.replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return 0.0
+
+
+def parse_feed(xml_text: str) -> list[dict]:
+    """RSS 2.0 or Atom -> [{id, title, text, url, ts}] with the stdlib parser (no new dependency)."""
+    import xml.etree.ElementTree as ET
+
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return []
+    items: list[dict] = []
+    for it in root.iter("item"):
+        link = (it.findtext("link") or "").strip()
+        items.append({"id": (it.findtext("guid") or link).strip(), "title": it.findtext("title") or "",
+                      "text": it.findtext("description") or "", "url": link,
+                      "ts": _ts(it.findtext("pubDate") or it.findtext("dc:date", namespaces=_RSS_NS) or "")})
+    for e in root.iter("{http://www.w3.org/2005/Atom}entry"):
+        link_el = e.find("a:link", _RSS_NS)
+        link = (link_el.get("href") if link_el is not None else "") or ""
+        items.append({"id": (e.findtext("a:id", namespaces=_RSS_NS) or link).strip(),
+                      "title": e.findtext("a:title", namespaces=_RSS_NS) or "",
+                      "text": e.findtext("a:content", namespaces=_RSS_NS) or e.findtext("a:summary", namespaces=_RSS_NS) or "",
+                      "url": link, "ts": _ts(e.findtext("a:updated", namespaces=_RSS_NS) or e.findtext("a:published", namespaces=_RSS_NS) or "")})
+    return items
+
+
+async def _text(client: httpx.AsyncClient, url: str, params: Optional[dict] = None) -> str:
+    r = await client.get(url, params=params)
+    r.raise_for_status()
+    return r.text
+
+
+def _feed_findings(source: str, items: list[dict], keep=None) -> list[Finding]:
     out: list[Finding] = []
-    for sub in ("forhire", "smallbusiness", "shopify", "ecommerce"):
-        data = await _json(client, f"https://www.reddit.com/r/{sub}/search.json",
-                           {"q": "chatbot OR \"ai agent\" OR automation", "restrict_sr": 1, "sort": "new",
-                            "t": "month", "limit": 10})
-        for child in (data.get("data") or {}).get("children", []):
-            d = child.get("data") or {}
-            if not d.get("id"):
-                continue
-            contact, site = extract_contact(d.get("selftext") or "")
-            out.append(Finding("reddit", str(d["id"]), clean(d.get("title") or "", 200), clean(d.get("selftext") or ""),
-                               f"https://www.reddit.com{d.get('permalink', '')}", float(d.get("created_utc") or 0),
-                               contact, site))
+    for it in items:
+        if not it["id"]:
+            continue
+        raw = it["text"]
+        if keep and not keep(f"{it['title']} {raw}".lower()):
+            continue
+        contact, site = extract_contact(raw)
+        out.append(Finding(source, it["id"], clean(it["title"], 200), clean(raw), it["url"], it["ts"], contact, site))
+    return out
+
+
+REDDIT_SUBS = ("forhire", "slavelabour", "smallbusiness", "shopify", "ecommerce", "Entrepreneur", "SaaS")
+
+
+async def fetch_reddit(client: httpx.AsyncClient) -> list[Finding]:
+    """Public read only (owner approved). The team never replies or DMs on Reddit."""
+    out: list[Finding] = []
+    for sub in REDDIT_SUBS:
+        try:
+            xml_text = await _text(client, f"https://www.reddit.com/r/{sub}/search.rss",
+                                   {"q": 'chatbot OR "ai agent" OR automation OR "whatsapp bot"', "restrict_sr": 1,
+                                    "sort": "new", "t": "month"})
+        except httpx.HTTPError:
+            await asyncio.sleep(POLITE_GAP * 2)
+            continue
+        for f in _feed_findings("reddit", parse_feed(xml_text)):
+            f.ext_id = f.ext_id.rsplit("/", 1)[-1] or f.ext_id
+            out.append(f)
         await asyncio.sleep(POLITE_GAP * 2)
+    if not out:
+        raise ValueError("reddit_unavailable")
+    return out[:MAX_PER_SOURCE * 2]
+
+
+_AI_JOB = ("chatbot", "chat bot", "conversational", "ai agent", "llm", "automation", "whatsapp", "customer support ai", "rag")
+
+
+def _ai_job(blob: str) -> bool:
+    return any(t in blob for t in _AI_JOB)
+
+
+async def fetch_remotive(client: httpx.AsyncClient) -> list[Finding]:
+    out: list[Finding] = []
+    for q in ("chatbot", "ai agent", "automation"):
+        data = await _json(client, "https://remotive.com/api/remote-jobs", {"search": q, "limit": 20})
+        for j in data.get("jobs") or []:
+            if not j.get("id"):
+                continue
+            out.append(Finding("remotive", str(j["id"]), clean(f"{j.get('company_name', '')}: {j.get('title', '')}", 200),
+                               clean(j.get("description") or ""), str(j.get("url") or ""), _ts(j.get("publication_date") or "")))
+        await asyncio.sleep(POLITE_GAP)
     return out[:MAX_PER_SOURCE]
+
+
+async def fetch_jobicy(client: httpx.AsyncClient) -> list[Finding]:
+    out: list[Finding] = []
+    for tag in ("chatbot", "ai", "automation"):
+        data = await _json(client, "https://jobicy.com/api/v2/remote-jobs", {"count": 30, "tag": tag})
+        for j in data.get("jobs") or []:
+            blob = f"{j.get('jobTitle', '')} {j.get('jobExcerpt', '')}".lower()
+            if not j.get("id") or not _ai_job(blob):
+                continue
+            out.append(Finding("jobicy", str(j["id"]), clean(f"{j.get('companyName', '')}: {j.get('jobTitle', '')}", 200),
+                               clean(j.get("jobExcerpt") or j.get("jobDescription") or ""), str(j.get("url") or ""),
+                               _ts(j.get("pubDate") or "")))
+        await asyncio.sleep(POLITE_GAP)
+    return out[:MAX_PER_SOURCE]
+
+
+async def fetch_wwr(client: httpx.AsyncClient) -> list[Finding]:
+    items = parse_feed(await _text(client, "https://weworkremotely.com/remote-jobs.rss"))
+    return _feed_findings("wwr", items, keep=_ai_job)[:MAX_PER_SOURCE]
+
+
+MASTODON_TAGS = ("chatbot", "hiring", "freelance", "aiagents")
+
+
+async def fetch_mastodon(client: httpx.AsyncClient) -> list[Finding]:
+    out: list[Finding] = []
+    for tag in MASTODON_TAGS:
+        data = await _json(client, f"https://mastodon.social/api/v1/timelines/tag/{tag}", {"limit": 40})
+        for st in data if isinstance(data, list) else []:
+            raw = st.get("content") or ""
+            if not st.get("id") or st.get("reblog"):
+                continue
+            contact, site = extract_contact(raw)
+            text = clean(raw)
+            out.append(Finding("mastodon", str(st["id"]), text[:140], text, str(st.get("url") or ""),
+                               _ts(st.get("created_at") or ""), contact, site))
+        await asyncio.sleep(POLITE_GAP)
+    return out[:MAX_PER_SOURCE * 2]
+
+
+async def fetch_rss(client: httpx.AsyncClient) -> list[Finding]:
+    """Feeds listed in NARJIS_RSS_FEEDS (comma separated), e.g. Google Alerts RSS for "need a chatbot"."""
+    feeds = [u.strip() for u in os.getenv("NARJIS_RSS_FEEDS", "").split(",") if u.strip().startswith("https://")]
+    out: list[Finding] = []
+    for url in feeds[:10]:
+        out += _feed_findings("rss", parse_feed(await _text(client, url)))
+        await asyncio.sleep(POLITE_GAP)
+    return out[:MAX_PER_SOURCE * 2]
 
 
 async def fetch_hn_freelance(client: httpx.AsyncClient) -> list[Finding]:
@@ -243,7 +433,9 @@ async def fetch_hn_freelance(client: httpx.AsyncClient) -> list[Finding]:
     return out[:MAX_PER_SOURCE * 4]
 
 
-FETCHERS = {"hn_freelance": fetch_hn_freelance, "hn": fetch_hn, "remoteok": fetch_remoteok, "reddit": fetch_reddit}
+FETCHERS = {"freelancer": fetch_freelancer, "hn_freelance": fetch_hn_freelance, "hn": fetch_hn, "remoteok": fetch_remoteok,
+            "reddit": fetch_reddit, "remotive": fetch_remotive, "jobicy": fetch_jobicy, "wwr": fetch_wwr,
+            "mastodon": fetch_mastodon, "rss": fetch_rss}
 
 
 async def hunt(session, *, sources: Optional[list[str]] = None, client: Optional[httpx.AsyncClient] = None,
@@ -268,26 +460,67 @@ async def hunt(session, *, sources: Optional[list[str]] = None, client: Optional
             report["sources"][src] = {"ok": False, "error": type(res).__name__, "found": 0}
             continue
         report["sources"][src] = {"ok": True, "found": len(res)}
-        for f in res:
-            exists = (await session.execute(select(MarketOpportunity.id).where(
-                MarketOpportunity.dedupe_key == f.dedupe_key))).scalar_one_or_none()
-            if exists is not None:
-                report["skipped_duplicates"] += 1
-                continue
-            fit, reasons = score(f)
-            row = await open_opportunity(session, dedupe_key=f.dedupe_key, source=f"hunter:{f.source}",
-                                         title=f.title or f.url, summary=f"[{fit}/100] {f.text}"[:2000], url=f.url[:500])
-            report["new"] += 1
-            if fit >= QUALIFY_AT:
-                await transition(session, row, "qualified", note=f"تقييم الملاءمة {fit}/100: {', '.join(reasons)}")
-                from src.services.narjis_os import leads
-
-                await leads.create(session, row.id, email=f.contact, site=f.site, reasons=reasons, score=fit)
-                report["qualified"].append({"id": str(row.id), "title": row.title, "url": row.url, "score": fit,
-                                            "has_contact": bool(f.contact), "has_site": bool(f.site)})
+        await store(session, src, res, report)
     await audit.log(session, "hunter", f"جولة صيد: {report['new']} فرصة جديدة، {len(report['qualified'])} مؤهلة",
                     reason="مصادر عامة مجانية: " + ", ".join(sources),
                     evidence={"sources": report["sources"], "duplicates": report["skipped_duplicates"]}, run_id=run_id)
+    return report
+
+
+async def store(session, src: str, findings: list[Finding], report: dict) -> None:
+    """Dedupe, score and save findings of one source; qualified ones get a lead card."""
+    from sqlalchemy import select
+
+    from src.models.orchestration import MarketOpportunity
+    from src.services.narjis_os import leads
+    from src.services.opportunity_pipeline import open_opportunity, transition
+
+    stats = report["sources"].setdefault(src, {"ok": True, "found": len(findings)})
+    stats.setdefault("new", 0)
+    stats.setdefault("qualified", 0)
+    for f in findings:
+        exists = (await session.execute(select(MarketOpportunity.id).where(
+            MarketOpportunity.dedupe_key == f.dedupe_key))).scalar_one_or_none()
+        if exists is not None:
+            report["skipped_duplicates"] += 1
+            continue
+        fit, reasons = score(f)
+        row = await open_opportunity(session, dedupe_key=f.dedupe_key, source=f"hunter:{f.source}",
+                                     title=f.title or f.url, summary=f"[{fit}/100] {f.text}"[:2000], url=f.url[:500])
+        report["new"] += 1
+        stats["new"] += 1
+        if fit >= QUALIFY_AT:
+            await transition(session, row, "qualified", note=f"تقييم الملاءمة {fit}/100: {', '.join(reasons)}")
+            await leads.create(session, row.id, email=f.contact, site=f.site, reasons=reasons, score=fit, budget=f.budget)
+            stats["qualified"] += 1
+            report["qualified"].append({"id": str(row.id), "title": row.title, "url": row.url, "score": fit,
+                                        "has_contact": bool(f.contact), "has_site": bool(f.site), "source": f.source})
+
+
+INGEST_SOURCES = ("x", "rss", "mastodon")
+INGEST_MAX = 100
+
+
+async def ingest(session, items: list[dict], *, source: str = "x") -> dict:
+    """Leads found outside the app (e.g. the assistant's hourly X search). Same gate, dedupe and scoring."""
+    from src.services.narjis_os import sources as registry
+
+    if source not in INGEST_SOURCES or not registry.allowed(source):
+        raise ValueError("source_not_allowed")
+    findings: list[Finding] = []
+    for it in items[:INGEST_MAX]:
+        ext = str(it.get("id") or "").strip()[:80]
+        url = str(it.get("url") or "").strip()
+        if not ext or not url.startswith("https://"):
+            continue
+        raw = str(it.get("text") or "")[:4000]
+        contact, site = extract_contact(raw)
+        findings.append(Finding(source, ext, clean(str(it.get("title") or raw[:140]), 200), clean(raw), url[:500],
+                                float(it.get("created_ts") or time.time()), contact, site))
+    report: dict = {"sources": {}, "new": 0, "qualified": [], "skipped_duplicates": 0}
+    await store(session, source, findings, report)
+    await audit.log(session, "hunter", f"استلام فرص من {source}: {report['new']} جديدة، {len(report['qualified'])} مؤهلة",
+                    reason="إدخال آمن من خارج التطبيق", evidence={"received": len(items), "duplicates": report["skipped_duplicates"]})
     return report
 
 

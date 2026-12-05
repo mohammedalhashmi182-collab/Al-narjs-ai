@@ -25,7 +25,8 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from src.services.narjis_os import analyst, audit, bot_factory, crawler, money_gate, proposal
+from src.services.narjis_os import (analyst, audit, bot_factory, bot_selftest, crawler, handoff, memory, money_gate,
+                                    proposal)
 
 WORKFLOW_ID = "narjis-os"
 _SEM = asyncio.Semaphore(2)
@@ -141,13 +142,37 @@ async def execute(session_factory, provider: Any, run_id: str) -> None:
                 return profile, {"pages": len(pages), **(profile.get("model_meta") or {})}
             profile = await _step(session, ex, "analyst", "analyst", analyse)
             pages = state.pop("_pages", [])
+            paper = handoff.make(
+                frm="analyst", to="bot_engineer", need=inp.get("need") or profile.get("need") or profile.get("summary", ""),
+                evidence=[o.get("evidence") for o in profile.get("observations") or []],
+                done=[o.get("key") for o in profile.get("observations") or []],
+                acceptance=("The demo answers customer questions from the client's own pages only (20-question self-test)"
+                            if profile.get("language") == "en" else
+                            "الديمو يجاوب أسئلة العملاء من صفحات العميل فقط (اختبار 20 سؤال)"),
+                language=profile.get("language", ""))
+            state["handoffs"] = [paper]
+            if not handoff.accept(paper):
+                await audit.log(session, "bot_engineer", "رفض ورقة التسليم: ناقصة", reason="، ".join(handoff.problems(paper)),
+                                status="revise", run_id=run_id)
+                raise RuntimeError("ورقة التسليم من المحلل ناقصة (لا دليل أو لا معيار قبول)")
             save("running")
             await session.commit()
 
             async def engineer():
                 demo = await bot_factory.build(session, company_name=profile["company_name"], source_url=profile["url"],
-                                               pages=pages, run_id=run_id)
-                state["demo"] = demo
+                                               pages=pages, run_id=run_id, lang=profile["language"])
+                from uuid import UUID as _UUID
+
+                test = await bot_selftest.run(session, _UUID(demo["project_id"]), pages, profile.get("language", "ar"))
+                demo["selftest"] = test
+                state["demo_selftest"] = test
+                await audit.log(session, "bot_engineer", f"اختبار 20 سؤال: {test['answered']}/{test['asked']}" + (" ✓" if test["passed"] else ""),
+                                reason="إجابات من صفحات العميل فقط", status="done" if test["passed"] else "revise", run_id=run_id)
+                if not test["passed"]:
+                    await memory.remember(session, f"ديمو {profile['company_name']} أجاب {test['answered']}/{test['asked']} فقط: نحتاج صفحات أكثر أو أوضح قبل العرض",
+                                          kind="demo", role="bot_engineer")
+                    raise RuntimeError("demo_selftest_failed")
+                state["demo"] = demo  # only a demo that passed its self-test can be linked
                 await audit.log(session, "bot_engineer", f"بناء بوت تجريبي من {demo['docs']} صفحة ({demo['chunks']} مقطع معرفة)",
                                 reason="ردود مستندة إلى محتوى الموقع فقط", evidence={"path": demo["path"]}, run_id=run_id)
                 return demo, demo
@@ -170,6 +195,9 @@ async def execute(session_factory, provider: Any, run_id: str) -> None:
                                 run_id=run_id)
                 return p, {"rounds": len(p["quality"]["rounds"]), "score": p["quality"]["score"]}
             p = await _step(session, ex, "designer_critic", "designer", design)
+            if not p["quality"]["passed"]:
+                codes = sorted({(i.get("code") if isinstance(i, dict) else str(i)) for i in p["quality"].get("issues") or []})
+                await memory.remember(session, "عرض توقف عند الناقد بسبب: " + "، ".join(codes[:5]), kind="proposal", role="critic")
             state["proposal_token"] = p["token"]
 
             async def gate():
@@ -183,7 +211,9 @@ async def execute(session_factory, provider: Any, run_id: str) -> None:
                     await audit.log(session, "ceo", "لا قرار مالي مطلوب: أسعار منشورة بلا خصم",
                                     reason="البوابة المالية لم تتوقف", run_id=run_id)
                 return made, {"money_asks": len(made)}
-            asks = await _step(session, ex, "money_gate", "ceo", gate)
+            asks = []
+            if p["quality"]["passed"]:
+                asks = await _step(session, ex, "money_gate", "ceo", gate)
             if asks:
                 status = "awaiting_owner"
             elif not p["quality"]["passed"]:
@@ -297,7 +327,7 @@ async def on_money_decision(session, run_id: Optional[str]) -> None:
     p = dict(ctx.get("proposal") or {})
     if money_gate.REJECTED in statuses:
         ctx["status"], p["shareable"] = "rejected", False
-    elif statuses == {money_gate.APPROVED}:
+    elif len(tasks) == len(ids) and statuses == {money_gate.APPROVED}:
         ok = (p.get("quality") or {}).get("passed")
         ctx["status"], p["shareable"] = ("ready", True) if ok else ("needs_review", False)
     ctx["proposal"] = p

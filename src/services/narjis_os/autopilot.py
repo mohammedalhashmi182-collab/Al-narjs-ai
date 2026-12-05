@@ -29,7 +29,16 @@ logger = get_logger(__name__)
 
 SCHEDULE_NAME = "narjis-os-autopilot"
 SCHEDULE_CRON = "17 * * * *"  # every hour at :17, Asia/Riyadh
-MAX_PER_CYCLE = 3
+MAX_PER_CYCLE = 5  # override with NARJIS_MAX_PER_CYCLE (bounded by free model quotas)
+
+
+def max_per_cycle() -> int:
+    import os
+
+    try:
+        return max(1, min(12, int(os.getenv("NARJIS_MAX_PER_CYCLE", MAX_PER_CYCLE))))
+    except ValueError:
+        return MAX_PER_CYCLE
 MIN_HUNT_GAP = timedelta(minutes=45)
 CYCLE_ACTOR = "narjis-cycle"
 _LOCK = asyncio.Lock()
@@ -68,8 +77,8 @@ async def _record_cycle(session, report: dict) -> None:
     await session.flush()
 
 
-def _mission_need(opp, card_ev: dict) -> str:
-    return f"{opp.title}. {', '.join(card_ev.get('reasons') or [])}"[:400]
+def _mission_need(opp) -> str:
+    return f"{opp.title}. {opp.summary or ''}"[:600]
 
 
 async def _process_lead(session_factory, provider, card_id, report: dict) -> None:
@@ -87,7 +96,7 @@ async def _process_lead(session_factory, provider, card_id, report: dict) -> Non
                         + ("، وفيها بريد منشور" if email else ""), evidence={"opp": ev["opp"], "score": ev.get("score")})
         await s.commit()
         title, summary, reasons = opp.title, opp.summary or "", ev.get("reasons") or []
-        need = _mission_need(opp, ev)
+        need = _mission_need(opp)
 
     run_id = None
     status = "no_site"
@@ -115,7 +124,9 @@ async def _process_lead(session_factory, provider, card_id, report: dict) -> Non
                     proposal_url=f"{outreach.SITE}/proposal/{p['token']}", demo_url=f"{outreach.SITE}{demo['path']}",
                     plan_name=(p.get("offer") or {}).get("plan_name", ""),
                     monthly_sar=int((p.get("offer") or {}).get("monthly_halalas") or 0) // 100 or None)
-        if msg is None and status in ("no_site", "failed"):
+        if opp.source == "hunter:freelancer":
+            msg = outreach.marketplace_draft(title, summary, lang)
+        elif msg is None and status == "no_site":
             msg = outreach.compose(lang=lang, post_url=post_url, reasons=reasons)  # generic reply, our own demo
         ev_changes: dict[str, Any] = {"state": "done", "result": status, "run_id": run_id}
         if msg is not None:
@@ -123,18 +134,24 @@ async def _process_lead(session_factory, provider, card_id, report: dict) -> Non
             ev_changes["message_quality"] = verdict["score"]
             await audit.log(s, "critic", f"مراجعة رسالة التواصل: {verdict['score']}/100" + (" ✓" if verdict["passed"] else ""),
                             reason="، ".join(verdict["issues"]) or "لا ملاحظات", status="done" if verdict["passed"] else "revise")
-            if verdict["passed"] and (card.evidence or {}).get("email"):
+            if verdict["passed"] and msg.get("channel") == "freelancer":
+                ev_changes.update(message=msg, outreach="bid_draft")
+            elif verdict["passed"] and (card.evidence or {}).get("email"):
                 ev_changes.update(message=msg, outreach="ready")
                 report["ready"] += 1
             elif not verdict["passed"]:
                 ev_changes["outreach"] = "skipped"
                 ev_changes["hold"] = "message_failed_quality"
+                from src.services.narjis_os import memory
+
+                await memory.remember(s, "رسالة تواصل توقفت عند الناقد: " + "، ".join(verdict["issues"][:5]),
+                                      kind="outreach", role="critic")
         leads.update(card, **ev_changes)
         await s.commit()
 
 
 async def run_cycle(session_factory, provider: Any = None, *, force_hunt: bool = False, sender=None,
-                    max_leads: int = MAX_PER_CYCLE) -> dict:
+                    max_leads: Optional[int] = None) -> dict:
     """One full pass. Safe to call twice: a second call while one runs returns immediately."""
     from src.models import Decision
     from src.models.orchestration import MarketOpportunity
@@ -173,7 +190,12 @@ async def run_cycle(session_factory, provider: Any = None, *, force_hunt: bool =
                 if str(o.id) not in known:
                     await leads.create(s, o.id, reasons=[], score=None)
             await s.commit()
-            todo = [c.id for c in reversed(await leads.all_cards(s, 300)) if (c.evidence or {}).get("state") == "new"]
+            fresh = [c for c in reversed(await leads.all_cards(s, 300)) if (c.evidence or {}).get("state") == "new"]
+            # Reachable leads first (a published email, then a site to build a demo from), then the best fit.
+            fresh.sort(key=lambda c: (not (c.evidence or {}).get("email"), not (c.evidence or {}).get("site"),
+                                      -int((c.evidence or {}).get("score") or 0)))
+            todo = [c.id for c in fresh]
+        max_leads = max_leads or max_per_cycle()
         for card_id in todo[:max_leads]:
             try:
                 await _process_lead(session_factory, provider, card_id, report)
@@ -235,6 +257,7 @@ async def today(session, now: Optional[datetime] = None) -> dict:
     from src.models import Decision
     from src.models.orchestration import MarketOpportunity
     from src.services.narjis_os import bot_factory
+    from src.services.revenue_radar import revenue_progress
 
     start = leads.riyadh_day_start(now)
     cards = await leads.all_cards(session, 500)
@@ -248,7 +271,7 @@ async def today(session, now: Optional[datetime] = None) -> dict:
         ev = c.evidence or {}
         o = opps.get(UUID(ev["opp"])) if ev.get("opp") else None
         return {"opp": ev.get("opp"), "title": (o.title if o else "—"), "url": (o.url if o else None),
-                "score": ev.get("score"), "has_site": bool(ev.get("site")), "has_email": bool(ev.get("email")),
+                "score": ev.get("score"), "budget": ev.get("budget"), "has_site": bool(ev.get("site")), "has_email": bool(ev.get("email")),
                 "state": ev.get("state"), "result": ev.get("result"), "outreach": ev.get("outreach"),
                 "hold": ev.get("hold"), "run_id": ev.get("run_id")}
 
@@ -259,11 +282,12 @@ async def today(session, now: Optional[datetime] = None) -> dict:
     ready = []
     for c in cards:
         ev = c.evidence or {}
-        if ev.get("outreach") == "ready":
+        if ev.get("outreach") in ("ready", "bid_draft"):
             msg = ev.get("message") or {}
             ready.append({**item(c), "email": ev.get("email"), "subject": msg.get("subject"), "body": msg.get("body"),
-                          "quality": ev.get("message_quality")})
-    sent = [{**item(c), "to": _mask((c.evidence or {}).get("email", "")), "sent_at": (c.evidence or {}).get("sent_at")}
+                          "quality": ev.get("message_quality"), "channel": msg.get("channel", "email")})
+    sent = [{**item(c), "to": "Freelancer" if ((c.evidence or {}).get("message") or {}).get("channel") == "freelancer"
+             else _mask((c.evidence or {}).get("email", "")), "sent_at": (c.evidence or {}).get("sent_at")}
             for c in cards if (c.evidence or {}).get("outreach") in ("sent", "sent_manual")
             and leads.is_today((c.evidence or {}).get("sent_at"), now)]
     runs = [r for r in await orchestrator.runs(session, limit=60) if leads.is_today(r.get("created_at"), now)]
@@ -272,12 +296,13 @@ async def today(session, now: Optional[datetime] = None) -> dict:
                                     .order_by(Decision.created_at.desc()).limit(48))).scalars().all()
     last = await last_cycle(session)
     return {
+        "revenue": await revenue_progress(session, now or datetime.now(UTC)),
         "cycles_today": len(cycles), "last_cycle": last, "next_run": next_run(now),
         "schedule": {"cron": SCHEDULE_CRON, "timezone": "Asia/Riyadh", "every": "كل ساعة (الدقيقة 17)"},
         "leads": new_leads, "demos": demos,
         "proposals": [r for r in runs if r.get("proposal_path")],
         "sent": sent, "ready_to_send": ready,
         "counts": {"leads": len(new_leads), "demos": len(demos), "proposals": len([r for r in runs if r.get("proposal_path")]),
-                   "sent": len(sent), "ready_to_send": len(ready), "daily_cap": outreach.DAILY_CAP},
+                   "sent": len(sent), "ready_to_send": len(ready), "daily_cap": outreach.daily_cap()},
         "outreach": outreach.status(),
     }
