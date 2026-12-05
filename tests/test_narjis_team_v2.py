@@ -55,6 +55,9 @@ def test_job_boards_count_as_buyers_but_sellers_do_not():
                             time.time())
     assert hunter.score(job)[0] >= hunter.QUALIFY_AT
     assert hunter.score(seller)[0] < hunter.QUALIFY_AT
+    marketing = hunter.Finding("remotive", "3", "Serval: Senior Field Marketing Manager",
+                               "drive pipeline with marketing automation, crm and ai agent tooling", "https://z.example", time.time())
+    assert hunter.score(marketing)[0] < hunter.QUALIFY_AT  # live false positive on 5 Dec, fixed
 
 
 async def test_x_ingest_dedupes_and_qualifies(maker):

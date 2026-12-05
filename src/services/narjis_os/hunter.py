@@ -169,7 +169,11 @@ def score(f: Finding, now: Optional[float] = None) -> tuple[int, list[str]]:
         # This adapter only returns active, open buyer projects.
         intent = 30
     elif by_nature:
-        intent = max(intent, 20)  # a job/project post is a request to hire, but less direct than a project brief
+        # A job post is a request to hire, but only when the ROLE itself is what we build (not a marketing
+        # manager whose description mentions automation).
+        if not any(term in f.title.lower() for term in _AI_TITLE):
+            return min(QUALIFY_AT - 1, min(service, 30)), reasons[:6]
+        intent = max(intent, 20)
     # A recent discussion or a seller advertising services is not a buying request.
     buyer = by_nature or _BUYER.search(low)
     if not buyer or negative or not f.created_ts or not 0 <= age_days <= THREAD_MAX_AGE_DAYS:
@@ -336,6 +340,8 @@ async def fetch_reddit(client: httpx.AsyncClient) -> list[Finding]:
     return out[:MAX_PER_SOURCE * 2]
 
 
+_AI_TITLE = ("chatbot", "chat bot", "conversational", "ai agent", "agentic", "llm", "automation", "whatsapp", "voice agent",
+             "rag", "genai", "ai engineer", "ai developer", "bot ")
 _AI_JOB = ("chatbot", "chat bot", "conversational", "ai agent", "llm", "automation", "whatsapp", "customer support ai", "rag")
 
 
