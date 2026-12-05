@@ -29,11 +29,11 @@ def riyadh_day_start(now: Optional[datetime] = None) -> datetime:
 
 
 async def create(session, opportunity_id, *, email: str = "", site: str = "", reasons: Optional[list] = None,
-                 score: Optional[int] = None):
+                 score: Optional[int] = None, budget: Optional[dict] = None):
     from src.models import Decision
 
     ev = {"opp": str(opportunity_id), "state": "new", "outreach": "none", "email": (email or "")[:120],
-          "site": (site or "")[:300], "reasons": list(reasons or [])[:6], "score": score}
+          "site": (site or "")[:300], "reasons": list(reasons or [])[:6], "score": score, "budget": budget}
     row = Decision(id=uuid4(), decision=f"lead:{opportunity_id}", reason=None, evidence=ev, actor=ACTOR, status="lead")
     session.add(row)
     await session.flush()
