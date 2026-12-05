@@ -58,9 +58,12 @@ async def owner_os_page(request: Request):
 
 @router.get("/api/owner/os/overview", dependencies=[Depends(require_owner)])
 async def owner_os_overview(request: Request):
-    from src.services.narjis_os import audit, autopilot, bot_factory, hunter, llm, memory, money_gate, orchestrator, team
+    from src.services.narjis_os import (audit, autopilot, bot_factory, hunter, llm, marketplace_services,
+                                        memory, money_gate, orchestrator, team)
 
     async with _factory(request)() as session:
+        await marketplace_services.close_answered_price_asks(session)
+        await session.commit()
         data = {
             "team": team.team(),
             "teams": team.teams(),
