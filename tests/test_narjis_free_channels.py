@@ -351,3 +351,98 @@ async def test_a_preferred_only_rejection_from_the_api_is_skipped_never_retried(
         await s.commit()
         assert r["placed"] == 0 and r["skipped"] == 1 and not r["error"]
         assert (await leads.all_cards(s))[0].evidence["hold"] == "bid_fit:preferred_only"
+
+
+# ------------------------------------------------------------------ free tools wired from the owner's list
+def test_freelancer_token_is_read_from_FREELANCER_API_TOKEN_or_the_older_name(monkeypatch):
+    monkeypatch.delenv("FREELANCER_API_TOKEN", raising=False)
+    monkeypatch.delenv("FREELANCER_OAUTH_TOKEN", raising=False)
+    assert freelancer_bid.token() == ""
+    monkeypatch.setenv("FREELANCER_OAUTH_TOKEN", "old")
+    assert freelancer_bid.token() == "old"
+    monkeypatch.setenv("FREELANCER_API_TOKEN", "new")
+    assert freelancer_bid.token() == "new"
+
+
+def test_email_goes_through_the_gmail_api_when_only_google_oauth_is_set(monkeypatch):
+    from src.config.settings import settings
+    from src.services import email_service
+
+    monkeypatch.setattr(settings, "smtp_username", "")
+    monkeypatch.setattr(settings, "smtp_password", "")
+    monkeypatch.setattr(settings, "brevo_api_key", "")
+    for k in ("CLIENT_ID", "CLIENT_SECRET", "REFRESH_TOKEN"):
+        monkeypatch.setenv("GOOGLE_OAUTH_" + k, "x")
+    assert email_service.is_configured() and email_service._uses_gmail_api()
+    calls = []
+
+    class R:
+        def __init__(self, data):
+            self.data = data
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self.data
+
+    def fake_post(url, **kw):
+        calls.append((url, kw))
+        return R({"access_token": "at"} if "oauth2" in url else {"id": "m1"})
+
+    monkeypatch.setattr(email_service.httpx, "post", fake_post)
+    msg = email_service._build_message("a@b.example", "Subj", "Body")
+    email_service._send_sync(msg, "a@b.example", "Subj", "Body", None)
+    assert calls[0][0].startswith("https://oauth2.googleapis.com/") and calls[1][0].endswith("/users/me/messages/send")
+    assert calls[1][1]["headers"]["Authorization"] == "Bearer at" and "raw" in calls[1][1]["json"]
+
+
+async def test_telegram_channel_post_uses_the_bot_api_and_needs_both_vars(monkeypatch):
+    from src.services import social_publisher
+
+    monkeypatch.delenv("TELEGRAM_CHANNEL_ID", raising=False)
+    assert (await social_publisher.publish_to_telegram("hi"))["error"] == "telegram_not_configured"
+    monkeypatch.setenv("TELEGRAM_TOKEN", "t0k")
+    monkeypatch.setenv("TELEGRAM_CHANNEL_ID", "@alnarjis")
+    seen = {}
+
+    def handler(request):
+        seen["url"], seen["body"] = str(request.url), json.loads(request.content)
+        return httpx.Response(200, json={"ok": True, "result": {"message_id": 7}})
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(social_publisher.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler)))
+    r = await social_publisher.publish_to_telegram("post", "https://alnarjisai.com")
+    assert r["success"] and seen["url"] == "https://api.telegram.org/bott0k/sendMessage" and seen["body"]["chat_id"] == "@alnarjis"
+
+
+async def test_cross_post_publishes_one_due_checked_post_a_day_per_configured_channel(maker, monkeypatch):
+    from src.services import social_agent
+
+    for k in ("FB_PAGE_ID", "FB_PAGE_TOKEN", "TELEGRAM_TOKEN", "TELEGRAM_CHANNEL_ID"):
+        monkeypatch.delenv(k, raising=False)
+    async with maker() as s:
+        assert (await social_agent.cross_post(s))["posted"] == []  # nothing connected: nothing happens
+    monkeypatch.setenv("TELEGRAM_TOKEN", "t")
+    monkeypatch.setenv("TELEGRAM_CHANNEL_ID", "@c")
+    sent = []
+
+    async def tg(text, link=None):
+        sent.append(text)
+        return {"success": True, "id": "1"}
+
+    from datetime import timedelta
+
+    later = datetime.now(UTC) + timedelta(days=8)  # any week: some drafts are due by then
+    async with maker() as s:
+        first = await social_agent.cross_post(s, now=later, publishers={"telegram": tg})
+        again = await social_agent.cross_post(s, now=later, publishers={"telegram": tg})
+        await s.commit()
+    assert [p["channel"] for p in first["posted"]] == ["telegram"] and again["posted"] == [] and len(sent) == 1
+    assert "790" in sent[0] or "alnarjisai.com" in sent[0]
+
+
+def test_status_reports_tools_by_name_only(monkeypatch):
+    monkeypatch.setenv("NARJIS_RSS_FEEDS", "https://www.google.com/alerts/feeds/1/2,https://x.example/f")
+    t = outreach.status()["tools"]
+    assert t["rss_feeds"] == 2 and "email" in t and isinstance(t["social_channels"], list)
