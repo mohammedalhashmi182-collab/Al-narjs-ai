@@ -44,9 +44,18 @@ SCOPE_OUT = (
     ("custom_workflow_tool", r"\b(n8n|zapier|make\.com|json\s+workflow|workflow\s+json|airtable\s+automation)\b"),
     ("source_code_delivery", r"\b(self.?hosted|source\s+code|on\s+our\s+server|on.premise|github\s+repo)\b"),
     ("scraping_or_data", r"\b(scraper|web\s+scraping|data\s+entry|lead\s+list|email\s+list)\b"),
+    # A person to hire, not a bot to build (live 5 Dec: a human support-agent role got a bid).
+    ("human_role", r"\b(representative|full.?time|part.?time|per\s+hour|shifts?|night\s+shift|native\s+speaker|"
+                   r"(customer\s+(support|service)|support|sales|chat)\s+(agent|rep|specialist|executive|staff)s?\b(?!.{0,20}\b(bot|ai)\b)|"
+                   r"(human|real\s+person|live\s+agent)|virtual\s+assistant\s+(needed|wanted|to\s+help)|cold\s+email(ing)?)\b"),
+    # Custom software products (matching engines, SaaS, CRMs, dashboards) are not our packaged bot.
+    ("custom_software", r"\b(saas|crm\s+(development|system)|dashboard|matching\s+(software|engine|system|algorithm)|"
+                        r"property\s+matching|marketplace\s+platform|erp|desktop\s+app|software\s+development|mvp)\b"),
 )
-SCOPE_IN = re.compile(r"chat\s*bot|chat\s+automation|faq|whats\s*app|customer\s+(support|service)|support\s+bot|reply\s+bot|"
-                      r"lead\s+capture|appointment|booking|ai\s+assistant|virtual\s+assistant|بوت|شات|واتساب|خدمة العملاء|chatbot", re.I)
+# In scope only when the post asks for a BOT/AI that does the work, not for a person.
+SCOPE_IN = re.compile(r"chat\s*bot|chat\s+automation|whats\s*app\s+(bot|automation|ai|api)|support\s+bot|reply\s+bot|"
+                      r"ai\s+(assistant|agent|receptionist|customer\s+(support|service))|(faq|booking|appointment|lead\s+capture)\s+bot|"
+                      r"auto.?repl(y|ies)|بوت|شات\s*بوت|رد\s+آلي|chatbot", re.I)
 
 
 def token() -> str:
@@ -91,9 +100,15 @@ def project_id_of(url: str) -> Optional[int]:
     return int(m.group(1)) if m else None
 
 
-def out_of_scope(text: str) -> Optional[str]:
+_BOT_ASK = re.compile(r"\b(ai|bot|chatbot|automated|automation)\s+(customer\s+)?(support|service|sales|chat)?\s*(agent|assistant|rep)", re.I)
+
+
+def out_of_scope(text: str, relax=frozenset()) -> Optional[str]:
     for tag, pattern in SCOPE_OUT:
-        if re.search(pattern, text or "", re.I):
+        if tag in relax:
+            continue
+        probe = _BOT_ASK.sub(" ", text or "") if tag == "human_role" else (text or "")
+        if re.search(pattern, probe, re.I):
             return tag
     return None
 
@@ -125,15 +140,25 @@ def assess(project: dict) -> dict[str, Any]:
     if project.get("type") == "hourly":
         reasons.append("hourly_no_catalog_rate")
     text = f"{project.get('title') or ''}\n{project.get('description') or project.get('preview_description') or ''}"
-    tag = out_of_scope(text)
+    from src.services.narjis_os import marketplace_services as ms
+
+    chatbot = bool(SCOPE_IN.search(text))
+    line = None if chatbot else ms.detect(text)
+    tag = out_of_scope(text, relax=ms.LINES[line]["relax"] if line else frozenset())
     if tag:
         reasons.append(f"out_of_scope:{tag}")
     amount, code, rate = price_in(project)
+    if line:
+        sar_price = ms.price_sar(line)
+        if sar_price is None:
+            reasons.append(f"needs_price:{line}")
+        else:
+            amount = math.ceil(sar_price / SAR_PER_USD / rate - 1e-9)
     budget = project.get("budget") or {}
     bmax, bmin = budget.get("maximum"), budget.get("minimum")
     if project.get("type") != "hourly" and bmax is not None and float(bmax) < amount:
         reasons.append("under_price")
-    in_scope = bool(SCOPE_IN.search(text))
+    in_scope = chatbot or bool(line)
     bids = int(((project.get("bid_stats") or {}).get("bid_count")) or 0)
     fit = 0
     fit += 45 if in_scope else 0
@@ -145,7 +170,7 @@ def assess(project: dict) -> dict[str, Any]:
     elif fit < MIN_FIT:
         reasons.append("weak_fit")
     return {"ok": not reasons, "reasons": reasons, "fit": fit, "amount": amount, "currency": code, "rate": rate,
-            "period": PERIOD_DAYS, "bids": bids, "budget_min": bmin, "budget_max": bmax,
+            "period": ms.LINES[line]["period"] if line else PERIOD_DAYS, "service": line or "chatbot", "bids": bids, "budget_min": bmin, "budget_max": bmax,
             "type": project.get("type"), "lang": project.get("language") or "en"}
 
 
@@ -163,6 +188,12 @@ def compose(project: dict, fit: dict) -> dict:
     ig = bool(re.search(r"instagram|انستغرام|إنستغرام", text, re.I))
     amount, code = fit["amount"], fit["currency"]
     lang = fit["lang"] if fit["lang"] in ("en", "ar", "es") else "en"
+    if fit.get("service") not in (None, "chatbot"):
+        from src.services.narjis_os import marketplace_services as ms
+
+        lines = ms.compose(fit["service"], title, amount, code, "ar" if lang == "ar" else "en")
+        body = "\n".join(lines)
+        return {"subject": title, "body": body, "lang": lang, "channel": "freelancer", "personal": False, "service": fit["service"]}
     if lang == "ar":
         lines = ["السلام عليكم،", "",
                  f"قرأت طلبكم «{title}». أنا محمد من النرجس للذكاء الاصطناعي في الرياض، وأقدّم فقط ما نقدّمه فعلاً بأسعار منشورة.", "",
@@ -264,6 +295,18 @@ async def place_bid(client: httpx.AsyncClient, tok: str, *, bidder_id: int, proj
 
 
 # ------------------------------------------------------------------ queue
+async def _ask_price(session, line: str) -> None:
+    from src.services.narjis_os import marketplace_services as ms
+    from src.services.narjis_os import money_gate
+
+    title = f"سعر خدمة Freelancer: {ms.LINES[line]['name_ar']}"
+    if any(q.get("title") == title for q in await money_gate.queue(session, include_decided=False)):
+        return
+    await money_gate.request(session, kind="custom_price", title=title,
+                             detail=(f"فيه مشاريع على Freelancer تناسب «{ms.LINES[line]['name_ar']}». حدّد سعر البداية بالريال في "
+                                     f"{ms.LINES[line]['env']} على Render، والفريق يقدّم عليها تلقائياً بعدها. لا نخترع سعراً."))
+
+
 async def placed_today(session, now: Optional[datetime] = None) -> int:
     return sum(1 for c in await leads.all_cards(session, 500)
                if (c.evidence or {}).get("outreach") == "bid_placed" and leads.is_today((c.evidence or {}).get("sent_at"), now))
@@ -302,6 +345,14 @@ async def process_queue(session, opps: dict, *, now: Optional[datetime] = None, 
                 continue
             fit = assess(project)
             msg = compose(project, fit)
+            priced = [r for r in fit["reasons"] if r.startswith("needs_price:")]
+            if priced and len(priced) == len(fit["reasons"]):
+                # Fits a marketplace line whose price the owner has not set yet: wait, ask him once (money).
+                leads.update(card, hold=priced[0], message=msg, bid={k: fit.get(k) for k in ("fit", "service", "budget_min", "budget_max")})
+                await _ask_price(session, priced[0].split(":", 1)[1])
+                _count_reason(res, priced[0])
+                res["queued"] += 1
+                continue
             if not fit["ok"]:
                 hold = "bid_fit:" + ",".join(fit["reasons"])
                 leads.update(card, outreach="skipped", hold=hold, bid={k: fit[k] for k in

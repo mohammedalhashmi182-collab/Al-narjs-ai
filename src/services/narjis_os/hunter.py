@@ -63,6 +63,10 @@ HUNT_QUERIES = _dedupe_terms((
     "chatbot", "whatsapp bot", "AI agent", "AI customer support", "automation",
     "بوت", "واتساب", "خدمة العملاء",
 ))
+# Freelancer also searches the marketplace-only income lines (store, Arabic content, ads with a Saudi voice).
+from src.services.narjis_os import marketplace_services as _ms  # noqa: E402
+
+FREELANCER_QUERIES = _dedupe_terms((*HUNT_QUERIES, *_ms.queries()))
 QUERY_FAIL_STREAK = 3  # stop a source after this many failures in a row
 FREELANCER_PER_QUERY = 15
 FREELANCER_MAX = 80
@@ -217,6 +221,12 @@ def score(f: Finding, now: Optional[float] = None) -> tuple[int, list[str]]:
     if f.source == "freelancer":
         # This adapter only returns active, open buyer projects.
         intent = 30
+        from src.services.narjis_os import marketplace_services
+
+        line = marketplace_services.detect(f"{f.title}\n{f.text}")
+        if line:  # marketplace-only income lines (store, Arabic content, ads with a Saudi voice)
+            service = max(service, 40)
+            reasons.append("line:" + line)
     elif by_nature:
         # A job post is a request to hire, but only when the ROLE itself is what we build (not a marketing
         # manager whose description mentions automation).
@@ -356,7 +366,7 @@ async def fetch_freelancer(client: httpx.AsyncClient) -> list[Finding]:
                 rows.append(row)
         return rows
 
-    buckets = await _query_loop(HUNT_QUERIES, one, fail_as="freelancer_search_unavailable")
+    buckets = await _query_loop(FREELANCER_QUERIES, one, fail_as="freelancer_search_unavailable")
     return _interleave(buckets, FREELANCER_MAX)
 
 

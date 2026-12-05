@@ -442,14 +442,18 @@ async def today(session, now: Optional[datetime] = None) -> dict:
                                     .order_by(Decision.created_at.desc()).limit(48))).scalars().all()
     last = await last_cycle(session)
     hunt_today = _hunt_today(cycles)
+    from src.services.narjis_os import command, marketplace_services
+
+    revenue = await revenue_progress(session, now or datetime.now(UTC))
     return {
-        "revenue": await revenue_progress(session, now or datetime.now(UTC)),
+        "revenue": revenue, "target_plan": command.target_plan(revenue),
         "cycles_today": len(cycles), "last_cycle": last, "next_run": next_run(now),
         "schedule": {"cron": SCHEDULE_CRON, "timezone": "Asia/Riyadh", "every": "كل ساعة (الدقيقة 17)"},
         "leads": new_leads, "demos": demos,
         "proposals": [r for r in runs if r.get("proposal_path")],
         "sent": sent, "ready_to_send": ready,
         "freelancer": {"placed": bids[:20], "queue": queue, "skipped": bid_skipped,
+                       "lines": marketplace_services.status(),
                        "token": bool(freelancer_bid.token()), "max_per_day": freelancer_bid.max_per_day(),
                        "placed_today": len([b for b in bids if leads.is_today(b.get("sent_at"), now)])},
         "counts": {"leads": len(new_leads), "demos": len(demos), "proposals": len([r for r in runs if r.get("proposal_path")]),
