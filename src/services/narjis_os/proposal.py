@@ -35,7 +35,9 @@ _HYPE = re.compile(r"الأفضل في العالم|رقم\s*(?:1|١|واحد)\s
 _LEGACY = re.compile(r"karma\s*ai", re.I)
 _AR = re.compile(r"[\u0600-\u06FF]")
 BLOCKING = {"invented_price", "offer_not_catalog", "unbuilt_feature", "store_write_claim", "legacy_domain",
-            "roi_unlabelled", "placeholder_or_empty", "unsupported_claim", "missing_client"}
+            "roi_unlabelled", "placeholder_or_empty", "unsupported_claim", "missing_client", "no_demo",
+            "observation_without_evidence", "no_observations", "wrong_language",
+            "discount_or_free_offer", "invented_testimonial_or_count", "unsolicited_whatsapp", "off_palette"}
 
 
 def _sar(halalas: int) -> float:
@@ -133,8 +135,7 @@ def _steps(lang: str, has_demo: bool) -> list[str]:
 
 def draft(profile: dict, *, demo_url: Optional[str], roi_inputs: Optional[dict] = None,
           discount_percent: float = 0.0, lang: Optional[str] = None, sample: bool = False) -> dict:
-    lang = lang or ("en" if profile.get("language") == "en" and profile.get("country") not in
-                    ("السعودية", "الإمارات", "الكويت", "قطر", "البحرين", "عُمان") else "ar")
+    lang = lang or ("en" if profile.get("language") == "en" else "ar")
     plan = plan_for_volume(profile.get("plan") or "bidaya", (roi_inputs or {}).get("monthly_inquiries")
                            and int(float((roi_inputs or {}).get("monthly_inquiries"))))
     offer = build_offer(plan, int(profile.get("addons") or 0), discount_percent=discount_percent)
@@ -143,11 +144,11 @@ def draft(profile: dict, *, demo_url: Optional[str], roi_inputs: Optional[dict] 
     if lang == "en":
         headline = f"A reply agent built from {name}'s own content"
         summary = (f"We read {profile.get('pages_read', 0)} public pages of {name}. "
-                   "This proposal shows what we observed, a demo built from your content, and a published plan to run it.")
+                   "Here are the pages we reviewed and the plan we recommend.")
     else:
         headline = f"وكيل ردود ذكي مبني من محتوى {name} نفسه"
         summary = (f"قرأنا {profile.get('pages_read', 0)} صفحة عامة من موقع {name}. "
-                   "في هذا العرض: ما لاحظناه بالدليل، ونسخة تجريبية مبنية من محتواكم، وباقة منشورة لتشغيلها.")
+                   "جمعنا الملاحظات من صفحاتكم وأرفقنا الباقة المقترحة.")
     now = datetime.now(UTC)
     return {
         "token": secrets.token_urlsafe(12), "lang": lang, "sample": sample,
@@ -160,7 +161,7 @@ def draft(profile: dict, *, demo_url: Optional[str], roi_inputs: Optional[dict] 
         "offer": offer, "roi": compute_roi(roi_inputs or {}, offer, profile.get("currency")),
         "demo_url": demo_url,
         "cta": {"voice": f"{SITE}/{'en' if lang == 'en' else 'ar'}/voice", "email": SUPPORT_EMAIL,
-                "contact": CONTACT_PAGE, "checkout": offer["checkout_url"]},
+                "contact": f"{SITE}/{lang}/contact", "checkout": offer["checkout_url"]},
         "created_at": now.isoformat(), "valid_until": (now + timedelta(days=VALID_DAYS)).date().isoformat(),
     }
 
@@ -186,6 +187,8 @@ def critique(p: dict) -> dict:
     if not (p.get("client") or {}).get("name"):
         score -= 20
         issues.append({"code": "missing_client"})
+    if not p.get("observations"):
+        issues.append({"code": "no_observations"})
     if len(p.get("observations") or []) < 2:
         score -= 8
         issues.append({"code": "few_observations"})
@@ -216,7 +219,9 @@ def critique(p: dict) -> dict:
     if len(p.get("summary") or "") > 600:
         score -= 5
         issues.append({"code": "summary_long"})
-    if p.get("lang") == "ar" and not _AR.search(p.get("summary") or ""):
+    summary = p.get("summary") or ""
+    if ((p.get("lang") == "ar" and not _AR.search(summary))
+            or (p.get("lang") == "en" and not re.search(r"[A-Za-z]{2,}", summary))):
         score -= 10
         issues.append({"code": "wrong_language"})
     if not (p.get("cta") or {}).get("email") or not (p.get("cta") or {}).get("voice"):
@@ -225,6 +230,19 @@ def critique(p: dict) -> dict:
     if not p.get("demo_url"):
         score -= 3
         issues.append({"code": "no_demo"})
+    from src.services.narjis_os import critic
+
+    try:
+        page = render_html(p)
+    except Exception:  # noqa: BLE001 - the text rules still run
+        page = ""
+    for code in critic.review("proposal", body, html=page):
+        if code == "legacy_domain" and any(i["code"] == "legacy_domain" for i in issues):
+            continue
+        if code == "discount_or_free_offer" and float(offer.get("discount_percent") or 0) > 0:
+            continue  # an explicit discount already waits for the owner at the money gate
+        score -= 30
+        issues.append({"code": code})
     score = max(0, score)
     blocking = [i["code"] for i in issues if i["code"] in BLOCKING]
     return {"score": score, "issues": issues, "blocking": blocking,
@@ -267,7 +285,7 @@ async def _model_polish(p: dict, provider: Any, feedback: list[str]) -> Optional
               "sentences for this client. No price, number or promised result that is not in the facts. "
               "Return JSON only: {\"summary\": \"...\"}")
     facts = {"client": p["client"]["name"], "business": p.get("business"), "observations":
-             [o["title"] for o in p.get("observations", [])], "plan": p["offer"]["plan_name"],
+             [o["title"] for o in p.get("observations", [])], "plan": p["offer"]["plan_name" if ar else "plan_name_en"],
              "demo": bool(p.get("demo_url")), "critic_feedback": feedback}
     text, _meta = await llm.ask(provider, system, str(facts), max_tokens=350)
     data = llm.parse_json(text)

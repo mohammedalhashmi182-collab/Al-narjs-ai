@@ -106,7 +106,7 @@ async def purge(session, now: Optional[datetime] = None) -> int:
 
 
 async def build(session, *, company_name: str, source_url: str, pages: list[Page], run_id: Optional[str] = None,
-                slug: Optional[str] = None) -> dict:
+                slug: Optional[str] = None, lang: str = "ar") -> dict:
     """Create the demo bot. Returns {slug, path, docs, chunks}."""
     from src.models import ClientProject
     from src.models.agent_tools import KnowledgeDoc
@@ -120,7 +120,7 @@ async def build(session, *, company_name: str, source_url: str, pages: list[Page
     if count >= MAX_DEMOS:
         raise ValueError("demo_limit")
     slug = slug or make_slug(company_name if re.search(r"[A-Za-z]", company_name or "") else source_url.split("//")[-1])
-    meta = {"factory": True, "v": BUILDER_VERSION, "slug": slug, "company": company_name[:80], "source_url": source_url[:300],
+    meta = {"factory": True, "lang": lang, "v": BUILDER_VERSION, "slug": slug, "company": company_name[:80], "source_url": source_url[:300],
             "pages": [p.url for p in pages][:12], "created_at": datetime.now(UTC).isoformat(), "run_id": run_id}
     project = ClientProject(client_name=f"تجربة: {company_name}"[:255], phone="demo", email=_email(slug),
                             package="bidaya", status="demo", reply_mode="review",
@@ -138,7 +138,11 @@ async def build(session, *, company_name: str, source_url: str, pages: list[Page
         await session.flush()
         chunks += await store.index_doc(session, doc)
         docs += 1
-    return {"slug": slug, "path": f"/demo/bot/{slug}", "docs": docs, "chunks": chunks}
+    if not docs or not chunks:
+        await session.delete(project)
+        await session.flush()
+        raise ValueError("empty_knowledge_base")
+    return {"slug": slug, "path": f"/demo/bot/{slug}", "docs": docs, "chunks": chunks, "project_id": str(project.id)}
 
 
 async def get_demo(session, slug: str):
@@ -161,10 +165,11 @@ async def get_demo(session, slug: str):
 
 def info(project) -> dict:
     meta = meta_of(project)
-    return {"slug": meta.get("slug"), "company": meta.get("company") or project.client_name,
+    english = meta.get("lang") == "en"
+    return {"lang": "en" if english else "ar", "slug": meta.get("slug"), "company": meta.get("company") or project.client_name,
             "source_url": meta.get("source_url"), "pages": len(meta.get("pages") or []),
-            "created_at": meta.get("created_at"), "label": LABEL,
-            "examples": ["وش خدماتكم؟", "كيف أتواصل معكم؟", "وين موقعكم؟"]}
+            "created_at": meta.get("created_at"), "label": ("Demo built from your public pages." if english else LABEL),
+            "examples": ["What services do you offer?", "How can I contact you?", "Where are you located?"] if english else ["وش خدماتكم؟", "كيف أتواصل معكم؟", "وين موقعكم؟"]}
 
 
 def _wants_payment(text: str) -> bool:
@@ -271,23 +276,26 @@ async def chat(session, project, text: str) -> dict:
     text = (text or "").strip()[:MAX_TEXT]
     if not text:
         return {"reply": "", "kind": "empty", "demo": True, "label": LABEL}
+    english = bool(re.search(r"[A-Za-z]", text)) and not re.search(r"[؀-ۿ]", text)
+    missing = (f"I could not find that information on {name}'s public pages. Your team can confirm it."
+               if english else NOT_FOUND.format(name=name))
     if _wants_payment(text):
-        return {"reply": PAYMENT_REPLY.format(name=name), "kind": "demo_no_payment", "demo": True, "label": LABEL}
+        return {"reply": ("This is a demo. Your team handles payments and bookings." if english else PAYMENT_REPLY.format(name=name)), "kind": "demo_no_payment", "demo": True, "label": LABEL}
     hits = await store.retrieve(session, text, project_id=project.id, k=4)
     allow_llm = os.getenv("NARJIS_DEMO_LLM", "1") != "0"
     # A client's demo must never pitch Al Narjis; our own self-demo is allowed to talk about itself.
     guard = None if is_self_demo(meta) else tenant_reply.contains_pitch
-    ans = await generate.answer(text, hits, name=name, allow_llm=allow_llm, guard=guard)
+    ans = await generate.answer(text, hits, name=name, allow_llm=allow_llm, guard=guard, language="en" if english else "ar")
     reply, kind = ans.text, ans.source
     if kind == "extractive":  # the model was off or its draft was rejected: quote only the relevant lines
         reply = focused_extract(text, hits) or reply
-    if not reply:
+    if not reply and ans.handoff != "no_answer":
         reply = _lexical_fallback(hits)
         kind = "extractive" if reply else "not_found"
     if not reply:
-        reply = NOT_FOUND.format(name=name)
+        reply = missing
     if guard is not None and guard(reply):
-        reply, kind = NOT_FOUND.format(name=name), "guarded"
+        reply, kind = missing, "guarded"
     return {"reply": reply, "kind": kind, "demo": True, "label": LABEL,
             "sources": [h.get("title") for h in hits[:2]] if kind in ("llm", "extractive") else []}
 
