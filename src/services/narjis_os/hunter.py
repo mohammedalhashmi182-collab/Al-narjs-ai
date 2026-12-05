@@ -4,7 +4,7 @@ Sources are free, keyless public APIs (no paid account, no scraping behind a
 login). Each is optional and listed in ``NARJIS_HUNTER_SOURCES``
 (default ``freelancer,hn_freelance,hn``; ``remoteok`` and ``reddit`` can be added):
 
-* ``freelancer`` - active public buyer projects, with applications kept on the marketplace
+* ``freelancer`` - active public buyer projects for every hunt query, deduped by project id
 * ``hn_freelance`` - the monthly "Ask HN: Freelancer? Seeking freelancer?" thread: people
   who publicly ask for work to be done and leave a contact (best fit, default)
 * ``hn``       - Hacker News via the Algolia search API (comments and stories)
@@ -26,6 +26,7 @@ import re
 import time
 from dataclasses import dataclass
 from typing import Optional
+from urllib.parse import quote
 
 import httpx
 
@@ -40,6 +41,30 @@ POLITE_GAP = 1.0  # seconds between requests to one source
 DEFAULT_SOURCES = "freelancer,hn_freelance,hn,reddit,remoteok,remotive,jobicy,wwr,mastodon,rss"
 QUERIES = ("chatbot developer", "whatsapp bot", "AI customer support", "AI automation agency",
            "need a chatbot", "AI agent for my business")
+
+
+def _dedupe_terms(terms: tuple[str, ...]) -> tuple[str, ...]:
+    seen: set[str] = set()
+    out: list[str] = []
+    for term in terms:
+        key = term.casefold().strip()
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        out.append(term.strip())
+    return tuple(out)
+
+
+# Free public search only. Historical English queries, the short product phrases,
+# and the Arabic terms already scored in SERVICE_TERMS.
+HUNT_QUERIES = _dedupe_terms((
+    *QUERIES,
+    "chatbot", "whatsapp bot", "AI agent", "AI customer support", "automation",
+    "بوت", "واتساب", "خدمة العملاء",
+))
+QUERY_FAIL_STREAK = 3  # stop a source after this many failures in a row
+FREELANCER_PER_QUERY = 15
+FREELANCER_MAX = 80
 SERVICE_TERMS = {
     "chatbot": 18, "chat bot": 18, "whatsapp": 16, "customer support": 14, "customer service": 14,
     "ai agent": 14, "automation": 10, "automate": 10, "shopify": 8, "woocommerce": 8, "ecommerce": 6,
@@ -195,14 +220,67 @@ async def _json(client: httpx.AsyncClient, url: str, params: Optional[dict] = No
     return r.json()
 
 
-async def fetch_hn(client: httpx.AsyncClient) -> list[Finding]:
+def _or_query(terms: tuple[str, ...]) -> str:
+    parts = [term if re.fullmatch(r"[A-Za-z0-9]+", term) else f'"{term}"' for term in terms]
+    return " OR ".join(parts)
+
+
+def _query_groups(terms: tuple[str, ...], size: int = 4) -> tuple[str, ...]:
+    return tuple(_or_query(terms[i:i + size]) for i in range(0, len(terms), size))
+
+
+def _interleave(buckets: list[list[Finding]], limit: int) -> list[Finding]:
+    """Take hits in query order so a busy first query cannot crowd out the rest. Deduped by ext_id."""
+    pending = [list(bucket) for bucket in buckets]
+    seen: set[str] = set()
     out: list[Finding] = []
+    while len(out) < limit and any(pending):
+        for bucket in pending:
+            if len(out) >= limit or not bucket:
+                continue
+            item = bucket.pop(0)
+            if not item.ext_id or item.ext_id in seen:
+                continue
+            seen.add(item.ext_id)
+            out.append(item)
+    return out
+
+
+async def _query_loop(queries: tuple[str, ...], fetch, *, fail_as: str) -> list[list]:
+    """One polite request per query. Three failures in a row stop the source; a later success resets that streak."""
+    buckets: list[list] = []
+    successes = 0
+    errors = 0
+    streak = 0
+    for i, query in enumerate(queries):
+        if i:
+            await asyncio.sleep(POLITE_GAP)
+        try:
+            rows = await fetch(query)
+        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+            errors += 1
+            buckets.append([])
+            streak += 1
+            if streak >= QUERY_FAIL_STREAK:
+                break
+            continue
+        successes += 1
+        streak = 0
+        buckets.append(list(rows or []))
+    if successes == 0 and errors:
+        raise ValueError(fail_as)
+    return buckets
+
+
+async def fetch_hn(client: httpx.AsyncClient) -> list[Finding]:
     since = int(time.time()) - 30 * 86400
-    for q in QUERIES[:4]:
+
+    async def one(q: str) -> list[Finding]:
         data = await _json(client, "https://hn.algolia.com/api/v1/search_by_date",
                            {"query": q, "tags": "(story,comment)", "numericFilters": f"created_at_i>{since}",
                             "hitsPerPage": 10})
-        for h in data.get("hits", []):
+        rows: list[Finding] = []
+        for h in (data.get("hits") if isinstance(data, dict) else None) or []:
             oid = str(h.get("objectID") or "")
             if not oid:
                 continue
@@ -210,40 +288,63 @@ async def fetch_hn(client: httpx.AsyncClient) -> list[Finding]:
             text = clean(raw)
             title = clean(h.get("title") or h.get("story_title") or text[:90], 200)
             contact, site = extract_contact(raw)
-            out.append(Finding("hn", oid, title or "Hacker News", text,
-                               f"https://news.ycombinator.com/item?id={oid}", float(h.get("created_at_i") or 0),
-                               contact, site))
-        await asyncio.sleep(POLITE_GAP)  # one request at a time, a pause between them
-    return out[:MAX_PER_SOURCE]
+            rows.append(Finding("hn", oid, title or "Hacker News", text,
+                                f"https://news.ycombinator.com/item?id={oid}", float(h.get("created_at_i") or 0),
+                                contact, site))
+        return rows
+
+    buckets = await _query_loop(HUNT_QUERIES, one, fail_as="hn_unavailable")
+    return _interleave(buckets, MAX_PER_SOURCE)
+
+
+def _freelancer_finding(project: dict) -> Optional[Finding]:
+    if not isinstance(project, dict):
+        return None
+    if (project.get("status") != "active" or project.get("frontend_project_status") != "open"
+            or any(project.get(flag) for flag in ("deleted", "nonpublic", "hireme", "local", "negotiated"))):
+        return None
+    project_id = str(project.get("id") or "")
+    if not project_id.isdecimal():
+        return None
+    amounts = project.get("budget") or {}
+    currency = (project.get("currency") or {}).get("code") or ""
+    budget = None
+    if re.fullmatch("[A-Z]{3}", currency) and project.get("type") in ("hourly", "fixed"):
+        budget = {"currency": currency, "type": project["type"],
+                  "minimum": amounts.get("minimum"), "maximum": amounts.get("maximum")}
+    return Finding(
+        "freelancer", project_id, clean(project.get("title"), 180),
+        clean(project.get("description") or project.get("preview_description"), 1200),
+        f"https://www.freelancer.com/projects/{project_id}",
+        float(project.get("time_submitted") or 0), budget=budget,
+    )
 
 
 async def fetch_freelancer(client: httpx.AsyncClient) -> list[Finding]:
-    """Only publicly listed projects open for bids. Contact stays on the platform."""
-    data = await _json(client, "https://www.freelancer.com/api/projects/0.1/projects/active/",
-                       {"query": "chatbot", "limit": MAX_PER_SOURCE, "full_description": "true"})
-    if data.get("status") != "success":
-        raise ValueError("freelancer_search_unavailable")
-    findings = []
-    for project in data["result"]["projects"]:
-        if (project.get("status") != "active" or project.get("frontend_project_status") != "open"
-                or any(project.get(flag) for flag in ("deleted", "nonpublic", "hireme", "local", "negotiated"))):
-            continue
-        project_id = str(project.get("id") or "")
-        if not project_id.isdecimal():
-            continue
-        amounts = project.get("budget") or {}
-        currency = (project.get("currency") or {}).get("code") or ""
-        budget = None
-        if re.fullmatch("[A-Z]{3}", currency) and project.get("type") in ("hourly", "fixed"):
-            budget = {"currency": currency, "type": project["type"],
-                      "minimum": amounts.get("minimum"), "maximum": amounts.get("maximum")}
-        findings.append(Finding(
-            "freelancer", project_id, clean(project.get("title"), 180),
-            clean(project.get("description") or project.get("preview_description"), 1200),
-            f"https://www.freelancer.com/projects/{project_id}",
-            float(project.get("time_submitted") or 0), budget=budget,
-        ))
-    return findings
+    """Public active projects for every hunt query, deduped by project id. Contact stays on the platform."""
+
+    async def one(q: str) -> list[Finding]:
+        data = await _json(client, "https://www.freelancer.com/api/projects/0.1/projects/active/",
+                           {"query": q, "limit": FREELANCER_PER_QUERY, "full_description": "true"})
+        if not isinstance(data, dict) or data.get("status") != "success":
+            raise ValueError("freelancer_search_unavailable")
+        result = data.get("result")
+        projects = result.get("projects") if isinstance(result, dict) else None
+        if projects is None:
+            raise ValueError("freelancer_search_unavailable")
+        rows: list[Finding] = []
+        for project in projects:
+            row = _freelancer_finding(project)
+            if row is not None:
+                rows.append(row)
+        return rows
+
+    buckets = await _query_loop(HUNT_QUERIES, one, fail_as="freelancer_search_unavailable")
+    return _interleave(buckets, FREELANCER_MAX)
+
+
+REMOTE_TERMS = ("chatbot", "ai", "automation", "support", "llm", "whatsapp",
+                "بوت", "واتساب", "خدمة العملاء", "ذكاء اصطناعي")
 
 
 async def fetch_remoteok(client: httpx.AsyncClient) -> list[Finding]:
@@ -253,7 +354,7 @@ async def fetch_remoteok(client: httpx.AsyncClient) -> list[Finding]:
         if not isinstance(job, dict) or not job.get("id"):
             continue
         blob = " ".join([str(job.get("position") or ""), " ".join(job.get("tags") or [])]).lower()
-        if not any(t in blob for t in ("chatbot", "ai", "automation", "support", "llm")):
+        if not any(t in blob for t in REMOTE_TERMS):
             continue
         out.append(Finding("remoteok", str(job["id"]), clean(f"{job.get('company', '')}: {job.get('position', '')}", 200),
                            clean(job.get("description") or "", 600), str(job.get("url") or ""),
@@ -325,31 +426,44 @@ def _feed_findings(source: str, items: list[dict], keep=None) -> list[Finding]:
 
 
 REDDIT_SUBS = ("forhire", "slavelabour", "smallbusiness", "shopify", "ecommerce", "Entrepreneur", "SaaS")
+REDDIT_QUERIES = _query_groups(HUNT_QUERIES)
 
 
 async def fetch_reddit(client: httpx.AsyncClient) -> list[Finding]:
     """Public read only (owner approved). The team never replies or DMs on Reddit."""
-    out: list[Finding] = []
+    buckets: list[list[Finding]] = []
+    successes = 0
+    errors = 0
+    first = True
     for sub in REDDIT_SUBS:
-        try:
-            xml_text = await _text(client, f"https://www.reddit.com/r/{sub}/search.rss",
-                                   {"q": 'chatbot OR "ai agent" OR automation OR "whatsapp bot"', "restrict_sr": 1,
-                                    "sort": "new", "t": "month"})
-        except httpx.HTTPError:
-            await asyncio.sleep(POLITE_GAP * 2)
-            continue
-        for f in _feed_findings("reddit", parse_feed(xml_text)):
-            f.ext_id = f.ext_id.rsplit("/", 1)[-1] or f.ext_id
-            out.append(f)
-        await asyncio.sleep(POLITE_GAP * 2)
-    if not out:
+        for q in REDDIT_QUERIES:
+            if not first:
+                await asyncio.sleep(POLITE_GAP * 2)  # Reddit throttles harder than the other public APIs
+            first = False
+            try:
+                xml_text = await _text(client, f"https://www.reddit.com/r/{sub}/search.rss",
+                                       {"q": q, "restrict_sr": 1, "sort": "new", "t": "month"})
+            except httpx.HTTPError:
+                errors += 1
+                continue
+            successes += 1
+            rows: list[Finding] = []
+            for f in _feed_findings("reddit", parse_feed(xml_text)):
+                f.ext_id = f.ext_id.rsplit("/", 1)[-1] or f.ext_id
+                rows.append(f)
+            buckets.append(rows)
+    if successes == 0 and errors:
         raise ValueError("reddit_unavailable")
-    return out[:MAX_PER_SOURCE * 2]
+    if not any(buckets):
+        raise ValueError("reddit_unavailable")
+    return _interleave(buckets, MAX_PER_SOURCE * 2)
 
 
 _AI_TITLE = ("chatbot", "chat bot", "conversational", "ai agent", "agentic", "llm", "automation", "whatsapp", "voice agent",
-             "rag", "genai", "ai engineer", "ai developer", "bot ")
-_AI_JOB = ("chatbot", "chat bot", "conversational", "ai agent", "llm", "automation", "whatsapp", "customer support ai", "rag")
+             "rag", "genai", "ai engineer", "ai developer", "bot ",
+             "بوت", "واتساب", "خدمة العملاء", "ذكاء اصطناعي")
+_AI_JOB = ("chatbot", "chat bot", "conversational", "ai agent", "llm", "automation", "whatsapp", "customer support ai",
+           "ai customer support", "rag", "بوت", "واتساب", "خدمة العملاء", "ذكاء اصطناعي")
 
 
 def _ai_job(blob: str) -> bool:
@@ -357,31 +471,38 @@ def _ai_job(blob: str) -> bool:
 
 
 async def fetch_remotive(client: httpx.AsyncClient) -> list[Finding]:
-    out: list[Finding] = []
-    for q in ("chatbot", "ai agent", "automation"):
+    async def one(q: str) -> list[Finding]:
         data = await _json(client, "https://remotive.com/api/remote-jobs", {"search": q, "limit": 20})
-        for j in data.get("jobs") or []:
+        rows: list[Finding] = []
+        for j in (data.get("jobs") if isinstance(data, dict) else None) or []:
             if not j.get("id"):
                 continue
-            out.append(Finding("remotive", str(j["id"]), clean(f"{j.get('company_name', '')}: {j.get('title', '')}", 200),
-                               clean(j.get("description") or ""), str(j.get("url") or ""), _ts(j.get("publication_date") or "")))
-        await asyncio.sleep(POLITE_GAP)
-    return out[:MAX_PER_SOURCE]
+            rows.append(Finding("remotive", str(j["id"]), clean(f"{j.get('company_name', '')}: {j.get('title', '')}", 200),
+                                clean(j.get("description") or ""), str(j.get("url") or ""), _ts(j.get("publication_date") or "")))
+        return rows
+
+    buckets = await _query_loop(HUNT_QUERIES, one, fail_as="remotive_unavailable")
+    return _interleave(buckets, MAX_PER_SOURCE)
+
+
+JOBICY_TAGS = ("chatbot", "ai", "automation", "whatsapp", "llm")
 
 
 async def fetch_jobicy(client: httpx.AsyncClient) -> list[Finding]:
-    out: list[Finding] = []
-    for tag in ("chatbot", "ai", "automation"):
+    async def one(tag: str) -> list[Finding]:
         data = await _json(client, "https://jobicy.com/api/v2/remote-jobs", {"count": 30, "tag": tag})
-        for j in data.get("jobs") or []:
+        rows: list[Finding] = []
+        for j in (data.get("jobs") if isinstance(data, dict) else None) or []:
             blob = f"{j.get('jobTitle', '')} {j.get('jobExcerpt', '')}".lower()
             if not j.get("id") or not _ai_job(blob):
                 continue
-            out.append(Finding("jobicy", str(j["id"]), clean(f"{j.get('companyName', '')}: {j.get('jobTitle', '')}", 200),
-                               clean(j.get("jobExcerpt") or j.get("jobDescription") or ""), str(j.get("url") or ""),
-                               _ts(j.get("pubDate") or "")))
-        await asyncio.sleep(POLITE_GAP)
-    return out[:MAX_PER_SOURCE]
+            rows.append(Finding("jobicy", str(j["id"]), clean(f"{j.get('companyName', '')}: {j.get('jobTitle', '')}", 200),
+                                clean(j.get("jobExcerpt") or j.get("jobDescription") or ""), str(j.get("url") or ""),
+                                _ts(j.get("pubDate") or "")))
+        return rows
+
+    buckets = await _query_loop(JOBICY_TAGS, one, fail_as="jobicy_unavailable")
+    return _interleave(buckets, MAX_PER_SOURCE)
 
 
 async def fetch_wwr(client: httpx.AsyncClient) -> list[Finding]:
@@ -389,23 +510,25 @@ async def fetch_wwr(client: httpx.AsyncClient) -> list[Finding]:
     return _feed_findings("wwr", items, keep=_ai_job)[:MAX_PER_SOURCE]
 
 
-MASTODON_TAGS = ("chatbot", "hiring", "freelance", "aiagents")
+MASTODON_TAGS = ("chatbot", "hiring", "freelance", "aiagents", "بوت", "واتساب", "خدمة_العملاء")
 
 
 async def fetch_mastodon(client: httpx.AsyncClient) -> list[Finding]:
-    out: list[Finding] = []
-    for tag in MASTODON_TAGS:
-        data = await _json(client, f"https://mastodon.social/api/v1/timelines/tag/{tag}", {"limit": 40})
+    async def one(tag: str) -> list[Finding]:
+        data = await _json(client, f"https://mastodon.social/api/v1/timelines/tag/{quote(tag)}", {"limit": 40})
+        rows: list[Finding] = []
         for st in data if isinstance(data, list) else []:
             raw = st.get("content") or ""
             if not st.get("id") or st.get("reblog"):
                 continue
             contact, site = extract_contact(raw)
             text = clean(raw)
-            out.append(Finding("mastodon", str(st["id"]), text[:140], text, str(st.get("url") or ""),
-                               _ts(st.get("created_at") or ""), contact, site))
-        await asyncio.sleep(POLITE_GAP)
-    return out[:MAX_PER_SOURCE * 2]
+            rows.append(Finding("mastodon", str(st["id"]), text[:140], text, str(st.get("url") or ""),
+                                _ts(st.get("created_at") or ""), contact, site))
+        return rows
+
+    buckets = await _query_loop(MASTODON_TAGS, one, fail_as="mastodon_unavailable")
+    return _interleave(buckets, MAX_PER_SOURCE * 2)
 
 
 async def fetch_rss(client: httpx.AsyncClient) -> list[Finding]:

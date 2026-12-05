@@ -321,7 +321,10 @@ def _hn_transport(calls):
     return httpx.MockTransport(handler)
 
 
-async def test_hunter_scores_stores_dedupes_and_strips_contacts(maker):
+async def test_hunter_scores_stores_dedupes_and_strips_contacts(maker, monkeypatch):
+    from urllib.parse import quote
+
+    monkeypatch.setattr(hunter, "POLITE_GAP", 0)
     calls: list[str] = []
     async with maker() as s, httpx.AsyncClient(transport=_hn_transport(calls)) as c:
         first = await hunter.hunt(s, sources=["hn"], client=c)
@@ -334,7 +337,9 @@ async def test_hunter_scores_stores_dedupes_and_strips_contacts(maker):
     good = next(r for r in rows if "chatbot" in (r.summary or ""))
     assert states[good.dedupe_key] == "qualified"
     assert any(b["score"] is not None for b in board)
+    assert len(calls) == len(hunter.HUNT_QUERIES) * 2
     assert all(u.startswith("https://hn.algolia.com/") for u in calls)
+    assert any(quote("بوت") in u for u in calls)
 
 
 def test_hunter_sources_are_free_and_env_controlled(monkeypatch):
