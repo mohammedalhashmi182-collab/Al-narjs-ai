@@ -166,6 +166,30 @@
     var done = function () { var o = btn.textContent; btn.textContent = "تم النسخ ✓"; setTimeout(function () { btn.textContent = o; }, 1500); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {});
   }
+  function renderSales(sl) {
+    if (!sl || !$("nosSalesCounts")) return;
+    var f = new Intl.NumberFormat("ar-SA-u-nu-latn", {maximumFractionDigits: 1});
+    var ot = sl.offer_table || {};
+    $("nosSalesOffer").textContent = (ot.name_ar || "") + ": السعر الظاهر «قبل» ضعف سعرنا الحقيقي، والخصم " + (ot.off_percent || 50) + "%، وبعد الخصم يطلع سعرنا الحقيقي. وتجربة مجانية " + (ot.trial_hours || 24) + " ساعة.";
+    var box = $("nosSalesCounts"); box.textContent = "";
+    [["sent_today", "أُرسل اليوم"], ["sent_total", "أُرسل بالمجموع"], ["replies", "ردود"], ["meetings", "مواعيد"], ["signed_deals", "عقود موقعة"]].forEach(function (k) {
+      var d = el("div", "nos-count"); d.appendChild(el("b", "", String(sl[k[0]] || 0))); d.appendChild(el("span", "", k[1])); box.appendChild(d);
+    });
+    var sd = el("div", "nos-count"); sd.appendChild(el("b", "", f.format(sl.signed_sar || 0) + " / " + f.format(sl.target_sar || 0))); sd.appendChild(el("span", "", "ر.س موقعة نحو الهدف")); box.appendChild(sd);
+    var b2 = sl.b2b || {};
+    $("nosSalesNote").textContent = "أرقام حقيقية من السجل فقط (صفر إذا ما فيه). شركات في المتابعة: " + (b2.companies || 0) + " · نشطة: " + (b2.active || 0)
+      + " · أوقفت الرسائل: " + (b2.unsubscribed || 0) + (b2.followups_waiting_reply_check ? " · متابعات تنتظر فحص الردود: " + b2.followups_waiting_reply_check : "") + ".";
+    var vb = $("nosSalesVariants"); vb.textContent = "";
+    (sl.by_variant || []).forEach(function (v) {
+      var tr = el("tr"); [v.label_ar, String(v.companies), String(v.replies), v.reply_rate_pct === null ? "—" : f.format(v.reply_rate_pct) + "%"].forEach(function (t) { tr.appendChild(el("td", "", t)); }); vb.appendChild(tr);
+    });
+    var pb = $("nosSalesPlans"); pb.textContent = "";
+    (ot.plans || []).forEach(function (p) {
+      var tr = el("tr");
+      [p.name_ar + " (" + p.name_en + ")", f.format(p.before_monthly_sar) + " ر.س", f.format(p.sale_monthly_sar) + " ر.س",
+       p.setup_fee_sar ? f.format(p.setup_fee_sar) + " ر.س" : "بدون", f.format(p.annual_total_sar) + " ر.س"].forEach(function (t) { tr.appendChild(el("td", "", t)); }); pb.appendChild(tr);
+    });
+  }
   function renderToday(t) {
     t = t || {};
     var c = t.counts || {}, o = t.outreach || {};
@@ -319,7 +343,7 @@
 
   function load() {
     return api("/api/owner/os/overview").then(function (d) {
-      renderToday(d.today);
+      renderToday(d.today); renderSales(d.sales);
       renderRuns(d.runs || []); renderApprovals(d.approvals || []); renderLeads(d.leads || []);
       renderDemos(d.demos || []); renderAudit(d.audit || []);
       var c = d.config || {};
