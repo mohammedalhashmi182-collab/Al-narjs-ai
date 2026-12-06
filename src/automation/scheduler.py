@@ -132,6 +132,9 @@ class AgentScheduler:
             replace_existing=True,
             max_instances=1,
             coalesce=True,
+            # A job that was due while the process was busy or restarting still
+            # runs (once) if it is picked up within six hours.
+            misfire_grace_time=6 * 3600,
         )
 
     def _build_trigger(self, schedule):

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F5F4F0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>لوحة تكامل سلة وواتساب والبصمة مع Odoo | Al Narjis AI</title>
+<meta name="description" content="نموذج تجريبي للوحة عربية تُظهر طلبات سلة داخل Odoo وإشعارات واتساب وسجلات بصمة ZKTeco.">
+<link rel="canonical" href="https://alnarjisai.com/demos/odoo-salla-whatsapp-zkteco">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="/static/demos/demo.css?v=1">
+<style>
+.od-side{display:flex;gap:6px;flex-wrap:wrap}
+.od-tag{font-size:.7rem;color:var(--muted)}
+.od-phone{background:#e9e5dc;border-radius:22px;padding:10px;border:1px solid var(--line)}
+.od-phone .nd-log{min-height:300px;max-height:380px;background:#efeae2}
+.od-wa-list{display:flex;flex-direction:column;gap:6px}
+.od-wa-item{display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px;cursor:pointer;text-align:start;width:100%}
+.od-wa-item[aria-current=true]{border-color:#e5e5e5;box-shadow:0 0 0 2px rgba(17,17,17,.08)}
+.od-wa-item b{font-weight:500;font-size:.88rem;display:block}.od-wa-item small{color:var(--muted);font-size:.74rem;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px}
+.od-tick{color:#53a0d6}
+.od-flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 0}
+.od-node{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:.84rem;text-align:center;min-width:110px}
+.od-node.on{border-color:var(--accent);background:var(--accent-wash);transition:all .3s}
+.od-arrow{color:var(--muted)}
+.od-bubble-tpl{border-inline-start:3px solid var(--ok);padding-inline-start:8px}
+.od-pdf{display:flex;align-items:center;gap:8px;background:#f6f6f6;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:.8rem;color:#333}
+</style>
+</head>
+<body class="nd">
+<header class="nd-top"><div class="nd-top-in">
+  <a class="nd-brand" href="/ar/samples"><img src="/static/logo-512.webp" alt="" width="34" height="34"><span><b>النرجس للذكاء الاصطناعي</b><small>نموذج تجريبي (Demo prototype)</small></span></a>
+  <span class="nd-flag"><i></i>نموذج تجريبي من النرجس للذكاء الاصطناعي</span>
+  <a class="nd-home" href="/ar/samples">كل النماذج</a>
+</div></header>
+<div class="nd-wrap">
+<section class="nd-hero"><h1>لوحة تكامل سلة وواتساب وأجهزة البصمة مع Odoo</h1><p>شاهد كيف تتحرك البيانات بين متجرك وOdoo وواتساب وأجهزة الحضور في الفروع، بلا إدخال يدوي وبلا تكرار.</p></section>
+<div class="nd-note" role="note"><b>نموذج تجريبي:</b> شركة تصميم داخلي وأثاث افتراضية. المنتجات والأسماء والأرقام والبصمات كلها بيانات تجريبية تُولَّد في متصفحك، ولا يوجد اتصال فعلي بسلة أو واتساب أو Odoo.</div>
+
+<div class="nd-row" style="margin-bottom:14px">
+  <button class="nd-btn" id="bAuto">▶ تشغيل المحاكاة التلقائية</button>
+  <button class="nd-btn-alt" id="bOrder">طلب جديد من سلة</button>
+  <button class="nd-btn-alt" id="bPunch">بصمة جديدة من الجهاز</button>
+  <button class="nd-btn-alt" id="bDup">إعادة إرسال نفس الحدث (اختبار التكرار)</button>
+  <span class="nd-sp"></span>
+  <span class="nd-sub"><span class="nd-dot"></span> المزامنة: <b id="sState">متوقفة</b></span>
+</div>
+<div class="nd-tabs" role="tablist" aria-label="أقسام اللوحة">
+  <button class="nd-tab" role="tab" data-tab="overview">نظرة عامة</button>
+  <button class="nd-tab" role="tab" data-tab="orders">طلبات سلة</button>
+  <button class="nd-tab" role="tab" data-tab="wa">واتساب</button>
+  <button class="nd-tab" role="tab" data-tab="att">الحضور والانصراف</button>
+  <button class="nd-tab" role="tab" data-tab="stock">المخزون</button>
+  <button class="nd-tab" role="tab" data-tab="plan">خطة الربط</button>
+</div>
+
+<section class="nd-panel" id="p-overview">
+  <div class="nd-grid nd-g4 keep2" style="margin-bottom:14px">
+    <div class="nd-kpi"><small>طلبات سلة داخل Odoo</small><b id="kOrders">0</b></div>
+    <div class="nd-kpi"><small>رسائل واتساب مُرسلة</small><b id="kWa">0</b></div>
+    <div class="nd-kpi"><small>بصمات اليوم المسجلة</small><b id="kPunch">0</b></div>
+    <div class="nd-kpi"><small>تكرارات تم منعها</small><b id="kDup">0</b></div>
+  </div>
+  <div class="nd-split">
+    <div class="nd-card"><h2>مسار البيانات الحي</h2>
+      <p class="nd-sub">اضغط «تشغيل المحاكاة» لتشاهد الأحداث تتدفق بين الأنظمة. كل الأحداث تجريبية.</p>
+      <div class="od-flow" aria-label="مسار الطلب">
+        <div class="od-node" id="n-salla">سلة<br><span class="od-tag">Webhook</span></div><span class="od-arrow">←</span>
+        <div class="od-node" id="n-odoo">Odoo<br><span class="od-tag">أمر بيع + مخزون</span></div><span class="od-arrow">←</span>
+        <div class="od-node" id="n-wa">واتساب<br><span class="od-tag">قالب + فاتورة</span></div>
+      </div>
+      <div class="od-flow" style="margin-top:12px">
+        <div class="od-node" id="n-zk">ZKTeco F18<br><span class="od-tag">بصمة الفروع</span></div><span class="od-arrow">←</span>
+        <div class="od-node" id="n-map">ربط بالموظف<br><span class="od-tag">PIN → موظف</span></div><span class="od-arrow">←</span>
+        <div class="od-node" id="n-hr">حضور Odoo<br><span class="od-tag">بدون تكرار</span></div>
+      </div>
+    </div>
+    <div class="nd-card"><h2>آخر الأحداث</h2><ul class="nd-list nd-feed" id="feed" aria-live="polite"></ul></div>
+  </div>
+</section>
+
+<section class="nd-panel" id="p-orders" hidden>
+  <div class="nd-card"><h2>طلبات المتجر داخل Odoo</h2>
+    <p class="nd-sub">كل طلب يصل من سلة يُنشئ أمر بيع تلقائياً ويُخصم من المخزون، ثم يُرسل للعميل إشعار واتساب. مفتاح عدم التكرار هو رقم طلب سلة.</p>
+    <div class="nd-table-wrap"><table class="nd-table"><thead><tr><th>رقم سلة</th><th>أمر Odoo</th><th>العميل (تجريبي)</th><th>المنتجات</th><th>الإجمالي</th><th>الحالة</th></tr></thead><tbody id="tOrders"></tbody></table></div>
+  </div>
+</section>
+
+<section class="nd-panel" id="p-wa" hidden>
+  <div class="nd-split" style="grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)">
+    <div class="nd-card"><h2>صندوق واتساب داخل Odoo</h2><div class="od-wa-list" id="waList"></div></div>
+    <div class="nd-card"><div class="nd-row" style="margin-bottom:8px"><h2 style="margin:0" id="waTitle">محادثة</h2><span class="nd-sp"></span>
+      <select class="nd-in" id="waTpl" style="width:auto" aria-label="قالب الرسالة"><option value="order">قالب: تأكيد الطلب</option><option value="invoice">قالب: إرسال فاتورة</option><option value="quote">قالب: عرض سعر</option><option value="ship">قالب: موعد التوصيل</option></select>
+      <button class="nd-btn-sm" id="waSend">إرسال القالب</button></div>
+      <div class="od-phone"><div class="nd-log" id="waLog"></div>
+        <form class="nd-form" id="waForm" style="border-radius:0 0 14px 14px"><input id="waIn" placeholder="اكتب رداً من داخل Odoo..." aria-label="رد"><button>إرسال</button></form></div>
+    </div>
+  </div>
+</section>
+
+<section class="nd-panel" id="p-att" hidden>
+  <div class="nd-split">
+    <div class="nd-card"><h2>سجل الحضور والانصراف اليوم</h2>
+      <div class="nd-table-wrap"><table class="nd-table"><thead><tr><th>الموظف</th><th>الفرع</th><th>أول حضور</th><th>آخر انصراف</th><th>الحالة</th></tr></thead><tbody id="tAtt"></tbody></table></div></div>
+    <div class="nd-card"><h2>بصمات غير مربوطة</h2><p class="nd-sub">لو وصلت بصمة برقم غير مربوط بموظف، لا تضيع. تنتظر هنا حتى يربطها المسؤول.</p><ul class="nd-list" id="unmapped"><li class="nd-sub">لا يوجد حالياً. اضغط «بصمة جديدة» عدة مرات وستظهر حالة عشوائية.</li></ul>
+      <h3 style="margin-top:16px">سجل الأجهزة</h3><ul class="nd-list nd-feed" id="punchLog" style="max-height:230px"></ul></div>
+  </div>
+</section>
+
+<section class="nd-panel" id="p-stock" hidden>
+  <div class="nd-card"><h2>مزامنة المنتجات والمخزون</h2>
+    <p class="nd-sub">الكمية في Odoo هي المرجع. أي بيع من سلة يخصم الكمية ثم تُدفع الكمية الجديدة إلى المتجر.</p>
+    <div class="nd-row" style="margin-bottom:10px"><button class="nd-btn-sm" id="bRestock">إضافة مخزون لمنتج قليل (من Odoo)</button><span class="nd-sub">الكميات والأسعار تجريبية.</span></div>
+    <div class="nd-table-wrap"><table class="nd-table"><thead><tr><th>SKU</th><th>المنتج</th><th>السعر (ر.س)</th><th>كمية Odoo</th><th>كمية سلة</th><th>الحالة</th></tr></thead><tbody id="tStock"></tbody></table></div></div>
+</section>
+
+<section class="nd-panel" id="p-plan" hidden>
+  <div class="nd-grid nd-g3">
+    <div class="nd-card"><h2>1) سلة ↔ Odoo</h2><ul class="nd-list nd-sub"><li>• استقبال الطلبات عبر Webhook ثم إنشاء أمر بيع وعميل في Odoo.</li><li>• مزامنة المنتجات والأسعار والكميات باتجاهين مع مفتاح عدم تكرار.</li><li>• إعادة المحاولة التلقائية لو فشل الاتصال، وسجل لكل عملية.</li></ul></div>
+    <div class="nd-card"><h2>2) واتساب للأعمال ↔ Odoo</h2><ul class="nd-list nd-sub"><li>• استقبال رسائل العملاء والرد من داخل Odoo.</li><li>• قوالب رسائل جاهزة، وإرسال الفواتير وعروض الأسعار.</li><li>• تعتمد القوالب على موافقة واتساب للأعمال (قد يكون لها رسوم من واتساب نفسه).</li></ul></div>
+    <div class="nd-card"><h2>3) ZKTeco F18 ↔ حضور Odoo</h2><ul class="nd-list nd-sub"><li>• سحب سجلات البصمة من أجهزة الفروع وربطها بحسابات الموظفين.</li><li>• منع التكرار والفقد: كل بصمة لها مفتاح (جهاز + رقم + وقت).</li><li>• بصمة بلا موظف تنتظر الربط ولا تُحذف.</li></ul></div>
+  </div>
+  <div class="nd-card" style="margin-top:14px"><h2>ما نحتاجه منكم قبل التنفيذ</h2><ul class="nd-list nd-sub"><li>• إصدار Odoo الحالي (نشر سحابي أو على خادمكم).</li><li>• طرازات أجهزة البصمة في كل فرع وطريقة اتصالها بالشبكة.</li><li>• رقم واتساب الأعمال الحالي وصلاحية الوصول لحساب Meta.</li><li>• نعمل على بيئة تجريبية أولاً حتى لا نمس بياناتكم وإعداداتكم الحالية.</li></ul>
+  <p class="nd-sub" style="margin-top:10px">هذه الصفحة نموذج توضيحي لتجربة الربط، وليست نظام الشركة الفعلي.</p></div>
+</section>
+
+<footer class="nd-foot"><span>نموذج تجريبي ببيانات تجريبية. ليس نظام عميل حقيقي، ولا يتصل بأي خدمة خارجية، وكل شيء يعمل داخل متصفحك.</span><span><a href="https://alnarjisai.com">alnarjisai.com</a> · <a href="/ar/contact">تواصل معنا</a></span></footer>
+</div>
+<script src="/static/demos/demo.js?v=1"></script>
+<script>
+const $=ND.$, h=ND.h;
+const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const money=n=>n.toLocaleString('ar-SA')+' ر.س';
+const products=[
+ {sku:'SF-101',n:'كنبة زاوية رمادية',p:4200,q:6,s:6},{sku:'SF-114',n:'كرسي طعام خشبي',p:480,q:24,s:24},
+ {sku:'SF-120',n:'طاولة قهوة رخامية',p:1350,q:9,s:9},{sku:'SF-133',n:'مكتب عمل 160 سم',p:1900,q:7,s:7},
+ {sku:'SF-142',n:'خزانة ملابس 3 أبواب',p:3100,q:4,s:4},{sku:'SF-158',n:'مرآة ديكور دائرية',p:620,q:15,s:15},
+ {sku:'SF-171',n:'سجادة صوف 200×300',p:2400,q:5,s:5},{sku:'SF-186',n:'إضاءة معلقة نحاسية',p:890,q:11,s:11}];
+const customers=[['نورة','0501'],['فهد','0553'],['ريم','0560'],['سلطان','0544'],['هيا','0592'],['بدر','0508'],['جود','0537'],['مشاري','0566']];
+const emps=[{id:'101',n:'سعد (تجريبي)',b:'الرياض'},{id:'102',n:'أمل (تجريبي)',b:'الرياض'},{id:'201',n:'ماجد (تجريبي)',b:'جدة'},{id:'202',n:'لمى (تجريبي)',b:'جدة'},{id:'301',n:'عبدالله (تجريبي)',b:'الدمام'},{id:'302',n:'منى (تجريبي)',b:'الدمام'}];
+const devices={'الرياض':'F18-RUH-01','جدة':'F18-JED-01','الدمام':'F18-DMM-01'};
+const state={orders:[],seq:1040,sosq:2001,kOrders:0,kWa:0,kPunch:0,kDup:0,att:{},unmapped:[],punchSeen:new Map(),orderSeen:new Set(),chats:{},cur:null,timer:null,lastOrder:null};
+const feed=$('#feed');
+function ev(ic,html){const li=h('li',{class:'nd-ev'},h('span',{class:'ic'},ic),h('span',{html}),h('time',{},ND.clock()));feed.prepend(li);while(feed.children.length>40)feed.lastChild.remove();}
+function kp(){$('#kOrders').textContent=AR(state.kOrders);$('#kWa').textContent=AR(state.kWa);$('#kPunch').textContent=AR(state.kPunch);$('#kDup').textContent=AR(state.kDup);}
+function glow(ids){ids.forEach(i=>$('#n-'+i).classList.add('on'));setTimeout(()=>ids.forEach(i=>$('#n-'+i).classList.remove('on')),900);}
+function renderStock(){$('#tStock').innerHTML='';products.forEach(p=>{const low=p.q<=3;$('#tStock').append(h('tr',{},h('td',{class:'nd-mono'},p.sku),h('td',{},p.n),h('td',{},p.p.toLocaleString('ar-SA')),h('td',{},AR(p.q)),h('td',{},AR(p.s)),h('td',{},h('span',{class:'nd-pill '+(p.q!==p.s?'warn':low?'bad':'ok')},p.q!==p.s?'قيد المزامنة':low?'مخزون قليل':'متزامن'))));});}
+function renderOrders(){const t=$('#tOrders');t.innerHTML='';if(!state.orders.length){t.append(h('tr',{},h('td',{colspan:6,class:'nd-sub'},'لا توجد طلبات بعد. اضغط «طلب جديد من سلة».')));return;}
+ state.orders.slice().reverse().forEach(o=>t.append(h('tr',{},h('td',{class:'nd-mono'},'#'+o.salla),h('td',{class:'nd-mono'},o.odoo||'...'),h('td',{},o.cust),h('td',{},o.items.map(i=>i.n+' ×'+AR(i.k)).join('، ')),h('td',{},money(o.total)),h('td',{},h('span',{class:'nd-pill '+o.cls},o.status)))));}
+function renderAtt(){const t=$('#tAtt');t.innerHTML='';emps.forEach(e=>{const a=state.att[e.id];t.append(h('tr',{},h('td',{},e.n),h('td',{},e.b),h('td',{class:'nd-mono'},a?a.in:'—'),h('td',{class:'nd-mono'},a&&a.out?a.out:'—'),h('td',{},h('span',{class:'nd-pill '+(a?(a.out?'info':'ok'):'')},a?(a.out?'انصرف':'حاضر'):'لم يبصم'))));});
+ const u=$('#unmapped');u.innerHTML='';if(!state.unmapped.length)u.append(h('li',{class:'nd-sub'},'لا يوجد حالياً. اضغط «بصمة جديدة» عدة مرات وستظهر حالة عشوائية.'));
+ state.unmapped.forEach((x,i)=>{const sel=h('select',{class:'nd-in','aria-label':'اختر موظف',style:'width:auto;min-height:34px;padding:4px 8px'},h('option',{value:''},'اربط بموظف...'),emps.map(e=>h('option',{value:e.id},e.n)));
+  u.append(h('li',{class:'nd-ev'},h('span',{class:'ic'},'⚠️'),h('span',{html:'بصمة برقم <b class="nd-mono">'+x.pin+'</b> من جهاز '+x.dev+' ('+x.time+')'}),sel,h('button',{class:'nd-btn-sm',onclick:()=>{if(!sel.value)return ND.toast('اختر موظفاً أولاً');punch(sel.value,x.dev,true);state.unmapped.splice(i,1);ev('🔗','تم ربط الرقم <b>'+x.pin+'</b> بالموظف وحُفظت البصمة المعلقة.');renderAtt();}},'ربط')));});}
+function setWaChat(id){state.cur=id;ND.$$('.od-wa-item').forEach(b=>b.setAttribute('aria-current',b.dataset.id===id));const c=state.chats[id];$('#waTitle').textContent=c.name;const l=$('#waLog');l.innerHTML='';c.msgs.forEach(m=>drawMsg(l,m));l.scrollTop=l.scrollHeight;}
+function drawMsg(l,m){const d=h('div',{class:'nd-msg '+(m.out?'out':'in'),style:m.out?'background:#d9fdd3;color:#111':''});if(m.tpl)d.classList.add('od-bubble-tpl');d.innerHTML=ND.esc(m.t).replace(/\n/g,'<br>')+(m.pdf?'<div class="od-pdf">📄 '+ND.esc(m.pdf)+'</div>':'')+'<span class="meta">'+m.time+(m.out?' <span class="od-tick">✓✓</span>':'')+'</span>';l.append(d);}
+function renderWaList(){const L=$('#waList');L.innerHTML='';const ids=Object.keys(state.chats);if(!ids.length){L.append(h('p',{class:'nd-sub'},'ستظهر المحادثات هنا عند وصول أول طلب.'));return;}
+ ids.forEach(id=>{const c=state.chats[id];const last=c.msgs[c.msgs.length-1];L.append(h('button',{class:'od-wa-item','data-id':id,onclick:()=>setWaChat(id)},h('span',{class:'nd-av'},c.name[0]),h('span',{},h('b',{},c.name),h('small',{},last?last.t.replace(/\n/g,' '):''))));});if(state.cur)setWaChat(state.cur);}
+function waSend(id,tpl,order){const c=state.chats[id];const o=order||c.order;const T={
+ order:'مرحباً '+c.first+' 👋\nتم استلام طلبك رقم '+(o?o.salla:'#')+' وتأكيده. المجموع: '+(o?money(o.total):'—')+'.\nنجهزه الآن وسنبلغك بموعد التوصيل.',
+ invoice:'فاتورتك للطلب '+(o?o.odoo:'')+' جاهزة. شكراً لتسوقك معنا.',quote:'عرض السعر المطلوب جاهز. صالح لمدة 7 أيام (نموذج).',ship:'موعد توصيل طلبك غداً بين 10 صباحاً و2 ظهراً بإذن الله.'}[tpl];
+ c.msgs.push({out:1,tpl:1,t:T,time:ND.clock(new Date(),false),pdf:tpl==='invoice'||tpl==='quote'?(tpl==='invoice'?'فاتورة-'+(o?o.odoo:'INV')+'.pdf':'عرض-سعر.pdf'):''});state.kWa++;kp();glow(['wa']);renderWaList();}
+function newOrder(replayOf){
+ const cust=ND.pick(customers);let o;
+ if(replayOf){o=replayOf;}
+ else{const items=[];const n=ND.rand(1,2);const pool=products.filter(p=>p.q>0);if(!pool.length)return ND.toast('لا يوجد مخزون');for(let i=0;i<n;i++){const p=ND.pick(pool);if(!items.find(x=>x.sku===p.sku))items.push({sku:p.sku,n:p.n,k:ND.rand(1,Math.min(2,p.q)),p:p.p});}
+  o={salla:++state.seq,cust:cust[0]+' (تجريبي)',first:cust[0],phone:cust[1]+' xxx x'+ND.rand(10,99),items,total:0,status:'وصل من سلة',cls:'info'};o.total=items.reduce((a,i)=>a+i.k*i.p,0);}
+ if(state.orderSeen.has(o.salla)){state.kDup++;kp();ev('🛡️','تم تجاهل حدث مكرر للطلب <b>#'+o.salla+'</b> (مفتاح عدم التكرار موجود). لم يُنشأ أمر بيع ثاني.');ND.toast('تم منع التكرار ✓');return;}
+ state.orderSeen.add(o.salla);state.orders.push(o);state.lastOrder=o;renderOrders();glow(['salla']);ev('🛒','سلة: طلب جديد <b>#'+o.salla+'</b> من '+o.cust+' بقيمة '+money(o.total));
+ setTimeout(()=>{o.odoo='S0'+(++state.sosq);o.status='أمر بيع في Odoo';o.cls='ok';state.kOrders++;
+  o.items.forEach(i=>{const p=products.find(x=>x.sku===i.sku);p.q-=i.k;});renderOrders();renderStock();kp();glow(['odoo']);
+  ev('🧾','Odoo: أُنشئ أمر البيع <b class="nd-mono">'+o.odoo+'</b> وخُصم المخزون.');
+  setTimeout(()=>{products.forEach(p=>p.s=p.q);renderStock();ev('📦','المخزون: دُفعت الكميات الجديدة إلى سلة.');},900);},900);
+ setTimeout(()=>{const id=o.salla+'';if(!state.chats[o.phone]){state.chats[o.phone]={name:o.first+' (تجريبي)',first:o.first,msgs:[],order:o};}state.chats[o.phone].order=o;if(!state.cur)state.cur=o.phone;
+  waSend(o.phone,'order',o);o.status='أُرسل واتساب';o.cls='acc';renderOrders();ev('💬','واتساب: أُرسل قالب «تأكيد الطلب» إلى <span class="nd-mono">'+o.phone+'</span>.');},2200);
+ setTimeout(()=>{waSend(o.phone,'invoice',o);ev('📄','واتساب: أُرسلت الفاتورة PDF للعميل.');},3600);
+ setTimeout(()=>{const c=state.chats[o.phone];c.msgs.push({out:0,t:ND.pick(['شكراً لكم، وصلني.','ممتاز، متى التوصيل تقريباً؟','تمام، شكراً.']),time:ND.clock(new Date(),false)});o.status='مكتمل';o.cls='ok';renderOrders();renderWaList();ev('📨','واتساب: ردّ العميل ووصل إلى صندوق Odoo.');},5400);
+}
+function punch(pin,dev,force){
+ const now=new Date();const key=dev+'|'+pin;const last=state.punchSeen.get(key);
+ if(!force&&last&&now-last<60000){state.kDup++;kp();glow(['zk','map']);$('#punchLog').prepend(h('li',{class:'nd-ev'},h('span',{class:'ic'},'🔁'),h('span',{html:'<b class="nd-mono">'+pin+'</b> @ '+dev+' — <span class="nd-pill warn">تكرار مُتجاهل</span> (أقل من 60 ثانية)'}),h('time',{},ND.clock())));ev('🛡️','بصمة مكررة من الرقم <b>'+pin+'</b> تم تجاهلها.');return;}
+ state.punchSeen.set(key,now);const e=emps.find(x=>x.id===pin);glow(['zk']);
+ if(!e){state.unmapped.push({pin,dev,time:ND.clock(now)});$('#punchLog').prepend(h('li',{class:'nd-ev'},h('span',{class:'ic'},'⚠️'),h('span',{html:'<b class="nd-mono">'+pin+'</b> @ '+dev+' — <span class="nd-pill bad">غير مربوط</span>'}),h('time',{},ND.clock())));ev('⚠️','بصمة برقم غير مربوط <b>'+pin+'</b> انتقلت لقائمة الانتظار.');renderAtt();return;}
+ const a=state.att[pin]||(state.att[pin]={in:null,out:null,n:0});a.n++;const tm=ND.clock(now,false);if(!a.in)a.in=tm;else a.out=tm;state.kPunch++;kp();glow(['map','hr']);
+ $('#punchLog').prepend(h('li',{class:'nd-ev'},h('span',{class:'ic'},'🖐️'),h('span',{html:'<b>'+e.n+'</b> @ '+dev+' — <span class="nd-pill ok">'+(a.n===1?'حضور':'انصراف')+'</span>'}),h('time',{},ND.clock())));
+ ev('🖐️','بصمة '+(a.n===1?'حضور':'انصراف')+' للموظف <b>'+e.n+'</b> ('+e.b+') سُجلت في Odoo.');renderAtt();}
+function randomPunch(){const r=Math.random();if(r<.12)return punch(String(ND.rand(900,999)),ND.pick(Object.values(devices)));const e=ND.pick(emps);punch(e.id,devices[e.b]);}
+ND.tabs($('.nd-tabs'));
+$('#bOrder').onclick=()=>newOrder();
+$('#bPunch').onclick=randomPunch;
+$('#bDup').onclick=()=>{if(state.lastOrder&&Math.random()<.5)newOrder(state.lastOrder);else{const k=[...state.punchSeen.keys()].pop();if(k){const [d,p]=k.split('|');punch(p,d);}else if(state.lastOrder)newOrder(state.lastOrder);else ND.toast('ابدأ بطلب أو بصمة أولاً');}};
+$('#bAuto').onclick=function(){if(state.timer){clearInterval(state.timer);state.timer=null;this.textContent='▶ تشغيل المحاكاة التلقائية';$('#sState').textContent='متوقفة';return;}
+ this.textContent='⏸ إيقاف المحاكاة';$('#sState').textContent='تعمل';let i=0;const step=()=>{i++;if(i%3===1)newOrder();else randomPunch();};step();state.timer=setInterval(step,2600);};
+$('#waSend').onclick=()=>{if(!state.cur)return ND.toast('لا توجد محادثة بعد');waSend(state.cur,$('#waTpl').value);};
+$('#waForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#waIn').value.trim();if(!v||!state.cur)return;$('#waIn').value='';const c=state.chats[state.cur];c.msgs.push({out:1,t:v,time:ND.clock(new Date(),false)});state.kWa++;kp();renderWaList();});
+$('#bRestock').onclick=()=>{const p=products.slice().sort((a,b)=>a.q-b.q)[0];p.q+=10;ev('📥','Odoo: استلام بضاعة لـ <b>'+p.n+'</b> (+١٠).');renderStock();setTimeout(()=>{p.s=p.q;renderStock();ev('📦','دُفعت الكمية الجديدة إلى سلة.');},800);};
+renderStock();renderOrders();renderAtt();renderWaList();kp();
+ev('✅','اللوحة جاهزة. ابدأ المحاكاة لتشاهد الربط.');
+</script>
+</body>
+</html>

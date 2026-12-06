@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F5F4F0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Chatbot balasan otomatis media sosial (Bahasa Indonesia) | Al Narjis AI</title>
+<meta name="description" content="Prototipe demo: bot DM Instagram/Facebook yang menjawab harga, produk, dan stok dalam bahasa chat santai, dengan data SKU yang bisa diedit.">
+<link rel="canonical" href="https://alnarjisai.com/demos/social-autoreply-id">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="/static/demos/demo.css?v=1">
+<style>
+.id-phone{max-width:400px;margin:0 auto;background:#155dfc;border-radius:30px;padding:10px;box-shadow:var(--shadow)}
+.id-scr{background:#fff;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;height:600px}
+.id-hd{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #eee}
+.id-hd .nd-av{background:linear-gradient(135deg,#155dfc,#155dfc);color:#fff}
+.id-hd b{display:block;font-weight:500;font-size:.9rem;line-height:1.2}.id-hd small{color:#777;font-size:.72rem}
+.id-scr .nd-log{background:#fff;max-height:none;min-height:0;flex:1}
+.id-scr .nd-msg.in{background:#efefef;border:0;border-radius:18px}.id-scr .nd-msg.out{background:linear-gradient(135deg,#155dfc,#155dfc);color:#fff;border-radius:18px}
+.id-scr .nd-form{border-top:0}.id-scr .nd-chips{background:#fff}
+.id-sku input{width:90px}
+.id-st{font-size:.74rem}
+</style>
+</head>
+<body class="nd">
+<header class="nd-top"><div class="nd-top-in">
+  <a class="nd-brand" href="/en/samples"><img src="/static/logo-512.webp" alt="" width="34" height="34"><span><b>Al Narjis AI</b><small>Prototipe demo</small></span></a>
+  <span class="nd-flag"><i></i>Prototipe demo oleh Al Narjis AI</span>
+  <a class="nd-home" href="/en/samples">Semua contoh</a>
+</div></header>
+<div class="nd-wrap">
+<section class="nd-hero"><h1>Balasan otomatis DM: harga, produk, dan stok dalam bahasa chat santai</h1><p>Coba tanya seperti pelanggan: "brp hrg nya kak?" atau "msh ready gak?". Ubah harga atau stok di tabel SKU, dan jawaban bot ikut berubah saat itu juga.</p></section>
+<div class="nd-note" role="note"><b>Prototipe demo:</b> toko fiktif "Toko Contoh". Produk, harga, dan stok adalah data contoh. Simulasi ini berjalan di browser Anda, tidak terhubung ke Instagram, Facebook, atau layanan AI mana pun.</div>
+
+<div class="nd-split" style="grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)">
+  <div>
+    <div class="id-phone"><div class="id-scr">
+      <div class="id-hd"><span class="nd-av">TC</span><div><b>toko.contoh</b><small id="chan">Instagram · Balasan otomatis aktif</small></div><span class="nd-sp"></span><select id="chSel" class="nd-in" style="width:auto;min-height:30px;padding:2px 8px;font-size:.78rem" aria-label="Kanal"><option>Instagram</option><option>Facebook</option></select></div>
+      <div class="nd-log" id="log" aria-live="polite"></div>
+      <div class="nd-chips" id="chips"></div>
+      <form class="nd-form" id="form"><input id="inp" placeholder="Tulis pesan..." aria-label="Pesan pelanggan" autocomplete="off"><button>Kirim</button></form>
+    </div></div>
+  </div>
+  <div>
+    <div class="nd-tabs" role="tablist" aria-label="Bagian">
+      <button class="nd-tab" role="tab" data-tab="sku">Data SKU (bisa diedit)</button>
+      <button class="nd-tab" role="tab" data-tab="log">Log percakapan</button>
+      <button class="nd-tab" role="tab" data-tab="how">Cara kerja</button>
+    </div>
+    <section class="nd-panel" id="p-sku"><div class="nd-card"><h2>Daftar produk: harga dan stok</h2>
+      <p class="nd-sub">Ubah harga atau stok di sini, lalu tanyakan lagi di chat. Bot langsung memakai data terbaru, jadi tidak ada jawaban stok yang basi.</p>
+      <div class="nd-row" style="margin:8px 0"><label class="nd-sub" for="tone">Gaya bahasa:</label><select id="tone" class="nd-in" style="width:auto;min-height:34px;padding:4px 10px"><option value="ramah">Ramah</option><option value="santai">Santai</option><option value="formal">Sopan formal</option></select>
+        <label class="nd-sub" for="fb">Di luar daftar:</label><select id="fb" class="nd-in" style="width:auto;min-height:34px;padding:4px 10px"><option value="tag">Tandai tim</option><option value="soon">Bilang akan dibalas</option></select></div>
+      <div class="nd-table-wrap"><table class="nd-table id-sku"><thead><tr><th>SKU</th><th>Produk</th><th>Varian</th><th>Harga (Rp)</th><th>Stok</th></tr></thead><tbody id="tb"></tbody></table></div>
+      <div class="nd-row" style="margin-top:10px"><button class="nd-btn-alt nd-btn-sm" id="csvDl">Unduh CSV</button><button class="nd-btn-alt nd-btn-sm" id="csvEd">Edit sebagai CSV</button></div>
+      <div id="csvBox" class="nd-hide" style="margin-top:8px"><textarea class="nd-in nd-mono" id="csv" style="min-height:140px" aria-label="CSV"></textarea><button class="nd-btn nd-btn-sm" id="csvApply" style="margin-top:6px">Terapkan</button></div>
+    </div></section>
+    <section class="nd-panel" id="p-log" hidden><div class="nd-card"><h2>Log percakapan</h2><p class="nd-sub">Setiap pertanyaan tercatat, termasuk yang tidak bisa dijawab.</p>
+      <div class="nd-table-wrap"><table class="nd-table"><thead><tr><th>Jam</th><th>Pesan pelanggan</th><th>Dimengerti sebagai</th><th>Status</th></tr></thead><tbody id="lg"><tr><td colspan="4" class="nd-sub">Belum ada percakapan.</td></tr></tbody></table></div></div></section>
+    <section class="nd-panel" id="p-how" hidden><div class="nd-card"><h2>Cara kerjanya</h2><ul class="nd-list nd-sub">
+      <li>1. Pesan masuk dari DM Instagram atau Facebook.</li><li>2. Bahasa chat santai dinormalkan: "brp hrg nya kak?" menjadi "berapa harga".</li><li>3. Bot mengenali produk, warna, dan ukuran, dan mengingat produk yang sedang dibahas.</li><li>4. Harga dan stok dibaca langsung dari file SKU yang Anda edit sendiri (CSV atau Google Sheet).</li><li>5. Jawaban ditulis dengan gaya bahasa merek Anda. Kalau di luar daftar, pesan ditandai ke tim.</li><li>6. Semua percakapan tercatat di log.</li></ul>
+      <h3 style="margin-top:12px">Serah terima</h3><ul class="nd-list nd-sub"><li>• Bot yang terhubung ke akun Anda, siap dipakai pelanggan.</li><li>• File SKU yang bisa Anda edit sendiri.</li><li>• Video atau PDF singkat: cara ubah data dan lihat log.</li><li>• Catatan: koneksi ke Instagram/Facebook butuh akun bisnis dan izin dari Meta. Kami dampingi prosesnya.</li></ul></div></section>
+  </div>
+</div>
+
+<footer class="nd-foot"><span>Prototipe demo dengan data contoh. Bukan sistem klien sungguhan, tidak memanggil layanan luar; semuanya berjalan di browser Anda.</span><span><a href="https://alnarjisai.com">alnarjisai.com</a> · <a href="/en/contact">Hubungi kami</a></span></footer>
+</div>
+<script src="/static/demos/demo.js?v=1"></script>
+<script>
+const $=ND.$,h=ND.h;
+const rp=n=>'Rp'+n.toLocaleString('id-ID');
+let SKU=[
+ {s:'KP-HTM-M',p:'Kaos Polos Premium',c:'hitam',z:'M',pr:89000,q:14},{s:'KP-HTM-L',p:'Kaos Polos Premium',c:'hitam',z:'L',pr:89000,q:0},
+ {s:'KP-PTH-M',p:'Kaos Polos Premium',c:'putih',z:'M',pr:89000,q:6},{s:'KP-PTH-L',p:'Kaos Polos Premium',c:'putih',z:'L',pr:89000,q:3},
+ {s:'SN-HTM-41',p:'Sepatu Sneakers Canvas',c:'hitam',z:'41',pr:245000,q:5},{s:'SN-HTM-42',p:'Sepatu Sneakers Canvas',c:'hitam',z:'42',pr:245000,q:0},{s:'SN-HTM-43',p:'Sepatu Sneakers Canvas',c:'hitam',z:'43',pr:245000,q:2},
+ {s:'TS-NVY',p:'Tas Selempang Anti Air',c:'navy',z:'-',pr:175000,q:9},{s:'TS-HTM',p:'Tas Selempang Anti Air',c:'hitam',z:'-',pr:175000,q:0},
+ {s:'JH-ABU-L',p:'Jaket Hoodie Fleece',c:'abu-abu',z:'L',pr:199000,q:4}];
+const KEY={kaos:['kaos','tshirt','t-shirt','baju','tee'],sepatu:['sepatu','sneaker','sneakers','canvas'],tas:['tas','selempang','sling'],jaket:['jaket','hoodie','hodie']};
+const PROD={kaos:'Kaos Polos Premium',sepatu:'Sepatu Sneakers Canvas',tas:'Tas Selempang Anti Air',jaket:'Jaket Hoodie Fleece'};
+const COL={hitam:['hitam','item','black','htm'],putih:['putih','white','pth'],navy:['navy','biru'],'abu-abu':['abu','abu-abu','grey','gray']};
+const SLANG={brp:'berapa',brapa:'berapa',hrg:'harga',hrga:'harga',harganya:'harga',hargany:'harga',gak:'tidak',ga:'tidak',gk:'tidak',nggak:'tidak',ngga:'tidak',tdk:'tidak',msh:'masih',masi:'masih',rdy:'ready',redy:'ready',stock:'stok',stk:'stok',stok:'stok',sz:'ukuran',size:'ukuran',wrn:'warna',blh:'boleh',bs:'bisa',bsa:'bisa',kk:'kak',kakak:'kak',kaka:'kak',brg:'barang',yg:'yang',utk:'untuk',dgn:'dengan',tlg:'tolong',mo:'mau',mau:'mau',gmn:'bagaimana',gimana:'bagaimana',gmna:'bagaimana',dmn:'dimana',dmana:'dimana',trims:'terima',makasih:'terima',thanks:'terima',thx:'terima',tq:'terima',pesen:'pesan',order:'pesan',beli:'pesan',nya:'',aja:'saja',aj:'saja',dong:'',dongg:'',sih:'',deh:'',ya:'',yaa:'',kah:'',tah:'',yang:'yang',lg:'lagi'};
+function norm(q){return ND.norm(q).replace(/[^a-z0-9\s\-]/g,' ').split(/\s+/).filter(Boolean).map(w=>w in SLANG?SLANG[w]:w).filter(Boolean);}
+let ctx={prod:null,col:null,z:null};const LOG=[];const chat=ND.Chat($('#log'));
+const T={ramah:{hi:'Halo kak 😊',ok:'Siap kak!',end:' Ada lagi yang mau ditanyakan kak?'},santai:{hi:'Hai kak!',ok:'Sip kak.',end:' Mau tanya yang lain juga boleh kak.'},formal:{hi:'Selamat datang, Kak.',ok:'Baik, Kak.',end:' Apakah ada hal lain yang bisa kami bantu, Kak?'}};
+const tone=()=>T[$('#tone').value];
+function detect(words,raw){const f={};const t=' '+words.join(' ')+' ';
+ for(const k in KEY)if(KEY[k].some(w=>words.includes(w)))f.prod=k;
+ for(const k in COL)if(COL[k].some(w=>words.includes(w)||(' '+ND.norm(raw)+' ').includes(' '+w+' ')))f.col=k;
+ const sz=words.find(w=>/^(s|m|l|xl|xxl|3[6-9]|4[0-6])$/.test(w));if(sz)f.z=sz.toUpperCase();
+ const m=raw.match(/\b(?:ukuran|size|no|nomor)\s*([a-z0-9]{1,3})\b/i);if(m&&/^(s|m|l|xl|xxl|\d{2})$/i.test(m[1]))f.z=m[1].toUpperCase();
+ return f;}
+const stokTxt=q=>q===0?'habis':(q<=5?'sisa '+q+' pcs':'ready ('+q+' pcs)');
+function variants(prod,col,z){return SKU.filter(x=>x.p===PROD[prod]&&(!col||x.c===col)&&(!z||x.z===z));}
+function intentOf(words){const t=' '+words.join(' ')+' ';
+ if(/ harga | murah | diskon | promo /.test(t))return'harga';
+ if(/ ready | stok | tersedia | sisa | kosong | habis | ada /.test(t))return'stok';
+ if(/ ukuran | warna | varian | pilihan /.test(t))return'varian';
+ if(/ bahan | detail | deskripsi | spesifikasi | kualitas /.test(t))return'detail';
+ if(/ pesan | cara | checkout | bayar | transfer | cod /.test(t))return/ cod | bayar | transfer /.test(t)?'bayar':'pesan';
+ if(/ ongkir | kirim | pengiriman | ekspedisi | jne | resi /.test(t))return'ongkir';
+ if(/ halo | hai | hi | hallo | pagi | siang | malam | assalamualaikum | permisi /.test(t))return'hi';
+ if(/ terima | oke | ok | siap /.test(t)&&words.length<5)return'terima';
+ if(/ admin | orang | manusia | cs | komplain /.test(t))return'manusia';
+ return null;}
+const DESC={kaos:'berbahan katun yang adem dan nyaman dipakai harian, potongan regular fit',sepatu:'sepatu kanvas ringan dengan sol karet, cocok untuk harian',tas:'tas selempang berbahan anti air, muat HP, dompet, dan botol kecil',jaket:'hoodie fleece hangat dengan kantong depan'};
+async function reply(q){chat.add('out',q);const words=norm(q);const f=detect(words,q);
+ if(f.prod&&f.prod!==ctx.prod){ctx={prod:f.prod,col:null,z:null};}
+ if(f.col)ctx.col=f.col;if(f.z)ctx.z=f.z;
+ let it=intentOf(words);if(!it&&(f.prod||f.col||f.z))it=f.z||f.col?'stok':'harga_atau';
+ let out=null,ok=true,under=it||'-';
+ const t=tone();
+ if(it==='hi'){out=t.hi+' Selamat datang di Toko Contoh. Mau tanya harga, stok, atau ukuran produk yang mana?';}
+ else if(it==='terima'){out='Sama-sama kak! 🙏 Kalau mau tanya lagi, langsung chat saja ya.';}
+ else if(it==='manusia'){out='Baik kak, aku panggilkan tim kami ya. Mohon tunggu sebentar 🙏';ok=false;}
+ else if(it==='pesan'){out='Cara pesan gampang kak: 1) pilih produk dan varian, 2) kirim nama, alamat, dan nomor HP di chat ini, 3) transfer sesuai total, 4) pesanan kami proses. Mau aku bantu cek stok dulu?';}
+ else if(it==='ongkir'){out='Ongkir dihitung sesuai kota tujuan dan ekspedisi kak. Kirim nama kota kakak, nanti tim kami bantu hitungkan ya.';ok=false;under='ongkir (tim)';}
+ else if(it==='bayar'){out='Untuk metode pembayaran, tim kami yang konfirmasi saat pesanan dibuat ya kak 🙏';ok=false;under='pembayaran (tim)';}
+ else if(it==='detail'&&ctx.prod){out=PROD[ctx.prod]+': '+DESC[ctx.prod]+'. Harga '+rp(variants(ctx.prod)[0].pr)+'.'+t.end;under='detail '+ctx.prod;}
+ else if(it==='varian'&&ctx.prod){const vs=variants(ctx.prod);const cs=[...new Set(vs.map(v=>v.c))],zs=[...new Set(vs.map(v=>v.z))].filter(z=>z!=='-');out=PROD[ctx.prod]+' tersedia warna '+cs.join(', ')+(zs.length?' dengan ukuran '+zs.join(', '):'')+'. Mau aku cek yang ready?';under='varian '+ctx.prod;}
+ else if((it==='harga'||it==='harga_atau')&&ctx.prod){const vs=variants(ctx.prod);out=PROD[ctx.prod]+' harganya '+rp(vs[0].pr)+' kak 😊 Mau aku cek stok warna atau ukurannya?';under='harga '+ctx.prod;}
+ else if(it==='stok'&&ctx.prod){const vs=variants(ctx.prod,ctx.col,ctx.z);
+   if(vs.length===1){const v=vs[0];const lbl=PROD[ctx.prod]+(v.c!=='-'?' '+v.c:'')+(v.z!=='-'?' ukuran '+v.z:'');
+     if(v.q>0)out=t.ok+' '+lbl+' '+stokTxt(v.q)+', harga '+rp(v.pr)+'. Mau dipesan sekarang?';
+     else{const alt=variants(ctx.prod).filter(x=>x.q>0);out='Mohon maaf kak, '+lbl+' lagi habis 🙏'+(alt.length?' Yang ready: '+alt.map(a=>(a.c!=='-'?a.c:'')+(a.z!=='-'?' '+a.z:'')+' ('+a.q+')').join(', ')+'.':' Untuk semua varian sedang kosong.');}
+     under='stok '+v.s;}
+   else if(vs.length>1){const rd=vs.filter(x=>x.q>0);out=PROD[ctx.prod]+(ctx.col?' '+ctx.col:'')+': '+(rd.length?'yang ready: '+rd.map(a=>(a.c!=='-'&&!ctx.col?a.c+' ':'')+(a.z!=='-'?a.z:'')+' ('+(a.q<=5?'sisa '+a.q:a.q+' pcs')+')').join(', ')+'.':'semua varian lagi habis.')+' Mau yang mana kak?';under='stok '+ctx.prod;}
+   else{out='Varian itu belum ada di daftar kami kak. Tersedia: '+[...new Set(variants(ctx.prod).map(v=>v.c+(v.z!=='-'?' '+v.z:'')))].join(', ')+'.';under='stok (varian tidak ada)';}}
+ else if(it==='stok'||it==='harga'||it==='harga_atau'||it==='varian'||it==='detail'){out='Kakak tanya yang mana ya? Kami punya kaos, sepatu, tas, dan jaket 😊';under=it+' (produk belum jelas)';}
+ else{ok=false;out=$('#fb').value==='tag'?'Pertanyaan ini aku teruskan ke tim kami ya kak, nanti dibalas secepatnya 🙏':'Terima kasih kak, pesannya sudah kami terima dan akan dibalas secepatnya ya 🙏';under='tidak dikenali';}
+ await chat.bot(out);LOG.unshift({t:ND.clock(),q,u:under,ok,tag:!ok&&$('#fb').value==='tag'});renderLog();
+ const prod=ctx.prod;ND.chips($('#chips'),prod?['Ready gak kak?','Ada ukuran apa aja?','Cara pesan gimana?']:['brp hrg kaos nya kak?','sepatu 42 msh ready?','tas selempang hitam ada?','cara pesan gimana?']);}
+function renderLog(){const b=$('#lg');b.innerHTML='';LOG.forEach(l=>b.append(h('tr',{},h('td',{class:'nd-mono'},l.t),h('td',{},l.q),h('td',{},l.u),h('td',{},h('span',{class:'nd-pill '+(l.ok?'ok':'warn')},l.ok?'dijawab bot':(l.tag?'ditandai ke tim':'dijawab umum'))))));}
+function renderSku(){const b=$('#tb');b.innerHTML='';SKU.forEach(x=>b.append(h('tr',{},h('td',{class:'nd-mono'},x.s),h('td',{},x.p),h('td',{},x.c+(x.z!=='-'?' / '+x.z:'')),h('td',{},h('input',{type:'number',min:0,value:x.pr,'aria-label':'Harga '+x.s,onchange:e=>{x.pr=+e.target.value;ND.toast('Harga tersimpan');}})),h('td',{},h('input',{type:'number',min:0,value:x.q,'aria-label':'Stok '+x.s,onchange:e=>{x.q=+e.target.value;ND.toast('Stok tersimpan. Bot langsung memakainya.');}})))));}
+function toCsv(){return 'sku,produk,warna,ukuran,harga,stok\n'+SKU.map(x=>[x.s,x.p,x.c,x.z,x.pr,x.q].join(',')).join('\n');}
+$('#csvDl').onclick=()=>ND.download('sku-contoh.csv',toCsv(),'text/csv');
+$('#csvEd').onclick=()=>{$('#csvBox').classList.toggle('nd-hide');$('#csv').value=toCsv();};
+$('#csvApply').onclick=()=>{try{const rows=$('#csv').value.trim().split('\n').slice(1).map(l=>l.split(','));const n=rows.map(r=>({s:r[0].trim(),p:r[1].trim(),c:r[2].trim(),z:r[3].trim(),pr:+r[4],q:+r[5]}));if(n.some(x=>!x.s||isNaN(x.pr)||isNaN(x.q)||!Object.values(PROD).includes(x.p)))throw 0;SKU=n;renderSku();ND.toast('CSV diterapkan');}catch(e){ND.toast('Format CSV tidak valid. Nama produk harus sama dengan daftar.');}};
+$('#chSel').onchange=e=>{$('#chan').textContent=e.target.value+' · Balasan otomatis aktif';};
+ND.bindForm($('#form'),$('#inp'),reply);
+ND.chips($('#chips'),['brp hrg kaos nya kak?','sepatu 42 msh ready?','tas selempang hitam ada?','cara pesan gimana?']);
+chat.sys('Percakapan contoh · data produk adalah contoh');
+chat.bot('Halo kak 😊 Selamat datang di Toko Contoh. Mau tanya harga atau stok produk yang mana?',{delay:300});
+renderSku();ND.tabs($('.nd-tabs'));
+</script>
+</body>
+</html>

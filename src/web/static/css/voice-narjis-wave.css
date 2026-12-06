@@ -26,6 +26,10 @@ main {padding-top:28px}
   font-family:"IBM Plex Sans",system-ui,sans-serif;
   font-size:11px;letter-spacing:.24em;font-weight:500;color:#6d657c;
 }
+.voice-orb {width:min(380px,84vw);height:auto;aspect-ratio:1;margin:0 auto 2px;position:relative}
+.voice-orb canvas {width:100%;height:100%;display:block;
+  -webkit-mask-image:radial-gradient(closest-side,#fff 78%,rgba(255,255,255,0) 100%);
+  mask-image:radial-gradient(closest-side,#fff 78%,rgba(255,255,255,0) 100%)}
 .voice-diamond { width:min(148px,34vw); height:auto; display:block; margin:0 auto 6px; }
 .voice-stage-wordmark {
   font:300 clamp(40px,6vw,72px)/1.15 "IBM Plex Sans Arabic","Segoe UI",sans-serif;
@@ -64,7 +68,7 @@ main {padding-top:28px}
   .video.voice-stage {width:calc(100vw - 28px);height:auto;gap:4px;padding:16px 14px 12px;margin-bottom:12px}
   .voice-stage-ribbon {height:48px;margin-bottom:0}
   .voice-stage-ribbon i {width:3px}
-  .voice-orb {width:min(132px,40vw)}
+  .voice-orb {width:min(330px,88vw)}
 }
 @media(prefers-reduced-motion:reduce) {
   .voice-stage-ribbon i {animation:none!important;transform:scaleY(.7)!important}

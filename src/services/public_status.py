@@ -16,8 +16,7 @@ from src.version import __version__
 
 TTL_SECONDS = 30.0
 STATUS_HOST = "status.alnarjisai.com"
-# The previous domain's status host keeps working during the move.
-STATUS_HOSTS = frozenset({STATUS_HOST, "status.karmaai.online"})
+STATUS_HOSTS = frozenset({STATUS_HOST})
 
 _RANK = {"operational": 0, "degraded": 1, "outage": 2}
 

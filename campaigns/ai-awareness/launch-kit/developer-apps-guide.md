@@ -1,7 +1,7 @@
 # دليل إعداد بيانات التطبيقات — X (Twitter) و LinkedIn
 
 > دليل عملي خطوة بخطوة لإنشاء بيانات الاعتماد (Credentials) الخاصة بالحسابات الرسمية
-> لمنصة **النرجس للذكاء الاصطناعي | Karma AI** حتى نتمكن من نشر المنشورات تلقائياً
+> لمنصة **النرجس للذكاء الاصطناعي | Al Narjis AI (النرجس)** حتى نتمكن من نشر المنشورات تلقائياً
 > عبر خدمة `src/services/social_publisher.py`.
 >
 > بعد إكمال كل قسم، ستحتاج إلى لصق القيم في **Render** عبر
@@ -27,7 +27,7 @@
 
 1. افتح المتصفح وانتقل إلى: **developer.x.com**
 2. اضغط **Sign in** وسجّل الدخول بحساب X الخاص بالمشروع.
-   - يُنصح بأن يكون الحساب هو **الحساب الرسمي** لـ Karma AI (@KarmaAI_SA) وليس حسابه الشخصي.
+   - يُنصح بأن يكون الحساب هو **الحساب الرسمي** لـ Al Narjis AI (النرجس) (@alnarjisai) وليس حسابه الشخصي.
 
 ## الخطوة 2: التقدّم بطلب حساب مطوّر (Developer Account)
 
@@ -99,7 +99,7 @@ X_ACCESS_TOKEN_SECRET=<Access Token Secret>
 # الجزء الثاني: تطبيق LinkedIn Developer
 
 > هنـا نستخدم **LinkedIn Marketing API** (OAuth 2.0) لنشر المنشورات
-> على صفحة الشركة (Company Page) الخاصة بـ Karma AI.
+> على صفحة الشركة (Company Page) الخاصة بـ Al Narjis AI (النرجس).
 
 ## الخطوة 1: الدخول إلى منصة مطوّري LinkedIn
 
@@ -114,9 +114,9 @@ X_ACCESS_TOKEN_SECRET=<Access Token Secret>
 
 | الحقل | القيمة |
 |---|---|
-| **App Name** | Karma AI Social Publisher |
-| **LinkedIn Page** | النرجس للذكاء الاصطناعي \| Karma AI |
-| **Company** | النرجس للذكاء الاصطناعي \| Karma AI |
+| **App Name** | Al Narjis AI (النرجس) Social Publisher |
+| **LinkedIn Page** | النرجس للذكاء الاصطناعي \| Al Narjis AI (النرجس) |
+| **Company** | النرجس للذكاء الاصطناعي \| Al Narjis AI (النرجس) |
 | **Privacy policy URL** | `https://alnarjisai.com/privacy` |
 | **App Logo** | شعار النرجس |
 
@@ -157,7 +157,7 @@ w_member_social w_organization_social
 
 **الطريقة الأسهل — OAuth Playground:**
 1. افتح **developer.linkedin.com → Tools → OAuth Playground**.
-2. اختر تطبيق **Karma AI Social Publisher**.
+2. اختر تطبيق **Al Narjis AI (النرجس) Social Publisher**.
 3. اضغط **Request access token** وحدّد النطاقات:
    - `w_member_social` + `w_organization_social`
 4. سجّل الدخول بحساب المدير وفوّض التطبيق.

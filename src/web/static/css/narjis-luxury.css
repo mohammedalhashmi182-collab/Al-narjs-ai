@@ -12,30 +12,30 @@
 
 /* --- token re-map + page shell ------------------------------------------ */
 body.luxury {
-  --n-sand: #060607;
-  --n-sand-2: #0c0c0e;
-  --n-cream: #101014;
-  --n-cream-2: #141419;
-  --n-sidebar-bg: #0b0b0d;
-  --tg-blue-tint: #172117;
-  --tg-blue-tint-2: #0d1114;
-  --tg-blue-soft: rgba(255, 90, 54, 0.22);
-  --n-brown: #f6f5f4;
-  --n-brown-2: #b9b8c0;
-  --n-earth: #8e8d96;
-  --n-line: rgba(246, 245, 244, 0.09);
-  --n-line-2: rgba(246, 245, 244, 0.16);
+  --n-sand: #f2f3f5;
+  --n-sand-2: #f2f3f5;
+  --n-cream: #fff;
+  --n-cream-2: #fff;
+  --n-sidebar-bg: #f2f3f5;
+  --tg-blue-tint: #f2f3f5;
+  --tg-blue-tint-2: #f2f3f5;
+  --tg-blue-soft: rgba(21,93,252,0.22);
+  --n-brown: #111;
+  --n-brown-2: rgba(17,17,17,.72);
+  --n-earth: rgba(17,17,17,.55);
+  --n-line: rgba(17,17,17,0.09);
+  --n-line-2: rgba(17,17,17,0.16);
 
   /* --- accent family (see narjis.css for the rationale) ----------------
-     The deep tone used to be #d93f1e, the gold layer's darker gold. Left in
+     The deep tone used to be #155dfc, the gold layer's darker gold. Left in
      place it would have read as a second, clashing hue sitting next to
      vermilion, so it moved to the accent's own deep step. */
-  --odsf-accent: #ff5a36;
-  --odsf-accent-deep: #d93f1e;
-  --odsf-accent-wash: rgba(255, 90, 54, 0.22);
-  --n-accent: #ff5a36;
-  --n-accent-2: #ff5a36;
-  --n-accent-soft: rgba(255, 90, 54, 0.28);
+  --odsf-accent: #155dfc;
+  --odsf-accent-deep: #155dfc;
+  --odsf-accent-wash: rgba(21,93,252,0.22);
+  --n-accent: #155dfc;
+  --n-accent-2: #155dfc;
+  --n-accent-soft: rgba(21,93,252,0.28);
 
   --odsf-gold: var(--odsf-accent);
   --odsf-gold-deep: var(--odsf-accent-deep);
@@ -47,45 +47,45 @@ body.luxury {
   /* The Telegram button carries the accent on this canvas, as it did when the
      accent was gold: the dark storefront has one action colour, and the chat
      entry point is the primary action on every page. */
-  /* #D93F1E on #0B0B0D is 4.38:1 at body size. The dark canvas uses #FF5A36 (6.3:1). */
-  --tg-blue: #ff5a36;
-  --green: #ff5a36;
-  --green-deep: #ff5a36;
+  /* #155dfc on #0B0B0D is 4.38:1 at body size. The dark canvas uses #155dfc (6.3:1). */
+  --tg-blue: #155dfc;
+  --green: #155dfc;
+  --green-deep: #155dfc;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
   --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.5);
   --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.65);
 
-  background-color: #060607;
+  background-color: #f2f3f5;
   background-image:
-    radial-gradient(1200px 620px at 85% -12%, rgba(255, 90, 54, 0.16), transparent 60%),
-    radial-gradient(900px 520px at -8% 28%, rgba(255, 90, 54, 0.06), transparent 55%),
-    radial-gradient(700px 500px at 50% 115%, rgba(255, 90, 54, 0.08), transparent 60%);
+    radial-gradient(1200px 620px at 85% -12%, rgba(21,93,252,0.16), transparent 60%),
+    radial-gradient(900px 520px at -8% 28%, rgba(21,93,252,0.06), transparent 55%),
+    radial-gradient(700px 500px at 50% 115%, rgba(21,93,252,0.08), transparent 60%);
   background-attachment: local;
-  color: #f6f5f4;
+  color: #111;
   line-height: 1.75;
 }
 
-body.luxury ::selection { background: rgba(255, 90, 54, 0.4); color: #ffffff; }
+body.luxury ::selection { background: rgba(21,93,252,0.4); color: #111; }
 
-body.luxury ::-webkit-scrollbar-track { background: #060607; }
-body.luxury ::-webkit-scrollbar-thumb { background: rgba(246, 245, 244, 0.22); border: 2px solid #060607; }
-body.luxury ::-webkit-scrollbar-thumb:hover { background: rgba(246, 245, 244, 0.36); }
+body.luxury ::-webkit-scrollbar-track { background: #f2f3f5; }
+body.luxury ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.77); border: 2px solid #e5e5e5; }
+body.luxury ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.9); }
 
 body.luxury a:focus-visible,
 body.luxury button:focus-visible,
 body.luxury input:focus-visible,
 body.luxury select:focus-visible,
 body.luxury textarea:focus-visible {
-  outline: 2px solid var(--tg-blue, #ff5a36);
+  outline: 2px solid var(--tg-blue, #155dfc);
   outline-offset: 2px;
 }
 
 /* --- glassmorphism surface ---------------------------------------------- */
 body.luxury .n-card {
-  background: rgba(255, 255, 255, 0.035);
+  background: rgba(255,255,255,0.585);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(246, 245, 244, 0.09);
+  border: 1px solid rgba(17,17,17,0.09);
   border-radius: var(--r-lg, 20px);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), var(--shadow);
 }
@@ -100,56 +100,56 @@ body.luxury .n-card::after {
   transition: box-shadow 0.35s ease;
 }
 body.luxury .n-card:hover::after {
-  box-shadow: 0 0 36px 0 rgba(255, 90, 54, 0.2), 0 0 72px 0 rgba(255, 90, 54, 0.08);
+  box-shadow: 0 0 36px 0 rgba(21,93,252,0.2), 0 0 72px 0 rgba(21,93,252,0.08);
 }
 
 /* --- brand actions on dark: HUMAIN mint is the single primary ----------------- */
 body.luxury .btn-gold {
-  background: linear-gradient(135deg, var(--odsf-gold-deep, #d93f1e), var(--odsf-gold, #ff5a36));
-  color: #000000;
+  background: linear-gradient(135deg, var(--odsf-gold-deep, #155dfc), var(--odsf-gold, #155dfc));
+  color: #fff;
   border-color: transparent;
-  box-shadow: 0 0 0 1px rgba(255, 90, 54, 0.45), 0 0 28px rgba(255, 90, 54, 0.28);
+  box-shadow: 0 0 0 1px rgba(21,93,252,0.45), 0 0 28px rgba(21,93,252,0.28);
 }
 body.luxury .btn-gold:hover {
-  background: var(--odsf-gold, #ff5a36);
-  color: #000000;
+  background: var(--odsf-gold, #155dfc);
+  color: #fff;
   transform: translateY(-1px);
-  box-shadow: 0 0 0 1px rgba(255, 90, 54, 0.55), 0 0 38px rgba(255, 90, 54, 0.28);
+  box-shadow: 0 0 0 1px rgba(21,93,252,0.55), 0 0 38px rgba(21,93,252,0.28);
 }
-body.luxury .btn-gold { background: var(--tg-blue, #ff5a36); color: #000000; }
+body.luxury .btn-gold { background: var(--tg-blue, #155dfc); color: #fff; }
 body.luxury .btn-outline {
-  background: rgba(255, 255, 255, 0.03);
-  color: #f6f5f4;
-  border: 1px solid rgba(246, 245, 244, 0.16);
+  background: rgba(255,255,255,0.58);
+  color: #111;
+  border: 1px solid rgba(17,17,17,0.16);
 }
-body.luxury .btn-outline:hover { border-color: var(--tg-blue, #ff5a36); color: #f6f5f4; }
+body.luxury .btn-outline:hover { border-color: var(--tg-blue, #155dfc); color: #111; }
 
 /* --- chrome: nav, divides, pills, chips ---------------------------------- */
 body.luxury .n-nav {
-  background: rgba(6, 6, 7, 0.72);
+  background: rgba(255,255,255,0.72);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid rgba(246, 245, 244, 0.08);
+  border-bottom: 1px solid rgba(17,17,17,0.08);
 }
-body.luxury .n-divider { color: var(--tg-blue, #ff5a36); }
-body.luxury .n-title { color: #f6f5f4; }
-body.luxury .n-sub { color: #b9b8c0; }
+body.luxury .n-divider { color: var(--tg-blue, #155dfc); }
+body.luxury .n-title { color: #111; }
+body.luxury .n-sub { color: rgba(17,17,17,.72); }
 
 body.luxury .lang-pill,
 body.luxury .chip {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(246, 245, 244, 0.12);
+  background: rgba(255,255,255,0.58);
+  border: 1px solid rgba(17,17,17,0.12);
 }
-body.luxury .lang-pill button { color: #b9b8c0; }
-body.luxury .lang-pill button.active { background: #ff5a36; color: #000000; }
+body.luxury .lang-pill button { color: rgba(17,17,17,.72); }
+body.luxury .lang-pill button.active { background: #155dfc; color: #fff; }
 body.luxury .n-hero {
   background:
-    radial-gradient(1000px 560px at 82% 8%, rgba(255, 90, 54, 0.2), transparent 60%),
-    radial-gradient(700px 460px at 12% 88%, rgba(255, 90, 54, 0.09), transparent 55%),
-    linear-gradient(178deg, rgba(255, 255, 255, 0.03), rgba(6, 6, 7, 0.2) 70%);
-  color: #f6f5f4;
+    radial-gradient(1000px 560px at 82% 8%, rgba(21,93,252,0.2), transparent 60%),
+    radial-gradient(700px 460px at 12% 88%, rgba(21,93,252,0.09), transparent 55%),
+    linear-gradient(178deg, rgba(255,255,255,0.58), rgba(6, 6, 7, 0.2) 70%);
+  color: #111;
 }
-body.luxury .n-hero .edge { background: #060607; }
+body.luxury .n-hero .edge { background: #f2f3f5; }
 
 /* --- forms ---------------------------------------------------------------- */
 body.luxury input,
@@ -158,50 +158,50 @@ body.luxury textarea,
 body.luxury .n-form input,
 body.luxury .n-form select,
 body.luxury .n-form textarea {
-  background: rgba(255, 255, 255, 0.035);
-  color: #f6f5f4;
-  border: 1px solid rgba(246, 245, 244, 0.14);
+  background: rgba(255,255,255,0.585);
+  color: #111;
+  border: 1px solid rgba(17,17,17,0.14);
 }
 body.luxury input::placeholder,
-body.luxury textarea::placeholder { color: #8e8d96; }
-body.luxury select option { background: #101014; color: #f6f5f4; }
-body.luxury .n-form label { color: #b9b8c0; }
+body.luxury textarea::placeholder { color: rgba(17,17,17,.55); }
+body.luxury select option { background: #fff; color: #111; }
+body.luxury .n-form label { color: rgba(17,17,17,.72); }
 
 /* --- pricing / listings / bubbles ----------------------------------------- */
-body.luxury .pkg { border-color: rgba(246, 245, 244, 0.09); }
+body.luxury .pkg { border-color: rgba(17,17,17,0.09); }
 body.luxury .pkg.featured {
-  border-color: var(--tg-blue, #ff5a36);
-  background: linear-gradient(180deg, rgba(255, 90, 54, 0.12), rgba(16, 16, 20, 0.1) 45%);
+  border-color: var(--tg-blue, #155dfc);
+  background: linear-gradient(180deg, rgba(21,93,252,0.12), rgba(16, 16, 20, 0.1) 45%);
 }
-body.luxury .pkg .price { color: var(--tg-blue, #ff5a36); }
-body.luxury .pkg .price small { color: #b9b8c0; }
-body.luxury .pkg ul li { color: #b9b8c0; border-bottom-color: rgba(246, 245, 244, 0.08); }
+body.luxury .pkg .price { color: var(--tg-blue, #155dfc); }
+body.luxury .pkg .price small { color: rgba(17,17,17,.72); }
+body.luxury .pkg ul li { color: rgba(17,17,17,.72); border-bottom-color: rgba(17,17,17,0.08); }
 
 body.luxury .cmsg,
 body.luxury .msg-agent,
 body.luxury .chat-box .msg {
-  background: rgba(255, 255, 255, 0.035);
-  color: #f6f5f4;
-  border: 1px solid rgba(246, 245, 244, 0.1);
+  background: rgba(255,255,255,0.585);
+  color: #111;
+  border: 1px solid rgba(17,17,17,0.1);
 }
 body.luxury .cmsg.me,
 body.luxury .msg-client {
-  background: rgba(255, 90, 54, 0.2);
-  color: #f6f5f4;
-  border-color: rgba(255, 90, 54, 0.35);
+  background: rgba(21,93,252,0.2);
+  color: #111;
+  border-color: rgba(21,93,252,0.35);
 }
 
-body.luxury .n-footer { background: #0b0b0d; border-block-start-color: rgba(246, 245, 244, 0.08); }
+body.luxury .n-footer { background: #f2f3f5; border-block-start-color: rgba(17,17,17,0.08); }
 
 body.luxury .tg-float,
 body.luxury .btn-tg,
 body.luxury .tg-agent,
 body.luxury .m-tg {
-  box-shadow: 0 0 26px rgba(255, 90, 54, 0.28);
+  box-shadow: 0 0 26px rgba(21,93,252,0.28);
 }
 
 /* --- shared utilities ------------------------------------------------------ */
-body.luxury .bg-sand { background: #060607; }
+body.luxury .bg-sand { background: #f2f3f5; }
 
 /* Ambient film elements. These live inside overflow:hidden sections only
    (absolute, never a fixed full-viewport layer). */
@@ -227,7 +227,7 @@ body.luxury .bg-sand { background: #060607; }
   inset: 0;
   pointer-events: none;
   z-index: 1;
-  background: radial-gradient(120% 90% at 50% 30%, transparent 52%, rgba(0, 0, 0, 0.45) 100%);
+  background: radial-gradient(120% 90% at 50% 30%, transparent 52%, rgba(255,255,255,0.45) 100%);
 }
 
 /* oversized, sharp display headlines (the "film poster" grade) */
@@ -237,11 +237,11 @@ body.luxury .bg-sand { background: #060607; }
   line-height: 1.08;
   letter-spacing: -0.02em;
   font-size: clamp(2.5rem, 8vw, 6rem);
-  color: #f6f5f4;
+  color: #111;
 }
 .lux-lead {
   font-size: clamp(1.02rem, 2vw, 1.25rem);
-  color: #b9b8c0;
+  color: rgba(17,17,17,.72);
   line-height: 1.7;
 }
 
@@ -268,8 +268,8 @@ body.luxury .bg-sand { background: #060607; }
   border-radius: var(--r-lg);
   border: 1px solid var(--n-line-2);
   background:
-    linear-gradient(180deg, rgba(255, 90, 54, .05), rgba(255, 90, 54, 0) 58%),
-    var(--n-surface, rgba(255, 255, 255, .03));
+    linear-gradient(180deg, rgba(21,93,252,0.05), rgba(255, 90, 54, 0) 58%),
+    var(--n-surface, rgba(255,255,255,0.58));
   transition: border-color .22s ease, transform .22s ease, box-shadow .22s ease;
 }
 .dv-card:hover,
@@ -294,7 +294,7 @@ body.luxury .bg-sand { background: #060607; }
   font-family: var(--font-head);
   font-size: 1.06rem;
   font-weight: 700;
-  color: #f6f5f4;
+  color: #111;
   line-height: 1.35;
 }
 .dv-title h3 [data-lang="en"] {
@@ -316,7 +316,7 @@ body.luxury .bg-sand { background: #060607; }
   margin: 0;
   font-size: .92rem;
   line-height: 1.7;
-  color: #b9b8c0;
+  color: rgba(17,17,17,.72);
 }
 .dv-blurb [data-lang="en"] {
   display: none;
@@ -362,7 +362,7 @@ body.luxury .bg-sand { background: #060607; }
   gap: 9px;
   font-size: .86rem;
   line-height: 1.5;
-  color: #d6d5db;
+  color: rgba(17,17,17,.72);
   text-decoration: none;
 }
 .dv-list a:hover,
@@ -396,7 +396,7 @@ body.luxury .bg-sand { background: #060607; }
   padding: 18px;
   border-radius: var(--r-xl);
   border: 1px solid var(--n-line-2);
-  background: rgba(255, 255, 255, .025);
+  background: rgba(255,255,255,0.575);
 }
 .pulse-item {
   display: flex;
@@ -414,7 +414,7 @@ body.luxury .bg-sand { background: #060607; }
   font-size: 1.9rem;
   font-weight: 800;
   line-height: 1.1;
-  color: #f6f5f4;
+  color: #111;
   font-variant-numeric: tabular-nums;
 }
 .pulse-item.live .pulse-n {
@@ -423,7 +423,7 @@ body.luxury .bg-sand { background: #060607; }
 .pulse-l {
   font-size: .78rem;
   line-height: 1.5;
-  color: #b9b8c0;
+  color: rgba(17,17,17,.72);
   max-width: 16ch;
 }
 .pulse-l [data-lang="en"] {
@@ -435,7 +435,7 @@ body.luxury .bg-sand { background: #060607; }
   text-align: center;
   font-size: .8rem;
   line-height: 1.7;
-  color: #9a99a2;
+  color: rgba(17,17,17,.55);
 }
 .pulse-note i {
   color: var(--n-gold);
@@ -522,7 +522,7 @@ body.luxury .lux-hero h1 {
 body.luxury .grad {
   -webkit-text-fill-color: transparent;
   color: transparent;
-  background-image: linear-gradient(100deg, #ffffff, #ff5a36 58%, #d93f1e);
+  background-image: linear-gradient(100deg, #155dfc, #60a5fa 58%, #155dfc);
   -webkit-background-clip: text;
   background-clip: text;
   display: inline-block;
@@ -555,12 +555,12 @@ body.luxury .lux-hero .stat {
   border: 1px solid var(--n-line-2);
   background: linear-gradient(
     180deg,
-    rgba(30, 29, 27, 0.82),
-    rgba(18, 17, 16, 0.72)
+    rgba(255,255,255,0.82),
+    rgba(255,255,255,0.72)
   );
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38);
+  box-shadow: 0 16px 36px rgba(17,17,17,0.084);
   transition: border-color 0.22s ease, transform 0.22s ease;
 }
 
@@ -570,11 +570,11 @@ body.luxury .lux-hero .stat::before {
   inset-block-start: 0;
   inset-inline: 22px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 90, 54, 0.6), transparent);
+  background: linear-gradient(90deg, transparent, rgba(21,93,252,0.6), transparent);
 }
 
 body.luxury .lux-hero .stat:hover {
-  border-color: rgba(255, 90, 54, 0.42);
+  border-color: rgba(21,93,252,0.42);
   transform: translateY(-2px);
 }
 
@@ -582,7 +582,7 @@ body.luxury .lux-hero .stat .num {
   font-family: var(--font-head);
   font-size: clamp(1.85rem, 2.6vw, 2.35rem);
   font-weight: 800;
-  color: #ff5a36;
+  color: #155dfc;
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
@@ -590,7 +590,7 @@ body.luxury .lux-hero .stat .num {
 body.luxury .lux-hero .stat .lbl {
   font-size: 0.79rem;
   line-height: 1.55;
-  color: #b9b8c0;
+  color: rgba(17,17,17,.72);
   margin-block-start: 0;
 }
 
@@ -607,12 +607,12 @@ body.luxury .lux-hero .stat .lbl {
 /* The winning column has to be the most readable thing in the table, not the
    least: on dark it gets a gold-tinted wash with full-contrast text. */
 body.luxury .why .us {
-  color: #f6f5f4;
-  background: rgba(255, 90, 54, 0.1);
+  color: #111;
+  background: rgba(21,93,252,0.1);
 }
 body.luxury .why thead th.us {
-  color: #ff5a36;
-  background: rgba(255, 90, 54, 0.16);
+  color: #155dfc;
+  background: rgba(21,93,252,0.16);
 }
 
 /* `.en-nm` is the only translated string on the page without a `data-lang`

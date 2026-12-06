@@ -3,11 +3,14 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import os
 import smtplib
 import urllib.request
 from email.message import EmailMessage
 from email.utils import formataddr
 from typing import Optional
+
+import httpx
 
 from src.config.settings import settings
 from src.utils.logger import get_logger
@@ -17,8 +20,28 @@ logger = get_logger(__name__)
 _BREVO_SEND_URL = "https://api.brevo.com/v3/smtp/email"
 
 
+def _gmail_api_ready() -> bool:
+    return all(os.environ.get(k) for k in ("GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET", "GOOGLE_OAUTH_REFRESH_TOKEN"))
+
+
 def is_configured() -> bool:
-    return bool(settings.smtp_username and (settings.smtp_password or settings.brevo_api_key))
+    return bool(settings.smtp_username and (settings.smtp_password or settings.brevo_api_key)) or _gmail_api_ready()
+
+
+def _uses_gmail_api() -> bool:
+    """Free HTTPS path through the Al Narjis Gmail account (no SMTP, no app password): used when SMTP is not set."""
+    return _gmail_api_ready() and not (settings.smtp_username and (settings.smtp_password or settings.brevo_api_key))
+
+
+def _send_gmail_api_sync(msg: EmailMessage) -> None:
+    tok = httpx.post("https://oauth2.googleapis.com/token", timeout=30, data={
+        "client_id": os.environ["GOOGLE_OAUTH_CLIENT_ID"], "client_secret": os.environ["GOOGLE_OAUTH_CLIENT_SECRET"],
+        "refresh_token": os.environ["GOOGLE_OAUTH_REFRESH_TOKEN"], "grant_type": "refresh_token"})
+    tok.raise_for_status()
+    raw = base64.urlsafe_b64encode(msg.as_bytes()).decode("ascii")
+    r = httpx.post("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", timeout=30,
+                   headers={"Authorization": "Bearer " + tok.json()["access_token"]}, json={"raw": raw})
+    r.raise_for_status()
 
 
 def _uses_http() -> bool:
@@ -34,7 +57,7 @@ def _build_message(
 ) -> EmailMessage:
     msg = EmailMessage()
     from_name = "النرجس للذكاء الاصطناعي | Al Narjis AI"
-    from_addr = settings.smtp_from or settings.smtp_username
+    from_addr = settings.smtp_from or settings.smtp_username or os.environ.get("GOOGLE_OAUTH_SENDER", "") or "AlNarjisai@gmail.com"
     msg["From"] = formataddr((from_name, from_addr))
     msg["To"] = to
     msg["Subject"] = subject
@@ -95,6 +118,9 @@ def _send_sync(
     html: Optional[str],
     attachments: Optional[list[tuple[str, bytes, str]]] = None,
 ) -> None:
+    if _uses_gmail_api():
+        _send_gmail_api_sync(msg)
+        return
     if _uses_http():
         _send_http_sync(to, subject, body, html, attachments)
         return

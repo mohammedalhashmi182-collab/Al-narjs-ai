@@ -20,9 +20,9 @@ def test_voice_page_renders_the_advisor_and_waveform(lang, name):
     with TestClient(app) as client:
         page = client.get(f"/{lang}/voice")
         css = client.get("/static/css/voice-aurora.css")
-        script = client.get("/static/js/voice-live-app.js?v=neutral-20261127")
+        script = client.get("/static/js/voice-live-app.js?v=orb-20261205")
     assert page.status_code == css.status_code == script.status_code == 200
-    assert 'src="/static/js/voice-live-app.js?v=neutral-20261127"' in page.text
+    assert 'src="/static/js/voice-live-app.js?v=orb-20261205"' in page.text
     disclosure = "يحوّل الرد إلى صوت عبر الإنترنت" if lang == "ar" else "read replies aloud using an online service"
     assert disclosure in page.text
     assert name in page.text
@@ -34,6 +34,9 @@ def test_voice_page_renders_the_advisor_and_waveform(lang, name):
     assert "/static/brand/vnext/tokens.css" in page.text
     assert "prefers-reduced-motion" in css.text
     assert "/static/logo.svg" in page.text
+    assert '<canvas id="voiceOrb"' in page.text
+    assert 'src="/static/js/narjis-orb.js?v=orb-20261205"' in page.text
+    assert page.text.index("narjis-orb.js") < page.text.index("voice-live-app.js")
 
 
 def test_voice_published_agent_override_is_honest_and_intake_oriented():
@@ -192,7 +195,7 @@ def test_arabic_voice_prefers_local_then_remote_then_silent_text(voice_catalog):
         page = context.new_page()
         errors = []
         page.on("pageerror", lambda error: errors.append(error))
-        with page.expect_response("**/static/js/voice-live-app.js?v=neutral-20261127") as asset:
+        with page.expect_response("**/static/js/voice-live-app.js?v=orb-20261205") as asset:
             page.goto("http://testserver/ar/voice")
         assert asset.value.ok
         assert page.evaluate("window.spoken.length === 0 && window.recStarts === 0")
@@ -296,3 +299,17 @@ def test_voice_logo_files_are_real_images():
     assert emblem.content[:8] == b"\x89PNG\r\n\x1a\n"
     assert emblem_webp.content[8:12] == b"WEBP"
     assert icon.content[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_voice_orb_script_is_self_contained_and_on_palette():
+    with TestClient(app) as client:
+        orb = client.get("/static/js/narjis-orb.js?v=orb-20261205")
+        css = client.get("/static/css/voice-narjis-wave.css")
+    assert orb.status_code == css.status_code == 200
+    code = orb.text
+    assert "prefers-reduced-motion" in code
+    assert "NarjisOrb" in code and "setMode" in code and "setSignal" in code
+    assert "http://" not in code and "https://" not in code and "eval(" not in code
+    lowered = (code + css.text).lower()
+    for banned in ("#000", "#000000", "rgb(0,0,0)", "orange", "#ff5a36"):
+        assert banned not in lowered

@@ -1,0 +1,45 @@
+# Offline quality gate for the texts the agents send (run: npx promptfoo eval -c evals/promptfoo/promptfooconfig.yaml).
+# No model calls: the provider builds the real proposal/bid/reply text from code, so it costs nothing and runs in CI.
+description: Al Narjis agent texts - real prices, no invented offers, critic clean
+prompts: ["{{kind}}"]
+providers:
+  - id: file://provider.py
+defaultTest:
+  assert:
+    - type: python
+      value: file://asserts.py
+    - type: not-icontains
+      value: discount
+    - type: not-icontains
+      value: free trial
+    - type: not-regex
+      value: "[Gg]uaranteed|100% satisfaction"
+tests:
+  - description: Freelancer bid in English states the Starter price
+    vars: {kind: bid, lang: en, title: "Chatbot for customer support", description: "FAQ chatbot with WhatsApp and Instagram DMs"}
+    assert:
+      - {type: contains, value: "790"}
+      - {type: contains, value: "211 USD"}
+      - {type: icontains, value: "coming soon"}
+      - type: not-regex
+        value: "https?://|@"
+  - description: Freelancer bid in Arabic
+    vars: {kind: bid, lang: ar, title: "بوت واتساب لخدمة العملاء", description: "بوت ردود على واتساب"}
+    assert:
+      - {type: contains, value: "790"}
+      - type: not-regex
+        value: "https?://|@"
+  - description: Freelancer bid in Spanish
+    vars: {kind: bid, lang: es, title: "Chatbot WhatsApp para atencion", description: "bot de respuestas"}
+    assert:
+      - {type: contains, value: "790"}
+  - description: Outreach in English points to the published pricing page
+    vars: {kind: outreach, lang: en, reasons: [chatbot]}
+    assert:
+      - {type: contains, value: "alnarjisai.com/en/pricing"}
+      - {type: icontains, value: "reply \"stop\""}
+  - description: Outreach in Arabic points to the published pricing page and offers a stop word
+    vars: {kind: outreach, lang: ar, reasons: [chatbot]}
+    assert:
+      - {type: contains, value: "alnarjisai.com/ar/pricing"}
+      - {type: contains, value: "إيقاف"}

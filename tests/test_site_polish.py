@@ -131,7 +131,8 @@ def test_trackers_wait_for_consent(client, monkeypatch):
 
     monkeypatch.setattr(templates.env.globals["settings"], "meta_pixel_id", "1234567890123")
     html = client.get("/home").text
-    assert "narjs_consent" in html and "cookieAccept" in html
+    assert "narjs_consent" in html
+    assert "cookieAccept" not in html and "cookieReject" not in html and "cookieConsent" not in html
     # the pixel bootstrap sits inside load(), which only runs on granted consent
     load = html[html.index("function load()"):html.index("window.narjsConsent")]
     assert "fbevents.js" in load

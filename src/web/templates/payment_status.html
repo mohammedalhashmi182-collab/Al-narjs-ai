@@ -4,10 +4,10 @@
 <html lang="{{ _lang }}" dir="{{ 'rtl' if _lang == 'ar' else 'ltr' }}">
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/brand/favicon.png" type="image/png" sizes="48x48">
-    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
-    <link rel="manifest" href="/static/site.webmanifest">
+    <link rel="icon" href="/static/favicon.svg?v=20261204" type="image/svg+xml">
+    <link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
+    <link rel="manifest" href="/static/site.webmanifest?v=20261204">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% if _lang == 'ar' %}حالة الدفع | النرجس للذكاء الاصطناعي{% else %}Payment Status | Al Narjis AI{% endif %}</title>
     <link rel="stylesheet" href="/static/css/app-tw.css">
@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="/static/css/narjis-luxury.css">
     <style>
         .pay-kicker { display:inline-block; margin-bottom:12px; padding:4px 12px; border-radius:999px; font-size:13px; font-weight:800; letter-spacing:.04em; }
-        .pay-kicker.ok { background:#FF5A36; color:#000000; }
+        .pay-kicker.ok { background:#008236; color:#fff; }
         .pay-kicker.bad { background:#e6e6e6; color:#1a1a1a; border:1px solid #8a8a8a; }
         .pay-title.ok { font-weight:800; }
         .pay-title.bad { font-weight:500; }
@@ -28,13 +28,13 @@
 </head>
 <body data-lang="{{ _lang }}" class="luxury bg-sand min-h-screen flex items-center justify-center p-6 n-geo">
     <div class="n-card w-full max-w-md text-center">
-        <img src="/static/logo.svg" alt="Al Narjis AI" class="mx-auto mb-3" style="height:40px;width:auto;object-fit:contain;border-radius:8px;">
+        <img src="/static/logo.svg?v=20261204" alt="Al Narjis AI" class="mx-auto mb-3" style="height:40px;width:auto;object-fit:contain;border-radius:8px;">
         <div class="text-xs mb-5 tracking-widest" style="color:var(--n-gold);">{% if _lang == 'ar' %}النرجس للذكاء الاصطناعي{% else %}Al Narjis AI{% endif %}</div>
         <div class="text-5xl mb-5">
             {% if result == "success" %}
-            <i id="payIcon" class="fas fa-check-circle" style="color:#FF5A36;"></i>
+            <i id="payIcon" class="fas fa-check-circle" style="color:#008236;"></i>
             {% else %}
-            <i id="payIcon" class="fas fa-times-circle" style="color:#cfcfcf;"></i>
+            <i id="payIcon" class="fas fa-times-circle" style="color:rgba(17,17,17,.72);"></i>
             {% endif %}
         </div>
         <p id="payKicker" class="pay-kicker {{ 'ok' if result == 'success' else 'bad' }}">{% if result == "success" %}{% if _lang == 'ar' %}تم الدفع{% else %}Paid{% endif %}{% else %}{% if _lang == 'ar' %}لم يكتمل{% else %}Not completed{% endif %}{% endif %}</p>
@@ -107,7 +107,7 @@
                 var ok = st && st.status === 'paid';
                 if (icon) {
                     icon.className = ok ? 'fas fa-check-circle' : 'fas fa-times-circle';
-                    icon.style.color = ok ? '#FF5A36' : '#cfcfcf';
+                    icon.style.color = ok ? '#008236' : '#cfcfcf';
                 }
                 if (kicker) {
                     kicker.textContent = ok ? paidKicker : failKicker;

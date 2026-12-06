@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F5F4F0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Support chatbot with RAG, citations and an evaluation panel | Al Narjis AI</title>
+<meta name="description" content="Demo prototype of a support chatbot that answers from a sample knowledge base with cited sources, plus a retrieval and answer evaluation panel.">
+<link rel="canonical" href="https://alnarjisai.com/demos/rag-support-chatbot">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="/static/demos/demo.css?v=1">
+<style>
+.rg-chunk{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;font-size:.82rem}
+.rg-chunk.hit{border-color:var(--accent);background:var(--accent-wash)}
+.rg-chunk b{font-weight:500}
+.rg-src{font-size:.75rem;color:var(--muted)}
+.rg-pipe{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.rg-step{flex:1 1 130px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.82rem}
+.rg-step b{display:block;font-weight:500;margin-bottom:2px}
+.rg-step .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#155dfc;color:#fff;font-size:.7rem;margin-inline-end:6px}
+details.rg-d summary{cursor:pointer;font-size:.82rem;color:var(--muted)}
+.rg-ev-ok{color:var(--ok)}.rg-ev-no{color:var(--bad)}
+.rg-bar{height:6px;background:#ece9e2;border-radius:99px;overflow:hidden;margin-top:6px}.rg-bar i{display:block;height:100%;background:var(--accent)}
+</style>
+</head>
+<body class="nd">
+<header class="nd-top"><div class="nd-top-in">
+  <a class="nd-brand" href="/en/samples"><img src="/static/logo-512.webp" alt="" width="34" height="34"><span><b>Al Narjis AI</b><small>Demo prototype</small></span></a>
+  <span class="nd-flag"><i></i>Demo prototype by Al Narjis AI</span>
+  <a class="nd-home" href="/en/samples">All samples</a>
+</div></header>
+<div class="nd-wrap">
+<section class="nd-hero"><h1>Support chatbot that answers from your knowledge base, and proves it</h1><p>Ask a question, see exactly which articles were retrieved, which were cited, and how the test set is scored. When the answer is not in the knowledge base, it says so.</p></section>
+<div class="nd-note" role="note"><b>Demo prototype:</b> a fictional product with a 12-article sample help center. The chat, retrieval and scoring run in your browser with a simple keyword retriever and no API keys. Scores shown on the Evaluation tab are for this toy sample only, not a claim about real accuracy.</div>
+
+<div class="nd-tabs" role="tablist" aria-label="Sections">
+  <button class="nd-tab" role="tab" data-tab="chat">Chat</button>
+  <button class="nd-tab" role="tab" data-tab="eval">Evaluation</button>
+  <button class="nd-tab" role="tab" data-tab="kb">Knowledge base</button>
+  <button class="nd-tab" role="tab" data-tab="how">Pipeline &amp; API</button>
+</div>
+
+<section class="nd-panel" id="p-chat">
+  <div class="nd-split">
+    <div class="nd-chat">
+      <div class="nd-chat-head"><span class="nd-av">AI</span><div><b>Support assistant</b><small>Sample help center · answers only from retrieved articles</small></div></div>
+      <div class="nd-log" id="log" aria-live="polite"></div>
+      <div class="nd-chips" id="chips"></div>
+      <form class="nd-form" id="form"><input id="inp" placeholder="Ask a support question..." aria-label="Your question" autocomplete="off"><button>Send</button></form>
+    </div>
+    <div class="nd-card"><h2>Retrieval inspector</h2>
+      <p class="nd-sub">What the pipeline pulled for your last question. Highlighted chunks were used in the answer.</p>
+      <div id="insp" class="nd-list"><p class="nd-sub">Ask something to see the top-5 chunks, their scores and the prompt that would go to the model.</p></div>
+      <details class="rg-d" style="margin-top:10px"><summary>Show the grounded prompt</summary><pre class="nd-code" id="prompt" style="white-space:pre-wrap">—</pre></details>
+    </div>
+  </div>
+</section>
+
+<section class="nd-panel" id="p-eval" hidden>
+  <div class="nd-card"><h2>Evaluation panel</h2>
+    <p class="nd-sub">The 80% target only means something if retrieval is scored apart from the answer. Two scores are reported for each question, so a failure shows whether retrieval or the answer step caused it.</p>
+    <div class="nd-grid nd-g3" style="margin:12px 0">
+      <div class="rg-step"><b><span class="n">1</span>Retrieval hit@5</b>Is the article that should answer the question inside the top 5 retrieved chunks?</div>
+      <div class="rg-step"><b><span class="n">2</span>Answer check</b>Did the answer cite the right article and contain its key fact? For out-of-scope questions, the right behaviour is to decline.</div>
+      <div class="rg-step"><b><span class="n">3</span>Failure label</b>Retrieval miss, answer miss, or wrong refusal. The agreed test set is built with you from real tickets.</div>
+    </div>
+    <div class="nd-note"><b>Read this first:</b> this is a toy run on <span id="evN">16</span> sample questions over a 12-article sample help center, with a simple keyword retriever running in your browser. The numbers show how scoring works. They are not an accuracy claim for any real knowledge base.</div>
+    <div class="nd-row" style="margin-bottom:10px"><button class="nd-btn" id="runEval">Run the sample test set</button><span class="nd-sp"></span><span id="evSum" class="nd-sub"></span></div>
+    <div class="nd-table-wrap"><table class="nd-table"><thead><tr><th>#</th><th>Test question</th><th>Should come from</th><th>Retrieval</th><th>Answer</th><th>Label</th></tr></thead><tbody id="evBody"></tbody></table></div>
+  </div>
+</section>
+
+<section class="nd-panel" id="p-kb" hidden>
+  <div class="nd-split">
+    <div class="nd-card"><h2>Articles in the index</h2><div class="nd-table-wrap"><table class="nd-table"><thead><tr><th>ID</th><th>Title</th><th>Category</th><th>Chunks</th><th>Hash</th><th>State</th></tr></thead><tbody id="kbBody"></tbody></table></div></div>
+    <div class="nd-card"><h2>Update an article, re-index only what changed</h2>
+      <div class="nd-field"><label for="kbSel">Article</label><select class="nd-in" id="kbSel"></select></div>
+      <div class="nd-field"><label for="kbTxt">Text</label><textarea class="nd-in" id="kbTxt" style="min-height:140px"></textarea></div>
+      <button class="nd-btn" id="kbGo">Re-index changed articles</button>
+      <div id="kbOut" class="nd-sub" style="margin-top:10px"></div>
+      <p class="nd-sub" style="margin-top:10px">Try it: change the refund window from 14 days to 10 days, re-index, then ask the chat about refunds.</p>
+    </div>
+  </div>
+</section>
+
+<section class="nd-panel" id="p-how" hidden>
+  <div class="nd-card"><h2>How the real build works</h2>
+    <div class="rg-pipe">
+      <div class="rg-step"><b><span class="n">1</span>Ingest</b>Clean and chunk articles by heading. Keep title, URL and category as metadata.</div>
+      <div class="rg-step"><b><span class="n">2</span>Embed</b>Create embeddings with the OpenAI API and store them in a vector database (Pinecone, Weaviate or similar).</div>
+      <div class="rg-step"><b><span class="n">3</span>Retrieve</b>Top-k search, optional rerank, with a similarity floor.</div>
+      <div class="rg-step"><b><span class="n">4</span>Ground</b>Prompt answers only from the retrieved text, cites the article, says "I don't know" when context is thin.</div>
+      <div class="rg-step"><b><span class="n">5</span>Serve</b>A documented API endpoint you can plug into your site later.</div>
+    </div>
+    <p class="nd-sub" style="margin-top:12px">In this demo, steps 2 and 3 use a plain keyword and synonym scorer so it runs offline in your browser. The pipeline shape, the grounding rules and the scoring are the same as the real thing.</p>
+  </div>
+  <div class="nd-grid nd-g2" style="margin-top:14px">
+    <div class="nd-card"><h2>Planned API shape</h2><pre class="nd-code">POST /api/chat
+{ "question": "How do I reset my password?" }
+
+200 OK
+{
+  "answer": "Use Forgot password on the sign-in page ...",
+  "sources": [
+    { "id": "a1", "title": "Reset your password",
+      "url": "/help/reset-password", "score": 0.81 }
+  ],
+  "grounded": true
+}</pre></div>
+    <div class="nd-card"><h2>Updating the knowledge base</h2><ul class="nd-list nd-sub"><li>• Each article has a content hash. A re-index run compares hashes.</li><li>• Only new or changed articles are chunked and embedded again; removed ones are deleted from the store.</li><li>• A short guide documents the one command that does this, and the test set re-runs afterwards to catch regressions.</li></ul></div>
+  </div>
+</section>
+
+<footer class="nd-foot"><span>Demo prototype with sample data. Not a real client system, no external services are called; everything runs in your browser.</span><span><a href="https://alnarjisai.com">alnarjisai.com</a> · <a href="/en/contact">Contact us</a></span></footer>
+</div>
+<script src="/static/demos/demo.js?v=1"></script>
+<script>
+const $=ND.$, h=ND.h;
+let KB=[
+ {id:'a1',t:'Reset your password',c:'Account',u:'/help/reset-password',x:'On the sign-in page choose Forgot password and enter your email address. We send a reset link that stays valid for 30 minutes. If the email does not arrive, check your spam folder and then request a new link. Accounts that sign in with single sign-on reset their password at their identity provider.'},
+ {id:'a2',t:'Upgrade or downgrade your plan',c:'Billing',u:'/help/change-plan',x:'Open Settings, then Billing, then Change plan. Upgrades take effect immediately and the price difference is prorated. Downgrades take effect at the end of the current billing period. Annual plans can switch to monthly billing at renewal.'},
+ {id:'a3',t:'Refund policy',c:'Billing',u:'/help/refunds',x:'Monthly plans can be refunded within 14 days of the first charge. Annual plans can be refunded within 30 days of purchase. After that window we do not issue refunds, but you can cancel at any time to stop future charges. Approved refunds return to the original payment method in 5 to 10 business days.'},
+ {id:'a4',t:'Download invoices and receipts',c:'Billing',u:'/help/invoices',x:'Go to Billing, then Invoice history, and download any invoice as a PDF. Add your company name and VAT number under Billing details before the invoice is generated. Past invoices cannot be edited, so contact support to have one reissued.'},
+ {id:'a5',t:'Two-factor authentication',c:'Security',u:'/help/2fa',x:'Open Security and enable two-factor authentication with an authenticator app. Save the recovery codes in a safe place. If you lose your device, sign in with a recovery code. Without a code, support can verify your identity and reset two-factor for you.'},
+ {id:'a6',t:'Export your data and delete your account',c:'Account',u:'/help/delete-account',x:'Export your data first from Settings, then Export. A ZIP file is prepared within 24 hours. To delete the account go to Settings, then Account, then Delete. Deletion becomes permanent after a 7 day grace period, and you can cancel it during that time.'},
+ {id:'a7',t:'Supported browsers and devices',c:'Getting started',u:'/help/browsers',x:'We support the latest two versions of Chrome, Edge, Firefox and Safari. The mobile apps need iOS 15 or later, or Android 9 or later. Internet Explorer is not supported.'},
+ {id:'a8',t:'API keys and rate limits',c:'Developers',u:'/help/api-limits',x:'Create API keys under Developers. The Starter plan allows 60 requests per minute and the Pro plan allows 600 requests per minute. When you go over the limit the API returns a 429 response with a Retry-After header. Keep keys secret and rotate them if they leak.'},
+ {id:'a9',t:'Add and manage team members',c:'Team',u:'/help/team',x:'Go to Settings, then Team, then Invite and enter an email address. Roles are Admin, Editor and Viewer. Seats are billed per active member and prorated when you add someone mid-cycle. Removing a member stops billing for that seat at the next cycle.'},
+ {id:'a10',t:'Contact support and response times',c:'Support',u:'/help/contact',x:'Email support@example.com or use the chat widget Monday to Friday, 9 to 6. Pro customers get priority support with a first reply within 4 business hours. Starter customers get a first reply within 1 business day.'},
+ {id:'a11',t:'Connect Slack and Google Sheets',c:'Integrations',u:'/help/integrations',x:'Open Settings, then Integrations and choose Connect. The Slack integration posts alerts to a channel you pick. The Google Sheets integration exports a daily summary. You can disconnect an integration at any time and your data stays in the app.'},
+ {id:'a12',t:'Payment methods and failed payments',c:'Billing',u:'/help/payments',x:'We accept Visa, Mastercard and American Express. Annual Pro plans can also be paid by bank transfer. If a payment fails we retry it 3 times over 7 days and email you each time. Update your card under Billing to stop the retries.'}
+];
+const SYN={refund:['money back','reimburse','refunded','get my money'],password:['forgot','login','log in','sign in','cant sign','locked out','credentials'],plan:['upgrade','downgrade','subscription','tier','switch'],invoice:['receipt','vat','bill','pdf'],'two-factor':['2fa','mfa','authenticator','verification code','otp'],delete:['close account','remove account','erase','gdpr'],export:['download my data','backup'],browser:['safari','chrome','firefox','edge','phone','mobile','ios','android','device'],api:['rate limit','429','too many requests','throttle','token','key'],team:['seat','invite','colleague','user','member','teammate','admin'],support:['contact','help desk','agent','human','response time','reply'],integration:['slack','sheets','google sheets','connect','zapier'],payment:['card','declined','credit card','visa','bank transfer','charged','failed']};
+const STOP=new Set('a an the is are was were be to of in on for and or my i me can do does how what when where why which it this that with at from by as if you your we our there any'.split(' '));
+const stem=w=>w.replace(/(ing|ed|es|s)$/,'').replace(/ly$/,'');
+function toks(s){let n=ND.norm(s).replace(/[^a-z0-9\s]/g,' ');let out=[];n.split(/\s+/).filter(w=>w&&!STOP.has(w)).forEach(w=>out.push(stem(w)));return out;}
+function expand(q){const n=' '+ND.norm(q)+' ';let ex=[];for(const k in SYN){if(SYN[k].some(p=>n.includes(' '+p+' ')||n.includes(p)))ex.push(...toks(k));}return ex;}
+let CH=[],IDF={};
+const hash=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(16).padStart(8,'0');};
+function sentences(x){return x.match(/[^.!?]+[.!?]?/g).map(s=>s.trim()).filter(Boolean);}
+function build(){CH=[];KB.forEach(a=>{const ss=sentences(a.x);for(let i=0;i<ss.length;i+=2){const text=ss.slice(i,i+2).join(' ');CH.push({a,i:i/2,text,tk:toks(a.t+' '+a.t+' '+text)});}});
+ const N=CH.length;IDF={};CH.forEach(c=>new Set(c.tk).forEach(t=>IDF[t]=(IDF[t]||0)+1));for(const t in IDF)IDF[t]=Math.log(1+N/IDF[t]);}
+function search(q,k=5){const qt=toks(q),ex=expand(q);const all=[...qt,...ex];
+ const res=CH.map(c=>{const tf={};c.tk.forEach(t=>tf[t]=(tf[t]||0)+1);let s=0;qt.forEach(t=>{if(tf[t])s+=IDF[t]*(1+Math.log(tf[t]));});ex.forEach(t=>{if(tf[t])s+=1.2*IDF[t];});
+  const norm=Math.sqrt(c.tk.length)||1;return{c,score:s/norm};}).filter(r=>r.score>0).sort((a,b)=>b.score-a.score);
+ const top=res[0]?res[0].score:0;return res.slice(0,k).map(r=>({...r,rel:top?r.score/top:0}));}
+const FLOOR=0.42;
+function answer(q){const r=search(q,5);if(!r.length||r[0].score<FLOOR)return{ok:false,r,txt:null};
+ const qt=new Set([...toks(q),...expand(q)]);const used=[];const picked=[];
+ r.slice(0,2).forEach((x,idx)=>{if(idx===1&&(x.score<r[0].score*.8||x.c.a.id===r[0].c.a.id))return;sentences(x.c.text).forEach(s=>{const sc=toks(s).filter(t=>qt.has(t)).length;picked.push({s,sc,a:x.c.a,x});});if(!used.includes(x))used.push(x);});
+ let best=picked.slice().sort((a,b)=>b.sc-a.sc);let take=best.filter(p=>p.sc>0).slice(0,2);if(!take.length)take=[best[0]];
+ take.sort((a,b)=>picked.indexOf(a)-picked.indexOf(b));
+ const srcs=[];take.forEach(p=>{if(!srcs.includes(p.a))srcs.push(p.a);});
+ return{ok:true,r,take,srcs,txt:take.map(p=>p.s+'<sup class="cite" data-a="'+p.a.id+'">['+(srcs.indexOf(p.a)+1)+']</sup>').join(' ')};}
+build();
+// chat
+const chat=ND.Chat($('#log'));
+function sources(a){return '<div class="rg-src" style="margin-top:6px">Sources: '+a.srcs.map((x,i)=>'['+(i+1)+'] <a href="#kb" data-a="'+x.id+'">'+ND.esc(x.t)+'</a> <span class="nd-mono">'+x.u+'</span>').join(' · ')+'</div>';}
+function inspector(q,a){const box=$('#insp');box.innerHTML='';const used=a.ok?new Set(a.srcs.map(s=>s.id)):new Set();
+ a.r.forEach((x,i)=>box.append(h('div',{class:'rg-chunk'+(a.ok&&used.has(x.c.a.id)&&i<2?' hit':'')},h('div',{},h('b',{},'#'+(i+1)+' '+x.c.a.t),' ',h('span',{class:'nd-pill'},x.c.a.c)),h('div',{class:'nd-sub'},x.c.text),h('div',{class:'rg-bar'},h('i',{style:'width:'+Math.round(x.rel*100)+'%'})),h('div',{class:'rg-src'},'score '+x.score.toFixed(2)+' · '+x.c.a.u))));
+ if(!a.r.length)box.append(h('p',{class:'nd-sub'},'No chunk matched any word of the question.'));
+ box.append(h('p',{class:'nd-sub'},a.ok?'Top score is above the similarity floor ('+FLOOR+'), so the model may answer.':'Top score is below the similarity floor ('+FLOOR+'), so the bot declines instead of guessing.'));
+ $('#prompt').textContent='SYSTEM: You are a support assistant. Answer ONLY from the context below. Cite the article id. If the context does not contain the answer, say you do not know and offer a human.\n\nCONTEXT:\n'+a.r.slice(0,3).map(x=>'['+x.c.a.id+'] '+x.c.a.t+': '+x.c.text).join('\n')+'\n\nQUESTION: '+q;}
+async function ask(q){chat.add('out',q);const a=answer(q);inspector(q,a);
+ if(/^(hi|hello|hey|hola|good (morning|evening))\b/i.test(q)&&q.split(' ').length<4)return chat.bot('Hello! I can answer questions about billing, your account, security, the API and team settings. What do you need?');
+ if(/\b(thanks|thank you|thx)\b/i.test(q))return chat.bot("You're welcome! Anything else I can look up?");
+ if(a.ok){await chat.bot(a.txt+sources(a),{html:true});}
+ else{await chat.bot("I couldn't find that in the help center, and I would rather not guess. I can pass your question to a human agent, who will reply by email. Would you like that?<div class=\"nd-row\" style=\"margin-top:8px\"><button class=\"nd-btn-sm\" data-esc=\"1\">Yes, create a ticket</button></div>",{html:true});}
+}
+$('#log').addEventListener('click',e=>{const t=e.target;if(t.dataset.esc){t.disabled=true;chat.sys('Ticket TCK-'+ND.rand(1000,9999)+' created (sample). A human agent will reply by email.');}
+ if(t.classList.contains('cite')||t.dataset.a){e.preventDefault();ND.$$('.rg-chunk').forEach(c=>c.style.outline=c.textContent.includes(KB.find(a=>a.id===t.dataset.a).t)?'2px solid var(--accent)':'');}});
+ND.bindForm($('#form'),$('#inp'),ask);
+ND.chips($('#chips'),['How do I reset my password?','Can I get a refund?','What are the API rate limits?','How do I add a teammate?','Do you support Internet Explorer?','Who won the football match last night?'],ask);
+chat.bot('Hi! I answer from our sample help center and cite the article I used. Try a question, or tap a suggestion below.',{delay:300});
+// evaluation
+const TEST=[
+ ['I forgot my password, how do I get back in?','a1','Forgot password'],['How long is the reset link valid?','a1','30 minutes'],
+ ['Can I switch from the Pro plan to Starter?','a2','end of the current billing period'],['Do you refund annual plans?','a3','30 days'],
+ ['Where can I download a PDF receipt?','a4','Invoice history'],['I lost my phone, how do I sign in with 2FA?','a5','recovery code'],
+ ['How do I permanently delete my account?','a6','7 day'],['Does the app work on Android?','a7','Android 9'],
+ ['What happens when I hit the API limit?','a8','429'],['How much does an extra seat cost?','a9','prorated'],
+ ['How fast does the support team reply on Pro?','a10','4 business hours'],['Can I post alerts into Slack?','a11','Slack'],
+ ['Why was my card declined?','a12','retry'],['Can I get my money back after two months on an annual plan?','a3','30 days'],
+ ['What is the capital of France?',null,null],['Do you have a mobile app for Windows Phone?',null,null]];
+function runEval(){const body=$('#evBody');body.innerHTML='';let hit=0,ok=0,n=0,decl=0,declTot=0;
+ TEST.forEach((t,i)=>{const [q,exp,key]=t;const a=answer(q);let rh='—',ra,label;
+  if(exp){n++;const inTop=a.r.some(x=>x.c.a.id===exp);if(inTop)hit++;rh=inTop;
+   const right=a.ok&&a.srcs[0].id===exp&&a.txt.toLowerCase().includes(key.toLowerCase());ra=right;if(right)ok++;
+   label=right?'Pass':(!inTop?'Retrieval miss':(a.ok?'Answer miss':'Wrong refusal'));}
+  else{declTot++;const right=!a.ok;if(right)decl++;ra=right;label=right?'Pass (declined)':'Answered out of scope';}
+  const ic=v=>v==='—'?'—':h('span',{class:v?'rg-ev-ok':'rg-ev-no'},v?'✓ hit':'✗ miss');
+  body.append(h('tr',{},h('td',{},i+1),h('td',{},q),h('td',{class:'nd-mono'},exp?exp+' · '+KB.find(k=>k.id===exp).t:'(none: should decline)'),h('td',{},ic(rh)),h('td',{},h('span',{class:ra?'rg-ev-ok':'rg-ev-no'},ra?'✓':'✗')),h('td',{},h('span',{class:'nd-pill '+(label.startsWith('Pass')?'ok':'bad')},label))));});
+ $('#evSum').innerHTML='Sample run only · retrieval hit@5: <b>'+hit+'/'+n+'</b> · answers correct: <b>'+(ok+decl)+'/'+TEST.length+'</b> (incl. '+decl+'/'+declTot+' correct refusals)';}
+$('#runEval').onclick=runEval;$('#evN').textContent=TEST.length;
+// KB
+const H0={};KB.forEach(a=>H0[a.id]=hash(a.x));let HI=Object.assign({},H0);
+function renderKB(){const b=$('#kbBody');b.innerHTML='';KB.forEach(a=>{const st=hash(a.x)===HI[a.id];b.append(h('tr',{},h('td',{class:'nd-mono'},a.id),h('td',{},a.t),h('td',{},a.c),h('td',{},CH.filter(c=>c.a===a).length),h('td',{class:'nd-mono'},HI[a.id]),h('td',{},h('span',{class:'nd-pill '+(st?'ok':'warn')},st?'indexed':'changed'))));});}
+const sel=$('#kbSel');KB.forEach(a=>sel.append(h('option',{value:a.id},a.id+' · '+a.t)));
+function loadSel(){$('#kbTxt').value=KB.find(a=>a.id===sel.value).x;}sel.onchange=loadSel;loadSel();
+$('#kbTxt').addEventListener('input',()=>{KB.find(a=>a.id===sel.value).x=$('#kbTxt').value;renderKB();});
+$('#kbGo').onclick=()=>{const changed=KB.filter(a=>hash(a.x)!==HI[a.id]);if(!changed.length){$('#kbOut').textContent='Nothing changed. 12 of 12 articles skipped, 0 embeddings created (hash match).';return;}
+ const old=CH.filter(c=>changed.includes(c.a)).length;build();const now=CH.filter(c=>changed.includes(c.a)).length;changed.forEach(a=>HI[a.id]=hash(a.x));renderKB();
+ $('#kbOut').innerHTML='Re-indexed <b>'+changed.map(a=>a.id).join(', ')+'</b>: '+old+' old chunk(s) removed, '+now+' new chunk(s) embedded. <b>'+(KB.length-changed.length)+'</b> unchanged articles skipped.';ND.toast('Index updated. Ask the chat again.');};
+document.addEventListener('click',e=>{const a=e.target.closest('a[href="#kb"]');if(a){e.preventDefault();document.querySelector('[data-tab=kb]').click();sel.value=a.dataset.a;loadSel();}});
+renderKB();
+ND.tabs($('.nd-tabs'),id=>{if(id==='eval'&&!$('#evBody').children.length)runEval();});
+</script>
+</body>
+</html>

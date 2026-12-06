@@ -27,6 +27,7 @@ PRIVATE_PREFIXES = (
     "/owner",
     "/agents",  # owner-only agent console (/ai-agent/<slug> is the public one)
     "/demo",
+    "/proposal",  # client proposals: unguessable links, noindex
     "/invoice",
     "/payment",
     # Karmish left this application. The console is now a separate product with
@@ -63,6 +64,8 @@ CORE_PAGES: list[tuple[str, str, float]] = [
     ("/changelog", "weekly", 0.5),
     ("/sla", "monthly", 0.4),
     ("/partnerships", "monthly", 0.6),
+    ("/portfolio", "monthly", 0.7),
+    ("/samples", "monthly", 0.7),
 ]
 
 PACKAGE_PREFIX = "/packages"
@@ -345,6 +348,7 @@ def build_llms(employees: list[tuple[str, dict]]) -> str:
         ("What's new", "/changelog"),
         ("Service level", "/sla"),
         ("Partnerships", "/partnerships"),
+        ("Our work: demo stores", "/portfolio"),
         ("Compare with Tidio", "/compare/tidio"),
         ("Compare with ManyChat", "/compare/manychat"),
         ("Compare with Intercom Fin", "/compare/intercom-fin"),

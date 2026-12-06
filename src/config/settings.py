@@ -69,7 +69,7 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = Field(default=30, alias="ACCESS_TOKEN_EXPIRE_MINUTES")
     refresh_token_expire_days: int = Field(default=7, alias="REFRESH_TOKEN_EXPIRE_DAYS")
 
-    cors_origins: Annotated[list[str], NoDecode] = Field(default=["https://alnarjisai.com", "https://www.alnarjisai.com", "https://karmaai.online", "https://www.karmaai.online", "http://localhost:3000", "http://localhost:8000"], alias="CORS_ORIGINS")
+    cors_origins: Annotated[list[str], NoDecode] = Field(default=["https://alnarjisai.com", "https://www.alnarjisai.com", "http://localhost:3000", "http://localhost:8000"], alias="CORS_ORIGINS")
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -180,7 +180,7 @@ class Settings(BaseSettings):
     brevo_api_key: str = Field(default="", alias="BREVO_API_KEY")
 
     # Revenue execution (maximum-revenue mode): daily operational target in SAR.
-    revenue_target_sar: int = Field(default=10000, alias="REVENUE_TARGET")
+    revenue_target_sar: int = Field(default=50_000, gt=0, alias="REVENUE_TARGET")
 
     # --- RETIRED: WhatsApp / 360dialog ------------------------------------------
     # Telegram is the only messaging channel (docs/design-system.md). No code path

@@ -1,0 +1,30 @@
+name: narjis-evals
+# Offline quality gate for the agents' texts (promptfoo). No model calls, no secrets, no cost.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/services/narjis_os/outreach.py"
+      - "src/services/narjis_os/freelancer_bid.py"
+      - "src/services/narjis_os/critic.py"
+      - "src/services/catalog.py"
+      - "evals/**"
+jobs:
+  promptfoo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e . --quiet
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npx --yes promptfoo@latest eval -c evals/promptfoo/promptfooconfig.yaml --no-cache
+        env:
+          PROMPTFOO_DISABLE_TELEMETRY: "1"
+          PYTHONPATH: .
+          PROMPTFOO_PYTHON: python

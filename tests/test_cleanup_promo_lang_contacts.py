@@ -248,27 +248,13 @@ _OLD_PHONE = re.compile(
 )
 
 
-_OLD_COMPANY_EMAIL = re.compile(r"al-narjis@karmaai\.online", re.I)
-_EMAIL_SCAN_ROOTS = ("src", "content", "data")
+# The old company mailbox guard moved to tests/test_legacy_domain_redirect.py,
+# which scans the whole repository for the previous domain.
 
 
-def test_retired_karmaai_contact_email_stays_out_of_product_trees():
-    """The old alnarjisai.com mailbox must not appear in src/, content/, or data/."""
-    hits = []
-    for name in _EMAIL_SCAN_ROOTS:
-        base = ROOT / name
-        if not base.exists():
-            continue
-        for path in base.rglob("*"):
-            if not path.is_file() or path.suffix.lower() in _SKIP_SUFFIXES:
-                continue
-            try:
-                text = path.read_text(encoding="utf-8")
-            except (UnicodeDecodeError, OSError):
-                continue
-            if _OLD_COMPANY_EMAIL.search(text):
-                hits.append(str(path.relative_to(ROOT)))
-    assert hits == []
+# Owner decision, 6 Dec 2026: one sale («عرض الجمعة البيضاء الممدد», 50% and a 24-hour trial) for large companies,
+# sent by the team. Its exact wording lives only in this module; the retired NARJIS50 offer stays banned everywhere.
+OWNER_APPROVED_OFFER_MODULE = "src/services/narjis_os/offers.py"
 
 
 def test_retired_offer_prices_and_contact_links_stay_out_of_customer_trees():
@@ -298,7 +284,7 @@ def test_retired_offer_prices_and_contact_links_stay_out_of_customer_trees():
             checked_text = text.replace("https://wa.me/966552978753", "") if rel in allowed_wa_pages else text
             if _HOST.search(checked_text):
                 reasons.append("contact-link")
-            if any(p.search(text) for p in _DISCOUNT):
+            if rel != OWNER_APPROVED_OFFER_MODULE and any(p.search(text) for p in _DISCOUNT):
                 reasons.append("discount")
             if any(p.search(text) for p in _PRICE_EVERYWHERE):
                 reasons.append("old-price")

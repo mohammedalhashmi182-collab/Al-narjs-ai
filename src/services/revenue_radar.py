@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Optional
 
-from sqlalchemy import func as sa_func, select as sa_select
+from sqlalchemy import case, func as sa_func, select as sa_select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config.settings import settings
@@ -29,7 +29,7 @@ from .catalog import resolve_tier as _resolve_tier
 from .telegram_sender import send_status
 
 # --- sizing assumptions (documented for owner audit) --------------------------
-TARGET_SAR = settings.revenue_target_sar  # default 10 000
+TARGET_SAR = settings.revenue_target_sar
 CURRENCY = "SAR"
 
 # Warm: quotation or historical with recency. Cold: other active leads.
@@ -50,11 +50,11 @@ MIN_DAILY_WAVE = 25
 @dataclass
 class WaveMetrics:
     target_sar: int
-    verified_sar: int
-    gap_sar: int
+    verified_sar: float
+    gap_sar: float
     potential_sar: int
     potential_count: int
-    today_sar: int
+    today_sar: float
     required_contacts: int
     avg_deal: float
     currency: str = CURRENCY
@@ -89,6 +89,23 @@ def _interleave(lists: list[list]) -> list:
     return result
 
 
+async def revenue_progress(session: AsyncSession, now: datetime, *, target_sar: int | None = None) -> dict:
+    """SAR sales documented in the trailing 24 hours, based on immutable issue dates."""
+    from src.models.billing import TaxInvoice
+
+    start = now - timedelta(hours=24)
+    amount = case((TaxInvoice.kind == "credit_note", -TaxInvoice.subtotal), else_=TaxInvoice.subtotal)
+    # Credits can relate to an earlier sale. Count them in their own issue window.
+    count, net = (await session.execute(sa_select(sa_func.count(), sa_func.coalesce(sa_func.sum(amount), 0))
+        .select_from(TaxInvoice).join(Payment, Payment.id == TaxInvoice.payment_id)
+        .where(TaxInvoice.kind.in_(("invoice", "credit_note")), TaxInvoice.issued_at > start,
+               TaxInvoice.issued_at <= now, Payment.currency == "SAR", Payment.gateway != "sandbox")
+    )).one()
+    target = (target_sar or settings.revenue_target_sar) * 100
+    return {"target_halalas": target, "net_halalas": int(net), "remaining_halalas": max(0, target - int(net)),
+            "document_count": count, "from": start.isoformat(), "through": now.isoformat()}
+
+
 async def revenue_metrics(session: AsyncSession, *, target_sar: int | None = None) -> WaveMetrics:
     target_sar = target_sar or TARGET_SAR
 
@@ -98,18 +115,8 @@ async def revenue_metrics(session: AsyncSession, *, target_sar: int | None = Non
         )
     ).scalars().all()
 
-    today_sar = int(
-        (
-            await session.execute(
-                sa_select(sa_func.coalesce(sa_func.sum(Payment.amount), 0)).where(
-                    Payment.status == "paid"
-                )
-            )
-        ).scalar_one()
-        // 100
-    )
-
-    paid_total_sar = int(today_sar)
+    progress = await revenue_progress(session, datetime.now(UTC), target_sar=target_sar)
+    today_sar = progress["net_halalas"] / 100
 
     total_sar = 0
     for lead in lead_rows:
@@ -117,7 +124,7 @@ async def revenue_metrics(session: AsyncSession, *, target_sar: int | None = Non
     potential_sar = total_sar
     potential_count = len(lead_rows)
     avg_deal = potential_sar / potential_count if potential_count else float(FALLBACK_AVG_DEAL_SAR)
-    gap = max(0, target_sar - paid_total_sar)
+    gap = progress["remaining_halalas"] / 100
 
     if gap <= 0:
         required = 0
@@ -132,11 +139,12 @@ async def revenue_metrics(session: AsyncSession, *, target_sar: int | None = Non
         warm_value = warm_count * avg_deal * CONVERSION_WARM
         cold_value = cold_count * avg_deal * CONVERSION_COLD
         expected = warm_value + cold_value
-        required = math.ceil(gap / expected) if expected > 0 else 0
+        expected_per_contact = expected / potential_count if potential_count else avg_deal * CONVERSION_COLD
+        required = math.ceil(gap / expected_per_contact) if expected_per_contact > 0 else 0
 
     return WaveMetrics(
         target_sar=target_sar,
-        verified_sar=paid_total_sar,
+        verified_sar=today_sar,
         gap_sar=gap,
         potential_sar=potential_sar,
         potential_count=potential_count,
@@ -283,7 +291,7 @@ async def build_wave(
 
 def _is_hot(lead: Any) -> bool:
     """A lead is hot when a WhatsApp buying signal fired or it replied recently."""
-    from datetime import datetime, timedelta, timezone
+    from datetime import UTC, datetime, timedelta, timedelta, timezone
 
     if getattr(lead, "buying_signal", None):
         return True

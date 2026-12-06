@@ -21,6 +21,13 @@ async def execute_schedule(session, schedule_id) -> dict:
         return {"status": "not_found", "schedule_id": str(schedule_id)}
 
     target_type = sched.target_type or ""
+    from src.services import automation_switch
+
+    if automation_switch.blocks(target_type, await automation_switch.is_paused(session)):
+        # Paused by the owner: do nothing and do not stamp a run, so the job is
+        # still seen as missed when the owner resumes.
+        logger.info("Schedule %s type=%s skipped: automation paused", sched.id, target_type)
+        return {"status": "paused", "target_type": target_type}
     logger.info("Executing schedule %s type=%s", sched.id, target_type)
     try:
         if target_type == "lead_email":
@@ -39,6 +46,12 @@ async def execute_schedule(session, schedule_id) -> dict:
             result = await _run_ops_uptime()
         elif target_type == "weekly_reports":
             result = await _run_weekly_reports(session)
+        elif target_type == "daily_digest":
+            from src.services import daily_digest
+
+            result = await daily_digest.send_digest(session)
+        elif target_type == "narjis_autopilot":
+            result = await _run_narjis_autopilot()
         elif target_type == "demo_purge":
             from src.services import live_demo
 
@@ -50,11 +63,30 @@ async def execute_schedule(session, schedule_id) -> dict:
     except Exception as e:
         logger.exception("Schedule %s failed: %s", sched.id, type(e).__name__)
         result = {"status": "error", "message": str(e)[:300]}
+    await _alert_if_failed(session, sched, target_type, result)
     try:
         await _touch_run(session, sched)
     except Exception as e:  # noqa: BLE001 - the job result still has to be returned
         logger.exception("Schedule run stamp failed: %s", type(e).__name__)
     return result
+
+
+FAILED_STATUSES = frozenset({"error", "brain_unavailable"})
+
+
+async def _alert_if_failed(session, sched, target_type: str, result) -> None:
+    """Failure alert to the owner's Telegram (throttled) plus a decision-log line."""
+    status = (result or {}).get("status") if isinstance(result, dict) else None
+    if status not in FAILED_STATUSES:
+        return
+    try:
+        from src.services import daily_digest
+
+        detail = (result or {}).get("message") or status
+        await daily_digest.report_job_failure(
+            session, name=getattr(sched, "name", "") or "", target_type=target_type, detail=str(detail))
+    except Exception as e:  # noqa: BLE001 - alerting must never break the job runner
+        logger.warning("failure alert could not be raised: %s", type(e).__name__)
 
 
 async def _touch_run(session, sched) -> None:
@@ -65,6 +97,23 @@ async def _touch_run(session, sched) -> None:
     if sched.max_runs and sched.run_count >= sched.max_runs:
         sched.is_active = False
     await session.commit()
+
+
+async def _run_narjis_autopilot() -> dict:
+    """Hourly: the Al-Narjis OS CEO hunts, runs the pipeline for new leads and sends the capped outreach."""
+    from src.db.session import get_session_factory
+    from src.services.narjis_os import autopilot
+
+    factory = await get_session_factory()
+    try:
+        from src.main import app
+
+        provider = getattr(app.state, "model_provider", None)
+    except Exception:  # noqa: BLE001 - rules-only mode still works
+        provider = None
+    report = await autopilot.run_cycle(factory, provider)
+    return {"status": "ok" if report.get("errors", 0) == 0 else "error",
+            "message": f"errors={report.get('errors')}", **{k: v for k, v in report.items() if isinstance(v, (int, str))}}
 
 
 async def _run_ops_uptime() -> dict:
@@ -124,6 +173,9 @@ async def _run_ceo_loop(sched) -> dict:
     if brain is None:
         return {"status": "brain_unavailable"}
     result = await brain.run_once()
+    failed = int((result.get("task_runs") or {}).get("failed") or 0)
+    if failed:
+        return {"status": "error", "message": f"{failed} company task(s) failed in this CEO cycle"}
     return {
         "status": "executed",
         "priorities": len(result.get("priorities", [])),

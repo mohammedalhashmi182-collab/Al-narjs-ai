@@ -164,6 +164,10 @@ async def lifespan(app: FastAPI):
         steps.append(ensure_weekly_report_schedule)
         from src.services.live_demo import ensure_schedule as ensure_demo_purge_schedule
         steps.append(ensure_demo_purge_schedule)
+        from src.services.daily_digest import ensure_digest_schedule
+        steps.append(ensure_digest_schedule)
+        from src.services.narjis_os.autopilot import ensure_schedule as ensure_narjis_autopilot
+        steps.append(ensure_narjis_autopilot)
         for step in steps:
             if threaded:
                 try:
@@ -175,6 +179,18 @@ async def lifespan(app: FastAPI):
             else:
                 await step(scheduler)
         logger.info("Scheduler jobs registered: %s jobs in %.1fs", scheduler.job_count(), time.monotonic() - started)
+        if threaded:
+            # Production only: run any CEO/digest firing that a restart skipped (once).
+            try:
+                from src.services.schedule_catchup import run_catchup
+
+                caught = await run_catchup(session_factory)
+                if caught:
+                    logger.info("Catch-up after restart: %s", caught)
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001 - never crash the app
+                logger.exception("schedule catch-up failed")
 
     scheduler_task = None
     if not background_sync:
@@ -732,11 +748,12 @@ _OWN_HTTPS_HOSTS = frozenset({
 _CANONICAL_HTTPS_ORIGIN = "https://alnarjisai.com"
 
 # Hosts of the previous domain. GET/HEAD there 301 to the same path and query
-# on _CANONICAL_HTTPS_ORIGIN. The status subdomain keeps its own handling.
+# on _CANONICAL_HTTPS_ORIGIN, the old status subdomain included.
 _LEGACY_HOSTS = frozenset({
     "karmaai.online",
     "www.karmaai.online",
     "n9.karmaai.online",
+    "status.karmaai.online",
 })
 # www of the apex is the same site. It must not be a second indexable host.
 _WWW_APEX_HOSTS = frozenset({"www.alnarjisai.com"})
@@ -971,6 +988,10 @@ from src.interfaces.sales_routes import router as sales_router  # noqa: E402
 
 app.include_router(sales_router)
 
+from src.services.sample_demos import router as sample_demos_router  # noqa: E402
+
+app.include_router(sample_demos_router)
+
 from src.interfaces.company_routes import router as company_router  # noqa: E402
 
 app.include_router(company_router)
@@ -1038,6 +1059,11 @@ app.include_router(ai_ask_router)
 from src.interfaces.pipeline_routes import router as pipeline_router  # noqa: E402
 
 app.include_router(pipeline_router)
+
+# Al-Narjis OS: the owner's agent team, money-only approvals, proposals, bot factory demos.
+from src.interfaces.narjis_os_routes import router as narjis_os_router  # noqa: E402
+
+app.include_router(narjis_os_router)
 
 
 async def get_session() -> AsyncSession:
@@ -1320,6 +1346,7 @@ async def landing_page(request: Request):
             "testimonials": _testimonials.load(),
             "case_studies": __import__("src.services.case_studies", fromlist=["load"]).load(),
             "services": public_services.SERVICES,
+            "portfolio_stores": __import__("src.services.portfolio", fromlist=["demo_stores"]).demo_stores(),
             "internal_tests": __import__("src.services.internal_tests", fromlist=["load"]).load(),
             "ceo": catalog.EMPLOYEES[catalog.CEO_SLUG],
             "contact_prefilled": transfer.contact_channels(
@@ -1741,6 +1768,13 @@ async def sla_page(request: Request):
         "review_cycle_ar": sla.REVIEW_CYCLE_AR,
         "review_cycle_en": sla.REVIEW_CYCLE_EN,
     })
+
+
+@app.get("/portfolio", response_class=HTMLResponse, include_in_schema=False)
+async def portfolio_page(request: Request):
+    from src.services import portfolio
+
+    return _public_page(request, "portfolio.html", {"stores": portfolio.demo_stores()})
 
 
 @app.get("/partnerships", response_class=HTMLResponse, include_in_schema=False)

@@ -1,0 +1,88 @@
+{#- Interactive demo prototypes. Same page design as the portfolio page. Samples only: no
+    client names, results, numbers or testimonials. -#}
+{% set _lang = page_lang(request) %}
+{% set _path = request.url.path %}
+{% if _path.startswith('/ar/') or _path.startswith('/en/') %}{% set _base_path = _path[3:] %}{% else %}{% set _base_path = _path %}{% endif %}
+{% set _title = 'نماذج أعمالنا: عروض تجريبية تفاعلية | النرجس للذكاء الاصطناعي' if ar else 'Our work: interactive demo prototypes | Al Narjis AI' %}
+{% set _desc = 'ثمانية نماذج تجريبية تفاعلية لشات بوتات وأتمتة ومواقع صممناها كعروض توضيحية، ببيانات تجريبية وليست نتائج عملاء.' if ar else 'Eight interactive demo prototypes of chatbots, automation and websites. They use sample data and are not client results.' %}
+<!DOCTYPE html>
+<html lang="{{ _lang }}" dir="{{ 'rtl' if ar else 'ltr' }}">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" href="/static/favicon.svg?v=20261204" type="image/svg+xml">
+    <link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
+    <link rel="manifest" href="/static/site.webmanifest?v=20261204">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="index,follow">
+    <title>{{ _title }}</title>
+    <meta name="description" content="{{ _desc }}">
+    <link rel="canonical" href="https://alnarjisai.com/{{ _lang }}{{ _base_path }}">
+    <link rel="alternate" hreflang="ar" href="https://alnarjisai.com/ar{{ _base_path }}">
+    <link rel="alternate" hreflang="en" href="https://alnarjisai.com/en{{ _base_path }}">
+    <link rel="alternate" hreflang="x-default" href="https://alnarjisai.com/ar{{ _base_path }}">
+    <meta property="og:title" content="{{ _title }}">
+    <meta property="og:description" content="{{ _desc }}">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://alnarjisai.com/{{ _lang }}{{ _base_path }}">
+    <meta property="og:image" content="https://alnarjisai.com/static/og-image.png">
+    <meta property="og:locale" content="{{ 'ar_SA' if ar else 'en_US' }}">
+    <link rel="stylesheet" href="/static/css/narjis.css">
+    <link rel="stylesheet" href="/static/css/narjis-portfolio.css">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500&family=Cairo:wght@400;600&display=swap" rel="stylesheet">
+    {% include "partials/_analytics.html" %}
+</head>
+<body data-lang="{{ _lang }}" class="pf-page">
+    <div class="pf-hero">
+        <div class="pf-wrap">
+            <a href="/home" class="pf-back">{% if ar %}&rarr; العودة للرئيسية{% else %}&larr; Back to home{% endif %}</a>
+            · <a href="/{{ 'en' if ar else 'ar' }}{{ _base_path }}" class="pf-back">{% if ar %}English{% else %}العربية{% endif %}</a>
+            <main>
+            <p style="margin-top:28px;"><span class="pf-badge">{% if ar %}نماذج تجريبية تفاعلية{% else %}Interactive demo prototypes{% endif %}</span></p>
+            <h1 class="pf-title">{% if ar %}نماذج أعمالنا{% else %}Our work: demo prototypes{% endif %}</h1>
+            <p class="pf-lead">{% if ar %}ثمانية نماذج تشتغل أمامك: شات بوتات وأتمتة وبوابات. جرّبها بنفسك وشف كيف نبني الحل ونعرضه قبل ما تبدأ.{% else %}Eight working prototypes: chatbots, automation and portals. Try them yourself and see how we build and present a solution before you start.{% endif %}</p>
+            <div class="pf-note" role="note">
+                <strong>{% if ar %}مهم:{% else %}Please note:{% endif %}</strong>
+                {% if ar %}هذي نماذج تجريبية ببيانات تجريبية وأسماء أنشطة افتراضية، وليست نتائج عملاء حقيقيين ولا فيها عملاء أو أرقام فعلية. كلها تشتغل داخل متصفحك ولا تتصل بأي خدمة خارجية.{% else %}These are demo prototypes with sample data and generic business names. They are not real client results and contain no real customers or figures. Each one runs in your browser and calls no external service.{% endif %}
+            </div>
+
+            <ul class="pf-grid" style="list-style:none;padding:0;" aria-label="{% if ar %}النماذج التجريبية{% else %}Demo prototypes{% endif %}">
+            {% for d in demos %}
+                <li class="pf-card" data-demo="{{ d.slug }}">
+                    <a class="pf-shot" href="{{ d.url }}" target="_blank" rel="noopener noreferrer">
+                        <img src="{{ d.image }}" width="800" height="500" loading="{{ 'eager' if loop.index <= 3 else 'lazy' }}" decoding="async" alt="{{ d.alt_ar if ar else d.alt_en }}">
+                    </a>
+                    <div class="pf-body">
+                        <span class="pf-niche">{{ d.niche_ar if ar else d.niche_en }}</span>
+                        <h2 class="pf-name">{{ d.name_ar if ar else d.name_en }}</h2>
+                        <p class="pf-desc">{{ d.desc_ar if ar else d.desc_en }}</p>
+                        <p class="pf-tag">{% if ar %}نموذج تجريبي من النرجس · بيانات تجريبية{% else %}Demo prototype by Al Narjis · sample data{% endif %}</p>
+                        <a class="pf-btn" href="{{ d.url }}" target="_blank" rel="noopener noreferrer" aria-label="{% if ar %}جرّب النموذج: {{ d.name_ar }} (يفتح في نافذة جديدة){% else %}Try the demo: {{ d.name_en }} (opens in a new tab){% endif %}">{% if ar %}جرّب النموذج{% else %}Try the demo{% endif %}</a>
+                    </div>
+                </li>
+            {% endfor %}
+            </ul>
+
+            <section class="pf-cta" aria-labelledby="pfCtaTitle">
+                <h2 id="pfCtaTitle">{% if ar %}عندك فكرة مشابهة؟{% else %}Have a similar idea?{% endif %}</h2>
+                <p>{% if ar %}احكِ لنا عن مشروعك ونبني لك نموذجاً على مقاسه قبل ما تقرر. وتقدر تشوف أيضاً متاجر شوبيفاي التجريبية اللي صممناها.{% else %}Tell us about your project and we will build a prototype to your needs before you decide. You can also see the demo Shopify stores we designed.{% endif %}</p>
+                <div class="pf-cta-row">
+                    <a class="pf-btn" href="/{{ _lang }}/contact">{% if ar %}تواصل معنا (واتساب){% else %}Contact us (WhatsApp){% endif %}</a>
+                    <a class="pf-btn-alt" href="/{{ _lang }}/portfolio">{% if ar %}متاجر شوبيفاي التجريبية{% else %}Demo Shopify stores{% endif %}</a>
+                </div>
+                <p class="pf-mail"><a href="mailto:AlNarjisai@gmail.com" dir="ltr" style="unicode-bidi:isolate">AlNarjisai@gmail.com</a></p>
+            </section>
+            </main>
+            <p class="pf-foot">
+                {% if ar %}منصة النرجس · وثيقة عمل حر رقم FL-272182297 · الرياض{% else %}Operated by Al-Narjis · Freelance document No. FL-272182297 · Riyadh{% endif %}<br>
+                <a href="/privacy">{% if ar %}الخصوصية{% else %}Privacy{% endif %}</a> ·
+                <a href="/terms">{% if ar %}الشروط{% else %}Terms{% endif %}</a> ·
+                <a href="/data-deletion">{% if ar %}حذف البيانات{% else %}Data deletion{% endif %}</a> ·
+                <a href="/pricing">{% if ar %}الباقات والأسعار{% else %}Pricing{% endif %}</a> ·
+                <a href="/about">{% if ar %}من نحن{% else %}About{% endif %}</a> ·
+                <a href="/contact">{% if ar %}تواصل{% else %}Contact{% endif %}</a>
+            </p>
+        </div>
+    </div>
+</body>
+</html>

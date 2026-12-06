@@ -7,10 +7,10 @@
 <link rel="alternate" hreflang="ar" href="https://alnarjisai.com/ar/voice">
 <link rel="alternate" hreflang="en" href="https://alnarjisai.com/en/voice">
 <link rel="alternate" hreflang="x-default" href="https://alnarjisai.com/ar/voice">
-<link rel="manifest" href="/static/site.webmanifest">
-<link rel="icon" href="/static/brand/alnarjis-favicon-32.png" type="image/png" sizes="32x32">
-<link rel="icon" href="/static/brand/alnarjis-favicon-48.png" type="image/png" sizes="48x48">
-<link rel="apple-touch-icon" href="/static/brand/alnarjis-apple-touch.png">
+<link rel="manifest" href="/static/site.webmanifest?v=20261204">
+<link rel="icon" href="/static/favicon.svg?v=20261204" type="image/png" sizes="32x32">
+<link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Al Narjis AI">
 <meta property="og:title" content="تحدّث مع مستشار النرجس الذكي">
@@ -29,8 +29,8 @@
 </head>
 <body>
 <nav>
-<a class="logo ar-only" href="/ar/home"><span class="gem" data-narjis-gem><img class="logo-mark" src="/static/logo.svg" alt="" width="36" height="36"></span><span class="logo-txt"><span class="logo-name">النرجس</span><span class="logo-sub">للذكاء الاصطناعي</span></span></a>
-<a class="logo en-only" href="/en/home"><span class="gem" data-narjis-gem><img class="logo-mark" src="/static/logo.svg" alt="" width="36" height="36"></span><span class="logo-txt"><span class="logo-name">Al Narjis</span><span class="logo-sub">AI</span></span></a>
+<a class="logo ar-only" href="/ar/home"><span class="gem" data-narjis-gem><img class="logo-mark" src="/static/logo.svg?v=20261204" alt="" width="36" height="36"></span><span class="logo-txt"><span class="logo-name">النرجس</span><span class="logo-sub">للذكاء الاصطناعي</span></span></a>
+<a class="logo en-only" href="/en/home"><span class="gem" data-narjis-gem><img class="logo-mark" src="/static/logo.svg?v=20261204" alt="" width="36" height="36"></span><span class="logo-txt"><span class="logo-name">Al Narjis</span><span class="logo-sub">AI</span></span></a>
  <div class="links">
   <a class="ar-only" href="/ar/home">الرئيسية</a><a class="en-only" href="/en/home">Home</a>
   <a class="ar-only" href="/ar/pricing">الباقات</a><a class="en-only" href="/en/pricing">Plans</a>
@@ -41,7 +41,7 @@
 </nav>
 <main>
  <div class="video voice-stage" id="vid" role="img" aria-label="موجات تفاعل مستشار النرجس الصوتي">
-  <div class="voice-orb gem" data-narjis-gem><img class="voice-diamond" src="/static/logo-512.webp" alt="" width="148" height="148"></div>
+  <div class="voice-orb"><canvas id="voiceOrb" width="320" height="320" aria-hidden="true"><img class="voice-diamond" src="/static/logo-512.webp" alt="" width="148" height="148"></canvas></div>
   <div class="voice-stage-ribbon" aria-hidden="true">
    <i style="--ng-wave-index:0;--ng-wave-height:12px" aria-hidden="true"></i>
    <i style="--ng-wave-index:1;--ng-wave-height:14px" aria-hidden="true"></i>
@@ -130,5 +130,6 @@
  <span class="en-only">If the call cannot start: <a href="/en/consult">Continue by chat</a> · <a href="/en/privacy">Privacy</a></span>
 </p>
 <script src="/static/js/narjis-diamond.js" defer></script>
-<script src="/static/js/voice-live-app.js?v=neutral-20261127"></script>
+<script src="/static/js/narjis-orb.js?v=orb-20261205"></script>
+<script src="/static/js/voice-live-app.js?v=orb-20261205"></script>
 </body></html>

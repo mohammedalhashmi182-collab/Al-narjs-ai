@@ -248,10 +248,10 @@ _CANONICAL = re.compile(r'<link rel="canonical" href="([^"]+)"')
 def test_sitemap_is_apex_only_unique_and_dated(client: TestClient, monkeypatch) -> None:
     from src.config.settings import settings
 
-    monkeypatch.setattr(settings, "domain", "karmaai.online")
+    monkeypatch.setattr(settings, "domain", "legacy-host.example")
     assert seo.site_origin() == "https://alnarjisai.com"
     xml = client.get("/sitemap.xml").text
-    assert "karmaai.online" not in xml
+    assert "legacy-host.example" not in xml
     root = ElementTree.fromstring(xml)
     locs = [node.text for node in root.findall("s:url/s:loc", NS)]
     assert locs
@@ -287,7 +287,6 @@ def test_sitemap_is_apex_only_unique_and_dated(client: TestClient, monkeypatch) 
     assert seen_lastmod == set(dates)
     robots = client.get("/robots.txt").text
     assert "Sitemap: https://alnarjisai.com/sitemap.xml" in robots
-    assert "karmaai" not in robots
 
 
 def test_sitemap_pages_are_self_canonical_and_indexable(client: TestClient) -> None:

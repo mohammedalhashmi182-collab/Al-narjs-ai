@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F5F4F0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Freight dispatch website with carrier onboarding portal | Al Narjis AI</title>
+<meta name="description" content="Demo prototype: a dispatch company website, carrier onboarding with e-signature forms and document upload, status tracking portal, and an admin view.">
+<link rel="canonical" href="https://alnarjisai.com/demos/freight-dispatch-portal">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="/static/demos/demo.css?v=1">
+<style>
+.fr-seg{display:inline-flex;background:#ebe9e3;border-radius:14px;padding:4px;gap:4px;margin-bottom:16px;flex-wrap:wrap}
+.fr-seg button{border:0;background:transparent;border-radius:10px;padding:8px 16px;cursor:pointer;color:var(--muted);font-size:.9rem}
+.fr-seg button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:500;box-shadow:0 1px 4px rgba(17,17,17,.1)}
+.fr-hero{background:linear-gradient(135deg,#eaf0ff,#d8dbe8);color:var(--ink);border:1px solid rgba(21,93,252,.18);border-radius:20px;padding:34px 26px;margin-bottom:14px}
+.fr-hero h2{font-size:clamp(1.4rem,3.4vw,2.2rem);font-weight:300;margin:0 0 8px;line-height:1.25}.fr-hero p{margin:0 0 16px;opacity:.8;max-width:40rem}
+.fr-hero .nd-btn-alt{background:#fff;color:var(--ink);border-color:rgba(17,17,17,.2)}.nd .fr-hero .nd-btn-alt{color:var(--ink)}
+.fr-steps{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.fr-st{flex:1 1 120px;text-align:center;padding:8px;border-radius:10px;background:#ebe9e3;font-size:.8rem;color:var(--muted)}
+.fr-st.on{background:#155dfc;color:#fff}.fr-st.ok{background:var(--ok-wash);color:var(--ok)}
+.fr-sig{border:1px dashed rgba(17,17,17,.4);border-radius:12px;background:#fff;touch-action:none;width:100%;height:110px;display:block}
+.fr-drop{border:2px dashed rgba(17,17,17,.25);border-radius:14px;padding:14px;background:#fff;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fr-drop.bad{border-color:var(--bad)}.fr-drop.ok{border-color:var(--ok);background:var(--ok-wash)}
+.fr-tl{display:flex;gap:0;margin:10px 0}.fr-tl div{flex:1;text-align:center;font-size:.76rem;position:relative;padding-top:22px;color:var(--muted)}
+.fr-tl div:before{content:'';position:absolute;top:6px;left:0;right:0;height:3px;background:#e2dfd7}.fr-tl div:after{content:'';position:absolute;top:0;left:50%;margin-left:-7px;width:15px;height:15px;border-radius:50%;background:#e2dfd7}
+.fr-tl .on{color:var(--ink);font-weight:500}.fr-tl .on:after,.fr-tl .on:before{background:var(--accent)}
+.fr-miss{border:1px solid var(--bad);background:var(--bad-wash);border-radius:12px;padding:8px 12px;font-size:.86rem;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.fr-msg{border-radius:12px;padding:8px 12px;font-size:.88rem;background:#f1efe9}.fr-msg.me{background:var(--info-wash)}
+.fr-mail{border-inline-start:3px solid var(--accent);padding:6px 10px;background:#fff;border-radius:8px;font-size:.8rem}
+</style>
+</head>
+<body class="nd">
+<header class="nd-top"><div class="nd-top-in">
+  <a class="nd-brand" href="/en/samples"><img src="/static/logo-512.webp" alt="" width="34" height="34"><span><b>Al Narjis AI</b><small>Demo prototype</small></span></a>
+  <span class="nd-flag"><i></i>Demo prototype by Al Narjis AI</span>
+  <a class="nd-home" href="/en/samples">All samples</a>
+</div></header>
+<div class="nd-wrap">
+<section class="nd-hero"><h1>A freight dispatch website where carriers finish onboarding in one sitting</h1><p>Walk through all three sides: the public site with a call-request form, the carrier's four signed forms and document uploads with a progress portal, and the dispatcher's admin view that changes status and posts messages.</p></section>
+<div class="nd-note" role="note"><b>Demo prototype:</b> a fictional company, "Sample Freight Dispatch". Everything is simulated in your browser: no files are uploaded, no emails are sent, no real accounts are created. Please do not enter real tax IDs or personal data.</div>
+
+<div class="fr-seg" role="group" aria-label="View">
+  <button data-v="site" aria-pressed="true">1 · Public website</button>
+  <button data-v="portal" aria-pressed="false">2 · Carrier portal</button>
+  <button data-v="admin" aria-pressed="false">3 · Dispatcher admin</button>
+  <button id="reset" style="color:var(--bad)" aria-pressed="false">Reset demo</button>
+</div>
+<div id="v-site"></div><div id="v-portal" class="nd-hide"></div><div id="v-admin" class="nd-hide"></div>
+
+<footer class="nd-foot"><span>Demo prototype with sample data. Not a real client system, no external services are called; everything runs in your browser.</span><span><a href="https://alnarjisai.com">alnarjisai.com</a> · <a href="/en/contact">Contact us</a></span></footer>
+</div>
+<script src="/static/demos/demo.js?v=1"></script>
+<script>
+const $=ND.$,h=ND.h;
+const KEY='nd_freight_demo_v1';
+let S;const blank=()=>({app:null,calls:[],emails:[],others:[{co:'Sample Carrier A LLC',st:'Under review',m:'0 missing'},{co:'Sample Carrier B Trucking',st:'Missing documents',m:'2 missing'}]});
+try{S=JSON.parse(localStorage.getItem(KEY))||blank();}catch(e){S=blank();}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+const STAT=['Submitted','Under review','Documents check','Approved'];
+const FORMS={auth:'Dispatch Service Authorization',profile:'Carrier Profile',w9:'W-9 (sample)',noa:'Notice of Assignment'};
+const DOCS={coi:'Certificate of Insurance (COI)',mc:'MC authority letter',dot:'DOT authority letter',dl:"Driver's license (CDL or non-CDL)"};
+const mail=(to,subj,body)=>{S.emails.unshift({to,subj,body,t:ND.clock()});save();};
+function view(v){['site','portal','admin'].forEach(k=>$('#v-'+k).classList.toggle('nd-hide',k!==v));ND.$$('.fr-seg button[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));({site:rSite,portal:rPortal,admin:rAdmin})[v]();window.scrollTo({top:0});}
+ND.$$('.fr-seg button[data-v]').forEach(b=>b.onclick=()=>view(b.dataset.v));
+$('#reset').onclick=()=>{S=blank();save();W={step:0,form:'auth'};view('site');ND.toast('Demo reset');};
+// ---- public site
+function rSite(){const r=$('#v-site');r.innerHTML='';
+ r.append(h('div',{class:'fr-hero'},h('h2',{},'Dispatch that keeps your trucks moving.'),h('p',{},'Sample Freight Dispatch finds loads, negotiates rates and handles the paperwork so owner-operators and small fleets can focus on driving.'),h('div',{class:'nd-row'},h('button',{class:'nd-btn',onclick:()=>{view('portal');}},'Start carrier onboarding'),h('a',{class:'nd-btn-alt',href:'#call'},'Request a call'))));
+ r.append(h('div',{class:'nd-grid nd-g3'},...[['🚚','Load sourcing','We search and book loads that fit your lanes and equipment.'],['🤝','Rate negotiation','We negotiate with brokers so you do not have to.'],['📄','Paperwork support','Invoices, rate confirmations and broker packets, handled.']].map(x=>h('div',{class:'nd-card'},h('div',{style:'font-size:1.6rem'},x[0]),h('h3',{},x[1]),h('p',{class:'nd-sub',style:'margin:0'},x[2])))));
+ r.append(h('div',{class:'nd-card',style:'margin-top:14px'},h('h2',{},'Onboarding in one sitting'),h('div',{class:'fr-steps'},...['1 Fill the four forms and sign','2 Upload your documents','3 Submit: we are emailed everything','4 Track progress in your portal'].map(s=>h('div',{class:'fr-st'},s)))));
+ const f=h('form',{id:'call',class:'nd-card',style:'margin-top:14px'},h('h2',{},'Request a call'),h('p',{class:'nd-sub'},'Tell us when suits you. We will pick a slot and confirm by email.'),
+  h('div',{class:'nd-grid nd-g2'},h('div',{class:'nd-field'},h('label',{for:'cn'},'Your name'),h('input',{class:'nd-in',id:'cn',required:true,placeholder:'Sample Driver'})),h('div',{class:'nd-field'},h('label',{for:'cp'},'Phone'),h('input',{class:'nd-in',id:'cp',required:true,placeholder:'000-000-0000'}))),
+  h('div',{class:'nd-grid nd-g3'},...[1,2,3].map(i=>h('div',{class:'nd-field'},h('label',{for:'ct'+i},'Preferred time '+i),h('input',{class:'nd-in',id:'ct'+i,type:'datetime-local',required:i===1})))),
+  h('button',{class:'nd-btn',type:'submit'},'Send call request'));
+ f.onsubmit=e=>{e.preventDefault();const slots=[1,2,3].map(i=>$('#ct'+i).value).filter(Boolean);S.calls.unshift({id:Date.now(),name:$('#cn').value,phone:$('#cp').value,slots,confirmed:null});mail('dispatcher@sample.invalid','New call request from '+$('#cn').value,'Preferred times: '+slots.map(s=>s.replace('T',' ')).join(', '));save();f.reset();ND.toast('Request sent. The dispatcher will confirm a slot.');};
+ r.append(f);}
+// ---- portal
+let W={step:0,form:'auth'};
+function rPortal(){const r=$('#v-portal');r.innerHTML='';if(S.app&&S.app.submitted)return dash(r);wizard(r);}
+const A=()=>S.app||(S.app={co:'',email:'',forms:{},data:{},docs:{},submitted:false,status:0,msgs:[],flags:[]});
+function wizard(r){const a=A();const names=['Account','Forms & signatures','Documents','Review & submit'];
+ r.append(h('div',{class:'fr-steps'},...names.map((n,i)=>h('div',{class:'fr-st '+(i===W.step?'on':i<W.step?'ok':''),role:'button',tabindex:0,style:'cursor:pointer',onclick:()=>{W.step=i;rPortal();}},(i+1)+' · '+n))));
+ r.append(h('div',{class:'nd-note'},h('b',{},'Sample data only. '),'Do not enter real tax IDs, license numbers or personal details. Files you choose never leave your browser.',h('button',{class:'nd-btn-sm nd-btn-alt',style:'margin-inline-start:10px',onclick:()=>{fillSample();rPortal();}},'Fill with sample data')));
+ const box=h('div',{class:'nd-card'});r.append(box);
+ if(W.step===0){box.append(h('h2',{},'Create your carrier account'),field('Company name','co','Sample Trucking LLC'),field('Email (for the secure login link and notifications)','email','driver@sample.invalid','email'),h('p',{class:'nd-sub'},'After you submit, you get a secure login link by email to return and check progress (simulated here).'),next());}
+ if(W.step===1){box.append(h('h2',{},'Onboarding forms'),h('div',{class:'nd-tabs'},...Object.keys(FORMS).map(k=>h('button',{class:'nd-tab',role:'tab','aria-selected':W.form===k,onclick:()=>{W.form=k;rPortal();}},(a.forms[k]?'✓ ':'')+FORMS[k]))));formBody(box,a);}
+ if(W.step===2){box.append(h('h2',{},'Upload documents'),h('p',{class:'nd-sub'},'PDF, JPG or PNG, up to 5 MB each.'),...Object.keys(DOCS).map(k=>drop(k,a)),next(true));}
+ if(W.step===3){const miss=missing(a);box.append(h('h2',{},'Review and submit'),h('p',{class:'nd-sub'},miss.length?'You can submit now. Anything missing will be highlighted in your portal so you can finish later.':'Everything is ready.'),h('ul',{class:'nd-list'},...Object.keys(FORMS).map(k=>h('li',{class:'nd-row'},h('span',{class:'nd-pill '+(a.forms[k]?'ok':'bad')},a.forms[k]?'signed':'missing'),FORMS[k])),...Object.keys(DOCS).map(k=>h('li',{class:'nd-row'},h('span',{class:'nd-pill '+(a.docs[k]?'ok':'bad')},a.docs[k]?'uploaded':'missing'),DOCS[k]+(a.docs[k]?' — '+a.docs[k].name:'')))),
+  h('div',{class:'nd-row',style:'margin-top:12px'},h('button',{class:'nd-btn',onclick:()=>{if(!a.co||!a.email){W.step=0;rPortal();return ND.toast('Add a company name and email first');}a.submitted=true;a.status=0;a.msgs.push({me:0,t:'Thanks, we received your application and will review it shortly.',time:ND.clock()});mail('dispatcher@sample.invalid','New carrier application: '+a.co,'Forms signed: '+Object.keys(a.forms).filter(k=>a.forms[k]).length+'/4. Documents: '+Object.keys(a.docs).filter(k=>a.docs[k]).length+'/4. Missing: '+miss.join(', '));mail(a.email,'We received your application','Your portal is ready. Missing items are listed there.');save();rPortal();ND.toast('Submitted. Check the email log in your portal.');}},'Submit application')));}}
+function missing(a){return[...Object.keys(FORMS).filter(k=>!a.forms[k]).map(k=>FORMS[k]),...Object.keys(DOCS).filter(k=>!a.docs[k]||a.flags.includes(k)).map(k=>DOCS[k])];}
+function next(last){return h('div',{class:'nd-row',style:'margin-top:12px'},h('button',{class:'nd-btn-alt',onclick:()=>{W.step=Math.max(0,W.step-1);rPortal();}},'Back'),h('button',{class:'nd-btn',onclick:()=>{W.step++;rPortal();}},'Continue'));}
+function field(l,k,ph,type){const a=A();const id='f_'+k;return h('div',{class:'nd-field'},h('label',{for:id},l),h('input',{class:'nd-in',id,type:type||'text',value:a[k]||'',placeholder:ph,oninput:e=>{a[k]=e.target.value;save();}}));}
+function dfield(l,k,ph,sel){const a=A();const id='d_'+k;const v=a.data[k]||'';const inp=sel?h('select',{class:'nd-in',id,onchange:e=>{a.data[k]=e.target.value;save();}},...sel.map(o=>h('option',{selected:o===v},o))):h('input',{class:'nd-in',id,value:v,placeholder:ph,oninput:e=>{a.data[k]=e.target.value;save();}});return h('div',{class:'nd-field'},h('label',{for:id},l),inp);}
+const FF={auth:[['Carrier legal name','auth_name','Sample Trucking LLC'],['Authorized representative','auth_rep','Sample Driver'],['Services authorized','auth_svc','',['Load booking and rate negotiation','Booking, negotiation and invoicing']],['Dispatch fee (agreed in your contract)','auth_fee','as agreed']],
+ profile:[['Legal name','pr_name','Sample Trucking LLC'],['MC number (sample)','pr_mc','MC-000000'],['DOT number (sample)','pr_dot','0000000'],['Equipment type','pr_eq','',['Dry van','Reefer','Flatbed','Box truck']],['Number of trucks','pr_n','1'],['Insurance provider','pr_ins','Sample Insurance Co.']],
+ w9:[['Name (as on tax return)','w9_name','Sample Driver'],['Business name','w9_biz','Sample Trucking LLC'],['Federal tax classification','w9_cls','',['Individual/sole proprietor','LLC','S Corporation','C Corporation']],['Address','w9_addr','123 Sample Street'],['TIN (SAMPLE ONLY, do not enter a real one)','w9_tin','XX-XXXXXXX']],
+ noa:[['Factoring company','noa_co','Sample Factoring Inc.'],['Factoring address','noa_ad','456 Sample Avenue'],['Effective date','noa_dt','YYYY-MM-DD']]};
+function formBody(box,a){const k=W.form;FF[k].forEach(f=>box.append(dfield(f[0],f[1],f[2],f[3])));
+ const c=h('canvas',{class:'fr-sig',width:600,height:110,'aria-label':'Signature pad'});let draw=false,has=a.forms[k]===true;const g=c.getContext('2d');g.lineWidth=2.2;g.lineCap='round';g.strokeStyle='#111';
+ const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*600/r.width,(e.clientY-r.top)*110/r.height];};
+ c.onpointerdown=e=>{draw=true;c.setPointerCapture(e.pointerId);g.beginPath();g.moveTo(...pos(e));};c.onpointermove=e=>{if(!draw)return;g.lineTo(...pos(e));g.stroke();has=true;};c.onpointerup=()=>{draw=false;};
+ const ok=h('input',{type:'checkbox',id:'agree'});
+ box.append(h('div',{class:'nd-field'},h('label',{},'Sign here (draw with mouse or finger)'),c),h('label',{class:'nd-row nd-sub',for:'agree'},ok,'I agree that this electronic signature is legally binding for this (sample) form.'),
+  h('div',{class:'nd-row',style:'margin-top:10px'},h('button',{class:'nd-btn-alt nd-btn-sm',onclick:()=>g.clearRect(0,0,600,110)||(has=false)},'Clear'),h('button',{class:'nd-btn',onclick:()=>{if(!has)return ND.toast('Please sign in the box');if(!ok.checked)return ND.toast('Tick the agreement box');a.forms[k]=true;save();ND.toast(FORMS[k]+' signed');const ks=Object.keys(FORMS);const nx=ks[ks.indexOf(k)+1];if(nx)W.form=nx;else W.step=2;rPortal();}},'Sign and save this form')));}
+function drop(k,a){const fi=h('input',{type:'file',accept:'.pdf,.jpg,.jpeg,.png',class:'nd-hide',id:'up_'+k});const d=a.docs[k];const el=h('div',{class:'fr-drop '+(d?'ok':'')},h('div',{style:'flex:1;min-width:160px'},h('b',{style:'font-weight:500'},DOCS[k]),h('div',{class:'nd-sub'},d?'✓ '+d.name+' · '+d.size+' KB':'No file yet')),h('label',{class:'nd-btn-alt nd-btn-sm',for:'up_'+k,tabindex:0},d?'Replace':'Choose file'),fi);
+ const pick=f=>{if(!f)return;const okT=/\.(pdf|jpe?g|png)$/i.test(f.name),okS=f.size<=5*1024*1024;if(!okT||!okS){el.classList.add('bad');ND.toast(!okT?'Only PDF, JPG or PNG files are allowed':'File is larger than 5 MB');return;}a.docs[k]={name:f.name,size:Math.max(1,Math.round(f.size/1024))};a.flags=a.flags.filter(x=>x!==k);save();rPortal();};
+ fi.onchange=()=>pick(fi.files[0]);el.ondragover=e=>{e.preventDefault();};el.ondrop=e=>{e.preventDefault();pick(e.dataTransfer.files[0]);};return el;}
+function fillSample(){const a=A();a.co='Sample Trucking LLC';a.email='driver@sample.invalid';FF.auth.concat(FF.profile,FF.w9,FF.noa).forEach(f=>{a.data[f[1]]=f[3]?f[3][0]:f[2];});['auth','profile','w9','noa'].forEach(k=>a.forms[k]=true);save();ND.toast('Sample data filled. Add documents or submit to see missing items.');}
+function dash(r){const a=S.app;const miss=missing(a);
+ r.append(h('div',{class:'nd-split'},
+  h('div',{class:'nd-card'},h('div',{class:'nd-row'},h('h2',{style:'margin:0'},a.co),h('span',{class:'nd-sp'}),h('span',{class:'nd-pill '+(a.status===3?'ok':'info')},STAT[a.status])),
+   h('div',{class:'fr-tl'},...STAT.map((s,i)=>h('div',{class:i<=a.status?'on':''},s))),
+   h('h3',{},'Missing items'),h('div',{class:'nd-list'},...(miss.length?miss.map(m=>{const k=Object.keys(DOCS).find(x=>DOCS[x]===m);const fk=Object.keys(FORMS).find(x=>FORMS[x]===m);return h('div',{class:'fr-miss'},h('span',{},'⚠ '+m+(a.flags.includes(k)?' (please upload again)':'')),h('button',{class:'nd-btn-sm',onclick:()=>{a.submitted=false;W.step=k?2:1;if(fk)W.form=fk;rPortal();}},k?'Upload':'Complete'));}):[h('div',{class:'nd-pill ok'},'Nothing missing 🎉')])),
+   h('h3',{style:'margin-top:14px'},'Messages from your dispatcher'),h('div',{class:'nd-list',id:'msgs'},...a.msgs.map(m=>h('div',{class:'fr-msg '+(m.me?'me':'')},h('div',{class:'nd-sub'},(m.me?'You':'Dispatcher')+' · '+m.time),m.t))),
+   (()=>{const i=h('input',{class:'nd-in',placeholder:'Write a message...','aria-label':'Message'});return h('form',{class:'nd-row',style:'margin-top:8px',onsubmit:e=>{e.preventDefault();if(!i.value.trim())return;a.msgs.push({me:1,t:i.value,time:ND.clock()});mail('dispatcher@sample.invalid','Message from '+a.co,i.value);save();rPortal();}},i,h('button',{class:'nd-btn nd-btn-sm'},'Send'));})()),
+  h('div',{},h('div',{class:'nd-card'},h('h2',{},'Call'),...(S.calls.length?S.calls.slice(0,2).map(c=>h('div',{class:'nd-sub'},c.confirmed?'✅ Confirmed: '+c.confirmed.replace('T',' '):'⏳ Requested, waiting for the dispatcher to pick a time')):[h('p',{class:'nd-sub'},'No call requested yet. Use the public website form.')])),
+   h('div',{class:'nd-card',style:'margin-top:14px'},h('h2',{},'Email log (simulated)'),h('div',{class:'nd-list'},...(S.emails.length?S.emails.slice(0,6).map(m=>h('div',{class:'fr-mail'},h('b',{style:'font-weight:500'},m.subj),h('div',{class:'nd-sub'},'to '+m.to+' · '+m.t),h('div',{class:'nd-sub'},m.body))):[h('p',{class:'nd-sub'},'No emails yet.')]))))));}
+// ---- admin
+function rAdmin(){const r=$('#v-admin');r.innerHTML='';const a=S.app&&S.app.submitted?S.app:null;
+ r.append(h('div',{class:'nd-card'},h('h2',{},'Applications'),h('div',{class:'nd-table-wrap'},h('table',{class:'nd-table'},h('thead',{},h('tr',{},...['Carrier','Status','Missing'].map(t=>h('th',{},t)))),h('tbody',{},...(a?[h('tr',{},h('td',{},a.co+' (you)'),h('td',{},h('span',{class:'nd-pill info'},STAT[a.status])),h('td',{},missing(a).length+' missing'))]:[]),...S.others.map(o=>h('tr',{},h('td',{},o.co),h('td',{},h('span',{class:'nd-pill'},o.st)),h('td',{},o.m))))))));
+ if(!a)r.append(h('div',{class:'nd-note'},'Submit an application from the carrier portal to manage it here. The two rows above are static samples.'));
+ else{const sel=h('select',{class:'nd-in',style:'width:auto','aria-label':'Status'},...STAT.map((s,i)=>h('option',{value:i,selected:i===a.status},s)));const msg=h('input',{class:'nd-in',placeholder:'Short message to the carrier','aria-label':'Message'});
+  r.append(h('div',{class:'nd-card',style:'margin-top:14px'},h('h2',{},'Manage: '+a.co),h('div',{class:'nd-row'},h('label',{class:'nd-sub'},'Status'),sel,h('button',{class:'nd-btn nd-btn-sm',onclick:()=>{a.status=+sel.value;mail(a.email,'Application status: '+STAT[a.status],'Your application is now: '+STAT[a.status]);save();ND.toast('Status updated. The carrier sees it live.');rAdmin();}},'Update status')),
+   h('h3',{style:'margin-top:12px'},'Documents'),h('div',{class:'nd-list'},...Object.keys(DOCS).map(k=>h('div',{class:'nd-row'},h('span',{class:'nd-pill '+(a.docs[k]&&!a.flags.includes(k)?'ok':'bad')},a.docs[k]?(a.flags.includes(k)?'rejected':'received'):'missing'),h('span',{style:'flex:1'},DOCS[k]+(a.docs[k]?' — '+a.docs[k].name:'')),a.docs[k]&&!a.flags.includes(k)?h('button',{class:'nd-btn-alt nd-btn-sm',onclick:()=>{a.flags.push(k);a.msgs.push({me:0,t:'Please upload a clearer copy of: '+DOCS[k],time:ND.clock()});mail(a.email,'Action needed: '+DOCS[k],'Please upload again.');save();rAdmin();}},'Ask to re-upload'):''))),
+   h('h3',{style:'margin-top:12px'},'Message'),h('form',{class:'nd-row',onsubmit:e=>{e.preventDefault();if(!msg.value.trim())return;a.msgs.push({me:0,t:msg.value,time:ND.clock()});mail(a.email,'New message from your dispatcher',msg.value);save();msg.value='';ND.toast('Message posted to the carrier portal');}},msg,h('button',{class:'nd-btn nd-btn-sm'},'Post'))));}
+ r.append(h('div',{class:'nd-card',style:'margin-top:14px'},h('h2',{},'Call requests'),h('div',{class:'nd-list'},...(S.calls.length?S.calls.map(c=>{const sl=h('select',{class:'nd-in',style:'width:auto','aria-label':'Slot'},...c.slots.map(s=>h('option',{value:s},s.replace('T',' '))));return h('div',{class:'nd-row'},h('span',{style:'flex:1'},h('b',{style:'font-weight:500'},c.name),' · '+c.phone),c.confirmed?h('span',{class:'nd-pill ok'},'Confirmed '+c.confirmed.replace('T',' ')):h('span',{class:'nd-row'},sl,h('button',{class:'nd-btn nd-btn-sm',onclick:()=>{c.confirmed=sl.value;mail('carrier (from call form)','Call confirmed','Your call is booked for '+sl.value.replace('T',' '));save();ND.toast('Confirmed. The carrier is notified.');rAdmin();}},'Confirm slot')));}):[h('p',{class:'nd-sub'},'No requests yet. Send one from the public website view.')]))));}
+view('site');
+</script>
+</body>
+</html>

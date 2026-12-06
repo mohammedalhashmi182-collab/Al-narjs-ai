@@ -188,8 +188,9 @@ def test_partnerships_do_not_claim_unreleased_integrations(client: TestClient) -
     assert "9,900" in html and "1,000" in html
     assert 'href="/contact"' in html
     assert "mailto:AlNarjisai@gmail.com" in html
+    copy = re.sub(r"\?v=[\w.-]+", "", html)  # asset cache-busters are not dates in the copy
     for banned in ("2024", "2025", "2026", "2027", "Q1", "Q2", "available today"):
-        assert banned not in html
+        assert banned not in copy
     # The in-development cards must not use the available badge.
     for card in re.findall(r'data-status="in_development".*?</article>', html, re.S):
         assert "Available" not in card

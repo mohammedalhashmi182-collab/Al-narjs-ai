@@ -16,9 +16,9 @@
      "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "url": "https://alnarjisai.com/" ~ _lang ~ "/start",
      "offers": {"@type": "AggregateOffer", "priceCurrency": "SAR", "lowPrice": "{{ plans[0].monthly }}", "highPrice": "{{ plans[-1].monthly }}", "offerCount": "{{ plans|length }}"}}
 ) }}
-<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
-<link rel="manifest" href="/static/site.webmanifest">
+<link rel="icon" href="/static/favicon.svg?v=20261204" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
+<link rel="manifest" href="/static/site.webmanifest?v=20261204">
 <meta name="theme-color" content="#F4F6FB">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,7 +30,7 @@
 
 <header class="sx-wrap sx-top">
   <nav class="sx-glass sx-nav" aria-label="{{ 'القائمة الرئيسية' if ar else 'Main menu' }}">
-    <a class="sx-brand" href="/{{ _lang }}/start"><img src="/static/logo.svg" alt="" width="40" height="40"><span><b>{{ 'النرجس' if ar else 'Al-Narjis' }}</b><small>AL-NARJIS AI</small></span></a>
+    <a class="sx-brand" href="/{{ _lang }}/start"><img src="/static/logo.svg?v=20261204" alt="" width="40" height="40"><span><b>{{ 'النرجس' if ar else 'Al-Narjis' }}</b><small>AL-NARJIS AI</small></span></a>
     <div class="sx-links">
       <a href="#demo">{{ 'جرّب' if ar else 'Try it' }}</a>
       <a href="#solutions">{{ 'الحلول' if ar else 'Solutions' }}</a>

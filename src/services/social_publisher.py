@@ -5,10 +5,12 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import time
 import urllib.parse
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 import httpx
 
@@ -271,6 +273,96 @@ async def publish_to_twitter(text: str) -> dict[str, str | bool]:
     error = _twitter_error(resp)
     logger.error("Tweet publish failed (%s): %s", resp.status_code, error)
     return {"success": False, "url": "", "error": error}
+
+
+META_GRAPH = "https://graph.facebook.com/v21.0"
+
+
+async def publish_to_facebook(text: str, link: str | None = None) -> dict[str, str | bool]:
+    """Post on the Al Narjis Facebook Page via the free Graph API (FB_PAGE_ID + FB_PAGE_TOKEN)."""
+    page_id, token = _env("FB_PAGE_ID"), _env("FB_PAGE_TOKEN")
+    if not page_id or not token:
+        return {"success": False, "error": "facebook_not_configured"}
+    data = {"message": (text or "").strip()[:5000], "access_token": token}
+    if link:
+        data["link"] = link
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.post(f"{META_GRAPH}/{page_id}/feed", data=data)
+    except httpx.HTTPError as exc:
+        return {"success": False, "error": type(exc).__name__}
+    if resp.status_code != HTTP_OK:
+        return {"success": False, "error": f"facebook_http_{resp.status_code}"}
+    post_id = str((resp.json() or {}).get("id") or "")
+    return {"success": bool(post_id), "id": post_id, "url": f"https://www.facebook.com/{post_id}" if post_id else ""}
+
+
+async def publish_to_telegram(text: str, link: str | None = None) -> dict[str, str | bool]:
+    """Post to the Al Narjis Telegram channel (bot TELEGRAM_TOKEN must be an admin of TELEGRAM_CHANNEL_ID). Free."""
+    token, chat = _env("TELEGRAM_TOKEN"), _env("TELEGRAM_CHANNEL_ID")
+    if not token or not chat:
+        return {"success": False, "error": "telegram_not_configured"}
+    body = (text or "").strip()[:4000]
+    if link and link not in body:
+        body = f"{body}\n{link}"
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                                     json={"chat_id": chat, "text": body, "disable_web_page_preview": False})
+    except httpx.HTTPError as exc:
+        return {"success": False, "error": type(exc).__name__}
+    if resp.status_code != HTTP_OK:
+        return {"success": False, "error": f"telegram_http_{resp.status_code}"}
+    mid = str(((resp.json() or {}).get("result") or {}).get("message_id") or "")
+    return {"success": bool(mid), "id": mid, "url": ""}
+
+
+async def publish_to_bluesky(text: str, link: str | None = None) -> dict[str, str | bool]:
+    """Post on the Al Narjis Bluesky account (free; BLUESKY_HANDLE + an app password in BLUESKY_APP_PASSWORD)."""
+    handle, pw = _env("BLUESKY_HANDLE"), _env("BLUESKY_APP_PASSWORD")
+    if not handle or not pw:
+        return {"success": False, "error": "bluesky_not_configured"}
+    body = (text or "").strip()
+    if link and link not in body:
+        body = f"{body}\n{link}"
+    body = _truncate(body, 300)  # the platform's limit
+    base = "https://bsky.social/xrpc"
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            sess = await client.post(f"{base}/com.atproto.server.createSession", json={"identifier": handle, "password": pw})
+            if sess.status_code != HTTP_OK:
+                return {"success": False, "error": f"bluesky_login_{sess.status_code}"}
+            data = sess.json() or {}
+            record = {"$type": "app.bsky.feed.post", "text": body, "createdAt": datetime.now(UTC).isoformat().replace("+00:00", "Z")}
+            resp = await client.post(f"{base}/com.atproto.repo.createRecord", headers={"Authorization": f"Bearer {data.get('accessJwt', '')}"},
+                                     json={"repo": data.get("did"), "collection": "app.bsky.feed.post", "record": record})
+    except httpx.HTTPError as exc:
+        return {"success": False, "error": type(exc).__name__}
+    if resp.status_code != HTTP_OK:
+        return {"success": False, "error": f"bluesky_http_{resp.status_code}"}
+    uri = str((resp.json() or {}).get("uri") or "")
+    return {"success": bool(uri), "id": uri, "url": f"https://bsky.app/profile/{handle}/post/{uri.rsplit('/', 1)[-1]}" if uri else ""}
+
+
+async def publish_to_mastodon(text: str, link: str | None = None) -> dict[str, str | bool]:
+    """Post on the Al Narjis Mastodon account (free; MASTODON_ACCESS_TOKEN, optional MASTODON_INSTANCE host)."""
+    token = _env("MASTODON_ACCESS_TOKEN")
+    host = _env("MASTODON_INSTANCE") or "mastodon.social"
+    if not token or not re.fullmatch(r"[A-Za-z0-9.-]+", host):
+        return {"success": False, "error": "mastodon_not_configured"}
+    body = (text or "").strip()
+    if link and link not in body:
+        body = f"{body}\n{link}"
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.post(f"https://{host}/api/v1/statuses", headers={"Authorization": f"Bearer {token}"},
+                                     data={"status": body[:500], "visibility": "public"})
+    except httpx.HTTPError as exc:
+        return {"success": False, "error": type(exc).__name__}
+    if resp.status_code != HTTP_OK:
+        return {"success": False, "error": f"mastodon_http_{resp.status_code}"}
+    j = resp.json() or {}
+    return {"success": bool(j.get("id")), "id": str(j.get("id") or ""), "url": str(j.get("url") or "")}
 
 
 async def publish_to_all(text: str, link: str | None = None) -> dict[str, dict[str, str | bool]]:

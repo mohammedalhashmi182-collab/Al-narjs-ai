@@ -8,10 +8,10 @@
 <html lang="{{ _lang }}" dir="{{ 'rtl' if _lang == 'ar' else 'ltr' }}">
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/brand/favicon.png" type="image/png" sizes="48x48">
-    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
-    <link rel="manifest" href="/static/site.webmanifest">
+    <link rel="icon" href="/static/favicon.svg?v=20261204" type="image/svg+xml">
+    <link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
+    <link rel="manifest" href="/static/site.webmanifest?v=20261204">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ _title }}</title>
     <meta name="description" content="{{ _desc }}">
@@ -389,20 +389,6 @@
         })();
     </script>
 
-    <div id="cookieBar" class="ct-cookie" style="display:none">
-        <p style="font-size:.85rem;color:var(--n-brown-2);margin:0 0 10px;">
-            {% if _lang == 'ar' %}نستخدم ملفات تعريف ارتباط ضرورية فقط (حفظ اللغة والجلسة). لمزيد من التفاصيل راجع سياسة الخصوصية.{% else %}We use only essential cookies (language &amp; session). See our Privacy Policy for details.{% endif %}
-        </p>
-        <button type="button" onclick="acceptCookies()" class="btn btn-gold" style="padding:8px 18px;font-size:.82rem;">{% if _lang == 'ar' %}موافق{% else %}Got it{% endif %}</button>
-        <a href="/privacy" style="margin-inline-start:12px;font-size:.82rem;color:#ff5a36;">{% if _lang == 'ar' %}سياسة الخصوصية{% else %}Privacy Policy{% endif %}</a>
-    </div>
-    <script>
-        (function () {
-            var b = document.getElementById('cookieBar');
-            if (b && !localStorage.getItem('narjis-consent')) setTimeout(function () { b.style.display = 'block'; }, 1200);
-        })();
-        window.acceptCookies = function () { localStorage.setItem('narjis-consent', '1'); var b = document.getElementById('cookieBar'); if (b) b.style.display = 'none'; };
-    </script>
 {% include "partials/_voice_launcher.html" %}
 </body>
 </html>

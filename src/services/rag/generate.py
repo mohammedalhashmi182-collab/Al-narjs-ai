@@ -112,12 +112,14 @@ def support(reply: str, hits: list[dict]) -> float:
     return sum(1 for w in words if w in src) / len(words)
 
 
-def extractive(hits: list[dict]) -> str:
+def extractive(hits: list[dict], language: str = "ar") -> str:
     from src.ai.sanitize import sanitize_public_text
 
     top = sanitize_public_text(str(hits[0]["text"]))
     if len(top) > 700:
         top = top[:700].rsplit(" ", 1)[0] + "…"
+    if language == "en":
+        return top
     return f"أهلًا بك 🌿\n{top}\n\nإذا عندك سؤال ثاني أنا حاضر."
 
 
@@ -127,7 +129,7 @@ def build_prompt(question: str, hits: list[dict]) -> str:
 
 
 async def answer(question: str, hits: list[dict], *, name: str = "", allow_llm: bool = True,
-                 min_confidence: float | None = None, guard=None) -> Answer:
+                 min_confidence: float | None = None, guard=None, language: str = "ar") -> Answer:
     from .store import min_confidence as _minc
 
     t0 = time.perf_counter()
@@ -143,8 +145,11 @@ async def answer(question: str, hits: list[dict], *, name: str = "", allow_llm: 
         return done(Answer(None, "handoff", conf, "low_confidence", titles))
     # Only sources reasonably close to the best one go to the model.
     used = [h for h in hits if float(h["score"]) >= max(thr, conf - 0.25)] or hits[:1]
-    fallback = extractive(used)
-    reply = await _llm_complete(SYSTEM_AR.format(name=name or "المتجر"), build_prompt(question, used)) if allow_llm else None
+    fallback = extractive(used, language)
+    system = (("Answer briefly in English for {name}. Use only the supplied sources. Copy figures exactly. "
+               "If the sources do not fully answer the question, return NO_ANSWER.")
+              if language == "en" else SYSTEM_AR)
+    reply = await _llm_complete(system.format(name=name or "المتجر"), build_prompt(question, used)) if allow_llm else None
     if reply is None:
         return done(Answer(fallback, "extractive", conf, None, titles))
     if NO_ANSWER in reply.upper():

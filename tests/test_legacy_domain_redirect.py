@@ -148,6 +148,39 @@ def test_disable_legacy_redirect_ignores_other_values(monkeypatch):
             assert page.headers["location"] == "https://alnarjisai.com/ar/home"
 
 
-def test_both_status_hosts_open_the_status_page():
+def test_status_host_opens_the_status_page_and_old_status_host_redirects(monkeypatch):
     assert status_host_home("status.alnarjisai.com", "/") == "/ar/status"
-    assert status_host_home("status.karmaai.online", "/en") == "/en/status"
+    assert status_host_home("status.karmaai.online", "/en") is None
+    monkeypatch.setattr(settings, "domain", "alnarjisai.com")
+    with TestClient(app, follow_redirects=False) as client:
+        r = client.get("/en", headers={"Host": "status.karmaai.online"})
+        assert r.status_code == 301
+        assert r.headers["location"] == "https://alnarjisai.com/en"
+
+
+# The previous domain may appear ONLY in the redirect logic (src/main.py) and
+# in this redirect test. Anywhere else in the repository it is a regression.
+_LEGACY_NAME_ALLOWED = {"src/main.py", "tests/test_legacy_domain_redirect.py"}
+_LEGACY_SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv", ".pytest_cache"}
+
+
+def test_previous_domain_appears_only_in_redirect_logic():
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    pattern = re.compile(r"karma[\s_-]*ai", re.I)
+    hits = []
+    for path in root.rglob("*"):
+        if not path.is_file() or _LEGACY_SKIP_DIRS.intersection(path.relative_to(root).parts):
+            continue
+        rel = path.relative_to(root).as_posix()
+        if rel in _LEGACY_NAME_ALLOWED:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        if pattern.search(text):
+            hits.append(rel)
+    assert hits == []
