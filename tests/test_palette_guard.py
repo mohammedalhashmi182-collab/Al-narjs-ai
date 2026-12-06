@@ -38,9 +38,6 @@ SCAN_EXT = {".css", ".html", ".js", ".py", ".svg", ".xml", ".json", ".txt"}
 ALLOWED_FILES = {
     "src/web/static/voice-live.html",
     "src/web/static/voice-demo.html",
-    "src/web/static/js/voice-orb.js",
-    "src/web/static/css/voice-aurora.css",
-    "src/web/static/css/voice-narjis-wave.css",
 }
 ALLOWED_PREFIXES = ("src/web/static/vendor/", "src/web/static/voice-demo/")
 

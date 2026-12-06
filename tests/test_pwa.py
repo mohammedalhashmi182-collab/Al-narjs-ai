@@ -9,7 +9,7 @@ from src.main import app
 
 STATIC = Path("src/web/static")
 TEMPLATES = Path("src/web/templates")
-PWA_TAG = '<script src="/static/js/narjis-pwa.js" defer></script>'
+PWA_TAG = '<script src="/static/js/narjis-pwa.js?v=20261206" defer></script>'
 
 
 @pytest.fixture(scope="module")
@@ -100,10 +100,11 @@ def test_install_script_on_shared_layouts(template):
     assert PWA_TAG in (TEMPLATES / template).read_text(encoding="utf-8")
 
 
-def test_landing_install_button_hidden_until_installable(client):
+def test_landing_install_button_always_visible(client):
     for path in ("/ar/home", "/en/home"):
         html = client.get(path).text
         assert PWA_TAG in html
-        assert "<button type=\"button\" hidden data-pwa-install" in html
+        assert "<button type=\"button\" data-pwa-install" in html
+        assert "hidden data-pwa-install" not in html
     assert "ثبّت التطبيق" in client.get("/ar/home").text
     assert "Install the app" in client.get("/en/home").text
