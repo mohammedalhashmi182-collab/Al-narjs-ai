@@ -396,3 +396,9 @@ from src.services.store_growth_articles import ARTICLES as STORE_GUIDES  # noqa:
 
 ARTICLES.extend(STORE_GUIDES)
 ARTICLES.sort(key=lambda a: a["date"], reverse=True)
+
+
+# Weekly SEO article (6 Dec 2026): newest first.
+from src.services.blog_article_customer_service_enterprise import ARTICLE as _ENTERPRISE_CS  # noqa: E402
+
+ARTICLES.insert(0, _ENTERPRISE_CS)
