@@ -252,6 +252,11 @@ _OLD_PHONE = re.compile(
 # which scans the whole repository for the previous domain.
 
 
+# Owner decision, 6 Dec 2026: one sale («عرض الجمعة البيضاء الممدد», 50% and a 24-hour trial) for large companies,
+# sent by the team. Its exact wording lives only in this module; the retired NARJIS50 offer stays banned everywhere.
+OWNER_APPROVED_OFFER_MODULE = "src/services/narjis_os/offers.py"
+
+
 def test_retired_offer_prices_and_contact_links_stay_out_of_customer_trees():
     """Case-insensitive guard for the retired offer, old prices, and old contact links."""
     hits = []
@@ -279,7 +284,7 @@ def test_retired_offer_prices_and_contact_links_stay_out_of_customer_trees():
             checked_text = text.replace("https://wa.me/966552978753", "") if rel in allowed_wa_pages else text
             if _HOST.search(checked_text):
                 reasons.append("contact-link")
-            if any(p.search(text) for p in _DISCOUNT):
+            if rel != OWNER_APPROVED_OFFER_MODULE and any(p.search(text) for p in _DISCOUNT):
                 reasons.append("discount")
             if any(p.search(text) for p in _PRICE_EVERYWHERE):
                 reasons.append("old-price")
