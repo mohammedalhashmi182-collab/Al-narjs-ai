@@ -1,0 +1,416 @@
+"""CRM autopilot: find a free, public business contact for leads that have none, then send the
+first outreach email by itself (quality gate first, shared daily cap, one message per lead).
+
+Owner rules (6 Dec 2026): free and legal sources only, no WhatsApp to anyone who did not ask,
+no invented facts, nothing paid, nothing deleted.
+
+Enrichment sources, in order, all public:
+
+1. OpenStreetMap Nominatim (open data, one request a second, identifying User-Agent): a business
+   listed there often carries its own ``email`` / ``website`` tags.
+2. A web-search provider *only if one is already configured* (Tavily, Brave or Serper free tiers).
+3. The lead's own website: ``contacts.discover`` reads its public contact pages (robots.txt
+   respected) for a published email or a contact form.
+
+Google Maps / Haraj / Mostaql / LinkedIn are never scraped. Every attempt, found or not, is
+stored on the lead (``raw_data["enrichment"]``) so the same lead is not retried for 30 days.
+
+Sending: ``NARJIS_AUTOSEND=0`` stops it; ``NARJIS_CRM_SENDS_PER_CYCLE`` (default 5) paces it; the
+daily cap is the shared one in ``narjis_os.outreach.daily_cap`` (all channels together).
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import os
+import re
+import time
+from datetime import UTC, datetime, timedelta, timezone
+from typing import Any, Optional
+from urllib.parse import urlsplit
+
+import httpx
+
+log = logging.getLogger(__name__)
+
+_RIYADH = timezone(timedelta(hours=3))
+NOMINATIM = "https://nominatim.openstreetmap.org/search"
+OSM_UA = "AlNarjisBot/1.0 (+https://alnarjisai.com; AlNarjisai@gmail.com)"
+OSM_GAP_S = 1.1
+RECHECK_DAYS = 30
+ELIGIBLE_STATUSES = ("NEW", "READY", "FOLLOW_UP", "REPLIED", "INTERESTED")
+SUBJECT = "تعريف بفريق النرجس للذكاء الاصطناعي"
+OPT_OUT_AR = "إذا ما يناسبكم الموضوع، يكفي أن تردوا بكلمة «إيقاف» ولن نراسلكم مرة أخرى."
+# Never treated as the lead's own website (social profiles, directories, marketplaces, search engines).
+_NOT_OWN_SITE = re.compile(
+    r"(facebook|instagram|twitter|x\.com|linkedin|youtube|tiktok|snapchat|whatsapp|t\.me|telegram|google|wikipedia|"
+    r"yellowpages|haraj|mostaql|olx|booking\.com|tripadvisor|foursquare|yelp|maps\.|linktr\.ee|wa\.me)", re.I)
+_TOKEN = re.compile(r"[\u0600-\u06FFA-Za-z0-9]+")
+
+
+# --------------------------------------------------------------------------- small helpers
+
+def enabled() -> bool:
+    return os.environ.get("NARJIS_AUTOSEND", "1").strip().lower() not in {"0", "false", "no", "off"}
+
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        return max(0, int(os.environ.get(name, "") or default))
+    except ValueError:
+        return default
+
+
+def _tokens(text: str) -> set[str]:
+    from src.services.lead_normalize import company_name_key
+
+    return {t for t in _TOKEN.findall(company_name_key(text or "")) if len(t) > 1}
+
+
+def names_match(lead_name: str, candidates: list[str]) -> bool:
+    """Same business? Every informative word of the lead's name (at least two, or one long one) must
+    appear in the candidate's name. Strict on purpose: a wrong email is worse than no email."""
+    want = _tokens(lead_name)
+    if not want:
+        return False
+    if len(want) < 2 and not any(len(t) >= 5 for t in want):
+        return False
+    for cand in candidates:
+        have = _tokens(cand)
+        if have and want <= have and len(have - want) <= 2:
+            return True
+    return False
+
+
+def clean_site(url: str) -> str:
+    u = (url or "").strip().split(";")[0].strip()
+    if not u:
+        return ""
+    if not re.match(r"^https?://", u, re.I):
+        u = "https://" + u
+    host = urlsplit(u).hostname or ""
+    if "." not in host or _NOT_OWN_SITE.search(host):
+        return ""
+    return u
+
+
+def pick_osm(results: list[dict], lead_name: str) -> dict:
+    """{"email", "website", "matched"} from the first Nominatim result that is the same business."""
+    from src.services.lead_normalize import is_valid_email, normalize_email
+
+    for r in results or []:
+        tags = r.get("extratags") or {}
+        details = r.get("namedetails") or {}
+        names = [str(v) for v in details.values() if v] + [str(r.get("name") or "")]
+        if not names_match(lead_name, names):
+            continue
+        email = ""
+        for key in ("email", "contact:email"):
+            for part in str(tags.get(key) or "").split(";"):
+                e = normalize_email(part)
+                if e and is_valid_email(e):
+                    email = e
+                    break
+            if email:
+                break
+        site = ""
+        for key in ("website", "contact:website", "url"):
+            site = clean_site(str(tags.get(key) or ""))
+            if site:
+                break
+        if email or site:
+            return {"email": email, "website": site, "matched": names[0][:80]}
+    return {"email": "", "website": "", "matched": ""}
+
+
+# --------------------------------------------------------------------------- enrichment
+
+async def _osm_search(client: httpx.AsyncClient, name: str, city: str) -> list[dict]:
+    q = f"{name} {city}".strip()
+    try:
+        r = await client.get(NOMINATIM, params={"q": q, "format": "jsonv2", "extratags": 1, "namedetails": 1,
+                                                  "countrycodes": "sa", "limit": 5},
+                             headers={"User-Agent": OSM_UA, "Accept-Language": "ar,en"}, timeout=15)
+        if r.status_code != 200:
+            return []
+        data = r.json()
+        return data if isinstance(data, list) else []
+    except (httpx.HTTPError, ValueError):
+        return []
+
+
+async def _search_site(name: str, city: str) -> str:
+    """The lead's own site through an already-configured web-search provider (none is required)."""
+    try:
+        from src.services.agent_tools import web_search
+
+        if web_search.get_provider() is None:
+            return ""
+        res = await web_search.search(f"{name} {city} الموقع الرسمي".strip(), 6)
+    except Exception:  # noqa: BLE001 - enrichment must never break the cycle
+        return ""
+    for item in res.get("results") or []:
+        site = clean_site(item.get("url") or "")
+        if not site:
+            continue
+        host = (urlsplit(site).hostname or "").removeprefix("www.")
+        if names_match(name, [item.get("title") or ""]) or any(t in host for t in _tokens(name) if t.isascii() and len(t) >= 4):
+            return f"{urlsplit(site).scheme}://{urlsplit(site).hostname}"
+    return ""
+
+
+def _city_of(lead: Any) -> str:
+    raw = getattr(lead, "raw_data", None) or {}
+    for k in ("city", "المدينة", "City"):
+        if isinstance(raw, dict) and raw.get(k):
+            return str(raw[k])[:40]
+    return "السعودية"
+
+
+async def enrich_lead(lead: Any, *, osm_client: httpx.AsyncClient, discover=None, pace: bool = True) -> dict:
+    """Look for a public email / contact form for one lead. Mutates ``lead`` (email, raw_data) and
+    returns {"email": bool, "form": bool, "source": str}."""
+    from src.services.lead_normalize import is_valid_email, normalize_email
+    from src.services.narjis_os import contacts
+    from src.services.outreach_quality import clean_company_name
+
+    discover = discover or contacts.discover
+    name = clean_company_name(lead.company_name or "")["name"] or (lead.company_name or "")
+    info: dict[str, Any] = {"checked_at": datetime.now(UTC).isoformat(), "email_source": "", "site": "", "has_form": False}
+    email, site, form = "", "", None
+
+    if len(_tokens(name)) >= 1:
+        results = await _osm_search(osm_client, name, _city_of(lead))
+        if pace:
+            await asyncio.sleep(OSM_GAP_S)
+        hit = pick_osm(results, name)
+        if hit["email"]:
+            email, info["email_source"] = hit["email"], "osm"
+        site = hit["website"]
+    if not email and not site:
+        site = await _search_site(name, _city_of(lead))
+        if site:
+            info["email_source"] = "search+site"
+    if not email and site:
+        try:
+            found = await discover(site)
+        except Exception:  # noqa: BLE001
+            found = {}
+        e = normalize_email(found.get("email") or "")
+        if e and is_valid_email(e):
+            email = e
+            info["email_source"] = info["email_source"] or "site"
+        if found.get("form"):
+            form = found["form"]
+    info["site"] = site[:200]
+    info["has_form"] = bool(form)
+    if form:
+        info["form"] = {"action": form.get("action"), "fields": form.get("fields"), "method": "post", "page": form.get("page")}
+    raw = dict(lead.raw_data or {}) if isinstance(lead.raw_data, dict) else {}
+    raw["enrichment"] = info
+    lead.raw_data = raw
+    if email and not (lead.email or "").strip():
+        lead.email = email[:255]
+    return {"email": bool(email), "form": bool(form), "source": info["email_source"]}
+
+
+def _recently_checked(lead: Any) -> bool:
+    e = (lead.raw_data or {}).get("enrichment") if isinstance(lead.raw_data, dict) else None
+    if not isinstance(e, dict) or not e.get("checked_at"):
+        return False
+    try:
+        at = datetime.fromisoformat(str(e["checked_at"]))
+    except ValueError:
+        return False
+    if at.tzinfo is None:
+        at = at.replace(tzinfo=UTC)
+    return datetime.now(UTC) - at < timedelta(days=RECHECK_DAYS)
+
+
+async def enrich_batch(session_factory: Any, *, limit: Optional[int] = None, budget_s: float = 40.0,
+                       osm_client: Optional[httpx.AsyncClient] = None, discover=None, pace: bool = True) -> dict:
+    """Enrich up to ``limit`` leads that have no email. Counts only."""
+    from sqlalchemy import or_, select
+
+    from src.models.crm import AcquisitionLead, LeadEvent
+
+    limit = _env_int("NARJIS_ENRICH_PER_CYCLE", 10) if limit is None else limit
+    out = {"enrich_checked": 0, "enrich_email": 0, "enrich_form": 0, "enrich_pending": 0}
+    if limit <= 0:
+        return out
+    started = time.monotonic()
+    own = osm_client is None
+    osm_client = osm_client or httpx.AsyncClient()
+    try:
+        async with session_factory() as s:
+            rows = (await s.execute(
+                select(AcquisitionLead)
+                .where(AcquisitionLead.opt_out.is_(False), AcquisitionLead.lead_status.in_(ELIGIBLE_STATUSES),
+                       or_(AcquisitionLead.email.is_(None), AcquisitionLead.email == ""))
+                .order_by(AcquisitionLead.priority_score.desc().nullslast()).limit(800))).scalars().all()
+            todo = [r for r in rows if not _recently_checked(r)]
+            out["enrich_pending"] = max(0, len(todo) - limit)
+            for lead in todo[:limit]:
+                if time.monotonic() - started > budget_s:
+                    break
+                try:
+                    res = await enrich_lead(lead, osm_client=osm_client, discover=discover, pace=pace)
+                except Exception as exc:  # noqa: BLE001 - one bad lead never stops the batch
+                    log.warning("enrich failed: %s", type(exc).__name__)
+                    continue
+                out["enrich_checked"] += 1
+                out["enrich_email"] += int(res["email"])
+                out["enrich_form"] += int(res["form"] and not res["email"])
+                if res["email"] or res["form"]:
+                    s.add(LeadEvent(lead_id=lead.id, event_type="enriched", channel="email" if res["email"] else "form",
+                                    note=f"source={res['source'] or 'site'}"))
+            await s.commit()
+    finally:
+        if own:
+            await osm_client.aclose()
+    return out
+
+
+# --------------------------------------------------------------------------- sending
+
+def compose_email(message: str) -> str:
+    """The gated message plus an opt-out line before the signature and our site after it."""
+    lines = (message or "").strip().split("\n")
+    sig = ""
+    if lines and re.match(r"^[—\-–]\s", lines[-1].strip()):
+        sig = lines.pop().strip()
+    body = "\n".join(lines).rstrip()
+    out = f"{body}\n\n{OPT_OUT_AR}"
+    if sig:
+        out += f"\n\n{sig}"
+    return out + "\nalnarjisai.com"
+
+
+def _aware(dt: Optional[datetime]) -> Optional[datetime]:
+    if dt is None:
+        return None
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
+
+
+async def sent_today(session: Any, now: Optional[datetime] = None) -> int:
+    """CRM emails the autopilot sent today (Riyadh day). Counted into the shared daily cap."""
+    from sqlalchemy import select
+
+    from src.models.automation import ReplyDraft
+
+    now = now or datetime.now(UTC)
+    today = now.astimezone(_RIYADH).date()
+    rows = (await session.execute(
+        select(ReplyDraft).where(ReplyDraft.kind == "outreach", ReplyDraft.status == "sent",
+                                 ReplyDraft.decided_at >= now - timedelta(hours=40)))).scalars().all()
+    return sum(1 for d in rows if (d.meta or {}).get("auto") and _aware(d.decided_at)
+               and _aware(d.decided_at).astimezone(_RIYADH).date() == today)
+
+
+async def send_ready(session_factory: Any, provider: Any = None, *, now: Optional[datetime] = None,
+                     limit: Optional[int] = None) -> dict:
+    """First outreach email for leads that have a public email: draft -> gate -> send, under the cap."""
+    from sqlalchemy import select
+
+    from src.models.automation import ReplyDraft
+    from src.models.crm import AcquisitionLead, LeadEvent
+    from src.services import email_service, smart_reply, suppression
+    from src.services import outreach_quality as oq
+    from src.services.lead_normalize import is_valid_email, normalize_email
+    from src.services.lead_outreach import determine_variant, generate_message
+    from src.services.narjis_os import leads as cards
+    from src.services.narjis_os import outreach
+
+    out = {"crm_sent": 0, "crm_held": 0, "crm_failed": 0, "crm_ready": 0, "crm_hold_reason": ""}
+    if not enabled():
+        out["crm_hold_reason"] = "autosend_off"
+        return out
+    if not email_service.is_configured():
+        out["crm_hold_reason"] = "email_unconfigured"
+        return out
+    now = now or datetime.now(UTC)
+    per_cycle = _env_int("NARJIS_CRM_SENDS_PER_CYCLE", 5) if limit is None else limit
+    async with session_factory() as s:
+        room = outreach.daily_cap(now) - await cards.sent_today(s, now)  # includes this module's sends
+        if room <= 0:
+            out["crm_hold_reason"] = "cap"
+            return out
+        rows = (await s.execute(
+            select(AcquisitionLead)
+            .where(AcquisitionLead.opt_out.is_(False), AcquisitionLead.lead_status.in_(ELIGIBLE_STATUSES),
+                   AcquisitionLead.email.is_not(None), AcquisitionLead.email != "")
+            .order_by(AcquisitionLead.priority_score.desc().nullslast()).limit(300))).scalars().all()
+        drafts = (await s.execute(
+            select(ReplyDraft.lead_id, ReplyDraft.recipient, ReplyDraft.status)
+            .where(ReplyDraft.kind == "outreach", ReplyDraft.channel == "email"))).all()
+        busy = {d[0] for d in drafts if d[2] in ("pending", "sent", "approved")}
+        used = {(d[1] or "").lower() for d in drafts if d[2] == "sent"}
+        todo = []
+        for lead in rows:
+            email = normalize_email(lead.email)
+            if lead.id in busy or not email or not is_valid_email(email) or email in used:
+                continue
+            if (lead.outreach_status or "") in ("CONTACTED", "WON", "DO_NOT_CONTACT"):
+                continue
+            if ((lead.raw_data or {}).get("autosend") or {}).get("hold") in ("quality", "failed"):
+                continue
+            todo.append((lead, email))
+        out["crm_ready"] = len(todo)
+        for lead, email in todo:
+            if out["crm_sent"] >= min(per_cycle, room):
+                break
+            if await suppression.is_suppressed(s, email):
+                lead.opt_out = True
+                continue
+            raw_name = lead.company_name or ""
+            display = oq.clean_company_name(raw_name)["name"]
+            variant = determine_variant(lead)
+            text = generate_message(lead, variant=variant, lang="ar")["message"]
+            verdict = await oq.gate(text, raw_name=raw_name, display_name=display, provider=provider)
+            raw = dict(lead.raw_data or {}) if isinstance(lead.raw_data, dict) else {}
+            if not verdict.ok:
+                raw["autosend"] = {"hold": "quality", "issues": verdict.issues[:5], "at": now.isoformat()}
+                lead.raw_data = raw
+                out["crm_held"] += 1
+                continue
+            body = compose_email(verdict.text)
+            draft = ReplyDraft(channel="email", recipient=email[:64], lead_id=lead.id, kind="outreach",
+                               draft_text=body[:4000], plan_key=lead.suggested_package, status="pending",
+                               meta={"source": oq.CRM_SOURCE, "variant": variant, "gate": oq.GATE_VERSION, "gate_ok": True,
+                                     "proofread": verdict.proofread, "subject": SUBJECT, "auto": True})
+            await smart_reply.queue_or_send(s, draft)
+            await smart_reply._send_draft(s, draft)
+            if draft.status == "sent":
+                lead.outreach_status = "CONTACTED"
+                lead.lead_status = "CONTACTED"
+                lead.last_contacted_at = datetime.now(UTC)
+                raw["autosend"] = {"sent_at": datetime.now(UTC).isoformat(), "channel": "email"}
+                lead.raw_data = raw
+                s.add(LeadEvent(lead_id=lead.id, event_type="outreach_sent", channel="email",
+                                status_before="NEW", status_after="CONTACTED", note="crm_autopilot"))
+                out["crm_sent"] += 1
+            else:
+                tries = int(((raw.get("autosend") or {}).get("tries") or 0)) + 1
+                raw["autosend"] = {"tries": tries, "hold": "failed" if tries >= 3 else "retry", "at": now.isoformat()}
+                lead.raw_data = raw
+                draft.status = "failed"
+                out["crm_failed"] += 1
+            await s.commit()
+        await s.commit()
+    return out
+
+
+async def run(session_factory: Any, provider: Any = None, *, now: Optional[datetime] = None) -> dict:
+    """One autopilot pass: enrich, then send. Never raises."""
+    report: dict[str, Any] = {}
+    try:
+        report.update(await enrich_batch(session_factory))
+    except Exception as exc:  # noqa: BLE001
+        log.warning("crm enrich failed: %s", type(exc).__name__)
+        report["enrich_error"] = type(exc).__name__
+    try:
+        report.update(await send_ready(session_factory, provider, now=now))
+    except Exception as exc:  # noqa: BLE001
+        log.warning("crm send failed: %s", type(exc).__name__)
+        report["crm_error"] = type(exc).__name__
+    return report

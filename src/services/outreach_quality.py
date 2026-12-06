@@ -170,11 +170,15 @@ def is_arabic(text: str) -> bool:
 
 
 def rule_issues(text: str, *, raw_name: str = "", display_name: str = "", lang: str = "auto",
-                min_len: int = 40) -> list[str]:
+                min_len: int = 40, profile: str = "outreach") -> list[str]:
     """Issue codes; an empty list means the rules pass. Any code blocks the draft.
 
     ``lang`` is ``auto`` (by the text itself), ``ar`` or ``en``: the English-mixing and
     sentence-ending checks only apply to Arabic text.
+    ``profile="bid"`` is for marketplace proposals: they legitimately carry the client's project
+    title, platform names (Shopify, Salla) and bullet lists, so the English-mixing and
+    sentence-ending checks are skipped and the length limit is wider; spelling, broken words and
+    false-history checks still apply.
     """
     body = (text or "").strip()
     if lang == "auto":
@@ -182,7 +186,7 @@ def rule_issues(text: str, *, raw_name: str = "", display_name: str = "", lang: 
     issues: list[str] = []
     if len(body) < min_len:
         issues.append("too_short")
-    if len(body) > 900:
+    if len(body) > (2500 if profile == "bid" else 900):
         issues.append("too_long")
     for rx in _FALSE_HISTORY_RE:
         if rx.search(body):
@@ -192,7 +196,7 @@ def rule_issues(text: str, *, raw_name: str = "", display_name: str = "", lang: 
     for nm in (raw_name, display_name):
         if nm:
             scrub = scrub.replace(nm, " ")
-    if lang == "ar" and _LATIN.search(scrub):
+    if lang == "ar" and profile != "bid" and _LATIN.search(scrub):
         issues.append("mixed_english")
     # the same business name twice (or its raw, cut form anywhere when the form is a cut one)
     for nm in {n for n in (display_name, raw_name) if n and len(n) > 5}:
@@ -212,9 +216,11 @@ def rule_issues(text: str, *, raw_name: str = "", display_name: str = "", lang: 
         if rx.search(body):
             issues.append("broken_text")
             break
+    if re.search(r"(?<![\u0600-\u06FF])([\u0621-\u064A]{3,})\s+\1(?![\u0621-\u064A])", body):
+        issues.append("repeated_word")
     lines = [ln.strip() for ln in body.split("\n") if ln.strip()]
     content = [ln for ln in lines if not _SIGNATURE_HINT.match(ln)]
-    if content and not content[-1].endswith(_END_OK) and lang == "ar":
+    if content and not content[-1].endswith(_END_OK) and lang == "ar" and profile != "bid":
         issues.append("unfinished_sentence")
     for pat, _fix in _BROKEN_WORDS:
         if pat.search(body):
@@ -283,14 +289,18 @@ def _fix_is_safe(original: str, fixed: str) -> bool:
 
 
 async def proofread(provider: Any, text: str, *, raw_name: str = "", display_name: str = "",
-                    min_len: int = 40) -> tuple[str, str, list[str]]:
+                    min_len: int = 40, profile: str = "outreach") -> tuple[str, str, list[str]]:
     """Free-model proofread. Returns (state, text, notes): passed | fixed | rejected | skipped."""
     from src.services.narjis_os import llm
 
     if not llm.ready(provider):
         return "skipped", text, []
     hint = f"\nاسم الشركة الكامل كما وصلنا (قد يكون مقطوعاً): {raw_name}" if raw_name else ""
-    ans, _meta = await llm.ask(provider, _PROOF_SYSTEM, f"النص:\n{text}{hint}", max_tokens=700)
+    system = _PROOF_SYSTEM
+    if profile == "bid":
+        system += (" هذا عرض سعر على منصة عمل حر: أسماء المنصات والمنتجات الأجنبية (Shopify، سلة، زد) "
+                   "وعنوان مشروع العميل كما كُتب مسموحة، والنقاط (•) وقوائم التسليم مسموحة.")
+    ans, _meta = await llm.ask(provider, system, f"النص:\n{text}{hint}", max_tokens=1300 if profile == "bid" else 700)
     data = llm.parse_json(ans)
     if not data:
         return "skipped", text, []
@@ -298,25 +308,27 @@ async def proofread(provider: Any, text: str, *, raw_name: str = "", display_nam
     if data.get("ok") is True:
         return "passed", text, notes
     fixed = autofix(str(data.get("fixed") or ""))
-    if fixed and _fix_is_safe(text, fixed) and not rule_issues(fixed, raw_name=raw_name, display_name=display_name, min_len=min_len):
+    if fixed and _fix_is_safe(text, fixed) and not rule_issues(
+            fixed, raw_name=raw_name, display_name=display_name, min_len=min_len, profile=profile):
         return "fixed", fixed, notes
     return "rejected", text, notes or ["llm_flagged"]
 
 
 async def gate(text: str, *, raw_name: str = "", display_name: str = "", provider: Any = None,
-               lang: str = "auto", min_len: int = 40) -> GateResult:
+               lang: str = "auto", min_len: int = 40, profile: str = "outreach") -> GateResult:
     """Rules first, then the free-model proofread. ``ok`` False = do not queue this text."""
     t = autofix(text)
     if lang == "auto":
         lang = "ar" if is_arabic(t) else "en"
-    issues = rule_issues(t, raw_name=raw_name, display_name=display_name, lang=lang, min_len=min_len)
+    issues = rule_issues(t, raw_name=raw_name, display_name=display_name, lang=lang, min_len=min_len,
+                         profile=profile)
     if issues:
         return GateResult(False, t, issues, "skipped")
     state, t2, notes = "skipped", t, []
     if provider is not None and lang == "ar":
         try:
             state, t2, notes = await proofread(provider, t, raw_name=raw_name, display_name=display_name,
-                                               min_len=min_len)
+                                               min_len=min_len, profile=profile)
         except Exception:  # noqa: BLE001 - a model outage must not stop the rules from deciding
             log.warning("proofread failed", exc_info=True)
     if state == "rejected":

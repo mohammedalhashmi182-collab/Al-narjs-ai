@@ -64,11 +64,13 @@ class OpportunityEngine:
                 existing.confidence = max(existing.confidence or 0.0, confidence)
                 existing.priority = max(existing.priority or 0, priority)
                 await session.commit()
+                await session.refresh(existing)  # updated_at is expired by the commit; to_dict() must not lazy-load
                 return {**existing.to_dict(), "deduplicated": True}
 
             if existing is not None:
                 existing.evidence = {**(existing.evidence or {}), **(evidence or {})}
                 await session.commit()
+                await session.refresh(existing)
                 return {**existing.to_dict(), "deduplicated": True}
 
             opportunity = Opportunity(
