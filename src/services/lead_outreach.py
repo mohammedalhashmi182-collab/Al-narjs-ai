@@ -1,9 +1,14 @@
 """Arabic-first, personalized outreach draft generation.
 
-Templates are deterministic and driven by the lead's real attributes (segment,
-relationship, package), so messages are specific rather than generic spam. The
-generator never claims the AI already did work for the company — it offers a
-personalized demo.
+Templates are deterministic and driven by the lead's real attributes (segment, package), so
+messages are specific rather than generic spam. Rules that never bend (owner, 6 Dec 2026):
+
+* no history we cannot prove: the text never says the company asked for a quote, was a customer,
+  or that we "noticed" anything about it, whatever flags the imported sheet carries;
+* the company name appears once, as whole words (``outreach_quality.clean_company_name`` trims a
+  name the sheet cut mid-word), and a name that cannot be trusted is left out;
+* Arabic only (no «AI» or «Demo» inside Arabic text) and no offer, price or discount;
+* it offers a short personalised trial and never claims the AI already did work for them.
 """
 
 from __future__ import annotations
@@ -12,6 +17,7 @@ from typing import Any, Optional
 from urllib.parse import quote
 
 from src.services import catalog
+from src.services.outreach_quality import clean_company_name
 from src.services.lead_normalize import normalize_mobile_e164
 
 VARIANT_QUOTE = "quote_followup"
@@ -90,72 +96,82 @@ def _package_value(package_key: Optional[str], lang: str) -> str:
     return ar if lang == "ar" else en
 
 
+# Who we offer to, and what the AI-agent team takes over, per segment (Arabic, whole phrases).
+PITCH_AR = {
+    "ecommerce": ("للمتاجر الإلكترونية", "كتابة وصف المنتجات والرد على استفسارات العملاء ومتابعة الطلبات"),
+    "retail": ("لمتاجر التجزئة", "تجديد العروض والمحتوى كل أسبوع وجذب الزوار إلى المتجر"),
+    "restaurant_food": ("للمطاعم والمقاهي", "نشر العروض والأسعار كل أسبوع والتفاعل مع العملاء"),
+    "beauty": ("لصالونات ومراكز التجميل", "إعداد المحتوى الذي يجذب العميلات وتنظيم المواعيد والرد على الاستفسارات"),
+    "real_estate": ("للمكاتب العقارية", "كتابة وصف العقارات وإعداد المحتوى التسويقي ومتابعة المهتمين"),
+    "healthcare": ("للعيادات والمراكز الطبية", "إعداد المحتوى التوعوي والرد على الاستفسارات وتنظيم المواعيد"),
+    "education": ("للمراكز التعليمية", "إعداد المحتوى التعليمي والتواصل مع أولياء الأمور وتجهيز إعلانات التسجيل"),
+    "professional_services": ("للمكاتب والشركات المهنية", "إعداد محتوى يبني الثقة والرد باحترافية على استفسارات العملاء"),
+    "services": ("لشركات الخدمات", "إعداد العروض والمحتوى والرد السريع على العملاء"),
+    "other": ("للشركات والمؤسسات", "إعداد المحتوى التسويقي ومتابعة العملاء والرد على استفساراتهم"),
+    "unknown": ("للشركات والمؤسسات", "إعداد المحتوى التسويقي ومتابعة العملاء والرد على استفساراتهم"),
+}
+PITCH_EN = {
+    "ecommerce": "product descriptions, customer replies and order follow-up",
+    "retail": "weekly offers and content that bring shoppers to the store",
+    "restaurant_food": "weekly posts, offers and prices, and steady engagement with customers",
+    "beauty": "content that attracts clients, plus booking and replies",
+    "real_estate": "property descriptions, marketing content and follow-up with interested buyers",
+    "healthcare": "awareness content, enquiry replies and appointment scheduling",
+    "education": "learning content, messages to parents and enrolment announcements",
+    "professional_services": "trust-building content and professional replies to enquiries",
+    "services": "offers, content and quick replies to customers",
+    "other": "marketing content, customer follow-up and replies to enquiries",
+    "unknown": "marketing content, customer follow-up and replies to enquiries",
+}
+
+
 def generate_message(
     lead: Any,
     *,
     variant: Optional[str] = None,
     lang: str = "ar",
 ) -> dict:
-    """Return ``{variant, message, tg_link, lead_mobile, package}`` for a lead."""
+    """Return ``{variant, message, tg_link, lead_mobile, package}`` for a lead.
+
+    The ``variant`` only labels the lead's type for reporting; the wording is the same for all of
+    them because none of them may claim history (see the module docstring).
+    """
     variant = variant or determine_variant(lead)
-    company = (_val(lead, "company_name") or "").strip()
+    company = _val(lead, "company_name") or ""
     contact = (_val(lead, "contact_name") or "").strip()
+    if len(contact) >= 24 or contact.count(" ") > 3:  # a cut or run-on contact name is never trusted
+        contact = ""
     segment = _val(lead, "segment") or "unknown"
     package = _val(lead, "suggested_package") or "social"
 
-    greeting_name = contact or company or ("عميلنا العزيز" if lang == "ar" else "there")
+    name = clean_company_name(company)
     if lang == "en":
-        value = VALUE_BY_SEGMENT_EN.get(segment, VALUE_BY_SEGMENT_EN["unknown"])
-        pkg = _package_name(package, lang)
-        pkg_value = _package_value(package, lang)
-        if variant == VARIANT_QUOTE:
-            message = (
-                f"Hello {greeting_name}, this is the Al-Narjis AI team.\n"
-                f"We noticed {company or 'your company'} had requested a quotation earlier.\n"
-                f"Our AI-agent team ({pkg}) handles {value} so you don't have to hire for it.\n"
-                "Would it help if we prepared a short, personalized demo for your company?"
-            )
-        elif variant == VARIANT_CUSTOMER:
-            message = (
-                f"Hello {greeting_name}, this is the Al-Narjis AI team.\n"
-                f"Glad to reconnect with {company or 'you'}.\n"
-                f"We launched an AI-agent team ({pkg}) that takes over {value} — {pkg_value}.\n"
-                "Shall we prepare a quick, personalized demo for your company?"
-            )
-        else:
-            message = (
-                f"Hello {greeting_name}, this is the Al-Narjis AI team.\n"
-                f"We help businesses like {company or 'yours'} take over {value} using a dedicated AI-agent team ({pkg}).\n"
-                "If useful, we'll prepare a short, personalized demo for your company. Shall I send it?"
-            )
-        signature = "— Al-Narjis AI team\nAl-Narjis AI · Riyadh"
+        pitch = PITCH_EN.get(segment, PITCH_EN["unknown"])
+        who = contact or (name["name"] if name["usable"] else "")
+        hello = f"Hello {who}," if who else "Hello,"
+        message = (
+            f"{hello} this is the Al-Narjis AI team in Riyadh.\n"
+            f"We offer businesses a dedicated AI-agent team that takes care of {pitch}.\n"
+            "If it would help, we can prepare a short trial tailored to your business and send it to you. "
+            "Would that suit you?"
+        )
+        signature = "— Al-Narjis AI team, Riyadh"
     else:
-        value = VALUE_BY_SEGMENT_AR.get(segment, VALUE_BY_SEGMENT_AR["unknown"])
-        pkg = _package_name(package, lang)
-        pkg_value = _package_value(package, lang)
-        if variant == VARIANT_QUOTE:
-            message = (
-                f"السلام عليكم {greeting_name}، معك فريق النرجس للذكاء الاصطناعي.\n"
-                f"لاحظنا أن {company or 'شركتكم'} طلبت عرض سعر سابقاً معنا، وتعمل في مجال "
-                f"{value.split('،')[0]}.\n"
-                f"جهّزنا فريق وكلاء AI ({pkg}) يتولى {pkg_value} بدل التوظيف.\n"
-                "نقدر نرسل لكم Demo قصير ومخصص لشركتكم — يناسبكم؟"
-            )
-        elif variant == VARIANT_CUSTOMER:
-            message = (
-                f"السلام عليكم {greeting_name}، معك فريق النرجس للذكاء الاصطناعي.\n"
-                f"سعيدين بعلاقتنا السابقة مع {company or 'شركتكم'}.\n"
-                f"أطلقنا فريق وكلاء AI ({pkg}) يتولى {value}.\n"
-                "نقترح نجهّز لكم Demo سريع ومخصص لشركتكم — مناسب؟"
-            )
+        audience, value = PITCH_AR.get(segment, PITCH_AR["unknown"])
+        if contact:
+            hello = f"السلام عليكم ورحمة الله، الأستاذ {contact} المحترم"
+            hello += f" في {name['name']}." if name["usable"] else "."
+        elif name["usable"]:
+            hello = f"السلام عليكم ورحمة الله، الإخوة الكرام في {name['name']}."
         else:
-            message = (
-                f"السلام عليكم {greeting_name}، معك فريق النرجس للذكاء الاصطناعي.\n"
-                f"نساعد شركات مثل {company or 'شركتكم'} على الاستعانة بفريق وكلاء AI ({pkg}) "
-                f"يتولى {value}.\n"
-                "لو مناسب، نجهّز لكم Demo قصير ومخصص لشركتكم ونعرضه عليكم — أرسله لكم؟"
-            )
-        signature = "— فريق النرجس\nالنرجس للذكاء الاصطناعي · الرياض"
+            hello = "السلام عليكم ورحمة الله، الإخوة الكرام."
+        message = (
+            f"{hello}\n"
+            "معكم فريق النرجس للذكاء الاصطناعي من الرياض.\n"
+            f"نقدّم {audience} فريقاً من الوكلاء الأذكياء يتولى {value}.\n"
+            "تحبون نجهّز لكم عرضاً تجريبياً قصيراً على نشاطكم ونرسله لكم؟"
+        )
+        signature = "— فريق النرجس للذكاء الاصطناعي، الرياض"
 
     message = f"{message}\n{signature}"
 
@@ -176,4 +192,5 @@ def generate_message(
         "package": package,
         "package_name": _package_name(package, lang),
         "lang": lang,
+        "company_display": name["name"] or None,
     }
