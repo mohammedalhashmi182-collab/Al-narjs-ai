@@ -488,7 +488,25 @@ async def approve(session: AsyncSession, draft_id: UUID, *, text: str | None = N
     outbox.ensure_sendable(draft.channel)  # unconnected channel: stays pending, owner sees why
     if text is not None and text.strip():
         draft.final_text = text.strip()[:4000]
+    await _outreach_gate_or_raise(session, draft)
     return await _send_draft(session, draft, base_url=base_url)
+
+
+async def _outreach_gate_or_raise(session: AsyncSession, draft: ReplyDraft) -> None:
+    """Last line of defence: a broken outreach text, or WhatsApp to a cold lead, is never sent."""
+    if draft.kind != "outreach" or (draft.meta or {}).get("source") != "owner_studio":
+        return
+    from src.models import AcquisitionLead
+    from src.services import outreach_quality as oq
+
+    lead = await session.get(AcquisitionLead, draft.lead_id) if draft.lead_id else None
+    if lead is not None and draft.channel == "whatsapp" and not oq.lead_requested_contact(lead):
+        raise ValueError(oq.COLD_WHATSAPP_REASON_AR)
+    raw = (lead.company_name if lead is not None else "") or ""
+    issues = oq.rule_issues(draft.final_text or draft.draft_text, raw_name=raw,
+                            display_name=oq.clean_company_name(raw)["name"], min_len=10)
+    if issues:
+        raise ValueError("الرسالة فيها أخطاء ما تنرسل: " + "، ".join(issues) + ". عدّلها أو ارفضها.")
 
 
 async def edit(session: AsyncSession, draft_id: UUID, text: str) -> ReplyDraft:

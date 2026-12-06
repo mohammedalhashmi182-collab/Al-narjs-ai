@@ -689,19 +689,35 @@ def _outreach_recipient(lead, channel: str) -> Optional[str]:
     return None
 
 
-async def _queue_outreach(session, lead, text: str, channel: str, variant: Optional[str]):
-    """One owner-reviewed outreach draft in the approval queue. Never sent from here."""
+async def _queue_outreach(session, lead, text: str, channel: str, variant: Optional[str], provider=None):
+    """One owner-reviewed outreach draft in the approval queue. Never sent from here.
+
+    Gate (owner, 6 Dec 2026): WhatsApp only to a lead who asked for contact (everyone else gets a
+    free non-WhatsApp channel), and the text must pass ``outreach_quality`` (rules + free-model
+    proofread) or it never reaches the panel.
+    """
     from src.models.automation import ReplyDraft
+    from src.services import outreach_quality as oq
     from src.services import smart_reply
 
     if lead.opt_out or (lead.lead_status or "") == "DO_NOT_CONTACT":
         raise HTTPException(409, "Lead has opted out")
+    if channel == "whatsapp" and not oq.lead_requested_contact(lead):
+        raise HTTPException(409, oq.COLD_WHATSAPP_REASON_AR)
     recipient = _outreach_recipient(lead, channel)
     if not recipient:
         raise HTTPException(422, "No WhatsApp mobile number" if channel == "whatsapp" else "No email address")
+    raw = lead.company_name or ""
+    verdict = await oq.gate(text, raw_name=raw, display_name=oq.clean_company_name(raw)["name"],
+                            provider=provider, min_len=10)
+    if not verdict.ok:
+        raise HTTPException(422, "Message failed the quality gate: " + ", ".join(verdict.issues))
+    meta = {"source": "owner_studio", "variant": variant, "gate": oq.GATE_VERSION, "gate_ok": True,
+            "proofread": verdict.proofread}
+    if channel == "email":
+        meta["subject"] = "تعريف بفريق النرجس للذكاء الاصطناعي"
     draft = ReplyDraft(channel=channel, recipient=recipient[:64], lead_id=lead.id, kind="outreach",
-                       draft_text=text.strip()[:4000], plan_key=lead.suggested_package,
-                       meta={"source": "owner_studio", "variant": variant})
+                       draft_text=verdict.text.strip()[:4000], plan_key=lead.suggested_package, meta=meta)
     await smart_reply.queue_or_send(session, draft)
     await _log_event(session, lead, "outreach_queued", channel=channel, note=variant)
     return draft
@@ -720,7 +736,8 @@ async def sales_queue_draft(request: Request, lead_id: str, body: QueueDraftRequ
         lead = (await session.execute(select(AcquisitionLead).where(AcquisitionLead.id == _uuid(lead_id)))).scalar_one_or_none()
         if not lead:
             raise HTTPException(404, "Lead not found")
-        draft = await _queue_outreach(session, lead, body.text, body.channel, body.variant)
+        draft = await _queue_outreach(session, lead, body.text, body.channel, body.variant,
+                                      provider=getattr(request.app.state, "model_provider", None))
         await session.commit()
         return {"draft": smart_reply.draft_to_dict(draft)}
 
@@ -729,6 +746,16 @@ class PrepareRequest(BaseModel):
     limit: int = 20
     segment: Optional[str] = None
     lang: str = "ar"
+    channel: Optional[str] = None  # None = best free channel per lead; "whatsapp" only reaches leads who asked
+
+
+@router.post("/api/owner/outreach/repair", dependencies=[Depends(require_owner)])
+async def owner_repair_outreach(request: Request):
+    """Re-check every pending outreach draft with the quality gate; fix, move or set aside the bad ones.
+    Nothing is deleted and no lead is touched."""
+    from src.services import outreach_quality as oq
+
+    return await oq.repair_pending(_session_factory(request), getattr(request.app.state, "model_provider", None))
 
 
 @router.post("/api/owner/outreach/prepare", dependencies=[Depends(require_owner)])
@@ -737,8 +764,10 @@ async def owner_prepare_outreach(request: Request, body: PrepareRequest):
     waiting in the approval queue. Skips opted-out leads, leads without a mobile, and
     leads that already have a pending draft. Nothing is sent."""
     from src.models.automation import ReplyDraft
+    from src.services import outreach_quality as oq
     from src.services import smart_reply
 
+    provider = getattr(request.app.state, "model_provider", None)
     limit = max(1, min(body.limit, 50))
     async with _session_factory(request)() as session:
         pending = set((await session.execute(
@@ -752,19 +781,30 @@ async def owner_prepare_outreach(request: Request, body: PrepareRequest):
         if body.segment:
             q = q.where(AcquisitionLead.segment == body.segment)
         leads = (await session.execute(q)).scalars().all()
-        made, skipped = [], {"pending": 0, "no_mobile": 0}
+        made = []
+        skipped = {"pending": 0, "no_mobile": 0, "no_free_channel": 0, "quality": 0}
         for lead in leads:
             if len(made) >= limit:
                 break
             if lead.id in pending:
                 skipped["pending"] += 1
                 continue
-            if not _outreach_recipient(lead, "whatsapp"):
+            channel = oq.pick_channel(lead)  # WhatsApp only if the lead asked; else email; else none
+            if body.channel and channel != body.channel:
+                channel = None
+            if channel is None:
+                skipped["no_free_channel"] += 1
+                continue
+            if not _outreach_recipient(lead, channel):
                 skipped["no_mobile"] += 1
                 continue
             variant = determine_variant(lead)
             text = generate_message(lead, variant=variant, lang="en" if body.lang == "en" else "ar")["message"]
-            draft = await _queue_outreach(session, lead, text, "whatsapp", variant)
+            try:
+                draft = await _queue_outreach(session, lead, text, channel, variant, provider=provider)
+            except HTTPException:
+                skipped["quality"] += 1
+                continue
             made.append(smart_reply.draft_to_dict(draft))
         await session.commit()
     return {"prepared": len(made), "skipped": skipped, "drafts": made}

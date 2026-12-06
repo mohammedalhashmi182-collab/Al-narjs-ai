@@ -159,5 +159,33 @@ async def score_and_tag(session, draft, project_id=None) -> dict:
     kb = await kb_texts_for(session, project_id)
     kb.append(policies.OWNER_FAQ_AR)
     result = score_draft(draft.final_text or draft.draft_text, kb)
+    if getattr(draft, "kind", None) == "outreach" and (draft.meta or {}).get("source") == "owner_studio":
+        result = await _apply_outreach_rules(session, draft, result)
     draft.meta = {**(draft.meta or {}), "qa": result}
+    return result
+
+
+async def _apply_outreach_rules(session, draft, result: dict) -> dict:
+    """Customer-sheet outreach must also pass the language and honesty rules (``outreach_quality``).
+
+    A broken text can never keep 100/100: it is capped at 40 and flagged, with the reasons listed.
+    """
+    from src.services import outreach_quality as oq
+
+    raw_name, lead = "", None
+    if getattr(draft, "lead_id", None):
+        try:
+            from src.models import AcquisitionLead
+
+            lead = await session.get(AcquisitionLead, draft.lead_id)
+            raw_name = (lead.company_name if lead is not None else "") or ""
+        except Exception:  # noqa: BLE001
+            lead = None
+    text = draft.final_text or draft.draft_text
+    issues = oq.rule_issues(text, raw_name=raw_name, display_name=oq.clean_company_name(raw_name)["name"], min_len=10)
+    if lead is not None and draft.channel == "whatsapp" and not oq.lead_requested_contact(lead):
+        issues.append("cold_whatsapp")
+    if issues:
+        result = {**result, "score": min(result["score"], 40), "flagged": True,
+                  "issues": [*result["issues"], {"code": "outreach_quality", "detail": issues}]}
     return result

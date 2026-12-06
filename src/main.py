@@ -238,8 +238,28 @@ async def lifespan(app: FastAPI):
 
     kb_index_task = asyncio.create_task(_index_public_kb(), name="public-kb-index")
 
+    async def _repair_outreach_drafts() -> None:
+        """Re-check the outreach drafts already waiting in the owner panel (idempotent, deletes nothing)."""
+        try:
+            from src.services import outreach_quality
+
+            await asyncio.sleep(20)  # after startup writes; the port is already bound
+            await outreach_quality.repair_pending(session_factory, model_provider)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # pragma: no cover - never block or crash the app
+            logger.exception("outreach draft repair failed")
+
+    outreach_repair_task = asyncio.create_task(_repair_outreach_drafts(), name="outreach-draft-repair")
+
     yield
 
+    if not outreach_repair_task.done():
+        outreach_repair_task.cancel()
+        try:
+            await outreach_repair_task
+        except (asyncio.CancelledError, Exception):  # noqa: BLE001
+            pass
     if not kb_index_task.done():
         kb_index_task.cancel()
         try:
