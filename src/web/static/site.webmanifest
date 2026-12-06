@@ -1,33 +1,43 @@
 {
+  "id": "/",
   "name": "النرجس للذكاء الاصطناعي",
   "short_name": "النرجس",
+  "description": "رئيس تنفيذي ذكي وفريق وكلاء لأتمتة المبيعات وخدمة العملاء والتسويق.",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "/",
+  "start_url": "/ar/home",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#F7F6FD",
   "theme_color": "#F7F6FD",
+  "categories": ["business", "productivity"],
   "icons": [
     {
-      "src": "/brand/icon-192.png",
+      "src": "/static/brand/approved-2026-11-27/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "/brand/icon-512.png",
+      "src": "/static/brand/approved-2026-11-27/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "المستشار الصوتي",
+      "short_name": "المستشار",
+      "url": "/ar/voice",
+      "icons": [{ "src": "/static/brand/approved-2026-11-27/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "src": "/static/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
-    },
-    {
-      "src": "/static/brand/vnext/app-icon-maskable.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
+      "name": "الأسعار والباقات",
+      "short_name": "الأسعار",
+      "url": "/ar/pricing",
+      "icons": [{ "src": "/static/brand/approved-2026-11-27/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

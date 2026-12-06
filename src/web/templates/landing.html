@@ -17,7 +17,8 @@
     <link rel="icon" href="/static/favicon.svg?v=20261204" type="image/svg+xml">
     <link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
     <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
-    <link rel="manifest" href="{{ glass_brand }}/glass.webmanifest?v=20261204">
+    <link rel="manifest" href="/static/site.webmanifest?v=20261204">
+    <script src="/static/js/narjis-pwa.js" defer></script>
     {% set _title = "النرجس للذكاء الاصطناعي | رئيس تنفيذي ذكي وفريق وكلاء لأتمتة أعمال الشركات" if ar else "Al Narjis AI | AI CEO and Agent Team for Business Automation" %}
     {% set _desc = "النرجس للذكاء الاصطناعي من الرياض: اشرح احتياج شركتك لرئيس تنفيذي ذكي، واكتشف فريق الوكلاء المناسب وخطة لأتمتة المبيعات وخدمة العملاء والتسويق." if ar else "Al Narjis AI in Riyadh: describe your business need to an AI CEO, discover a specialist agent team, and explore a plan for sales, customer service and marketing automation." %}
     {% set _img_alt = "شعار النرجس — حلول الذكاء الاصطناعي من الرياض" if ar else "Al-Narjis logo — AI solutions from Riyadh" %}
@@ -603,6 +604,7 @@
       <a href="{{ locale_path }}/portfolio" class="text-xs text-black/35 hover:text-black/70 transition-colors tracking-widest">{% if ar %}نماذج من شغلنا{% else %}Our work{% endif %}</a>
       <a href="/portal" class="text-xs text-black/35 hover:text-black/70 transition-colors tracking-widest">{% if ar %}دخول العملاء{% else %}Client portal{% endif %}</a>
       <a href="/{{ 'ar' if ar else 'en' }}/voice" class="text-xs text-black/35 hover:text-black/70 transition-colors tracking-widest">{% if ar %}المستشار الصوتي{% else %}Voice advisor{% endif %}</a>
+      <button type="button" hidden data-pwa-install class="text-xs text-black/35 hover:text-black/70 transition-colors tracking-widest">{% if ar %}ثبّت التطبيق{% else %}Install the app{% endif %}</button>
     </div>
     <div class="flex flex-wrap items-center gap-6">
       <a href="/privacy" class="text-xs text-black/25 hover:text-black/55 transition-colors tracking-widest">{% if ar %}الخصوصية{% else %}Privacy{% endif %}</a>

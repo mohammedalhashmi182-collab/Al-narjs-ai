@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f3f4f6">
+<title>لا يوجد اتصال | النرجس للذكاء الاصطناعي</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px max(24px, env(safe-area-inset-left)) 24px max(24px, env(safe-area-inset-right));
+    background: #f3f4f6;
+    color: #111;
+    font-family: "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    line-height: 1.7;
+  }
+  main {
+    width: 100%;
+    max-width: 28rem;
+    padding: 32px 24px;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 24px 48px -24px rgba(0, 0, 0, 0.18);
+    text-align: center;
+  }
+  .mark { margin: 0 0 16px; font-size: 14px; letter-spacing: 0.2em; color: rgba(0, 0, 0, 0.45); }
+  h1 { margin: 0 0 8px; font-size: 24px; font-weight: 700; }
+  p { margin: 0 0 16px; color: rgba(0, 0, 0, 0.65); }
+  .cta {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    margin: 24px 0 16px;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 16px;
+    background: #111;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .cta:focus-visible, a:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
+  .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; font-size: 14px; }
+  a { color: #111; }
+  hr { margin: 24px 0; border: 0; border-top: 1px solid rgba(0, 0, 0, 0.08); }
+  .en { font-size: 14px; }
+  .en h2 { margin: 0 0 4px; font-size: 16px; }
+  .en p { margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <p class="mark" dir="ltr" lang="en">AL-NARJIS</p>
+  <h1>لا يوجد اتصال بالإنترنت</h1>
+  <p>تعذّر تحميل هذه الصفحة الآن. سنعيد المحاولة تلقائياً عند عودة الاتصال، ولن يُحفظ أي شيء أدخلته على هذا الجهاز.</p>
+  <button type="button" class="cta" id="retry">إعادة المحاولة</button>
+  <div class="links">
+    <a href="/ar/voice">المستشار الصوتي</a>
+    <a href="mailto:AlNarjisai@gmail.com" dir="ltr">AlNarjisai@gmail.com</a>
+    <a href="/ar/privacy">الخصوصية</a>
+    <a href="/ar/data-deletion">حذف البيانات</a>
+  </div>
+  <hr>
+  <section class="en" lang="en" dir="ltr">
+    <h2>You are offline</h2>
+    <p>This page could not load. It will retry when you are back online. <a href="/en/voice">Voice advisor</a> · <a href="mailto:AlNarjisai@gmail.com">AlNarjisai@gmail.com</a></p>
+  </section>
+</main>
+<script>
+  (function () {
+    function retry() { window.location.reload(); }
+    document.getElementById('retry').addEventListener('click', retry);
+    window.addEventListener('online', retry);
+  })();
+</script>
+</body>
+</html>
