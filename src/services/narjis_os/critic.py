@@ -22,13 +22,23 @@ _WHATSAPP_PUSH = re.compile(r"(?:we will|we'll|سنرسل|راح نرسل).{0,30
 _OTHER_DOMAIN_LINK = re.compile(r"https?://(?!(?:www\.)?alnarjisai\.com)[\w.-]+", re.I)
 
 
-def review(kind: str, text: str, *, html: str = "", allow_links: tuple[str, ...] = ()) -> list[str]:
-    """Issue codes for one artifact. ``kind`` is outreach | proposal | post | demo."""
+def review(kind: str, text: str, *, html: str = "", allow_links: tuple[str, ...] = (),
+           approved_offer: bool = False) -> list[str]:
+    """Issue codes for one artifact. ``kind`` is outreach | proposal | post | demo.
+
+    ``approved_offer``: the owner approved one sale on 6 Dec 2026 (``offers``): only its exact wording
+    (the half-price sale and the 24-hour trial) is let through; any other discount or free offer is still blocked.
+    """
     body = text or ""
+    discount_view = body
+    if approved_offer:
+        from src.services.narjis_os import offers
+
+        discount_view = offers.strip_approved(body)
     issues: list[str] = []
     if _LEGACY.search(body) or _LEGACY.search(html):
         issues.append("legacy_domain")
-    if _DISCOUNT.search(body):
+    if _DISCOUNT.search(discount_view):
         issues.append("discount_or_free_offer")
     if _TESTIMONIAL.search(body):
         issues.append("invented_testimonial_or_count")

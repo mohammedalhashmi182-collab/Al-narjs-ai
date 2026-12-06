@@ -358,6 +358,20 @@ async def run_cycle(session_factory, provider: Any = None, *, force_hunt: bool =
                 report["errors"] += 1
                 logger.warning("social cross-post failed: %s", type(exc).__name__)
             await s.commit()
+            try:  # B2B sequence (owner approved 6 Dec 2026): due follow-ups; stops on reply/unsubscribe
+                from src.services.narjis_os import funnel
+
+                from src.services.narjis_os import competitors
+
+                async with session_factory() as ms:
+                    await competitors.ensure_memory(ms)
+                    await ms.commit()
+                await funnel.import_batches(session_factory)
+                fu = await funnel.run_followups(session_factory, sender=sender)
+                report["followups"] = fu.get("sent", 0)
+            except Exception as exc:  # noqa: BLE001 - the follow-up step must never stop the cycle
+                report["errors"] += 1
+                logger.warning("b2b follow-ups failed: %s", type(exc).__name__)
             report["sent_today"] = await leads.sent_today(s)
             await audit.log(s, "ceo", f"دورة الفريق: {report['new']} فرصة جديدة، {report['runs']} مهمة، {report['sent']} رسالة أُرسلت، {report['bids']} عرض Freelancer",
                             reason=(f"{report['held']} جاهزة تنتظر الإرسال" if report["held"] else "لا شي معلّق"),
