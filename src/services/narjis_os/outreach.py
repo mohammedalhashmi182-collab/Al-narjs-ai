@@ -169,6 +169,15 @@ def check(msg: dict) -> dict:
     qa = draft_qa.score_draft(body + "\n" + msg["subject"])
     issues = [i["code"] for i in qa["issues"]]
     score = int(qa["score"])
+    if msg.get("offer") and "invented_price" in issues:
+        # The approved offer quotes a "before" price (double the real one); only those exact amounts are allowed.
+        from src.services.narjis_os import offers
+
+        extra = [n for n in next(i["detail"] for i in qa["issues"] if i["code"] == "invented_price")
+                 if n not in offers.reference_amounts()]
+        if not extra:
+            issues.remove("invented_price")
+            score += 40
     if re.search(r"[{}]|\[\s*\]|TODO|lorem", body, re.I):
         issues.append("placeholder")
         score -= 30
@@ -177,14 +186,14 @@ def check(msg: dict) -> dict:
         score -= 50
     from src.services.narjis_os import critic
 
-    for code in critic.review("outreach", body + "\n" + msg["subject"]):
+    for code in critic.review("outreach", body + "\n" + msg["subject"], approved_offer=bool(msg.get("offer"))):
         if code not in issues:
             issues.append(code)
             score -= 30
     marketplace = msg.get("channel") == "freelancer"
     if marketplace and re.search(r"https?://|www\.|[\w.+-]+@[\w.-]+", body, re.I):
         issues.append("off_platform_contact")
-    if (not marketplace and "http" not in body) or len(body) > 1800:
+    if (not marketplace and "http" not in body) or len(body) > (3200 if msg.get("offer") else 1800):
         issues.append("shape")
         score -= 20
     if msg.get("personal") and ("/proposal/" not in body or "/demo/bot/" not in body):
