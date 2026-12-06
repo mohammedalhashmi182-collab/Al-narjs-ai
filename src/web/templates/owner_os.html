@@ -5,7 +5,7 @@
 {% block title %}منصة النرجس | فريق الوكلاء{% endblock %}
 {% block page_title %}منصة النرجس — فريق الوكلاء{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="/static/css/narjis-os.css?v=20261205d">
+<link rel="stylesheet" href="/static/css/narjis-os.css?v=20261206a">
 <div class="nos" id="nos" dir="rtl">
   <section class="nos-hero">
     <div>
@@ -59,6 +59,23 @@
     <div id="nosTodayLeads" class="nos-list"></div>
     <h3 class="nos-h3">عروض وبوتات اليوم</h3>
     <div id="nosTodayWork" class="nos-list"></div>
+  </section>
+
+  <section class="nos-card nos-wide" aria-labelledby="salesT">
+    <h2 class="nos-h2" id="salesT">مبيعات الشركات الكبيرة (عقود سنوية)</h2>
+    <p class="nos-mut" id="nosSalesOffer"></p>
+    <div class="nos-counts" id="nosSalesCounts"></div>
+    <p class="nos-mut" id="nosSalesNote"></p>
+    <h3 class="nos-h3">أي صيغة تجيب ردود أكثر</h3>
+    <div class="nos-scroll" tabindex="0"><table class="nos-t">
+      <thead><tr><th scope="col">الصيغة</th><th scope="col">شركات</th><th scope="col">ردود</th><th scope="col">نسبة الرد</th></tr></thead>
+      <tbody id="nosSalesVariants"></tbody>
+    </table></div>
+    <h3 class="nos-h3">الباقات والعرض</h3>
+    <div class="nos-scroll" tabindex="0"><table class="nos-t">
+      <thead><tr><th scope="col">الباقة</th><th scope="col">قبل (شهرياً)</th><th scope="col">الآن (شهرياً)</th><th scope="col">رسوم الإعداد</th><th scope="col">السنوي</th></tr></thead>
+      <tbody id="nosSalesPlans"></tbody>
+    </table></div>
   </section>
 
   <section class="nos-card nos-wide" aria-labelledby="teamT">
@@ -146,5 +163,5 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="/static/js/narjis-os.js?v=20261205d" defer></script>
+<script src="/static/js/narjis-os.js?v=20261206a" defer></script>
 {% endblock %}
