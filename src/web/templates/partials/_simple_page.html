@@ -8,11 +8,10 @@
 <html lang="{{ _lang }}" dir="{{ 'rtl' if ar else 'ltr' }}">
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/brand/favicon.png" type="image/png" sizes="48x48">
-    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
-    <link rel="manifest" href="/static/site.webmanifest">
-    <script src="/static/js/narjis-pwa.js" defer></script>
+    <link rel="icon" href="/static/favicon.svg?v=20261204" type="image/svg+xml">
+    <link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
+    <link rel="manifest" href="/static/site.webmanifest?v=20261204">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="index,follow">
     <title>{% block title %}{% endblock %}</title>
@@ -43,7 +42,7 @@
             <p class="n-sub mt-6" style="font-size:0.85rem;">
                 {% block operator_footer %}
                 {% if ar %}منصة النرجس · وثيقة عمل حر رقم FL-272182297 · الرياض{% else %}Operated by Al-Narjis · Freelance document No. FL-272182297 · Riyadh{% endif %}
-                · <a href="mailto:AlNarjisai@gmail.com" dir="ltr" style="color:#ff5a36;font-weight:600;unicode-bidi:isolate">AlNarjisai@gmail.com</a><br>
+                · <a href="mailto:AlNarjisai@gmail.com" dir="ltr" style="color:#155dfc;font-weight:600;unicode-bidi:isolate">AlNarjisai@gmail.com</a><br>
                 {% endblock %}
                 <a href="/privacy">{% if ar %}الخصوصية{% else %}Privacy{% endif %}</a> ·
                 <a href="/terms">{% if ar %}الشروط{% else %}Terms{% endif %}</a> ·
