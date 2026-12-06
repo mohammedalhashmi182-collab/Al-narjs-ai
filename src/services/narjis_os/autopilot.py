@@ -91,6 +91,12 @@ def cycle_summary(report: dict) -> str:
         f"outreach_sent={_n(report.get('sent'))}",
         f"outreach_held={_n(report.get('held'))}",
         f"errors={_n(report.get('errors'))}",
+        f"crm_enriched={_n(report.get('enrich_checked'))}",
+        f"crm_emails_found={_n(report.get('enrich_email'))}",
+        f"crm_forms_found={_n(report.get('enrich_form'))}",
+        f"crm_sent={_n(report.get('crm_sent'))}",
+        f"crm_held={_n(report.get('crm_held'))}",
+        f"crm_ready={_n(report.get('crm_ready'))}",
     ]
     return " ".join(fields)
 
@@ -335,11 +341,22 @@ async def run_cycle(session_factory, provider: Any = None, *, force_hunt: bool =
                 elif res == "ready":
                     report["held"] += 1
             await s.commit()
+            # CRM leads: find a public email or contact form for those without one, then send the first email
+            # (quality gate, shared daily cap). Never raises.
+            try:
+                from src.services import crm_autopilot
+
+                crm = await crm_autopilot.run(session_factory, provider, now=now)
+                report.update({k: v for k, v in crm.items() if k.startswith(("enrich_", "crm_"))})
+                report["sent"] += _n(crm.get("crm_sent"))
+            except Exception as exc:  # noqa: BLE001 - the CRM step must not stop the cycle
+                report["errors"] += 1
+                logger.warning("crm autopilot failed: %s", type(exc).__name__)
             # Freelancer: live re-check, then the best fits are bid on through the official API.
             opps = {str(o.id): o for o in (await s.execute(select(MarketOpportunity).where(
                 MarketOpportunity.source == "hunter:freelancer"))).scalars().all()}
             try:
-                b = await freelancer_bid.process_queue(s, opps, client=bid_client)
+                b = await freelancer_bid.process_queue(s, opps, client=bid_client, provider=provider)
                 report.update(bids=b["placed"], bids_queued=b["queued"], bids_skipped=b["skipped"],
                               bid_error=b["error"], bids_need_token=b["waiting_for_token"],
                               bid_reasons=b.get("reasons") or {})

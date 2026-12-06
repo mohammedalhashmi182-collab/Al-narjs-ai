@@ -83,8 +83,15 @@ SENT_STATES = ("sent", "form_sent", "bid_placed")
 
 async def sent_today(session, now: Optional[datetime] = None) -> int:
     """Everything the team sent today on any channel: emails, contact forms and Freelancer bids."""
-    return sum(1 for c in await all_cards(session, 500)
-               if (c.evidence or {}).get("outreach") in SENT_STATES and is_today((c.evidence or {}).get("sent_at"), now))
+    n = sum(1 for c in await all_cards(session, 500)
+            if (c.evidence or {}).get("outreach") in SENT_STATES and is_today((c.evidence or {}).get("sent_at"), now))
+    try:  # the CRM autopilot's emails share the same daily cap
+        from src.services import crm_autopilot
+
+        n += await crm_autopilot.sent_today(session, now)
+    except Exception:  # noqa: BLE001 - a counting problem must not stop the cycle
+        pass
+    return n
 
 
 async def email_already_used(session, email: str) -> bool:

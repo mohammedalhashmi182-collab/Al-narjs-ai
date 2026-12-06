@@ -244,9 +244,11 @@ def _headers(tok: str) -> dict:
     return {"freelancer-oauth-v1": tok, "Content-Type": "application/json"}
 
 
-async def fetch_project(client: httpx.AsyncClient, pid: int) -> Optional[dict]:
+async def fetch_project(client: httpx.AsyncClient, pid: int, tok: str = "") -> Optional[dict]:
     try:
-        r = await client.get(f"{API}/projects/0.1/projects/{pid}/", params={"full_description": "true", "upgrade_details": "true", "compact": "false"}, timeout=15)
+        # With our own token the call is counted against our account, not the shared Render IP (which is often throttled).
+        r = await client.get(f"{API}/projects/0.1/projects/{pid}/", params={"full_description": "true", "upgrade_details": "true", "compact": "false"},
+                             headers={"freelancer-oauth-v1": tok} if tok else None, timeout=15)
         if r.status_code != 200:
             return None
         return ((r.json() or {}).get("result")) or None
@@ -317,7 +319,7 @@ async def placed_today(session, now: Optional[datetime] = None) -> int:
 
 
 async def process_queue(session, opps: dict, *, now: Optional[datetime] = None, client: Optional[httpx.AsyncClient] = None,
-                        tok: Optional[str] = None) -> dict[str, Any]:
+                        tok: Optional[str] = None, provider: Any = None) -> dict[str, Any]:
     """Re-check every queued Freelancer lead against the live project, then bid on the best fits.
 
     ``opps`` maps opportunity id (str) to the MarketOpportunity row. Returns counts.
@@ -343,7 +345,7 @@ async def process_queue(session, opps: dict, *, now: Optional[datetime] = None, 
             pid = project_id_of(opp.url if opp else "")
             if opp is None or pid is None:
                 continue
-            project = await fetch_project(client, pid)
+            project = await fetch_project(client, pid, tok or "")
             if project is None:
                 leads.update(card, hold="project_check_failed")
                 _count_reason(res, "project_check_failed")
@@ -374,6 +376,16 @@ async def process_queue(session, opps: dict, *, now: Optional[datetime] = None, 
                 _count_reason(res, "message_failed_quality")
                 res["skipped"] += 1
                 continue
+            # Same Arabic/English language gate as outreach (rules, then the free-model proofread for Arabic bids).
+            from src.services import outreach_quality as oq
+
+            lang_gate = await oq.gate(msg["body"], provider=provider, lang=msg.get("lang") or "auto", profile="bid")
+            if not lang_gate.ok:
+                leads.update(card, outreach="skipped", hold="message_failed_language")
+                _count_reason(res, "message_failed_language")
+                res["skipped"] += 1
+                continue
+            msg["body"] = lang_gate.text
             leads.update(card, outreach="freelancer_bid", message=msg, message_quality=verdict["score"], hold=None,
                          bid={k: fit[k] for k in ("fit", "amount", "currency", "period", "reasons", "budget_min", "budget_max")})
             candidates.append((fit["fit"], card, opp, pid, fit, msg))
