@@ -79,11 +79,11 @@ async def test_outreach_endpoints_are_owner_only(maker):
 
 
 async def test_queued_outreach_never_sends_until_approved(maker, sent):
-    lid = await _lead(maker)
+    lid = await _lead(maker, lead_status="REPLIED")  # WhatsApp only goes to a lead who asked for contact
     async with _client(maker) as api:
         # Even with the channel in auto mode, outreach waits for the owner.
         await api.put("/api/owner/automation/channels/whatsapp", json={"mode": "auto"})
-        r = await api.post(f"/api/acquisition/leads/{lid}/queue", json={"text": "عرض تجريبي لمتجرك"})
+        r = await api.post(f"/api/acquisition/leads/{lid}/queue", json={"text": "عرض تجريبي لمتجرك الكريم، تحبون نرسله لكم؟"})
         assert r.status_code == 200, r.text
         assert sent == []
         drafts = (await api.get("/api/owner/automation/drafts")).json()["drafts"]
@@ -104,25 +104,47 @@ async def test_email_outreach_needs_an_address_and_sends_by_email(maker, sent):
     async with _client(maker) as api:
         r = await api.post(f"/api/acquisition/leads/{no_mail}/queue", json={"text": "مرحبا، عندنا عرض لمتجرك", "channel": "email"})
         assert r.status_code == 422
-        r = await api.post(f"/api/acquisition/leads/{with_mail}/queue", json={"text": "عرض بالبريد لمتجرك الكريم", "channel": "email"})
+        r = await api.post(f"/api/acquisition/leads/{with_mail}/queue", json={"text": "عرض بالبريد لمتجرك الكريم، يناسبكم؟", "channel": "email"})
         assert r.status_code == 200, r.text
         did = (await api.get("/api/owner/automation/drafts")).json()["drafts"][0]["id"]
         r = await api.post(f"/api/owner/automation/drafts/{did}/approve", json={})
         assert r.status_code == 200, r.text
-    assert sent == [{"channel": "email", "to": "owner@store.example", "text": "عرض بالبريد لمتجرك الكريم"}]
+    assert sent == [{"channel": "email", "to": "owner@store.example", "text": "عرض بالبريد لمتجرك الكريم، يناسبكم؟"}]
 
 
 async def test_prepare_drafts_eligible_leads_once_and_skips_the_rest(maker, sent):
-    good = await _lead(maker, phone="+966553078782")
+    by_email = await _lead(maker, phone="+966553078782", email="cold@store.example")  # cold: email only
+    asked = await _lead(maker, phone="+966553078785", lead_status="REPLIED")          # asked: WhatsApp ok
+    await _lead(maker, phone="+966553078786")                                         # cold, no email: none
     await _lead(maker, phone="+966553078783", opt_out=True)
     await _lead(maker, phone="", company_name="بلا جوال")
     await _lead(maker, phone="+966553078784", lead_status="WON")
     async with _client(maker) as api:
         r = await api.post("/api/owner/outreach/prepare", json={"limit": 20})
         assert r.status_code == 200, r.text
+        assert r.json()["skipped"]["no_free_channel"] >= 1
         r2 = await api.post("/api/owner/outreach/prepare", json={"limit": 20})
         assert r2.status_code == 200, r2.text
     drafts = await _drafts(maker)
-    assert [str(d.lead_id) for d in drafts] == [good]
-    assert drafts[0].status == "pending" and drafts[0].draft_text
+    assert {str(d.lead_id): d.channel for d in drafts} == {by_email: "email", asked: "whatsapp"}
+    assert all(d.status == "pending" and d.draft_text for d in drafts)
     assert sent == []
+
+
+async def test_cold_lead_never_gets_a_whatsapp_draft(maker, sent):
+    lid = await _lead(maker)  # NEW, never replied
+    async with _client(maker) as api:
+        r = await api.post(f"/api/acquisition/leads/{lid}/queue",
+                           json={"text": "عرض تجريبي لمتجرك الكريم، تحبون نرسله لكم؟", "channel": "whatsapp"})
+    assert r.status_code == 409
+    assert await _drafts(maker) == [] and sent == []
+
+
+async def test_broken_text_never_reaches_the_queue(maker, sent):
+    lid = await _lead(maker, lead_status="REPLIED")
+    bad = ("السلام عليكم مؤسسة رواد الدقة للمقاولا، لاحظنا أن مؤسسة رواد الدقة للمقاولا طلبت عرض سعر "
+           "سابقاً معنا. نقدر نرسل لكم Demo قصير — يناسبكم؟")
+    async with _client(maker) as api:
+        r = await api.post(f"/api/acquisition/leads/{lid}/queue", json={"text": bad})
+    assert r.status_code == 422
+    assert await _drafts(maker) == []
