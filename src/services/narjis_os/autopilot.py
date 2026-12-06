@@ -278,7 +278,12 @@ async def run_cycle(session_factory, provider: Any = None, *, force_hunt: bool =
                     report["sources"] = h["sources"]
                 except Exception as exc:  # noqa: BLE001 - a source outage must not stop the team
                     report["errors"] += 1
-                    await audit.log(s, "hunter", "تعذّرت جولة الصيد", reason=type(exc).__name__, status="failed")
+                    logger.warning("hunt failed: %s", type(exc).__name__)
+                    try:
+                        await s.rollback()  # a failed insert leaves the session unusable until rolled back
+                        await audit.log(s, "hunter", "تعذّرت جولة الصيد", reason=type(exc).__name__, status="failed")
+                    except Exception:  # noqa: BLE001 - the rest of the cycle must still run
+                        await s.rollback()
             # Qualified opportunities that never got a card (hunted before the loop existed).
             known = {(c.evidence or {}).get("opp") for c in await leads.all_cards(s, 500)}
             for o in (await s.execute(select(MarketOpportunity).where(
