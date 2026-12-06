@@ -58,8 +58,8 @@ async def owner_os_page(request: Request):
 
 @router.get("/api/owner/os/overview", dependencies=[Depends(require_owner)])
 async def owner_os_overview(request: Request):
-    from src.services.narjis_os import (audit, autopilot, bot_factory, hunter, llm, marketplace_services,
-                                        memory, money_gate, orchestrator, team)
+    from src.services.narjis_os import (audit, autopilot, bot_factory, funnel, hunter, llm, marketplace_services,
+                                        memory, money_gate, offers, orchestrator, team)
 
     async with _factory(request)() as session:
         await marketplace_services.close_answered_price_asks(session)
@@ -76,6 +76,7 @@ async def owner_os_overview(request: Request):
             "leads": await hunter.board(session),
             "demos": await bot_factory.list_demos(session, limit=12),
             "today": await autopilot.today(session),
+            "sales": {**await funnel.funnel(session), "offer_table": offers.table()},
             "config": {"model_ready": llm.ready(_provider(request)), "hunter_sources": hunter.enabled_sources(),
                        "pass_score": 90, "money_kinds": money_gate.MONEY_KINDS},
         }
@@ -434,3 +435,122 @@ async def bot_demo_chat(slug: str, body: DemoChatIn, request: Request):
         result = await bot_factory.chat(session, project, body.text)
         await session.commit()
     return JSONResponse(result, headers=NO_STORE)
+
+
+# ------------------------------------------------------------------ sales push (6 Dec 2026): funnel, sequence, unsubscribe
+class B2BLead(BaseModel):
+    email: str = Field(min_length=5, max_length=160, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    company: str = Field(min_length=2, max_length=160)
+    sector: str = Field(default="estore", pattern="^(clinic|accounting|realestate|restaurants|estore)$")
+    variant: str = Field(default="formal", pattern="^(formal|dialect|value)$")
+    step: int = Field(default=1, ge=1, le=5)
+    site: str = Field(default="", max_length=300)
+    sent_at: Optional[str] = Field(default=None, max_length=40)
+    via: str = Field(default="gmail", max_length=20)
+
+
+class B2BLeadsIn(BaseModel):
+    leads: list[B2BLead] = Field(min_length=1, max_length=50)
+
+
+class B2BEventIn(BaseModel):
+    email: str = Field(min_length=5, max_length=160)
+    kind: str = Field(pattern="^(reply|meeting|signed|unsubscribe|closed)$")
+    amount_sar: Optional[int] = Field(default=None, ge=0, le=100_000_000)
+    note: str = Field(default="", max_length=200)
+
+
+def _owner_or_cron(request: Request) -> None:
+    if not (_cron_ok(request) or check_owner(request)):
+        raise HTTPException(401, "unauthorized")
+
+
+@router.get("/api/owner/os/sales", dependencies=[Depends(require_owner)])
+async def owner_os_sales(request: Request):
+    """The offer as configured, the funnel numbers (real data only), the three variants and the objection replies."""
+    from src.services.narjis_os import funnel, offers, sequence
+
+    async with _factory(request)() as session:
+        data = await funnel.funnel(session)
+    return JSONResponse({"funnel": data, "offer": offers.table(), "sequence_days": list(sequence.SEQUENCE_DAYS),
+                         "variants": [{"key": v, "label_ar": sequence.VARIANT_LABEL_AR[v]} for v in sequence.VARIANTS],
+                         "sectors": {k: v["ar"] for k, v in sequence.SECTORS.items()},
+                         "objections": sequence.OBJECTIONS}, headers=NO_STORE)
+
+
+@router.post("/api/owner/os/sales/leads")
+async def owner_os_sales_leads(request: Request, body: B2BLeadsIn):
+    """Record first emails sent outside the app (the assistant's Gmail): they join the sequence and the funnel."""
+    _owner_or_cron(request)
+    from datetime import UTC, datetime
+
+    from src.services.narjis_os import funnel
+
+    n = 0
+    async with _factory(request)() as session:
+        for lead in body.leads:
+            try:
+                at = datetime.fromisoformat(lead.sent_at) if lead.sent_at else datetime.now(UTC)
+            except ValueError:
+                raise HTTPException(422, "sent_at") from None
+            await funnel.record_sent(session, email=lead.email, company=lead.company, sector=lead.sector,
+                                     variant=lead.variant, step=lead.step, site=lead.site, at=at, via=lead.via)
+            n += 1
+        await session.commit()
+    return JSONResponse({"recorded": n}, headers=NO_STORE)
+
+
+@router.post("/api/owner/os/sales/event")
+async def owner_os_sales_event(request: Request, body: B2BEventIn):
+    """A reply, meeting, signed deal (with its SAR value) or unsubscribe: stops that company's sequence."""
+    _owner_or_cron(request)
+    from src.services.narjis_os import funnel
+
+    async with _factory(request)() as session:
+        res = await funnel.record_event(session, body.email, body.kind, amount_sar=body.amount_sar, note=body.note)
+        await session.commit()
+    return JSONResponse(res, headers=NO_STORE)
+
+
+@router.post("/api/owner/os/sales/followups")
+async def owner_os_sales_followups(request: Request):
+    """Send today's due follow-ups now (the hourly cycle also does it)."""
+    _owner_or_cron(request)
+    from src.services.narjis_os import funnel
+
+    rep = await funnel.run_followups(_factory(request))
+    return JSONResponse(rep, headers=NO_STORE)
+
+
+_UNSUB_PAGE = """<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>إيقاف الرسائل | النرجس للذكاء الاصطناعي</title>
+<style>body{{font-family:Cairo,system-ui,sans-serif;background:#ffffff;color:#0f172a;margin:0;display:grid;place-items:center;min-height:100vh}}
+main{{max-width:30rem;padding:2rem;text-align:center}}button{{background:#155dfc;color:#fff;border:0;border-radius:12px;padding:.8rem 1.6rem;font:inherit;cursor:pointer}}
+p{{line-height:1.9;color:#334155}}a{{color:#155dfc}}</style></head><body><main>{body}</main></body></html>"""
+
+
+@router.get("/unsubscribe/{token}", response_class=HTMLResponse, include_in_schema=False)
+async def unsubscribe_page(token: str):
+    from src.services.narjis_os import sequence
+
+    if sequence.read_unsub_token(token) is None:
+        return HTMLResponse(_UNSUB_PAGE.format(body="<h1>الرابط غير صالح</h1><p>أرسلوا لنا كلمة «إيقاف» على البريد وسنتوقف.</p>"),
+                            status_code=404, headers=NOINDEX)
+    body = ('<h1>إيقاف رسائل النرجس</h1><p>اضغطوا الزر وسنتوقف عن مراسلتكم فوراً ولن نراسلكم مرة أخرى.</p>'
+            '<form method="post"><button type="submit">أوقفوا الرسائل</button></form>')
+    return HTMLResponse(_UNSUB_PAGE.format(body=body), headers=NOINDEX)
+
+
+@router.post("/unsubscribe/{token}", response_class=HTMLResponse, include_in_schema=False)
+async def unsubscribe_do(token: str, request: Request):
+    from src.services.narjis_os import funnel, sequence
+
+    email = sequence.read_unsub_token(token)
+    if email is None:
+        return HTMLResponse(_UNSUB_PAGE.format(body="<h1>الرابط غير صالح</h1>"), status_code=404, headers=NOINDEX)
+    async with _factory(request)() as session:
+        await funnel.record_event(session, email, "unsubscribe", note="من رابط الإيقاف")
+        await session.commit()
+    return HTMLResponse(_UNSUB_PAGE.format(
+        body="<h1>تم الإيقاف</h1><p>لن نراسلكم بعد الآن. شكراً لوقتكم.</p><p><a href=\"https://alnarjisai.com\">alnarjisai.com</a></p>"),
+        headers=NOINDEX)
