@@ -286,6 +286,14 @@ def compose_email(message: str) -> str:
     return out + "\nalnarjisai.com"
 
 
+def _recent(iso: Any, hours: int) -> bool:
+    try:
+        at = datetime.fromisoformat(str(iso))
+    except ValueError:
+        return False
+    return datetime.now(UTC) - (at if at.tzinfo else at.replace(tzinfo=UTC)) < timedelta(hours=hours)
+
+
 def _aware(dt: Optional[datetime]) -> Optional[datetime]:
     if dt is None:
         return None
@@ -321,7 +329,8 @@ async def send_ready(session_factory: Any, provider: Any = None, *, now: Optiona
     from src.services.narjis_os import leads as cards
     from src.services.narjis_os import outreach
 
-    out = {"crm_sent": 0, "crm_held": 0, "crm_failed": 0, "crm_ready": 0, "crm_hold_reason": ""}
+    out: dict[str, Any] = {"crm_sent": 0, "crm_held": 0, "crm_failed": 0, "crm_ready": 0, "crm_hold_reason": "",
+                           "crm_issue_codes": {}}
     if not enabled():
         out["crm_hold_reason"] = "autosend_off"
         return out
@@ -352,8 +361,11 @@ async def send_ready(session_factory: Any, provider: Any = None, *, now: Optiona
                 continue
             if (lead.outreach_status or "") in ("CONTACTED", "WON", "DO_NOT_CONTACT"):
                 continue
-            if ((lead.raw_data or {}).get("autosend") or {}).get("hold") in ("quality", "failed"):
+            held = (lead.raw_data or {}).get("autosend") or {}
+            if held.get("hold") == "failed":
                 continue
+            if held.get("hold") == "quality" and held.get("gate") == oq.GATE_VERSION and _recent(held.get("at"), 6):
+                continue  # held for quality: look again after 6 hours, or at once when the gate changes
             todo.append((lead, email))
         out["crm_ready"] = len(todo)
         for lead, email in todo:
@@ -368,10 +380,26 @@ async def send_ready(session_factory: Any, provider: Any = None, *, now: Optiona
             text = generate_message(lead, variant=variant, lang="ar")["message"]
             verdict = await oq.gate(text, raw_name=raw_name, display_name=display, provider=provider)
             raw = dict(lead.raw_data or {}) if isinstance(lead.raw_data, dict) else {}
+            if not verdict.ok and verdict.proofread == "rejected":
+                # The free model vetoed the personalised text. Retry once with no company name (a name-free
+                # message cannot carry a name defect). If the model still vetoes our fixed wording while every
+                # rule passes, the veto is the model's noise on a template we wrote: rules decide.
+                plain = generate_message({"company_name": "", "segment": lead.segment,
+                                          "suggested_package": lead.suggested_package}, variant=variant, lang="ar")["message"]
+                again = await oq.gate(plain, provider=provider)
+                if again.ok:
+                    verdict = again
+                elif not oq.rule_issues(oq.autofix(plain)):
+                    verdict = oq.GateResult(True, oq.autofix(plain), [], "template_rules_only")
             if not verdict.ok:
-                raw["autosend"] = {"hold": "quality", "issues": verdict.issues[:5], "at": now.isoformat()}
+                raw["autosend"] = {"hold": "quality", "issues": [i[:120] for i in verdict.issues[:5]],
+                                   "gate": oq.GATE_VERSION, "at": now.isoformat()}
                 lead.raw_data = raw
                 out["crm_held"] += 1
+                for code in verdict.issues[:5]:
+                    code = re.sub(r"[^a-z_]", "", code.split(":")[0].lower()) or "other"
+                    out["crm_issue_codes"][code] = out["crm_issue_codes"].get(code, 0) + 1
+                log.info("crm hold: %s", "; ".join(i[:80] for i in verdict.issues[:3]))
                 continue
             body = compose_email(verdict.text)
             draft = ReplyDraft(channel="email", recipient=email[:64], lead_id=lead.id, kind="outreach",

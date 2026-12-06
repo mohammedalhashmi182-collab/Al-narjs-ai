@@ -72,6 +72,8 @@ def cycle_summary(report: dict) -> str:
         n = _n(reasons[key])
         if n:
             reason_bits.append(f"{key}:{n}")
+    codes = report.get("crm_issue_codes") if isinstance(report.get("crm_issue_codes"), dict) else {}
+    crm_bits = [f"{k}:{_n(v)}" for k, v in sorted(codes.items()) if _SAFE_REASON.fullmatch(str(k)) and _n(v)]
     status = str(report.get("status") or "")
     bid_error = str(report.get("bid_error") or "")
     fields = [
@@ -97,6 +99,7 @@ def cycle_summary(report: dict) -> str:
         f"crm_sent={_n(report.get('crm_sent'))}",
         f"crm_held={_n(report.get('crm_held'))}",
         f"crm_ready={_n(report.get('crm_ready'))}",
+        f"crm_issues={','.join(crm_bits) if crm_bits else '-'}",
     ]
     return " ".join(fields)
 

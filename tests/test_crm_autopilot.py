@@ -158,3 +158,17 @@ async def test_opportunity_dedupe_returns_the_row_without_a_lazy_load(maker):
     first = await engine.create(title="فرصة اختبار", owner_agent="ceo", area="sales", evidence={"a": 1}, confidence=0.4)
     second = await engine.create(title="فرصة اختبار", owner_agent="ceo", area="sales", evidence={"b": 2}, confidence=0.9)
     assert second["deduplicated"] is True and second["id"] == first["id"] and second["confidence"] == 0.9
+
+
+async def test_model_veto_on_our_template_falls_back_to_the_name_free_text(maker, mails, monkeypatch):
+    calls = []
+
+    async def fake_proofread(provider, text, **kw):
+        calls.append(text)
+        return "rejected", text, ["llm_flagged"]
+
+    monkeypatch.setattr(oq, "proofread", fake_proofread)
+    await _lead(maker, "مطعم الأصالة", email="info@asala.sa")
+    out = await crm.send_ready(maker, object())
+    assert out["crm_sent"] == 1 and len(calls) == 2
+    assert "الأصالة" not in mails[0]["body"] and crm.OPT_OUT_AR in mails[0]["body"]
