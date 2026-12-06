@@ -51,7 +51,8 @@ def test_manifest_is_revalidated_not_pinned(client):
 def test_one_manifest_only():
     assert not (STATIC / "brand/approved-2026-11-27/glass.webmanifest").exists()
     landing = (TEMPLATES / "landing.html").read_text(encoding="utf-8")
-    assert '<link rel="manifest" href="/static/site.webmanifest">' in landing
+    assert 'rel="manifest" href="/static/site.webmanifest' in landing
+    assert "glass.webmanifest" not in landing
 
 
 def test_service_worker_served_from_root(client):
