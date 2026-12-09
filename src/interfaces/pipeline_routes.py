@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from pydantic import BaseModel, Field
 
 from src.core.owner_auth import require_owner, require_pipeline_read_or_insert
-from src.services.opportunity_pipeline import open_opportunity
+from src.services.opportunity_pipeline import TEAM_ORDER_STATES, open_opportunity
 from src.services.pipeline_report import daily_report
 from src.services.suppression import parse_suppression_csv, store_fingerprints
 
@@ -70,13 +70,21 @@ class OpportunityIn(BaseModel):
 async def list_opportunities(
     request: Request,
     session: AsyncSession = Depends(_session),
+    for_team_order: bool = False,
 ):
     require_pipeline_read_or_insert(request)
     from sqlalchemy import select
 
     from src.models.orchestration import MarketOpportunity
 
-    rows = (await session.scalars(select(MarketOpportunity).order_by(MarketOpportunity.created_at))).all()
+    query = select(MarketOpportunity)
+    if for_team_order:
+        query = query.where(MarketOpportunity.state.in_(TEAM_ORDER_STATES)).order_by(
+            MarketOpportunity.updated_at.desc(), MarketOpportunity.id
+        ).limit(50)
+    else:
+        query = query.order_by(MarketOpportunity.created_at)
+    rows = (await session.scalars(query)).all()
     return {
         "opportunities": [
             {"id": str(row.id), "dedupe_key": row.dedupe_key, "source": row.source,
