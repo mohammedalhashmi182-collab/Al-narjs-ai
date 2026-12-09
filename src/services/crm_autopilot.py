@@ -338,7 +338,11 @@ async def send_ready(session_factory: Any, provider: Any = None, *, now: Optiona
         out["crm_hold_reason"] = "email_unconfigured"
         return out
     now = now or datetime.now(UTC)
-    per_cycle = _env_int("NARJIS_CRM_SENDS_PER_CYCLE", 5) if limit is None else limit
+    # Owner decision 9 Dec 2026: no per-cycle (5) and no daily cap. Only the provider's own limits apply.
+    per_cycle = _env_int("NARJIS_CRM_SENDS_PER_CYCLE", 0) if limit is None else limit  # 0 = unlimited
+    if email_service.rate_limited():
+        out["crm_hold_reason"] = "provider_rate_limited"
+        return out
     async with session_factory() as s:
         room = outreach.daily_cap(now) - await cards.sent_today(s, now)  # includes this module's sends
         if room <= 0:
@@ -369,7 +373,10 @@ async def send_ready(session_factory: Any, provider: Any = None, *, now: Optiona
             todo.append((lead, email))
         out["crm_ready"] = len(todo)
         for lead, email in todo:
-            if out["crm_sent"] >= min(per_cycle, room):
+            if per_cycle > 0 and out["crm_sent"] >= per_cycle:
+                break
+            if email_service.rate_limited():
+                out["crm_hold_reason"] = "provider_rate_limited"
                 break
             if await suppression.is_suppressed(s, email):
                 lead.opt_out = True
@@ -420,6 +427,14 @@ async def send_ready(session_factory: Any, provider: Any = None, *, now: Optiona
                 s.add(LeadEvent(lead_id=lead.id, event_type="outreach_sent", channel="email",
                                 status_before="NEW", status_after="CONTACTED", note="crm_autopilot"))
                 out["crm_sent"] += 1
+            elif email_service.rate_limited():
+                # The provider asked us to slow down: this is not a failed message. Leave the lead untouched
+                # (no try counted) and stop this pass; the next cycle tries again.
+                # "failed" (not "pending") so the lead is not treated as busy and is picked up again next cycle.
+                draft.status = "failed"
+                out["crm_hold_reason"] = "provider_rate_limited"
+                await s.commit()
+                break
             else:
                 tries = int(((raw.get("autosend") or {}).get("tries") or 0)) + 1
                 raw["autosend"] = {"tries": tries, "hold": "failed" if tries >= 3 else "retry", "at": now.isoformat()}

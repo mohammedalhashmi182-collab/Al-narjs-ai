@@ -30,7 +30,7 @@ from src.utils.logger import get_logger
 logger = get_logger(__name__)
 
 SCHEDULE_NAME = "narjis-os-autopilot"
-SCHEDULE_CRON = "17 * * * *"  # every hour at :17, Asia/Riyadh
+SCHEDULE_CRON = "7,27,47 * * * *"  # every 20 minutes, Asia/Riyadh (owner: hunt and send around the clock)
 MAX_PER_CYCLE = 5  # override with NARJIS_MAX_PER_CYCLE (bounded by free model quotas)
 
 
@@ -117,7 +117,7 @@ def max_per_cycle() -> int:
         return max(1, min(12, int(os.getenv("NARJIS_MAX_PER_CYCLE", MAX_PER_CYCLE))))
     except ValueError:
         return MAX_PER_CYCLE
-MIN_HUNT_GAP = timedelta(minutes=45)
+MIN_HUNT_GAP = timedelta(minutes=15)
 CYCLE_ACTOR = "narjis-cycle"
 _LOCK = asyncio.Lock()
 
@@ -129,6 +129,17 @@ async def ensure_schedule(scheduler) -> None:
     try:
         async with scheduler.session_factory() as session:
             exists = (await session.execute(select(Schedule).where(Schedule.name == SCHEDULE_NAME))).scalar_one_or_none()
+            changed = False
+            if exists is not None and exists.cron_expression != SCHEDULE_CRON:
+                # Move an already-registered hourly schedule to the new cadence (replace_existing job).
+                exists.cron_expression = SCHEDULE_CRON
+                await session.commit()
+                changed = True
+            if exists is not None and changed and hasattr(scheduler, "_add_schedule_job"):
+                try:
+                    scheduler._add_schedule_job(exists)
+                except Exception:  # noqa: BLE001
+                    logger.warning("Could not reschedule the Al-Narjis OS autopilot")
         if exists is not None:
             return
         await scheduler.add_schedule(ScheduleConfig(
@@ -408,12 +419,14 @@ async def run_cycle(session_factory, provider: Any = None, *, force_hunt: bool =
 
 
 def next_run(now: Optional[datetime] = None) -> str:
-    """Next top-of-the-hour :17 in Asia/Riyadh (ISO, with offset)."""
+    """Next :07 / :27 / :47 slot in Asia/Riyadh (ISO, with offset)."""
     now = (now or datetime.now(UTC)).astimezone(leads.RIYADH)
-    nxt = now.replace(minute=17, second=0, microsecond=0)
-    if nxt <= now:
-        nxt += timedelta(hours=1)
-    return nxt.isoformat()
+    base = now.replace(second=0, microsecond=0)
+    for add in range(0, 61):
+        cand = base + timedelta(minutes=add)
+        if cand > now and cand.minute in (7, 27, 47):
+            return cand.isoformat()
+    return base.isoformat()
 
 
 def _mask(email: str) -> str:
@@ -488,7 +501,7 @@ async def today(session, now: Optional[datetime] = None) -> dict:
     return {
         "revenue": revenue, "target_plan": command.target_plan(revenue),
         "cycles_today": len(cycles), "last_cycle": last, "next_run": next_run(now),
-        "schedule": {"cron": SCHEDULE_CRON, "timezone": "Asia/Riyadh", "every": "كل ساعة (الدقيقة 17)"},
+        "schedule": {"cron": SCHEDULE_CRON, "timezone": "Asia/Riyadh", "every": "كل 20 دقيقة"},
         "leads": new_leads, "demos": demos,
         "proposals": [r for r in runs if r.get("proposal_path")],
         "sent": sent, "ready_to_send": ready,

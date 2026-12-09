@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import time
 import json
 import os
 import smtplib
@@ -148,6 +149,9 @@ async def send_email(
     if not is_configured():
         logger.warning("SMTP not configured — email not sent")
         return False
+    if rate_limited():
+        logger.info("email paused: provider rate limit backoff still active")
+        return False
 
     try:
         msg = _build_message(to, subject, body, html, attachments)
@@ -155,8 +159,36 @@ async def send_email(
         logger.info("Email sent")
         return True
     except Exception as e:
-        logger.error("Email failed: %s", type(e).__name__)
+        status = _status_of(e)
+        if status in (429, 421, 450, 451, 452):
+            rate_limit_hit(status)
+            logger.warning("email provider rate-limited (status=%s): pausing outgoing email for a while", status)
+        else:
+            logger.error("Email failed: %s", type(e).__name__)
         return False
+
+
+def _status_of(exc: BaseException) -> int | None:
+    status = getattr(exc, "code", None) or getattr(getattr(exc, "response", None), "status_code", None)
+    if isinstance(exc, smtplib.SMTPResponseException):
+        status = exc.smtp_code
+    return status if isinstance(status, int) else None
+
+
+# Provider-side rate limits (429 / SMTP 4xx "try later"): stop trying for a while so the provider is not
+# hammered. Backoff grows 15 -> 30 -> 60 minutes; it lives in memory only (a restart clears it).
+_RATE_BACKOFF_MIN = (15, 30, 60)
+_rate_state = {"until": 0.0, "hits": 0}
+
+
+def rate_limit_hit(status: int | None = None) -> None:
+    idx = min(_rate_state["hits"], len(_RATE_BACKOFF_MIN) - 1)
+    _rate_state["hits"] += 1
+    _rate_state["until"] = time.time() + _RATE_BACKOFF_MIN[idx] * 60
+
+
+def rate_limited() -> bool:
+    return time.time() < _rate_state["until"]
 
 
 _PRICING_LINK = "https://alnarjisai.com/pricing"

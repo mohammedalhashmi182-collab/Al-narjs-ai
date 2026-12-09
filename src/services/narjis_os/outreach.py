@@ -31,8 +31,9 @@ _RIYADH = ZoneInfo("Asia/Riyadh")
 
 
 def daily_cap(now: Optional[datetime] = None) -> int:
-    today = (now or datetime.now(UTC)).astimezone(_RIYADH).date()
-    return DAILY_CAP_LATER if today >= CAP_RAISE_ON else DAILY_CAP
+    """Owner decision 9 Dec 2026: no daily email cap. Only the email provider's own limits apply; when it
+    rate-limits, outgoing email pauses and retries later (see email_service.rate_limited)."""
+    return 10 ** 9
 
 SITE = "https://alnarjisai.com"
 MIN_QUALITY = 90
@@ -247,6 +248,13 @@ async def attempt(session, card, opp, *, now: Optional[datetime] = None, sender=
         r = await (form_sender or contacts.submit_form)(form, msg)
         ok = bool(r.get("ok"))
         leads.update(card, form_status=r.get("status"))
+    if not ok and channel == "email":
+        from src.services import email_service
+
+        if email_service.rate_limited():
+            # Provider rate limit: not a failed message. Keep it ready; a later cycle retries.
+            leads.update(card, hold="provider_rate_limited")
+            return "ready"
     if not ok:
         leads.update(card, hold="send_failed", attempts=int(ev.get("attempts") or 0) + 1)
         await audit.log(session, "ceo", "تعذّر إرسال العرض، يبقى جاهزاً", reason=opp.title, status="failed")
