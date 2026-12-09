@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     )
 
     environment: str = Field(default="development", alias="ENVIRONMENT")
+    owner_team_preview: bool = Field(default=False, alias="OWNER_TEAM_PREVIEW")
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")
     log_json: bool = Field(default=False, alias="LOG_JSON")
     timezone: str = Field(default="UTC", alias="TIMEZONE")
