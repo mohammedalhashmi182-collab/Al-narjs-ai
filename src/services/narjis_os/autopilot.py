@@ -262,12 +262,51 @@ async def _process_lead(session_factory, provider, card_id, report: dict, *, reu
 async def run_cycle(session_factory, provider: Any = None, *, force_hunt: bool = False, sender=None,
                     max_leads: Optional[int] = None, bid_client=None) -> dict:
     """One full pass. Safe to call twice: a second call while one runs returns immediately."""
-    from src.models import Decision
-    from src.models.orchestration import MarketOpportunity
-
     if _LOCK.locked():
         log_cycle({"status": "busy"})
         return {"status": "busy"}
+    # Cross-instance lock (Postgres): during a deploy two instances overlap for a minute, and both may fire the
+    # schedule. The in-process lock cannot see the other instance, so hold a DB advisory lock for the whole cycle.
+    lock_conn = None
+    try:
+        async with session_factory() as probe:
+            bind = probe.bind
+        if bind is not None and bind.dialect.name == "postgresql":
+            from sqlalchemy import text
+
+            lock_conn = await bind.connect()
+            got = (await lock_conn.execute(text("SELECT pg_try_advisory_lock(:k)"), {"k": _DB_LOCK_KEY})).scalar()
+            if not got:
+                await lock_conn.close()
+                lock_conn = None
+                log_cycle({"status": "busy"})
+                return {"status": "busy"}
+    except Exception:  # noqa: BLE001 - if the lock cannot be taken, fall back to the in-process lock
+        if lock_conn is not None:
+            await lock_conn.close()
+        lock_conn = None
+    try:
+        return await _run_cycle_locked(session_factory, provider, force_hunt=force_hunt, sender=sender,
+                                       max_leads=max_leads, bid_client=bid_client)
+    finally:
+        if lock_conn is not None:
+            try:
+                from sqlalchemy import text
+
+                await lock_conn.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": _DB_LOCK_KEY})
+                await lock_conn.commit()
+            finally:
+                await lock_conn.close()
+
+
+_DB_LOCK_KEY = 7_412_026_1209
+
+
+async def _run_cycle_locked(session_factory, provider: Any = None, *, force_hunt: bool = False, sender=None,
+                            max_leads: Optional[int] = None, bid_client=None) -> dict:
+    from src.models import Decision
+    from src.models.orchestration import MarketOpportunity
+
     async with _LOCK:
         report: dict[str, Any] = {"status": "ok", "hunted": 0, "new": 0, "qualified": 0, "runs": 0, "ready": 0,
                                   "sent": 0, "held": 0, "errors": 0, "hunt_skipped": False,
