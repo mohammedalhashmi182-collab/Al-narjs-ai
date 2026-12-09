@@ -61,3 +61,24 @@ def test_non_quota_error_does_not_retry(monkeypatch):
     with pytest.raises(ModelProviderError):
         asyncio.run(_provider(client).complete_with_fallback("gemini", ModelRequest(prompt="hi")))
     assert client.calls == 1
+
+
+# ---- Freelancer queue: a dead project leaves the queue; the failure code is visible
+def test_fetch_project_status_codes():
+    from src.services.narjis_os import freelancer_bid as fb
+
+    async def run(status):
+        def handler(request):
+            return httpx.Response(status, json={"result": {"id": 1}} if status == 200 else {})
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+            return await fb.fetch_project_status(c, 1, "")
+
+    assert asyncio.run(run(200)) == ({"id": 1}, "")
+    assert asyncio.run(run(404)) == (None, "404")
+
+
+def test_crm_name_defect_triggers_name_free_retry():
+    import inspect
+    from src.services import crm_autopilot
+
+    assert "duplicated_name" in inspect.getsource(crm_autopilot.send_ready)

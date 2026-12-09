@@ -380,10 +380,13 @@ async def send_ready(session_factory: Any, provider: Any = None, *, now: Optiona
             text = generate_message(lead, variant=variant, lang="ar")["message"]
             verdict = await oq.gate(text, raw_name=raw_name, display_name=display, provider=provider)
             raw = dict(lead.raw_data or {}) if isinstance(lead.raw_data, dict) else {}
-            if not verdict.ok and verdict.proofread == "rejected":
-                # The free model vetoed the personalised text. Retry once with no company name (a name-free
-                # message cannot carry a name defect). If the model still vetoes our fixed wording while every
-                # rule passes, the veto is the model's noise on a template we wrote: rules decide.
+            name_defect = any(i in ("duplicated_name", "truncated_name") for i in verdict.issues)
+            if not verdict.ok and (verdict.proofread == "rejected" or name_defect):
+                # The free model vetoed the personalised text, or the rules found the company name twice or cut
+                # (live 7 Dec 2026: the same 7 leads held for hours on duplicated_name). Retry once with no
+                # company name (a name-free message cannot carry a name defect). If the model still vetoes our
+                # fixed wording while every rule passes, the veto is the model's noise on a template we wrote:
+                # rules decide.
                 plain = generate_message({"company_name": "", "segment": lead.segment,
                                           "suggested_package": lead.suggested_package}, variant=variant, lang="ar")["message"]
                 again = await oq.gate(plain, provider=provider)

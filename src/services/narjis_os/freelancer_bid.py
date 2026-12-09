@@ -18,6 +18,7 @@ Without ``FREELANCER_API_TOKEN`` the bids wait in the ``freelancer_bid`` queue, 
 """
 from __future__ import annotations
 
+import asyncio
 import math
 import os
 import re
@@ -33,6 +34,7 @@ SAR_PER_USD = 3.75  # the riyal's official peg; the only conversion used
 PERIOD_DAYS = 14
 MILESTONE_PERCENTAGE = 50
 MIN_FIT = 40
+PROJECT_CHECK_MAX_DAYS = 3
 QUEUE_STATES = ("freelancer_bid", "bid_draft")
 RESTRICTED_UPGRADES = ("pf_only", "nonpublic", "NDA", "ip_contract", "non_compete", "qualified")
 RESTRICTED_FLAGS = ("nonpublic", "hireme", "local", "negotiated")
@@ -244,16 +246,37 @@ def _headers(tok: str) -> dict:
     return {"freelancer-oauth-v1": tok, "Content-Type": "application/json"}
 
 
+async def fetch_project_status(client: httpx.AsyncClient, pid: int, tok: str = "") -> tuple[Optional[dict], str]:
+    """(project, "") on success, else (None, code): http status like "404" / "429", or "network" / "bad_json".
+
+    One short retry on 429 and 5xx: the shared Render IP is often throttled by Freelancer.
+    """
+    code = "network"
+    for attempt in range(2):
+        try:
+            # With our own token the call is counted against our account, not the shared Render IP (which is often throttled).
+            r = await client.get(f"{API}/projects/0.1/projects/{pid}/",
+                                 params={"full_description": "true", "upgrade_details": "true", "compact": "false"},
+                                 headers={"freelancer-oauth-v1": tok} if tok else None, timeout=15)
+        except httpx.HTTPError:
+            code = "network"
+        else:
+            if r.status_code == 200:
+                try:
+                    project = (r.json() or {}).get("result")
+                except ValueError:
+                    return None, "bad_json"
+                return (project, "") if project else (None, "empty")
+            code = str(r.status_code)
+            if r.status_code not in (429, 500, 502, 503, 504):
+                break
+        if attempt == 0:
+            await asyncio.sleep(2.0)
+    return None, code
+
+
 async def fetch_project(client: httpx.AsyncClient, pid: int, tok: str = "") -> Optional[dict]:
-    try:
-        # With our own token the call is counted against our account, not the shared Render IP (which is often throttled).
-        r = await client.get(f"{API}/projects/0.1/projects/{pid}/", params={"full_description": "true", "upgrade_details": "true", "compact": "false"},
-                             headers={"freelancer-oauth-v1": tok} if tok else None, timeout=15)
-        if r.status_code != 200:
-            return None
-        return ((r.json() or {}).get("result")) or None
-    except (httpx.HTTPError, ValueError):
-        return None
+    return (await fetch_project_status(client, pid, tok))[0]
 
 
 async def self_id(client: httpx.AsyncClient, tok: str) -> tuple[Optional[int], str]:
@@ -345,10 +368,22 @@ async def process_queue(session, opps: dict, *, now: Optional[datetime] = None, 
             pid = project_id_of(opp.url if opp else "")
             if opp is None or pid is None:
                 continue
-            project = await fetch_project(client, pid, tok or "")
+            project, why = await fetch_project_status(client, pid, tok or "")
             if project is None:
-                leads.update(card, hold="project_check_failed")
-                _count_reason(res, "project_check_failed")
+                # 404/410: the project was deleted. A check that keeps failing for 3 days is dead too.
+                # Either way leave the queue instead of failing every cycle forever.
+                made = getattr(card, "created_at", None)
+                if made is not None and made.tzinfo is None:
+                    made = made.replace(tzinfo=UTC)
+                age_days = (datetime.now(UTC) - made).days if made is not None else 0
+                if why in ("404", "410") or age_days >= PROJECT_CHECK_MAX_DAYS:
+                    leads.update(card, outreach="skipped", hold="project_gone" if why in ("404", "410") else "project_check_expired")
+                    _count_reason(res, "project_gone" if why in ("404", "410") else "project_check_expired")
+                    res["skipped"] += 1
+                    continue
+                code = "project_check_" + (why if re.fullmatch(r"[a-z0-9_]{1,12}", why) else "failed")
+                leads.update(card, hold=code)
+                _count_reason(res, code)
                 res["queued"] += 1
                 continue
             fit = assess(project)
