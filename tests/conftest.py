@@ -96,3 +96,27 @@ def vat15(monkeypatch):
     yield
 
 
+
+
+@_pytest.fixture(autouse=True)
+def _personalized_demo_available(request, monkeypatch):
+    """Outreach tests assume a working personalized demo unless they opt out with @pytest.mark.real_demo."""
+    if request.node.get_closest_marker("real_demo"):
+        yield
+        return
+    import asyncio
+    from src.services import lead_demo
+
+    async def ensure_demo(session_factory, lead, **kw):
+        return "https://alnarjisai.com/demo/bot/test-client"
+
+    async def ensure_card_demo(session, card, **kw):
+        return "https://alnarjisai.com/demo/bot/test-client"
+
+    async def demo_alive(slug):
+        return True
+
+    monkeypatch.setattr(lead_demo, "ensure_demo", ensure_demo)
+    monkeypatch.setattr(lead_demo, "ensure_card_demo", ensure_card_demo)
+    monkeypatch.setattr(lead_demo, "demo_alive", demo_alive)
+    yield

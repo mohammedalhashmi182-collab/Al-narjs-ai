@@ -411,7 +411,20 @@ async def send_ready(session_factory: Any, provider: Any = None, *, now: Optiona
                     out["crm_issue_codes"][code] = out["crm_issue_codes"].get(code, 0) + 1
                 log.info("crm hold: %s", "; ".join(i[:80] for i in verdict.issues[:3]))
                 continue
-            body = compose_email(verdict.text)
+            # Owner requirement (asked 4 Dec 2026): every outreach email carries a working personalized demo.
+            from src.services import lead_demo
+
+            demo_url = await lead_demo.ensure_demo(session_factory, lead)
+            raw = dict(lead.raw_data or {}) if isinstance(lead.raw_data, dict) else {}
+            if not demo_url:
+                raw["autosend"] = {"hold": "no_demo", "at": now.isoformat()}
+                lead.raw_data = raw
+                out["crm_held"] += 1
+                out["crm_issue_codes"]["no_demo"] = out["crm_issue_codes"].get("no_demo", 0) + 1
+                continue
+            body = compose_email(lead_demo.with_demo_line(verdict.text, demo_url))
+            if not lead_demo.demo_slug_in(body):
+                continue
             draft = ReplyDraft(channel="email", recipient=email[:64], lead_id=lead.id, kind="outreach",
                                draft_text=body[:4000], plan_key=lead.suggested_package, status="pending",
                                meta={"source": oq.CRM_SOURCE, "variant": variant, "gate": oq.GATE_VERSION, "gate_ok": True,

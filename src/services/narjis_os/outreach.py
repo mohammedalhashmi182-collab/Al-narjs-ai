@@ -232,6 +232,19 @@ async def attempt(session, card, opp, *, now: Optional[datetime] = None, sender=
         leads.update(card, outreach="skipped", hold="duplicate_or_suppressed")
         await audit.log(session, "ceo", "تخطّي مراسلة: سبق التواصل مع هذه الجهة أو موقوفة", reason=opp.title, status="skipped")
         return "skipped"
+    if channel == "email":
+        from src.services import lead_demo
+
+        body = msg.get("body") or ""
+        if not lead_demo.demo_slug_in(body):
+            demo_url = await lead_demo.ensure_card_demo(session, card)
+            if demo_url:
+                msg = {**msg, "body": lead_demo.with_demo_line(body, demo_url)}
+                leads.update(card, message=msg)
+        slug = lead_demo.demo_slug_in(msg.get("body") or "")
+        if not slug or not await lead_demo.demo_alive(slug):
+            leads.update(card, hold="no_demo")
+            return "ready"
     hold = None
     if not enabled():
         hold = "disabled"
