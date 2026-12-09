@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import sys
 
 import asyncio
@@ -135,6 +136,32 @@ def _retry_completion(exc: BaseException) -> bool:
         if groq_error_should_fall_through(exc.original_error or exc):
             return False
     return isinstance(exc, (httpx.TimeoutException, httpx.NetworkError, ModelProviderError))
+
+
+def _is_transient_error(exc: BaseException | None) -> bool:
+    """Quota (429), timeout, 5xx or an open breaker: waiting a little can help."""
+    if exc is None:
+        return False
+    if isinstance(exc, CircuitBreakerOpen):
+        return True
+    if isinstance(exc, ModelProviderError) and exc.original_error is not None:
+        return _is_transient_error(exc.original_error)
+    if isinstance(exc, (httpx.TimeoutException, httpx.NetworkError, TimeoutError)):
+        return True
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    return status in (408, 429) or (isinstance(status, int) and status >= 500)
+
+
+# When every model in the chain is out of quota the free tiers refill within
+# seconds to a minute. Wait once and walk the chain again before giving up.
+CHAIN_RETRY_DELAY_S = 4.0
+
+
+def _env_models(name: str, default: str) -> list[str]:
+    """Comma separated model ids from an env var (free sibling models, same key)."""
+    raw = os.getenv(name)
+    raw = default if raw is None else raw
+    return [m.strip() for m in raw.split(",") if m.strip()]
 
 
 class CircuitBreaker:
@@ -789,12 +816,24 @@ class ModelProvider:
                 model_name=self.settings.groq_default_model,
                 priority=5,
             ))
+            # Same key, other free model: Groq counts quota per model, so a 429 on
+            # the first one does not stop this one. Override with GROQ_FALLBACK_MODELS.
+            for i, extra in enumerate(_env_models("GROQ_FALLBACK_MODELS", "openai/gpt-oss-20b")):
+                if extra != self.settings.groq_default_model:
+                    gemini_chain.append(ModelSpec(
+                        provider=ModelProviderType.GROQ, model_name=extra, priority=6 + i * 0.01))
         if self.settings.gemini_api_key:
             gemini_chain.append(ModelSpec(
                 provider=ModelProviderType.GEMINI,
                 model_name=self.settings.gemini_default_model,
                 priority=10,
             ))
+            # Lighter Gemini models have their own free quota on the same key.
+            # Override with GEMINI_FALLBACK_MODELS.
+            for i, extra in enumerate(_env_models("GEMINI_FALLBACK_MODELS", "gemini-2.5-flash-lite,gemini-2.5-flash")):
+                if extra != self.settings.gemini_default_model:
+                    gemini_chain.append(ModelSpec(
+                        provider=ModelProviderType.GEMINI, model_name=extra, priority=10 + (i + 1) * 0.01))
         if self.settings.moonshot_api_key:
             gemini_chain.append(ModelSpec(
                 provider=ModelProviderType.MOONSHOT,
@@ -885,40 +924,51 @@ class ModelProvider:
             raise ValueError(f"Fallback chain '{chain_name}' not registered")
 
         last_error = None
-        for spec in chain:
-            try:
-                logger.info(f"Trying model: {spec}")
-                # Optional per-request override for the Gemini step only (e.g. the
-                # public consult uses CONSULT_GEMINI_MODEL); other steps keep theirs.
-                override = request.metadata.get("gemini_model_override")
-                request.metadata["model_name"] = (
-                    override if override and spec.provider == ModelProviderType.GEMINI else spec.model_name)
-                client = self._clients.get(spec.provider)
-                if not client:
-                    logger.warning(f"Provider {spec.provider} not available, skipping")
+        for round_no in range(2):
+            transient_only = True
+            for spec in chain:
+                try:
+                    logger.info(f"Trying model: {spec}")
+                    # Optional per-request override for the Gemini step only (e.g. the
+                    # public consult uses CONSULT_GEMINI_MODEL); other steps keep theirs.
+                    override = request.metadata.get("gemini_model_override")
+                    request.metadata["model_name"] = (
+                        override if override and spec.provider == ModelProviderType.GEMINI else spec.model_name)
+                    client = self._clients.get(spec.provider)
+                    if not client:
+                        logger.warning(f"Provider {spec.provider} not available, skipping")
+                        continue
+
+                    return await self._complete_masked(client, spec.provider, request)
+                except CircuitBreakerOpen:
+                    logger.warning(f"Circuit breaker open for {spec}, skipping")
+                    last_error = ModelProviderError("Circuit breaker open", spec.provider, spec.model_name)
+                except Exception as e:
+                    # Same reason as above: the class name is the diagnostic, the
+                    # message is where a provider may have echoed the key.
+                    logger.warning(
+                        "model %s failed (%s), trying the next one in the chain",
+                        spec,
+                        type(e).__name__,
+                    )
+                    from src.services import error_monitor
+
+                    # Type only: the provider message may echo the API key.
+                    error_monitor.report(
+                        "gemini" if "gemini" in str(spec.provider).lower() else "llm",
+                        error_type=type(e).__name__, message="", route=str(spec.provider)[:40],
+                    )
+                    last_error = e
+                    if not _is_transient_error(e):
+                        transient_only = False
                     continue
-
-                return await self._complete_masked(client, spec.provider, request)
-            except CircuitBreakerOpen:
-                logger.warning(f"Circuit breaker open for {spec}, skipping")
-                last_error = ModelProviderError("Circuit breaker open", spec.provider, spec.model_name)
-            except Exception as e:
-                # Same reason as above: the class name is the diagnostic, the
-                # message is where a provider may have echoed the key.
-                logger.warning(
-                    "model %s failed (%s), trying the next one in the chain",
-                    spec,
-                    type(e).__name__,
-                )
-                from src.services import error_monitor
-
-                # Type only: the provider message may echo the API key.
-                error_monitor.report(
-                    "gemini" if "gemini" in str(spec.provider).lower() else "llm",
-                    error_type=type(e).__name__, message="", route=str(spec.provider)[:40],
-                )
-                last_error = e
+            # Every model failed. If it looked like quota/timeouts, wait and walk the
+            # chain once more instead of failing the agent step straight away.
+            if round_no == 0 and last_error is not None and (transient_only or _is_transient_error(last_error)):
+                logger.warning("all models in chain '%s' failed; retrying once in %.0fs", chain_name, CHAIN_RETRY_DELAY_S)
+                await asyncio.sleep(CHAIN_RETRY_DELAY_S)
                 continue
+            break
 
         raise ModelProviderError(
             f"All models in fallback chain '{chain_name}' failed",

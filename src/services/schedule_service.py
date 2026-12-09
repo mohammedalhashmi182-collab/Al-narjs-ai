@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -111,7 +112,13 @@ async def _run_narjis_autopilot() -> dict:
         provider = getattr(app.state, "model_provider", None)
     except Exception:  # noqa: BLE001 - rules-only mode still works
         provider = None
-    report = await autopilot.run_cycle(factory, provider)
+    # A hung network call must not hold the cycle lock forever: cap one cycle at 25 minutes,
+    # then the next hourly run starts clean.
+    try:
+        report = await asyncio.wait_for(autopilot.run_cycle(factory, provider), timeout=25 * 60)
+    except asyncio.TimeoutError:
+        logger.warning("narjis autopilot cycle timed out after 25 min; next hourly run will start fresh")
+        return {"status": "error", "message": "cycle_timeout"}
     return {"status": "ok" if report.get("errors", 0) == 0 else "error",
             "message": f"errors={report.get('errors')}", **{k: v for k, v in report.items() if isinstance(v, (int, str))}}
 
