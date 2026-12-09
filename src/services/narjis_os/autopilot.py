@@ -398,9 +398,11 @@ async def run_cycle(session_factory, provider: Any = None, *, force_hunt: bool =
                 from src.services.narjis_os import funnel
 
                 from src.services.narjis_os import competitors
+                from src.services.narjis_os import fast_cash
 
                 async with session_factory() as ms:
                     await competitors.ensure_memory(ms)
+                    await fast_cash.ensure_priorities(ms)
                     await ms.commit()
                 await funnel.import_batches(session_factory)
                 fu = await funnel.run_followups(session_factory, sender=sender)

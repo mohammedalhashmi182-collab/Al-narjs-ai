@@ -177,7 +177,8 @@ class Finding:
 
 def reddit_enabled() -> bool:
     """Reddit's public JSON is read-only and off until the owner sets NARJIS_REDDIT=1."""
-    return os.getenv("NARJIS_REDDIT", "0").strip() == "1"
+    # Owner, 9 Dec 2026: hunt public Reddit posts for people asking for our services. Read-only, no replies/DMs.
+    return os.getenv("NARJIS_REDDIT", "1").strip() == "1"
 
 
 def enabled_sources() -> list[str]:

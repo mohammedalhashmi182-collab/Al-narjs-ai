@@ -169,11 +169,28 @@ def assess(project: dict) -> dict[str, Any]:
     fit += 25 if bmax is not None and float(bmax) >= amount * 1.25 else (10 if bmax is not None and float(bmax) >= amount else 0)
     fit += 20 if bids <= 30 else (10 if bids <= 80 else 0)
     fit += 10 if (project.get("language") or "en") in ("en", "ar", "es") else 0
+    # Fast-cash focus (owner, 9 Dec 2026): small, urgent, fixed-price jobs in our lines, posted in the last few hours.
+    fast_cash: list[str] = []
+    posted = float(project.get("time_submitted") or 0)
+    age_h = (datetime.now(UTC).timestamp() - posted) / 3600 if posted else 999
+    if project.get("type") == "fixed" and in_scope:
+        if age_h <= 6:
+            fit += 25
+            fast_cash.append("fresh")
+        elif age_h <= 24:
+            fit += 10
+            fast_cash.append("today")
+        if re.search(r"\b(urgent|asap|immediately|today|right now|quick(ly)?|rush)\b|عاجل|سريع|فورا|اليوم", text, re.I):
+            fit += 15
+            fast_cash.append("urgent")
+        if bids <= 10:
+            fit += 10
+            fast_cash.append("few_bids")
     if not in_scope:
         reasons.append("weak_fit")
     elif fit < MIN_FIT:
         reasons.append("weak_fit")
-    return {"ok": not reasons, "reasons": reasons, "fit": fit, "amount": amount, "currency": code, "rate": rate,
+    return {"ok": not reasons, "reasons": reasons, "fit": fit, "fast_cash": fast_cash, "amount": amount, "currency": code, "rate": rate,
             "period": ms.LINES[line]["period"] if line else PERIOD_DAYS, "service": line or "chatbot", "bids": bids, "budget_min": bmin, "budget_max": bmax,
             "type": project.get("type"), "lang": project.get("language") or "en", "extras": extras,
             "base_sar": (ms.quote(line, text) if line else {}).get("base_sar")}
