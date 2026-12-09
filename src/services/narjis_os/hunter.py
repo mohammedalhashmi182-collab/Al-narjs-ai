@@ -11,6 +11,9 @@ unless ``NARJIS_REDDIT=1``):
 * ``hn``       - Hacker News via the Algolia search API (comments and stories)
 * ``remoteok`` - RemoteOK public job API (attribution: the post links back)
 * ``reddit``   - public read-only JSON, off unless ``NARJIS_REDDIT=1``; a block skips quietly
+* ``himalayas`` / ``workingnomads`` - free public remote-jobs APIs, AI/chatbot/automation roles only
+* ``linkedin`` / ``x`` - ingest only: public posts found by the assistant's web search and sent to
+  ``/api/owner/os/ingest``; the app never logs in to, scrapes or replies on these platforms
 
 A finding becomes a ``MarketOpportunity`` (deduplicated on source + id) and
 moves to ``qualified`` when its fit score passes ``QUALIFY_AT``. Only the
@@ -39,7 +42,7 @@ TIMEOUT = httpx.Timeout(10.0, connect=5.0)
 MAX_PER_SOURCE = 25
 THREAD_MAX_AGE_DAYS = 45
 POLITE_GAP = 1.0  # seconds between requests to one source
-DEFAULT_SOURCES = "freelancer,hn_freelance,hn,remoteok,remotive,jobicy,wwr,mastodon,rss"
+DEFAULT_SOURCES = "freelancer,hn_freelance,hn,remoteok,remotive,jobicy,wwr,himalayas,workingnomads,mastodon,rss"
 QUERIES = ("chatbot developer", "whatsapp bot", "AI customer support", "AI automation agency",
            "need a chatbot", "AI agent for my business")
 
@@ -555,6 +558,44 @@ async def fetch_wwr(client: httpx.AsyncClient) -> list[Finding]:
     return _feed_findings("wwr", items, keep=_ai_job)[:MAX_PER_SOURCE]
 
 
+HIMALAYAS_TERMS = ("chatbot", "ai agent", "conversational ai", "whatsapp", "automation")
+
+
+async def fetch_himalayas(client: httpx.AsyncClient) -> list[Finding]:
+    """Himalayas free public jobs API (search endpoint). AI/chatbot/automation roles only."""
+    async def one(q: str) -> list[Finding]:
+        data = await _json(client, "https://himalayas.app/jobs/api/search", {"q": q, "limit": 20})
+        rows: list[Finding] = []
+        for j in (data.get("jobs") if isinstance(data, dict) else None) or []:
+            url = str(j.get("guid") or j.get("applicationLink") or "")
+            blob = f"{j.get('title', '')} {j.get('excerpt', '')} {' '.join(j.get('categories') or [])}".lower()
+            if not url.startswith("https://") or not _ai_job(blob):
+                continue
+            ext = hashlib.sha1(url.encode()).hexdigest()[:16]
+            rows.append(Finding("himalayas", ext, clean(f"{j.get('companyName', '')}: {j.get('title', '')}", 200),
+                                clean(j.get("excerpt") or j.get("description") or ""), url,
+                                float(j.get("pubDate") or 0)))
+        return rows
+
+    buckets = await _query_loop(HIMALAYAS_TERMS, one, fail_as="himalayas_unavailable")
+    return _interleave(buckets, MAX_PER_SOURCE)
+
+
+async def fetch_workingnomads(client: httpx.AsyncClient) -> list[Finding]:
+    """Working Nomads free public jobs feed (one request). AI/chatbot/automation roles only."""
+    data = await _json(client, "https://www.workingnomads.com/api/exposed_jobs/")
+    out: list[Finding] = []
+    for j in data if isinstance(data, list) else []:
+        url = str(j.get("url") or "")
+        blob = f"{j.get('title', '')} {j.get('tags', '')} {j.get('description', '')[:600]}".lower()
+        if not url.startswith("https://") or not _ai_job(blob):
+            continue
+        ext = hashlib.sha1(url.encode()).hexdigest()[:16]
+        out.append(Finding("workingnomads", ext, clean(f"{j.get('company_name', '')}: {j.get('title', '')}", 200),
+                           clean(j.get("description") or ""), url, _ts(j.get("pub_date") or "")))
+    return out[:MAX_PER_SOURCE]
+
+
 MASTODON_TAGS = ("chatbot", "hiring", "freelance", "aiagents", "بوت", "واتساب", "خدمة_العملاء")
 
 
@@ -651,7 +692,8 @@ async def fetch_hn_freelance(client: httpx.AsyncClient) -> list[Finding]:
 
 FETCHERS = {"freelancer": fetch_freelancer, "hn_freelance": fetch_hn_freelance, "hn": fetch_hn, "remoteok": fetch_remoteok,
             "reddit": fetch_reddit, "remotive": fetch_remotive, "jobicy": fetch_jobicy, "wwr": fetch_wwr,
-            "mastodon": fetch_mastodon, "rss": fetch_rss}
+            "mastodon": fetch_mastodon, "rss": fetch_rss, "himalayas": fetch_himalayas,
+            "workingnomads": fetch_workingnomads}
 
 
 async def hunt(session, *, sources: Optional[list[str]] = None, client: Optional[httpx.AsyncClient] = None,
@@ -716,7 +758,7 @@ async def store(session, src: str, findings: list[Finding], report: dict) -> Non
                                         "has_contact": bool(f.contact), "has_site": bool(f.site), "source": f.source})
 
 
-INGEST_SOURCES = ("x", "rss", "mastodon")
+INGEST_SOURCES = ("x", "linkedin", "rss", "mastodon")
 INGEST_MAX = 100
 
 

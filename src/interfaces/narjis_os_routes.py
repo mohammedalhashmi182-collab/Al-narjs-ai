@@ -199,7 +199,7 @@ class IngestItem(BaseModel):
 
 
 class IngestBody(BaseModel):
-    source: str = Field(default="x", pattern="^(x|rss|mastodon)$")
+    source: str = Field(default="x", pattern="^(x|linkedin|rss|mastodon)$")
     items: list[IngestItem] = Field(default_factory=list, max_length=100)
 
 
@@ -218,6 +218,17 @@ async def ingest_leads(request: Request, body: IngestBody):
         await s.commit()
     return JSONResponse({"new": rep["new"], "qualified": len(rep["qualified"]),
                          "duplicates": rep["skipped_duplicates"]}, headers=NO_STORE)
+
+
+@router.get("/api/owner/os/keys", dependencies=[Depends(require_owner)])
+async def owner_os_keys():
+    """Which channel and lead-source keys are set (yes/no only, never a value) and which sources run."""
+    from src.services import automation_keys
+    from src.services.narjis_os import hunter
+
+    return JSONResponse({**automation_keys.key_status(), "hunter_sources": hunter.enabled_sources(),
+                         "ingest_sources": list(hunter.INGEST_SOURCES)},
+                        headers=NO_STORE)
 
 
 class CommandIn(BaseModel):
