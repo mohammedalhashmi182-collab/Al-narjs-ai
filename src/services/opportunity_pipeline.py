@@ -9,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.orchestration import OPPORTUNITY_STATES, MarketOpportunity, PipelineEvent
 
+TEAM_ORDER_STATES = ("qualified", "contacted", "replied", "demo", "proposal")
+
 _NEXT = {
     "new": frozenset({"qualified", "lost"}),
     "qualified": frozenset({"contacted", "lost"}),
