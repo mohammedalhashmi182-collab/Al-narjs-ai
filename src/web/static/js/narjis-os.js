@@ -239,7 +239,7 @@
       var row = el("div", "nos-row");
       var cp = el("button", "nos-mini", "نسخ الرسالة"); cp.type = "button";
       cp.addEventListener("click", function () { copyText((r.subject || "") + "\n\n" + (r.body || ""), cp); });
-      var ok = el("button", "nos-mini ok", "أرسلتها"); ok.type = "button";
+      var ok = el("button", "nos-mini ok", r.channel === "freelancer" ? "قدّمت العرض" : "أرسلتها"); ok.type = "button";
       var no = el("button", "nos-mini bad", "أسقطها"); no.type = "button";
       ok.addEventListener("click", function () { mark(r.opp, "sent", ok, no); });
       no.addEventListener("click", function () { mark(r.opp, "skip", ok, no); });
