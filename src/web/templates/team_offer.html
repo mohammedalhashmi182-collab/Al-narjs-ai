@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>{{ offer.title }} | {{ offer.client }}</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#131313;color:#f8f5ee;font:1rem/1.75 system-ui,sans-serif}main{width:min(42rem,94%);margin:8vh auto}header,form,section,details{border-bottom:1px solid #484642;padding:1.3rem 0}h1{font-size:clamp(1.8rem,6vw,3rem);margin:.25rem 0}p{overflow-wrap:anywhere}small{color:#e5b8a5}label{display:block;margin:.75rem 0}input,button{font:inherit;border-radius:.5rem;padding:.6rem .8rem}input{display:block;width:100%;background:#262626;color:white;border:1px solid #aaa}button{background:#ff5a36;color:#171514;border:0;cursor:pointer;margin-block:.75rem}pre{white-space:pre-wrap;overflow-wrap:anywhere}summary{cursor:pointer}</style></head>
+<body><main><header><small>النرجس للذكاء الاصطناعي · عرض أولي</small><h1>{{ offer.title }}</h1><strong>{{ offer.client }}</strong><p>{{ offer.brief }}</p></header>
+{% if offer.output == 'agent' %}
+<form id="agent"><h2>جرّب الحوار</h2><p id="dialog" aria-live="polite">أهلاً بك. ما {{ offer.fields[0] }}؟</p>
+<label>ردّك<input id="reply" required maxlength="180" autocomplete="off"></label><button>إرسال الرد</button></form>
+<details><summary>تعليمات الوكيل ونطاقه</summary><p>{{ offer.system_prompt }}</p></details>
+{% else %}
+<form id="demo"><h2>{{ offer.action }}</h2>{% for label in offer.fields %}<label>{{ label }}<input required name="f{{ loop.index0 }}" maxlength="180" autocomplete="off"></label>{% endfor %}<button>معاينة ملخص الطلب</button></form>
+{% endif %}
+<section id="result" hidden aria-live="polite"><h2>ملخص الطلب التجريبي</h2><pre></pre><button type="button" id="reset">تجربة جديدة</button></section>
+<p>تعمل التجربة داخل هذا الملف. الأسعار والمواعيد والحجوزات تحتاج ربطاً مع نظام المنشأة.</p>
+</main><script>
+const fields={{ offer.fields|tojson }}, label={{ offer.action|tojson }};
+const result=document.querySelector('#result'), form=document.querySelector('form');
+function finish(answers){result.querySelector('pre').textContent=label+'\n'+fields.map((f,i)=>f+' · '+answers[i]).join('\n');result.hidden=false;form.hidden=true;}
+const answers=[];
+form.addEventListener('submit',event=>{event.preventDefault();
+ if(form.id==='demo'){const values=Array.from(form.querySelectorAll('input'),x=>x.value.trim());if(values.every(Boolean))finish(values);return;}
+ const reply=document.querySelector('#reply'),v=reply.value.trim();if(!v)return;
+ if(/سعر|السعر|كم يكلف|تأكيد حجز|price|confirm booking/i.test(v)){document.querySelector('#dialog').textContent='هذه المعلومة تحتاج مراجعة المسؤول. نكمل الطلب: ما '+fields[answers.length]+'؟';reply.value='';return;}
+ answers.push(v);reply.value='';if(answers.length===fields.length){finish(answers);return;}document.querySelector('#dialog').textContent='شكرًا. ما '+fields[answers.length]+'؟';});
+document.querySelector('#reset').addEventListener('click',()=>location.reload());
+</script></body></html>
