@@ -191,6 +191,42 @@ async def generate_social_week(request: Request):
         return {"posts": [social_agent.post_to_dict(p) for p in rows]}
 
 
+class ChannelPostBody(BaseModel):
+    text: str
+    media_url: str | None = None
+    media_type: str | None = None  # instagram only: "image" (default) or "video" (Reel)
+
+
+@api.get("/social/channels")
+async def social_channels_status():
+    """Which social channels can post, and the env var NAMES still missing (never values)."""
+    from src.services import social_agent, social_video_channels
+
+    status = social_video_channels.channel_status()
+    for name in social_agent.MEDIA_PLATFORMS:
+        status[name]["default_media_set"] = bool(social_agent.default_media_url(name))
+    return {"channels": status, "autopilot_channels": social_agent.configured_channels()}
+
+
+@api.post("/social/channels/{channel}/publish")
+async def social_channel_publish(channel: str, body: ChannelPostBody):
+    """Owner-triggered post to Instagram / YouTube / TikTok. Inert until that channel's env vars are set."""
+    from src.services import social_agent
+    from src.services.narjis_os import critic
+
+    if channel not in social_agent.MEDIA_PLATFORMS:
+        raise HTTPException(404, "unknown channel")
+    if not body.text.strip():
+        raise HTTPException(400, "text is required")
+    issues = critic.review("post", body.text)
+    if issues:
+        return {"published": False, "blocker_code": "critic_" + issues[0]}
+    media = body.media_url or social_agent.default_media_url(channel)
+    result = await social_agent.publish_media_channel(channel, body.text.strip(), media, body.media_type)
+    return {"channel": channel, "published": bool(result.get("success")), "error": str(result.get("error") or ""),
+            "id": str(result.get("id") or ""), "url": str(result.get("url") or "")}
+
+
 @api.post("/social/{post_id}/approve")
 async def approve_social(request: Request, post_id: UUID):
     """Mark a draft approved. This does not publish it."""

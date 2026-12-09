@@ -7,6 +7,7 @@ rows land in ``automation_social_posts`` with status ``draft`` for the owner.
 
 from __future__ import annotations
 
+import os
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -113,7 +114,12 @@ def post_to_dict(p: SocialPostDraft) -> dict:
             "scheduled_for": p.scheduled_for.isoformat() if p.scheduled_for else None}
 
 
-PUBLISHABLE_PLATFORMS = frozenset({"linkedin", "x", "facebook", "telegram", "bluesky", "mastodon"})
+PUBLISHABLE_PLATFORMS = frozenset({"linkedin", "x", "facebook", "telegram", "bluesky", "mastodon",
+                                  "instagram", "youtube", "tiktok"})
+# Media platforms: Instagram/YouTube/TikTok cannot take a text-only post.
+MEDIA_PLATFORMS = frozenset({"instagram", "youtube", "tiktok"})
+DEFAULT_MEDIA_ENV = {"instagram": ("SOCIAL_DEFAULT_IMAGE_URL", "SOCIAL_DEFAULT_VIDEO_URL"),
+                     "youtube": ("SOCIAL_DEFAULT_VIDEO_URL",), "tiktok": ("SOCIAL_DEFAULT_VIDEO_URL",)}
 
 
 async def publish_approved(post: SocialPostDraft) -> dict:
@@ -146,16 +152,50 @@ async def publish_approved(post: SocialPostDraft) -> dict:
         result = await social_publisher.publish_to_bluesky(body)
     elif post.platform == "mastodon":
         result = await social_publisher.publish_to_mastodon(body)
+    elif post.platform in MEDIA_PLATFORMS:
+        result = await publish_media_channel(post.platform, body, default_media_url(post.platform))
     else:
         result = await social_publisher.publish_to_twitter(body)
     published = bool(result.get("success"))
+    err = str(result.get("error") or "")
     return {
         "published": published,
-        "blocker_code": "" if published else "provider_rejected",
+        "blocker_code": "" if published else ("no_publisher" if err.endswith("_not_configured") else "provider_rejected"),
         "error": str(result.get("error") or "")[:300],
         "url": str(result.get("url") or ""),
         "status": "published" if published else post.status,
     }
+
+
+def default_media_url(channel: str) -> str | None:
+    for name in DEFAULT_MEDIA_ENV.get(channel, ()):
+        url = os.environ.get(name, "").strip()
+        if url:
+            return url
+    return None
+
+
+async def publish_media_channel(channel: str, text: str, media_url: str | None, media_type: str | None = None) -> dict:
+    """Post to Instagram / YouTube / TikTok. Inert (``*_not_configured``) until that channel's env vars exist."""
+    from src.services import social_video_channels as vc
+
+    if channel == "instagram":
+        kind = media_type or ("video" if media_url and not os.environ.get("SOCIAL_DEFAULT_IMAGE_URL", "").strip()
+                              and media_url == os.environ.get("SOCIAL_DEFAULT_VIDEO_URL", "").strip() else "image")
+        return await vc.publish_to_instagram(text, media_url, kind)
+    if channel == "youtube":
+        title = next((ln.strip() for ln in (text or "").splitlines() if ln.strip()), "النرجس للذكاء الاصطناعي")
+        return await vc.publish_to_youtube(title, text, media_url)
+    if channel == "tiktok":
+        return await vc.publish_to_tiktok(text, media_url)
+    return {"success": False, "error": "unknown_channel"}
+
+
+def _media_publisher(channel: str):
+    async def _pub(text: str, link: str | None = None) -> dict:
+        return await publish_media_channel(channel, text, default_media_url(channel))
+
+    return _pub
 
 
 CROSS_POST_ACTOR = "narjis-social-post"
@@ -174,6 +214,13 @@ def configured_channels() -> list[str]:
         out.append("bluesky")
     if os.environ.get("MASTODON_ACCESS_TOKEN"):
         out.append("mastodon")
+    from src.services import social_video_channels
+
+    for name, cfg in social_video_channels.channel_status().items():
+        # A media channel only joins the daily cross-post when it is configured AND a default
+        # public media file is set; otherwise every cycle would fail with "*_media_required".
+        if name in MEDIA_PLATFORMS and cfg["configured"] and default_media_url(name):
+            out.append(name)
     return out
 
 
@@ -199,6 +246,8 @@ async def cross_post(session: AsyncSession, now: datetime | None = None, publish
         SocialPostDraft.scheduled_for >= now - timedelta(days=2)).order_by(SocialPostDraft.scheduled_for.desc()))).scalars().all()
     pubs = publishers or {"facebook": social_publisher.publish_to_facebook, "telegram": social_publisher.publish_to_telegram,
                           "bluesky": social_publisher.publish_to_bluesky, "mastodon": social_publisher.publish_to_mastodon}
+    for media_channel in MEDIA_PLATFORMS:
+        pubs.setdefault(media_channel, _media_publisher(media_channel))
     for channel in result["channels"]:
         if channel in today:
             continue
