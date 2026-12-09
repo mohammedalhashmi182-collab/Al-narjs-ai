@@ -80,7 +80,7 @@
       });
       var p = d.profile || {};
       (p.observations || []).forEach(function (o) { box.appendChild(el("div", "nos-ev", "ملاحظة: " + o.title + " (" + o.evidence + ")")); });
-    }).catch(function () {});
+    }).catch(function (e) { var box = $("nosRunDetail"); box.hidden = false; box.textContent = "تعذّر فتح التفاصيل: " + e.message; });
   }
 
   function renderApprovals(list) {
@@ -104,7 +104,10 @@
   function decide(id, approve, b1, b2) {
     b1.disabled = b2.disabled = true;
     api("/api/owner/os/approvals/" + encodeURIComponent(id), { method: "POST", body: JSON.stringify({ approve: approve }) })
-      .then(load).catch(function () { b1.disabled = b2.disabled = false; });
+      .then(function () {
+        $("nosApprMsg").textContent = approve ? "تم الاعتماد ✓ والفريق يكمل." : "تم الرفض، والفريق ما راح يكمل هذا البند.";
+        load();
+      }).catch(function (e) { b1.disabled = b2.disabled = false; $("nosApprMsg").textContent = "ما قدرنا نسجل قرارك: " + e.message; });
   }
 
   function renderLeads(leads) {
@@ -205,7 +208,7 @@
       (last ? fmtTime(last.at) + " — فرص جديدة " + (last.new || 0) + "، مهام " + (last.runs || 0) + "، أُرسل " + (last.sent || 0) : "ما اشتغلت للحين") +
       ". الدورة الجاية: " + fmtTime(t.next_run) + ". دورات اليوم: " + (t.cycles_today || 0) + ".";
     $("nosSendStatus").textContent = o.will_send
-      ? "الإرسال: شغّال بالبريد ونماذج التواصل العامة وعروض Freelancer، رسالة واحدة لكل جهة، وبحد أقصى " + (o.daily_cap || 25) + " باليوم لكل القنوات. واتساب لمن لم يطلبه ما يُستخدم أبداً."
+      ? "الإرسال: شغّال بالبريد ونماذج التواصل العامة وعروض Freelancer، رسالة واحدة لكل جهة ومعها بوت تجريبي خاص فيها، وبدون حد يومي. واتساب لمن لم يطلبه ما يُستخدم أبداً."
       : "الإرسال: " + (o.enabled === false ? "موقوف بإعداد NARJIS_AUTOSEND" : "ما فيه قناة بريد مفعّلة") +
         " — الرسائل تنتظر في «جاهز للإرسال».";
     var box = $("nosCounts"); box.textContent = "";
@@ -310,8 +313,8 @@
     if (bidCount) bidCount.textContent = placed.length ? "(" + placed.length + ")" : "";
     if (queueCount) queueCount.textContent = queue.length ? "(" + queue.length + ")" : "";
     if (bidStatus) bidStatus.textContent = f.token
-      ? "التقديم التلقائي شغّال عبر الواجهة الرسمية، حد أقصى " + (f.max_per_day || 3) + " باليوم لأفضل المشاريع ملاءمة. قُدّم اليوم: " + (f.placed_today || 0) + "."
-      : "التقديم التلقائي جاهز بالكود لكنه ينتظر التوكن: FREELANCER_OAUTH_TOKEN في إعدادات Render. المشاريع المناسبة تنتظر في الطابور.";
+      ? "التقديم التلقائي شغّال عبر الواجهة الرسمية لأفضل المشاريع ملاءمة، حتى " + (f.max_per_day || 3) + " عروض باليوم حسب إعداد NARJIS_MAX_BIDS_PER_DAY. قُدّم اليوم: " + (f.placed_today || 0) + "."
+      : "التقديم التلقائي جاهز لكنه ينتظر مفتاح FREELANCER_API_TOKEN في إعدادات Render. المشاريع المناسبة تنتظر في الطابور.";
     var pb = $("nosBids");
     if (!pb) return;
     pb.textContent = "";
@@ -338,7 +341,31 @@
   function mark(opp, action, b1, b2) {
     b1.disabled = b2.disabled = true;
     api("/api/owner/os/outreach/" + encodeURIComponent(opp), { method: "POST", body: JSON.stringify({ action: action }) })
-      .then(load).catch(function () { b1.disabled = b2.disabled = false; });
+      .then(load).catch(function (e) {
+        b1.disabled = b2.disabled = false;
+        var p = b1.parentNode; if (p) p.appendChild(el("small", "nos-mut", " ما قدرنا نسجلها: " + e.message));
+      });
+  }
+
+  var SRC_AR = { freelancer: "Freelancer", hn_freelance: "هاكر نيوز (طلبات المستقلين)", hn: "هاكر نيوز", remoteok: "RemoteOK",
+    remotive: "Remotive", jobicy: "Jobicy", wwr: "We Work Remotely", himalayas: "Himalayas", workingnomads: "Working Nomads",
+    mastodon: "ماستودون", rss: "أخبار قوقل", reddit: "ريديت", x: "إكس", linkedin: "لينكدإن" };
+  function srcName(k) { return SRC_AR[k] || k; }
+
+  function loadKeys() {
+    api("/api/owner/os/keys").then(function (d) {
+      var body = $("nosKeys"); body.textContent = "";
+      var groups = d.groups || {};
+      Object.keys(groups).forEach(function (gid) {
+        var g = groups[gid], tr = el("tr");
+        var missing = Object.keys(g.keys || {}).filter(function (k) { return !g.keys[k]; });
+        tr.appendChild(el("td", "", g.label));
+        var st = el("td"); st.appendChild(el("span", "nos-tag " + (g.ready ? "ok" : "warn"), g.ready ? "مربوط" : "ناقص")); tr.appendChild(st);
+        tr.appendChild(el("td", "nos-mut", g.ready ? "—" : missing.join("، ")));
+        body.appendChild(tr);
+      });
+      $("nosKeysSum").textContent = "المربوط: " + (d.ready_count || 0) + " من " + (d.group_count || 0) + ".";
+    }).catch(function (e) { $("nosKeysSum").textContent = "تعذّرت قراءة حالة المفاتيح: " + e.message; });
   }
 
   function load() {
@@ -349,7 +376,8 @@
       var c = d.config || {};
       $("nosModel").textContent = c.model_ready ? "النماذج متصلة: الفريق يستخدم النماذج بالترتيب مع بديل تلقائي وإعادة محاولة." :
         "لا يوجد نموذج متصل: الفريق يشتغل بالقواعد الثابتة (بدون صياغة بالنموذج).";
-      $("nosHuntSources").textContent = "المصادر المفعّلة (مجانية وعامة): " + ((c.hunter_sources || []).join("، ") || "لا شيء");
+      $("nosHuntSources").textContent = "المصادر المفعّلة (مجانية وعامة): " + ((c.hunter_sources || []).map(srcName).join("، ") || "لا شيء")
+        + ". وتوصلنا كمان فرص من لينكدإن وإكس عن طريق البحث العام.";
       var running = (d.runs || []).filter(function (r) { return r.status === "running"; })[0];
       Array.prototype.forEach.call(document.querySelectorAll(".nos-role"), function (li) {
         li.classList.toggle("is-active", !!running && li.getAttribute("data-role") === "ceo");
@@ -357,7 +385,21 @@
     }).catch(function () { $("nosRevenue").textContent = "تعذرت قراءة البيانات. اضغط تحديث للمحاولة مجدداً."; });
   }
 
-  $("nosRefresh").addEventListener("click", load);
+  $("nosRefresh").addEventListener("click", function () { load(); loadKeys(); });
+  $("nosCycleNow").addEventListener("click", function () {
+    var b = $("nosCycleNow"), msg = $("nosCycleMsg");
+    b.disabled = true; msg.textContent = "بدأت الدورة: صيد، ثم تجهيز عروض وبوتات، ثم إرسال الجاهز…";
+    api("/api/owner/os/cycle", { method: "POST", body: JSON.stringify({ force_hunt: true }) }).then(function () {
+      msg.textContent = "الدورة شغالة الحين. النتائج تطلع في «اللي سوّاه الفريق اليوم» خلال دقائق.";
+      setTimeout(load, 60000);
+    }).catch(function (e) { msg.textContent = "ما قدرنا نشغّل الدورة: " + e.message; }).then(function () { b.disabled = false; });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("#nos [data-cmd]"), function (btn) {
+    btn.addEventListener("click", function () {
+      $("nosCmdText").value = btn.getAttribute("data-cmd");
+      $("nosCmdForm").requestSubmit ? $("nosCmdForm").requestSubmit() : $("nosCmdGo").click();
+    });
+  });
   $("nosRun").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var f = ev.target, msg = $("nosRunMsg"), btn = $("nosRunBtn");
@@ -436,5 +478,6 @@
     }).catch(function (e) { $("nosCmdOut").textContent = "ما قدرنا ننفذ الطلب: " + e.message; }).then(function () { b.disabled = false; });
   });
   loadHistory();
+  loadKeys();
   load();
 })();
