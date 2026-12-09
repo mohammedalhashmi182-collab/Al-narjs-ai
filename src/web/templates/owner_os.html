@@ -6,6 +6,39 @@
 {% block page_title %}منصة النرجس — فريق الوكلاء{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="/static/css/narjis-os.css?v=20261206a">
+<style>
+/* Owner-only responsive layout; public demo styles remain untouched. */
+#nos, #nos *, #nos *::before, #nos *::after { box-sizing: border-box; }
+#nos { width:100%; max-width:1600px; margin-inline:auto; overflow-wrap:anywhere; }
+#nos .nos-hero > *, #nos .nos-grid > *, #nos .nos-team > *, #nos .nos-form > *, #nos .nos-cmd-form > * { min-width:0; }
+#nos .nos-hero > div:first-child { flex:1 1 480px; }
+#nos .nos-actions { flex:0 1 auto; }
+#nos .nos-qa, #nos .nos-btn, #nos .nos-mini { min-height:44px; white-space:normal; justify-content:center; text-align:center; max-width:100%; }
+#nos .nos-form input, #nos .nos-form textarea, #nos .nos-cmd-form textarea { width:100%; min-width:0; max-width:100%; }
+#nos .nos-scroll { max-width:100%; min-width:0; overflow-x:auto; overscroll-behavior-inline:contain; }
+#nos .nos-t { min-width:480px; }
+#nos .nos-counts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr)); }
+#nos .nos-count { min-width:0; }
+#nos .nos-team { grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); }
+#nos .nos-h1 { font-size:clamp(22px,2.5vw,32px); }
+#nos :is(button,a,input,textarea,summary):focus-visible { outline:2px solid #155dfc; outline-offset:3px; }
+@media(max-width:860px) {
+ #nos .nos-hero > div:first-child { flex-basis:100%; }
+ #nos .nos-actions { width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+ #nos .nos-card { padding:14px; }
+ #nos .nos-cmd-form textarea { flex:1 1 100%; font-size:16px; }
+ #nos .nos-cmd-go { width:100%; }
+ #nos .nos-form input, #nos .nos-form textarea { font-size:16px; }
+ #nos .nos-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:480px) {
+ #nos { gap:12px; }
+ #nos .nos-card { padding:12px; border-radius:14px; }
+ #nos .nos-team { grid-template-columns:minmax(0,1fr); }
+ #nos .nos-counts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ #nos .nos-item .nos-row > * { flex:1 1 120px; }
+}
+</style>
 <div class="nos" id="nos" dir="rtl">
   <section class="nos-hero">
     <div>
