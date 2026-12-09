@@ -38,13 +38,21 @@
  #nos .nos-counts { grid-template-columns:repeat(2,minmax(0,1fr)); }
  #nos .nos-item .nos-row > * { flex:1 1 120px; }
 }
+
+#nos .nos-nav { display:flex; flex-wrap:wrap; gap:8px; padding:12px; border:1px solid currentColor; border-color:rgba(100,116,139,.25); border-radius:14px; }
+#nos .nos-nav a { flex:1 1 135px; text-decoration:none; display:flex; align-items:center; }
+#nos section { scroll-margin-top:90px; }
+#nos .nos-roi-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); }
+#nos .nos-form label, #nos .nos-detail, #nos .nos-cmd-out { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+#nos pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+@media(max-width:480px) { #nos .nos-nav a { flex-basis:calc(50% - 8px); } #nos .nos-actions { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 </style>
 <div class="nos" id="nos" dir="rtl">
   <section class="nos-hero">
     <div>
       <span class="nos-eyebrow">AL-NARJIS OS</span>
       <h1 class="nos-h1">فريقك يشتغل لحاله، ويرجع لك بس في الفلوس.</h1>
-      <p class="nos-mut">{{ team|length }} وكلاء في {{ teams|length }} فرق يشتغلون كل ساعة بدون أمرك: يصطادون الطلبات العلنية من مصادر عالمية مجانية، يحللون مواقع أصحابها، يبنون لهم بوت تجريبي، يكتبون عرضاً بهوية النرجس والناقد يراجعه، وبعدها يتواصلون من أي قناة مجانية وقانونية: بريد منشور أو موجود في موقع صاحب الطلب، نموذج تواصل عام، أو عرض على Freelancer عبر واجهته الرسمية. رسالة واحدة محترمة لكل جهة، حد أقصى ٢٥ باليوم، و٤٠ من ١٢ ديسمبر. يوقفون عندك بس لو فيه فلوس.</p>
+      <p class="nos-mut">{{ team|length }} وكلاء في {{ teams|length }} فرق. تابع فرص العملاء والعروض والمبيعات والقرارات المالية من مكان واحد. حالة التشغيل الفعلية تظهر في قسم أداء الفريق.</p>
     </div>
     <div class="nos-actions">
       <button type="button" class="nos-qa" id="nosRefresh">تحديث</button>
@@ -53,6 +61,19 @@
       <a class="nos-qa" href="/owner">لوحة المالك</a>
     </div>
   </section>
+
+  <nav class="nos-nav" aria-label="أقسام لوحة المالك">
+    <a class="nos-qa" href="#cmdT">أوامر الفريق</a>
+    <a class="nos-qa" href="#todayT">الهدف والأداء</a>
+    <a class="nos-qa" href="#salesT">المبيعات</a>
+    <a class="nos-qa" href="#apprT">القرارات المالية</a>
+    <a class="nos-qa" href="#huntT">فرص العملاء</a>
+    <a class="nos-qa" href="#pipeT">المهام</a>
+    <a class="nos-qa" href="#teamT">الوكلاء</a>
+    <a class="nos-qa" href="#runT">مهمة جديدة</a>
+    <a class="nos-qa" href="#demoT">الديموهات</a>
+    <a class="nos-qa" href="#auditT">سجل القرارات</a>
+  </nav>
 
   <section class="nos-card nos-wide nos-cmd" aria-labelledby="cmdT">
     <h2 class="nos-h2" id="cmdT">اطلب من الفريق</h2>
@@ -175,7 +196,7 @@
     <section class="nos-card nos-wide" aria-labelledby="huntT">
       <h2 class="nos-h2" id="huntT">صيد العملاء حول العالم</h2>
       <p class="nos-mut" id="nosHuntSources"></p>
-      <button type="button" class="nos-btn" id="nosHunt">اصطد الآن (اختياري، يصطاد لحاله كل ساعة)</button>
+      <button type="button" class="nos-btn" id="nosHunt">اصطد الآن</button>
       <p class="nos-mut" id="nosHuntMsg" role="status" aria-live="polite"></p>
       <div class="nos-scroll" tabindex="0" role="region" aria-labelledby="huntT"><table class="nos-t">
         <thead><tr><th scope="col">الفرصة</th><th scope="col">المصدر</th><th scope="col">الملاءمة</th><th scope="col">الحالة</th><th scope="col"></th></tr></thead>
