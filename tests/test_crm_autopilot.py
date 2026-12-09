@@ -172,3 +172,24 @@ async def test_model_veto_on_our_template_falls_back_to_the_name_free_text(maker
     out = await crm.send_ready(maker, object())
     assert out["crm_sent"] == 1 and len(calls) == 2
     assert "الأصالة" not in mails[0]["body"] and crm.OPT_OUT_AR in mails[0]["body"]
+
+
+
+
+@pytest.mark.real_demo
+async def test_no_working_personalized_demo_holds_the_email(maker, mails, monkeypatch):
+    from src.services import lead_demo
+
+    async def none_demo(session_factory, lead, **kw):
+        return None
+
+    monkeypatch.setattr(lead_demo, "ensure_demo", none_demo)
+    await _lead(maker, "مطعم الأصالة", email="info@asala.sa", score=90)
+    out = await crm.send_ready(maker, None, limit=5)
+    assert out["crm_sent"] == 0 and not mails and out["crm_issue_codes"].get("no_demo") == 1
+
+
+async def test_sent_email_carries_the_personalized_demo_link(maker, mails):
+    await _lead(maker, "مطعم الأصالة", email="info@asala.sa", score=90)
+    await crm.send_ready(maker, None, limit=5)
+    assert "https://alnarjisai.com/demo/bot/test-client" in mails[0]["body"]
