@@ -5,6 +5,8 @@
 {% block page_title %}{% if _lang == 'ar' %}فريقي{% else %}My team{% endif %}{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="/static/css/owner-team-desk.css">
+{% include "partials/_my_team_desk.html" %}
 <div class="mb-6">
     <p class="n-sub" style="margin-top:2px;">
         {% if _lang == 'ar' %}<span>تابع حالة الوكلاء الحاليين وتقاريرهم، أو جرّب الأقسام التخصصية في التدريب الداخلي.</span>{% else %}<span data-inline>Review existing agent status and reports, or run an internal specialist rehearsal.</span>{% endif %}
@@ -231,6 +233,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="/static/js/my-team-desk.js?v=20261204a" defer></script>
 <style>
     .agent-card { padding: 20px; display: flex; flex-direction: column; gap: 13px; }
     .emp-ava {
