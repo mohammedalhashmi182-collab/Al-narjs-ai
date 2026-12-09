@@ -166,7 +166,7 @@ async def test_no_sending_channel_queues_ready_to_send_and_the_owner_can_mark_it
     async with httpx.AsyncClient(transport=transport, base_url="http://test",
                                  cookies={"narjis_owner": make_session_token()}) as c:
         ov = (await c.get("/api/owner/os/overview")).json()
-        assert ov["today"]["counts"]["ready_to_send"] == 1 and ov["today"]["schedule"]["cron"] == "17 * * * *"
+        assert ov["today"]["counts"]["ready_to_send"] == 1 and ov["today"]["schedule"]["cron"] == autopilot.SCHEDULE_CRON
         hunt = ov["today"]["hunt_today"]
         assert hunt["sources"]["hn"]["qualified"] >= 1
         assert set(hunt["bids"]) == {"placed", "queued", "skipped"}
@@ -239,15 +239,14 @@ async def test_public_contact_form_is_used_when_no_email_is_published(maker, mon
         assert (await autopilot.today(s))["sent"][0]["to"].startswith("نموذج التواصل")
 
 
-def test_daily_cap_is_25_then_40_seven_days_later():
+def test_daily_cap_removed_by_owner_9_dec():
     riyadh = timezone(timedelta(hours=3))
-    assert outreach.daily_cap(datetime(2026, 12, 5, 3, 30, tzinfo=riyadh)) == 25
-    assert outreach.daily_cap(datetime(2026, 12, 11, 23, 59, tzinfo=riyadh)) == 25
-    assert outreach.daily_cap(datetime(2026, 12, 12, 0, 0, tzinfo=riyadh)) == 40
+    assert outreach.daily_cap(datetime(2026, 12, 5, 3, 30, tzinfo=riyadh)) >= 10 ** 9
 
 
 async def test_daily_cap_reached_and_the_rest_wait_for_tomorrow(maker, monkeypatch):
-    cap = outreach.daily_cap()
+    cap = 3
+    monkeypatch.setattr(outreach, "daily_cap", lambda now=None: cap)
     async with maker() as s:
         for i in range(cap):
             opp = MarketOpportunity(dedupe_key=f"k{i}", source="hunter:hn", title=f"t{i}", state="contacted")
@@ -287,9 +286,9 @@ async def test_a_failing_source_does_not_stop_the_cycle(maker, monkeypatch):
 def test_schedule_is_hourly_in_riyadh_time_and_pauses_with_the_kill_switch():
     from src.services import automation_switch
 
-    assert autopilot.SCHEDULE_CRON == "17 * * * *"
+    assert autopilot.SCHEDULE_CRON == "7,27,47 * * * *"
     nxt = autopilot.next_run(datetime(2026, 12, 5, 10, 30, tzinfo=UTC))
-    assert nxt.endswith("+03:00") and nxt.startswith("2026-12-05T14:17")
+    assert nxt.endswith("+03:00") and nxt.startswith("2026-12-05T13:47")
     assert automation_switch.blocks("narjis_autopilot", True) and not automation_switch.blocks("narjis_autopilot", False)
 
 
@@ -305,7 +304,7 @@ async def test_ensure_schedule_registers_once_and_the_dispatcher_runs_it(maker, 
 
     await autopilot.ensure_schedule(FakeScheduler())
     cfg = added[0]
-    assert cfg.target_type == "narjis_autopilot" and cfg.cron_expression == "17 * * * *" and cfg.timezone == "Asia/Riyadh"
+    assert cfg.target_type == "narjis_autopilot" and cfg.cron_expression == autopilot.SCHEDULE_CRON and cfg.timezone == "Asia/Riyadh"
     called = {}
 
     async def fake_cycle(factory, provider, **kw):
