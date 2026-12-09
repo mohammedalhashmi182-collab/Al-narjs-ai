@@ -173,7 +173,7 @@ def _report_lines(t: dict) -> list[str]:
     return [
         f"دورات اليوم: {t.get('cycles_today', 0)}، الدورة الجاية: {_clock(t.get('next_run'))} بتوقيت الرياض.",
         f"فرص جديدة اليوم: {c.get('leads', 0)}، ديمو: {c.get('demos', 0)}، عروض: {c.get('proposals', 0)}.",
-        f"إرسال اليوم (بريد + نماذج + عروض Freelancer): {c.get('sent_total', 0)} من حد {c.get('daily_cap', 0)}.",
+        f"إرسال اليوم (بريد + نماذج + عروض Freelancer): {c.get('sent_total', 0)} (بدون حد يومي).",
         f"Freelancer: قُدّم اليوم {f.get('placed_today', 0)} من {f.get('max_per_day', 0)}، في الطابور {len(f.get('queue') or [])}.",
         f"جاهز للإرسال: {c.get('ready_to_send', 0)}." + (f" آخر دورة: {lc.get('summary')}" if isinstance(lc, dict) and lc.get("summary") else ""),
     ]

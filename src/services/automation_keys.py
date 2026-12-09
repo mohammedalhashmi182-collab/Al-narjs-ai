@@ -24,6 +24,19 @@ GROUPS: dict[str, tuple[str, list[tuple[str, bool]]]] = {
     "x": ("إكس (نشر)", [
         ("X_CONSUMER_KEY", True), ("X_CONSUMER_SECRET", True), ("X_ACCESS_TOKEN", True), ("X_ACCESS_TOKEN_SECRET", True),
     ]),
+    "facebook": ("فيسبوك (نشر على الصفحة)", [("FB_PAGE_ID", True), ("FB_PAGE_TOKEN", True)]),
+    "instagram": ("إنستقرام (نشر)", [("IG_USER_ID", True), ("IG_ACCESS_TOKEN", False)]),
+    "tiktok": ("تيك توك (نشر)", [
+        ("TIKTOK_ACCESS_TOKEN", False), ("TIKTOK_CLIENT_KEY", False), ("TIKTOK_CLIENT_SECRET", False),
+        ("TIKTOK_REFRESH_TOKEN", False),
+    ]),
+    "youtube": ("يوتيوب (نشر)", [
+        ("YOUTUBE_CLIENT_ID", True), ("YOUTUBE_CLIENT_SECRET", True), ("YOUTUBE_REFRESH_TOKEN", True),
+    ]),
+    "social_media": ("روابط الفيديو والصورة الافتراضية للنشر", [
+        ("SOCIAL_DEFAULT_VIDEO_URL", False), ("SOCIAL_DEFAULT_IMAGE_URL", False),
+    ]),
+    "lead_sources": ("مصادر العملاء (تقديم عروض Freelancer)", [("FREELANCER_API_TOKEN", True)]),
     "linkedin": ("لينكدإن (نشر)", [("LINKEDIN_ACCESS_TOKEN", True), ("LINKEDIN_ORG_ID", True)]),
     "payments": ("الدفع", [
         ("MOYASAR_API_SECRET", False), ("MOYASAR_PUBLISHABLE_KEY", False), ("MOYASAR_WEBHOOK_SECRET", False),
@@ -49,6 +62,11 @@ def key_status() -> dict:
         keys = {name: _has(name) for name, _ in items}
         required = [name for name, req in items if req]
         ready = all(keys[n] for n in required) if required else any(keys.values())
+        if gid == "instagram":  # the Page token also works for Instagram
+            ready = keys["IG_USER_ID"] and (keys["IG_ACCESS_TOKEN"] or _has("FB_PAGE_TOKEN"))
+        if gid == "tiktok":  # a user token alone, or the app keys + refresh token
+            ready = keys["TIKTOK_ACCESS_TOKEN"] or all(keys[n] for n in ("TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET",
+                                                                        "TIKTOK_REFRESH_TOKEN"))
         if gid in ANY_OF:
             ready = (all(keys[n] for n in required) if required else True) and any(keys[n] for n in ANY_OF[gid])
         out[gid] = {"label": label, "ready": bool(ready), "keys": keys}
