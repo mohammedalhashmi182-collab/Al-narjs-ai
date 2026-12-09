@@ -35,9 +35,12 @@ REGISTRY: dict[str, Source] = {s.key: s for s in (
     Source("remotive", "jobs", buyer_by_nature=True, note="public API"),
     Source("jobicy", "jobs", buyer_by_nature=True, note="public API"),
     Source("wwr", "jobs", buyer_by_nature=True, note="We Work Remotely public RSS"),
+    Source("himalayas", "jobs", buyer_by_nature=True, note="Himalayas free public jobs API"),
+    Source("workingnomads", "jobs", buyer_by_nature=True, note="Working Nomads free public jobs API"),
     Source("mastodon", "social", note="public hashtag timelines"),
     Source("rss", "rss", note="NARJIS_RSS_FEEDS, or built-in Google News RSS when that var is empty"),
     Source("x", "social", note="ingest only (assistant-side search); no replies on X"),
+    Source("linkedin", "social", note="ingest only: public posts found by web search; no login, no scraping, no replies"),
 )}
 
 

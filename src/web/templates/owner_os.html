@@ -56,10 +56,12 @@
     </div>
     <div class="nos-actions">
       <button type="button" class="nos-qa" id="nosRefresh">تحديث</button>
+      <button type="button" class="nos-qa" id="nosCycleNow">شغّل دورة الآن</button>
       <a class="nos-qa" href="/proposal/sample" target="_blank" rel="noopener">نموذج عرض</a>
       <a class="nos-qa" href="/demo/bot/alnarjis" target="_blank" rel="noopener">بوت تجريبي لموقعنا</a>
       <a class="nos-qa" href="/owner">لوحة المالك</a>
     </div>
+    <p class="nos-mut" id="nosCycleMsg" role="status" aria-live="polite"></p>
   </section>
 
   <nav class="nos-nav" aria-label="أقسام لوحة المالك">
@@ -73,6 +75,7 @@
     <a class="nos-qa" href="#runT">مهمة جديدة</a>
     <a class="nos-qa" href="#demoT">الديموهات</a>
     <a class="nos-qa" href="#auditT">سجل القرارات</a>
+    <a class="nos-qa" href="#keysT">المفاتيح والربط</a>
   </nav>
 
   <section class="nos-card nos-wide nos-cmd" aria-labelledby="cmdT">
@@ -83,6 +86,12 @@
       <textarea id="nosCmdText" rows="2" maxlength="1200" placeholder="وش تبي الفريق يسوي؟" required></textarea>
       <button type="submit" class="nos-qa nos-cmd-go" id="nosCmdGo">أرسل للفريق</button>
     </form>
+    <div class="nos-row nos-chips" aria-label="أوامر سريعة">
+      <button type="button" class="nos-mini" data-cmd="وش صار اليوم">وش صار اليوم؟</button>
+      <button type="button" class="nos-mini" data-cmd="كيف نوصل للهدف">كيف نوصل للهدف؟</button>
+      <button type="button" class="nos-mini" data-cmd="دور لي عملاء">دوّر لي عملاء</button>
+      <button type="button" class="nos-mini" data-cmd="وش المبيعات مقابل الهدف">المبيعات مقابل الهدف</button>
+    </div>
     <div id="nosCmdOut" class="nos-cmd-out" role="status" aria-live="polite"></div>
     <h3 class="nos-h3">هدف المبيعات وخطته</h3>
     <div id="nosTarget" class="nos-list"></div>
@@ -104,6 +113,12 @@
       <tbody id="nosSourceCounts"></tbody>
     </table></div>
     <p class="nos-mut" id="nosBidSummary"></p>
+    <h3 class="nos-h3">عروض Freelancer المقدّمة <b id="nosBidCount"></b></h3>
+    <p class="nos-mut" id="nosBidStatus"></p>
+    <div id="nosBids" class="nos-list"></div>
+    <h3 class="nos-h3">مشاريع Freelancer بالطابور <b id="nosQueueCount"></b></h3>
+    <div id="nosQueue" class="nos-list"></div>
+    <details><summary>مشاريع تخطّاها الفريق</summary><div id="nosBidSkipped" class="nos-list"></div></details>
     <h3 class="nos-h3">جاهز للإرسال <b id="nosReadyCount"></b></h3>
     <p class="nos-mut">تعرض كل مسودة قناة التواصل المناسبة. تُقدَّم عروض Freelancer داخل المشروع وتُسجَّل بعد التقديم.</p>
     <div id="nosReady" class="nos-list"></div>
@@ -181,6 +196,7 @@
     <section class="nos-card" aria-labelledby="apprT">
       <h2 class="nos-h2" id="apprT">قرارات مالية بانتظارك <b id="nosApprCount"></b></h2>
       <p class="nos-mut">الفريق يوقف هنا بس: فاتورة، خصم، سعر خارج الباقات، أداة مدفوعة، أو عقد مالي.</p>
+      <p class="nos-mut" id="nosApprMsg" role="status" aria-live="polite"></p>
       <div id="nosApprovals" class="nos-list"></div>
     </section>
 
@@ -213,9 +229,19 @@
       <h2 class="nos-h2" id="auditT">سجل قرارات الفريق</h2>
       <div id="nosAudit" class="nos-audit"></div>
     </section>
+
+    <section class="nos-card nos-wide" aria-labelledby="keysT">
+      <h2 class="nos-h2" id="keysT">المفاتيح والربط</h2>
+      <p class="nos-mut">نعرض هنا هل المفتاح موجود أو ناقص فقط، وما نعرض أي قيمة أبداً. المفاتيح تنحط في إعدادات Render.</p>
+      <p class="nos-mut" id="nosKeysSum" role="status"></p>
+      <div class="nos-scroll" tabindex="0" role="region" aria-labelledby="keysT"><table class="nos-t">
+        <thead><tr><th scope="col">الربط</th><th scope="col">الحالة</th><th scope="col">الناقص</th></tr></thead>
+        <tbody id="nosKeys"><tr><td colspan="3" class="nos-empty">جارٍ التحميل…</td></tr></tbody>
+      </table></div>
+    </section>
   </div>
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="/static/js/narjis-os.js?v=20261206a" defer></script>
+<script src="/static/js/narjis-os.js?v=20261209b" defer></script>
 {% endblock %}
