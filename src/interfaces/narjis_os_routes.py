@@ -253,7 +253,8 @@ async def owner_os_commands(request: Request):
 
     async with _factory(request)() as session:
         rows = await command.history(session, limit=10)
-    return JSONResponse({"history": rows, "platform": platform_bridge.status()}, headers=NO_STORE)
+    return JSONResponse({"history": rows, "platform": platform_bridge.status(),
+                         "quick": command.quick_commands()}, headers=NO_STORE)
 
 
 class MemoryIn(BaseModel):
