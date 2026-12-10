@@ -449,6 +449,20 @@ async def bot_demo_chat(slug: str, body: DemoChatIn, request: Request):
     return JSONResponse(result, headers=NO_STORE)
 
 
+@router.post("/api/demo/bot", include_in_schema=False)
+async def register_demo_bot(request: Request):
+    """External sales systems register one customer demo. Auth: CRON_SECRET."""
+    from src.services.capabilities.config import cron_secret
+    from src.services.narjis_os.demo_register import rate_limit, register
+
+    rate_limit(request)
+    if not cron_secret():
+        raise HTTPException(503, "cron_disabled")
+    if not _cron_ok(request):
+        raise HTTPException(401, "unauthorized")
+    return await register(request, _factory(request))
+
+
 # ------------------------------------------------------------------ sales push (6 Dec 2026): funnel, sequence, unsubscribe
 class B2BLead(BaseModel):
     email: str = Field(min_length=5, max_length=160, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
