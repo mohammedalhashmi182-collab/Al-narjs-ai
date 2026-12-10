@@ -493,7 +493,11 @@ async def today(session, now: Optional[datetime] = None) -> dict:
     def item(c) -> dict:
         ev = c.evidence or {}
         o = opps.get(UUID(ev["opp"])) if ev.get("opp") else None
-        return {"opp": ev.get("opp"), "title": (o.title if o else "—"), "url": (o.url if o else None),
+        # Only expose a demo explicitly recorded against this lead; never guess from its source URL.
+        saved_demo = ev.get("demo")
+        slug = saved_demo.get("slug") if isinstance(saved_demo, dict) else None
+        demo_path = f"/demo/bot/{slug}" if isinstance(slug, str) and bot_factory.valid_slug(slug) else None
+        return {"demo_path": demo_path, "opp": ev.get("opp"), "title": (o.title if o else "—"), "url": (o.url if o else None),
                 "score": ev.get("score"), "budget": ev.get("budget"), "has_site": bool(ev.get("site")), "has_email": bool(ev.get("email")),
                 "state": ev.get("state"), "result": ev.get("result"), "outreach": ev.get("outreach"),
                 "hold": ev.get("hold"), "run_id": ev.get("run_id")}
