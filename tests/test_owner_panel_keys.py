@@ -125,3 +125,14 @@ async def test_linkedin_posts_come_in_through_the_safe_ingest(maker):
     with pytest.raises(ValueError):
         async with maker() as s:
             await hunter.ingest(s, [], source="mostaql")
+
+
+def test_lead_review_uses_linked_artifacts_not_opportunity_url():
+    review = JS.split("function appendLeadReview", 1)[1].split("function showRun", 1)[0]
+    assert 'lead.run_id' in review and 'lead.demo_path' in review
+    assert 'd.demo_path' in review and 'd.proposal_path' in review
+    assert 'd.quality_rounds' in review
+    assert 'lead.url' not in review and 'd.url' not in review
+    assert 'String(d.id) !== String(lead.run_id)' in review
+    assert 'لا يوجد ديمو خاص مرتبط' in review
+    assert JS.count('appendLeadReview(it, r)') == 3
