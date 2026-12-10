@@ -25,8 +25,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from src.services.narjis_os import (analyst, audit, bot_factory, bot_selftest, crawler, handoff, memory, money_gate,
-                                    proposal)
+from src.services.narjis_os import audit, handoff, memory, money_gate, skills
 
 WORKFLOW_ID = "narjis-os"
 _SEM = asyncio.Semaphore(2)
@@ -34,11 +33,6 @@ _TASKS: set[asyncio.Task] = set()
 STATUS_AR = {
     "running": "قيد التنفيذ", "ready": "جاهز للمشاركة", "awaiting_owner": "بانتظار اعتمادك المالي",
     "needs_review": "يحتاج مراجعة جودة", "failed": "تعذّر", "rejected": "رفضته مالياً",
-}
-CRAWL_ERRORS_AR = {
-    "empty_url": "لم يُدخل رابط", "bad_url": "الرابط غير صالح", "bad_port": "منفذ غير مسموح",
-    "dns_failed": "اسم الموقع لا يعمل", "private_address": "الرابط يشير لعنوان داخلي غير مسموح",
-    "too_many_redirects": "تحويلات كثيرة", "no_pages": "لم نجد نصاً مقروءاً في الموقع",
 }
 
 
@@ -63,6 +57,7 @@ async def start(session_factory, provider: Any, *, url: str, company_name: str =
         run_id = str(ex.id)
         await audit.log(session, "ceo", "استلام مهمة جديدة من المالك" if trigger == "owner" else "مهمة جديدة من دورة الفريق", reason=payload["url"],
                         evidence={"need": payload["need"]}, run_id=run_id)
+        await skills.note_start(session, run_id=run_id, url=payload["url"], need=payload["need"])
         await session.commit()
     if background:
         task = asyncio.create_task(execute(session_factory, provider, run_id))
@@ -124,22 +119,15 @@ async def execute(session_factory, provider: Any, run_id: str) -> None:
             await _step(session, ex, "ceo_plan", "ceo", plan)
 
             async def analyse():
-                try:
-                    pages = await crawler.crawl(inp.get("url") or "")
-                except Exception as exc:  # noqa: BLE001
-                    code = str(exc.args[0]) if getattr(exc, "args", None) else type(exc).__name__
-                    raise RuntimeError(CRAWL_ERRORS_AR.get(code, "تعذّر فتح موقع العميل")) from exc
-                if not pages:
-                    raise RuntimeError(CRAWL_ERRORS_AR["no_pages"])
-                profile = await analyst.analyze(pages, url=pages[0].url, hint_name=inp.get("company_name", ""),
-                                                need=inp.get("need", ""), provider=provider)
+                result = await skills.analyse_site(
+                    session, url=inp.get("url") or "", company_name=inp.get("company_name", ""),
+                    need=inp.get("need", ""), provider=provider, run_id=run_id)
+                if not result["ok"]:
+                    raise RuntimeError(result["error_ar"])
+                profile = result["profile"]
                 state["profile"] = profile
-                state["_pages"] = pages
-                await audit.log(session, "analyst", f"تحليل {profile['company_name']}: {len(profile['observations'])} ملاحظات بالدليل",
-                                reason=f"قرأ {len(pages)} صفحة؛ اللغة {profile['language']}؛ السوق {profile['country']}",
-                                evidence={"observations": [o["key"] for o in profile["observations"]],
-                                          "plan": profile["plan"]}, run_id=run_id)
-                return profile, {"pages": len(pages), **(profile.get("model_meta") or {})}
+                state["_pages"] = result["pages"]
+                return profile, {"pages": len(result["pages"]), **(profile.get("model_meta") or {})}
             profile = await _step(session, ex, "analyst", "analyst", analyse)
             pages = state.pop("_pages", [])
             paper = handoff.make(
@@ -159,22 +147,21 @@ async def execute(session_factory, provider: Any, run_id: str) -> None:
             await session.commit()
 
             async def engineer():
-                demo = await bot_factory.build(session, company_name=profile["company_name"], source_url=profile["url"],
-                                               pages=pages, run_id=run_id, lang=profile["language"])
                 from uuid import UUID as _UUID
 
-                test = await bot_selftest.run(session, _UUID(demo["project_id"]), pages, profile.get("language", "ar"))
+                built = await skills.build_knowledge(
+                    session, company_name=profile["company_name"], source_url=profile["url"],
+                    pages=pages, run_id=run_id, lang=profile.get("language", "ar"))
+                demo = built["demo"]
+                test = await skills.check_demo(
+                    session, _UUID(demo["project_id"]), pages, profile.get("language", "ar"), run_id=run_id)
                 demo["selftest"] = test
                 state["demo_selftest"] = test
-                await audit.log(session, "bot_engineer", f"اختبار 20 سؤال: {test['answered']}/{test['asked']}" + (" ✓" if test["passed"] else ""),
-                                reason="إجابات من صفحات العميل فقط", status="done" if test["passed"] else "revise", run_id=run_id)
                 if not test["passed"]:
                     await memory.remember(session, f"ديمو {profile['company_name']} أجاب {test['answered']}/{test['asked']} فقط: نحتاج صفحات أكثر أو أوضح قبل العرض",
                                           kind="demo", role="bot_engineer")
                     raise RuntimeError("demo_selftest_failed")
                 state["demo"] = demo  # only a demo that passed its self-test can be linked
-                await audit.log(session, "bot_engineer", f"بناء بوت تجريبي من {demo['docs']} صفحة ({demo['chunks']} مقطع معرفة)",
-                                reason="ردود مستندة إلى محتوى الموقع فقط", evidence={"path": demo["path"]}, run_id=run_id)
                 return demo, demo
             demo = await _step(session, ex, "bot_engineer", "bot_engineer", engineer, required=False)
             save("running")
@@ -187,12 +174,22 @@ async def execute(session_factory, provider: Any, run_id: str) -> None:
                                 status="done" if r["passed"] else "revise", run_id=run_id)
 
             async def design():
-                p = await proposal.reflect(profile, demo_url=(demo or {}).get("path"), roi_inputs=inp.get("roi_inputs"),
-                                           discount_percent=inp.get("discount_percent") or 0, provider=provider,
-                                           on_round=on_round)
-                await audit.log(session, "designer", f"عرض {p['offer']['plan_name']} بجودة {p['quality']['score']}/100",
-                                reason="أسعار الكتالوج فقط" + ("، مع تقدير عائد من مدخلات" if p.get("roi") else ""),
-                                run_id=run_id)
+                roi = inp.get("roi_inputs") or {}
+                try:
+                    volume = int(roi["monthly_inquiries"]) if roi.get("monthly_inquiries") not in (None, "") else None
+                except (TypeError, ValueError):
+                    volume = None
+                await skills.pick_package(
+                    session, text=inp.get("need") or "", plan=profile.get("plan"), monthly_inquiries=volume,
+                    discount_percent=float(inp.get("discount_percent") or 0), run_id=run_id)
+                p = await skills.write_offer(
+                    session, profile, demo_url=(demo or {}).get("path"), roi_inputs=roi or None,
+                    discount_percent=inp.get("discount_percent") or 0, provider=provider, on_round=on_round,
+                    run_id=run_id)
+                review = await skills.critic_review(session, kind="proposal", proposal=p, run_id=run_id)
+                p["skill_review"] = {"score": review["score"], "passed": review["passed"], "action": review["action"]}
+                if not review["passed"]:
+                    p["quality"]["passed"] = False
                 return p, {"rounds": len(p["quality"]["rounds"]), "score": p["quality"]["score"]}
             p = await _step(session, ex, "designer_critic", "designer", design)
             if not p["quality"]["passed"]:

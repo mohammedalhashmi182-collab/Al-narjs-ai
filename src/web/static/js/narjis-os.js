@@ -66,6 +66,59 @@
     if (!running && polling) { clearInterval(polling); polling = null; }
   }
 
+  // Review the artifacts of this exact lead/run, never the external opportunity URL.
+  function appendLeadReview(parent, lead) {
+    var wrap = el("div", "nos-item");
+    var btn = el("button", "nos-mini", "معاينة الديمو ومراجعة العرض");
+    btn.type = "button";
+    var detail = el("div", "nos-mut");
+    detail.hidden = true;
+    function demoLink(path) {
+      return typeof path === "string" && /^\/demo\/bot\/[a-z0-9-]{3,48}$/.test(path);
+    }
+    function render(d) {
+      detail.textContent = "";
+      var paths = [];
+      if (demoLink(lead.demo_path)) paths.push(lead.demo_path);
+      if (demoLink(d.demo_path) && paths.indexOf(d.demo_path) === -1) paths.push(d.demo_path);
+      paths.forEach(function (p) {
+        detail.appendChild(el("div", "", p === lead.demo_path ? "الديمو المرتبط ببطاقة العميل:" : "ديمو تنفيذ الفريق:"));
+        detail.appendChild(link(p, "فتح الديمو الفعلي"));
+      });
+      if (!paths.length) detail.appendChild(el("div", "nos-mut", "لا يوجد ديمو خاص مرتبط بهذه البطاقة أو المهمة."));
+      var token = typeof d.proposal_path === "string" && /^\/proposal\/[A-Za-z0-9_-]{1,40}$/.test(d.proposal_path)
+        ? d.proposal_path.split("/").pop() : null;
+      if (token) {
+        detail.appendChild(el("div", "", "العرض المرتبط بالمهمة:"));
+        detail.appendChild(link("/api/owner/os/proposal/" + encodeURIComponent(token), "معاينة العرض للمالك"));
+        detail.appendChild(el("div", "nos-mut", d.shareable ? "العرض قابل للمشاركة" : "العرض غير معتمد للمشاركة"));
+      } else {
+        detail.appendChild(el("div", "nos-mut", "لا يوجد عرض مرتبط متاح للمعاينة."));
+      }
+      if (d.status_ar) detail.appendChild(el("div", "", "حالة التنفيذ: " + d.status_ar));
+      if (d.quality != null) detail.appendChild(el("div", "", "درجة مراجعة العرض: " + d.quality + "/100"));
+      (d.quality_rounds || []).forEach(function (q) {
+        detail.appendChild(el("div", "nos-ev", "جولة التدقيق " + q.round + ": " + q.score + "/100 — " +
+          (q.passed ? "اجتاز" : "يحتاج إصلاحاً") + ((q.issues || []).length ? " · " + q.issues.join("، ") : "")));
+      });
+      detail.appendChild(el("div", "nos-mut", "وجود الرابط أو درجة المراجعة لا يثبت أن الديمو يعمل؛ افتحه واختبر الردود."));
+    }
+    btn.addEventListener("click", function () {
+      detail.hidden = false;
+      btn.disabled = true;
+      if (!lead.run_id) { render({}); btn.disabled = false; return; }
+      detail.textContent = "جاري قراءة مخرجات المهمة المرتبطة...";
+      api("/api/owner/os/runs/" + encodeURIComponent(lead.run_id)).then(function (d) {
+        if (String(d.id) !== String(lead.run_id)) throw new Error("عدم تطابق المهمة");
+        render(d);
+      }).catch(function () {
+        render({});
+        detail.appendChild(el("div", "nos-mut", "تعذّر قراءة سجل المهمة؛ أعد المحاولة."));
+      }).then(function () { btn.disabled = false; });
+    });
+    wrap.appendChild(btn); wrap.appendChild(detail); parent.appendChild(wrap);
+  }
+
   function showRun(id) {
     api("/api/owner/os/runs/" + encodeURIComponent(id)).then(function (d) {
       var box = $("nosRunDetail"); box.hidden = false; box.textContent = "";
@@ -91,6 +144,7 @@
       var it = el("div", "nos-item");
       it.appendChild(el("b", "", a.kind_ar || a.kind));
       it.appendChild(el("div", "", a.title));
+      if (a.run_id) appendLeadReview(it, a);
       if (a.amount_halalas) it.appendChild(el("small", "nos-mut", "الاشتراك الشهري: " + (a.amount_halalas / 100).toLocaleString("ar-SA") + " ر.س"));
       var row = el("div", "nos-row");
       var ok = el("button", "nos-mini ok", "اعتماد"); ok.type = "button";
@@ -201,6 +255,12 @@
       var r = t.revenue;
       $("nosRevenue").textContent = "الهدف " + sar.format(r.target_halalas / 100) + " ر.س · صافي المبيعات الموثقة "
         + sar.format(r.net_halalas / 100) + " ر.س · المتبقي " + sar.format(r.remaining_halalas / 100) + " ر.س";
+      var meter = $("nosMeter"), bar = $("nosMeterBar");
+      if (meter && bar && r.target_halalas > 0) {
+        meter.hidden = false;
+        var pct = Math.max(0, Math.min(100, (r.net_halalas / r.target_halalas) * 100));
+        bar.style.width = pct.toFixed(1) + "%";
+      }
     }
     renderTarget(t.target_plan);
     var last = t.last_cycle;
@@ -236,6 +296,7 @@
           + (r.budget.type === "hourly" ? " / ساعة" : " للمشروع")));
       }
       it.appendChild(el("div", "nos-msg", r.body || ""));
+      appendLeadReview(it, r);
       var row = el("div", "nos-row");
       var cp = el("button", "nos-mini", "نسخ الرسالة"); cp.type = "button";
       cp.addEventListener("click", function () { copyText((r.subject || "") + "\n\n" + (r.body || ""), cp); });
@@ -258,7 +319,8 @@
     (t.leads || []).forEach(function (r) {
       var it = el("div", "nos-item"); it.appendChild(link(r.url || "#", r.title));
       it.appendChild(el("small", "nos-mut", " · " + (r.score == null ? "" : r.score + "/100 · ") + (r.has_site ? "له موقع" : "بدون موقع") +
-        (r.has_email ? " · بريد منشور" : " · بدون بريد") + " · " + (RESULT_AR[r.result] || (r.state === "new" ? "بانتظار الدورة" : r.state || "")))); lb.appendChild(it);
+        (r.has_email ? " · بريد منشور" : " · بدون بريد") + " · " + (RESULT_AR[r.result] || (r.state === "new" ? "بانتظار الدورة" : r.state || ""))));
+      appendLeadReview(it, r); lb.appendChild(it);
     });
     var wb = $("nosTodayWork"); wb.textContent = "";
     var work = (t.proposals || []).length + (t.demos || []).length;
@@ -283,23 +345,28 @@
     if (!body) return;
     body.textContent = "";
     var names = Object.keys(h.sources || {}).sort();
+    var bids = h.bids || {};
     if (!names.length) {
       var empty = document.createElement("tr");
       var cell = el("td", "nos-empty", "لا دورات اليوم.");
-      cell.colSpan = 4;
+      cell.colSpan = 7;
       empty.appendChild(cell);
       body.appendChild(empty);
     } else {
       names.forEach(function (name) {
         var s = h.sources[name] || {};
+        var bidRow = name === "freelancer";
         var tr = document.createElement("tr");
-        [name, s.last_found || 0, s.qualified || 0, s.reason || "—"].forEach(function (value) {
+        [name, s.found || 0, s.qualified || 0,
+          bidRow ? (bids.placed || 0) : "—",
+          bidRow ? (bids.queued || 0) : "—",
+          bidRow ? (bids.skipped || 0) : "—",
+          s.reason || "—"].forEach(function (value) {
           tr.appendChild(el("td", "", String(value)));
         });
         body.appendChild(tr);
       });
     }
-    var bids = h.bids || {};
     var line = $("nosBidSummary");
     if (line) line.textContent = "عروض Freelancer من ملخص الدورات: قُدّم " + (bids.placed || 0)
       + " · في الطابور " + (bids.queued || 0) + " · تُخطّي " + (bids.skipped || 0) + ".";
@@ -329,7 +396,7 @@
     queue.forEach(function (r) {
       var it = el("div", "nos-item is-flagged"); it.appendChild(link(r.url || "#", r.title));
       it.appendChild(el("small", "nos-mut", " · " + bidLine(r) + " · " + (HOLD_AR[r.hold] || "يتقدّم بالدورة الجاية")));
-      it.appendChild(el("div", "nos-msg", r.body || "")); qb.appendChild(it);
+      it.appendChild(el("div", "nos-msg", r.body || "")); appendLeadReview(it, r); qb.appendChild(it);
     });
     var sk = $("nosBidSkipped"); sk.textContent = "";
     if (!skipped.length) sk.appendChild(el("p", "nos-mut", "لا شيء."));
@@ -385,14 +452,26 @@
     }).catch(function () { $("nosRevenue").textContent = "تعذرت قراءة البيانات. اضغط تحديث للمحاولة مجدداً."; });
   }
 
-  $("nosRefresh").addEventListener("click", function () { load(); loadKeys(); });
-  $("nosCycleNow").addEventListener("click", function () {
-    var b = $("nosCycleNow"), msg = $("nosCycleMsg");
-    b.disabled = true; msg.textContent = "بدأت الدورة: صيد، ثم تجهيز عروض وبوتات، ثم إرسال الجاهز…";
-    api("/api/owner/os/cycle", { method: "POST", body: JSON.stringify({ force_hunt: true }) }).then(function () {
+  function startCycle(force, btn) {
+    var msg = $("nosCycleMsg");
+    btn.disabled = true;
+    msg.textContent = force ? "بدأت دورة مع صيد الآن." : "بدأت دورة بلا صيد إجباري.";
+    api("/api/owner/os/cycle", { method: "POST", body: JSON.stringify({ force_hunt: !!force }) }).then(function () {
       msg.textContent = "الدورة شغالة الحين. النتائج تطلع في «اللي سوّاه الفريق اليوم» خلال دقائق.";
       setTimeout(load, 60000);
-    }).catch(function (e) { msg.textContent = "ما قدرنا نشغّل الدورة: " + e.message; }).then(function () { b.disabled = false; });
+    }).catch(function (e) { msg.textContent = "ما قدرنا نشغّل الدورة: " + e.message; }).then(function () { btn.disabled = false; });
+  }
+  $("nosRefresh").addEventListener("click", function () { load(); loadKeys(); });
+  $("nosCycleNow").addEventListener("click", function () { startCycle(true, $("nosCycleNow")); });
+  $("nosCycleQuiet").addEventListener("click", function () { startCycle(false, $("nosCycleQuiet")); });
+  $("nosFollowups").addEventListener("click", function () {
+    var b = $("nosFollowups"), msg = $("nosFollowMsg");
+    b.disabled = true; msg.textContent = "جاري تشغيل متابعات الاستحقاق على المسار الحالي…";
+    api("/api/owner/os/sales/followups", { method: "POST", body: "{}" }).then(function (d) {
+      if (d.disabled) msg.textContent = "الإرسال موقوف من الإعداد. ما أُرسل شيء.";
+      else if (d.no_channel) msg.textContent = "ما فيه قناة بريد مفعّلة. ما أُرسل شيء.";
+      else msg.textContent = "المتابعات المستحقة: أُرسل " + (d.sent || 0) + " · مستحق " + (d.due || 0) + " · موقوف " + (d.held || 0) + ".";
+    }).catch(function (e) { msg.textContent = "تعذّرت المتابعات: " + e.message; }).then(function () { b.disabled = false; });
   });
   Array.prototype.forEach.call(document.querySelectorAll("#nos [data-cmd]"), function (btn) {
     btn.addEventListener("click", function () {
@@ -469,6 +548,47 @@
         "منصة الربط الخارجية (اختيارية) غير موصولة؛ الفريق كله يشتغل من هنا بدونها.";
     }).catch(function () {});
   }
+  $("nosMemoryForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var text = $("nosMemoryText").value.trim(), msg = $("nosMemoryMsg");
+    if (text.length < 3) return;
+    api("/api/owner/os/memory", { method: "POST", body: JSON.stringify({ lesson: text, role: "owner" }) }).then(function () {
+      msg.textContent = "انحفظ الدرس.";
+      $("nosMemoryText").value = "";
+    }).catch(function (e) { msg.textContent = "ما انحفظ: " + e.message; });
+  });
+  $("nosEventForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var amount = $("nosEventAmount").value, msg = $("nosEventMsg");
+    var body = { email: $("nosEventEmail").value.trim(), kind: $("nosEventKind").value, note: $("nosEventNote").value.trim() };
+    if (amount !== "") body.amount_sar = Number(amount);
+    api("/api/owner/os/sales/event", { method: "POST", body: JSON.stringify(body) }).then(function () {
+      msg.textContent = "انسجل الحدث.";
+      load();
+    }).catch(function (e) { msg.textContent = "ما انسجل: " + e.message; });
+  });
+  $("nosLeadForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var msg = $("nosLeadMsg");
+    var lead = { email: $("nosLeadEmail").value.trim(), company: $("nosLeadCompany").value.trim(),
+      sector: $("nosLeadSector").value, variant: $("nosLeadVariant").value, step: 1, via: "gmail" };
+    api("/api/owner/os/sales/leads", { method: "POST", body: JSON.stringify({ leads: [lead] }) }).then(function (d) {
+      msg.textContent = "انسجل " + (d.recorded || 0) + ".";
+      load();
+    }).catch(function (e) { msg.textContent = "ما انسجل: " + e.message; });
+  });
+  $("nosIngestForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var msg = $("nosIngestMsg"), btn = $("nosIngestBtn");
+    btn.disabled = true;
+    var item = { id: $("nosIngestId").value.trim(), url: $("nosIngestUrl").value.trim(),
+      title: $("nosIngestTitle").value.trim(), text: $("nosIngestText").value.trim() };
+    api("/api/owner/os/ingest", { method: "POST", body: JSON.stringify({ source: $("nosIngestSource").value, items: [item] }) })
+      .then(function (d) {
+        msg.textContent = "جديد " + (d.new || 0) + " · مؤهّل " + (d.qualified || 0) + " · مكرر " + (d.duplicates || 0) + ".";
+        load();
+      }).catch(function (e) { msg.textContent = "ما انسجل: " + e.message; }).then(function () { btn.disabled = false; });
+  });
   $("nosCmdForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var t = $("nosCmdText").value.trim(), b = $("nosCmdGo"); if (!t) return;

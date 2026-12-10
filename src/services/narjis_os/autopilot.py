@@ -204,17 +204,20 @@ async def _process_lead(session_factory, provider, card_id, report: dict, *, reu
         lang = outreach.language_of(title, summary)
         post_url = opp.url or ""
         msg = None
+        demo: dict = {}
+        proposal: dict = {}
+        company = ""
         if status == "ready" and run_id:
             ex = (await s.execute(select(WorkflowExecution).where(WorkflowExecution.id == UUID(run_id)))).scalar_one()
-            p = (ex.context or {}).get("proposal") or {}
+            proposal = (ex.context or {}).get("proposal") or {}
             demo = ((ex.context or {}).get("state") or {}).get("demo") or {}
+            company = ((ex.context or {}).get("state") or {}).get("profile", {}).get("company_name", "")
             if demo.get("path"):
                 msg = outreach.compose(
-                    lang=lang, post_url=post_url, reasons=reasons, site=site,
-                    company=((ex.context or {}).get("state") or {}).get("profile", {}).get("company_name", ""),
-                    proposal_url=f"{outreach.SITE}/proposal/{p['token']}", demo_url=f"{outreach.SITE}{demo['path']}",
-                    plan_name=(p.get("offer") or {}).get("plan_name", ""),
-                    monthly_sar=int((p.get("offer") or {}).get("monthly_halalas") or 0) // 100 or None)
+                    lang=lang, post_url=post_url, reasons=reasons, site=site, company=company,
+                    proposal_url=f"{outreach.SITE}/proposal/{proposal['token']}", demo_url=f"{outreach.SITE}{demo['path']}",
+                    plan_name=(proposal.get("offer") or {}).get("plan_name", ""),
+                    monthly_sar=int((proposal.get("offer") or {}).get("monthly_halalas") or 0) // 100 or None)
         if opp.source == "hunter:freelancer":
             msg = outreach.marketplace_draft(title, summary, lang)
         elif msg is None and status == "no_site":
@@ -238,11 +241,24 @@ async def _process_lead(session_factory, provider, card_id, report: dict, *, reu
                 channel = "form"
             else:
                 ev_changes["hold"] = "no_contact_found"
+        from src.services.narjis_os import skills
+
+        if demo.get("path") and opp.source != "hunter:freelancer":
+            slug = demo.get("slug") or str(demo["path"]).rsplit("/", 1)[-1]
+            ev_changes["demo"] = {"slug": slug}
+            token = proposal.get("token") or ""
+            monthly = int((proposal.get("offer") or {}).get("monthly_halalas") or 0) // 100 or None
+            followup = await skills.write_followup(
+                s, lang=lang, company=company, context=need, demo_path=demo.get("path"), post_url=post_url,
+                reasons=reasons, site=site,
+                proposal_url=f"{outreach.SITE}/proposal/{token}" if token else "",
+                plan_name=(proposal.get("offer") or {}).get("plan_name", ""), monthly_sar=monthly, run_id=run_id)
+            ev_changes["followup_preview"] = {
+                "held": bool(followup.get("held")), "sent": False,
+                "score": (followup.get("review") or {}).get("score")}
         if msg is not None:
-            verdict = outreach.check(msg)
+            verdict = await skills.critic_review(s, kind="outreach", message=msg, run_id=run_id)
             ev_changes["message_quality"] = verdict["score"]
-            await audit.log(s, "critic", f"مراجعة رسالة التواصل: {verdict['score']}/100" + (" ✓" if verdict["passed"] else ""),
-                            reason="، ".join(verdict["issues"]) or "لا ملاحظات", status="done" if verdict["passed"] else "revise")
             if verdict["passed"] and msg.get("channel") == "freelancer":
                 ev_changes.update(message=msg, outreach="freelancer_bid")
             elif verdict["passed"] and channel:
@@ -450,6 +466,9 @@ async def _run_cycle_locked(session_factory, provider: Any = None, *, force_hunt
                 report["errors"] += 1
                 logger.warning("b2b follow-ups failed: %s", type(exc).__name__)
             report["sent_today"] = await leads.sent_today(s)
+            from src.services.narjis_os import skills
+
+            report["skills"] = await skills.on_cycle(s)
             await audit.log(s, "ceo", f"دورة الفريق: {report['new']} فرصة جديدة، {report['runs']} مهمة، {report['sent']} رسالة أُرسلت، {report['bids']} عرض Freelancer",
                             reason=(f"{report['held']} جاهزة تنتظر الإرسال" if report["held"] else "لا شي معلّق"),
                             evidence={k: report[k] for k in ("hunted", "new", "qualified", "runs", "ready", "sent", "held", "errors", "bids", "forms")})
@@ -493,7 +512,10 @@ async def today(session, now: Optional[datetime] = None) -> dict:
     def item(c) -> dict:
         ev = c.evidence or {}
         o = opps.get(UUID(ev["opp"])) if ev.get("opp") else None
-        return {"opp": ev.get("opp"), "title": (o.title if o else "—"), "url": (o.url if o else None),
+        saved_demo = ev.get("demo")
+        slug = saved_demo.get("slug") if isinstance(saved_demo, dict) else None
+        demo_path = f"/demo/bot/{slug}" if isinstance(slug, str) and bot_factory.valid_slug(slug) else None
+        return {"demo_path": demo_path, "opp": ev.get("opp"), "title": (o.title if o else "—"), "url": (o.url if o else None),
                 "score": ev.get("score"), "budget": ev.get("budget"), "has_site": bool(ev.get("site")), "has_email": bool(ev.get("email")),
                 "state": ev.get("state"), "result": ev.get("result"), "outreach": ev.get("outreach"),
                 "hold": ev.get("hold"), "run_id": ev.get("run_id")}

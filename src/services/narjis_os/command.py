@@ -51,6 +51,25 @@ INTENT_AR = {"money": "قرار مالي", "target": "خطة الهدف", "bids"
              "reply": "رد لعميل", "marketing": "محتوى تسويقي", "hunt": "صيد عملاء", "platform": "منصة الربط",
              "report": "تقرير الفريق", "advice": "استشارة إدارية"}
 
+# One button per owner route. ``text`` is what the command box runs; order matches ROUTES.
+QUICK = (
+    {"intent": "report", "text": "وش صار اليوم", "label": "وش صار اليوم؟"},
+    {"intent": "target", "text": "كيف نوصل للهدف", "label": "كيف نوصل للهدف؟"},
+    {"intent": "hunt", "text": "دور لي عملاء", "label": "دوّر لي عملاء"},
+    {"intent": "target", "text": "وش المبيعات مقابل الهدف", "label": "المبيعات مقابل الهدف"},
+    {"intent": "money", "text": "وش قرارات الفلوس المعلقة", "label": "قرارات الفلوس"},
+    {"intent": "bids", "text": "وش وضع عروض فريلانسر", "label": "عروض Freelancer"},
+    {"intent": "proposal", "text": "سوّ عرض من صفحة واحدة", "label": "عرض من صفحة"},
+    {"intent": "reply", "text": "صيغلي رسالة رد على العميل", "label": "رد لعميل"},
+    {"intent": "marketing", "text": "ابي ٣ منشورات", "label": "٣ منشورات"},
+    {"intent": "platform", "text": "وش وضع منصة الربط", "label": "منصة الربط"},
+    {"intent": "advice", "text": "وش توصية الفريق الحين", "label": "توصية الفريق"},
+)
+
+
+def quick_commands() -> list[dict]:
+    return [dict(item) for item in QUICK]
+
 
 def route(text: str) -> tuple[str, list[str]]:
     for key, pattern, agents in ROUTES:
@@ -202,8 +221,9 @@ async def run(session_factory, provider: Any, text: str, *, background: Optional
 
     async with session_factory() as session:
         if intent == "money":
-            from src.services.narjis_os import money_gate
+            from src.services.narjis_os import money_gate, skills
 
+            await skills.pick_package(session, text=text)
             q = await money_gate.queue(session)
             out["title"] = "هذا قرار مالي، والقرار لك"
             out["answer"] = ("الفريق ما يلمس الفلوس: أي خصم أو سعر خارج الباقات أو دفع أو استرجاع ينتظر اعتمادك. "

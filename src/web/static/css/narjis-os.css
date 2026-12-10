@@ -1,9 +1,9 @@
 /* Al-Narjis OS: owner team page (.nos-*) and the public Bot Factory demo (.nbd-*).
    Same identity as the main site: ivory surfaces, black ink, Geist + IBM Plex Sans Arabic. */
-.nos{--line:rgba(0,0,0,.08);--soft:#ffffff;--tint:#F5F4F0;--txt:#111111;--mut:rgba(0,0,0,.5);
-  --ok:#15803d;--warn:#155dfc;--bad:#b42318;display:flex;flex-direction:column;gap:16px;color:var(--txt);min-width:0}
+.nos{--line:#e5e5e5;--soft:#ffffff;--tint:#f2f3f5;--txt:#1e293b;--mut:#64748b;
+  --ok:#15803d;--warn:#155dfc;--bad:#b42318;--paper:#f0eee8;display:flex;flex-direction:column;gap:16px;color:var(--txt);min-width:0}
 .nos-hero{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:flex-end}
-.nos-eyebrow{display:inline-block;padding:3px 12px;border-radius:999px;background:rgba(0,0,0,.04);font:11px/1.6 ui-monospace,monospace;letter-spacing:.16em;color:var(--mut)}
+.nos-eyebrow{display:inline-block;padding:3px 12px;border-radius:999px;background:var(--paper);font:11px/1.6 ui-monospace,monospace;letter-spacing:.16em;color:var(--mut)}
 .nos-h1{font-size:28px;font-weight:300;margin:10px 0 6px;line-height:1.25}
 .nos-h2{font-size:16px;font-weight:600;margin:0 0 10px}
 .nos-mut{color:var(--mut);font-size:13px;margin:4px 0 8px;line-height:1.7}
@@ -21,7 +21,7 @@
 .nos-team{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;list-style:none;margin:0;padding:0}
 .nos-role{background:var(--tint);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px}
 .nos-role ul{margin:6px 0 0;padding-inline-start:16px;font-size:12px;color:var(--mut)}
-.nos-role.is-active{border-color:#e5e5e5;box-shadow:0 0 0 2px rgba(0,0,0,.06)}
+.nos-role.is-active{border-color:#155dfc;box-shadow:0 0 0 2px rgba(21,93,252,.18)}
 .nos-form{display:flex;flex-direction:column;gap:10px}
 .nos-form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
 .nos-form input,.nos-form textarea{border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;color:var(--txt);background:var(--tint)}
@@ -77,11 +77,17 @@
 @media (prefers-reduced-motion: reduce){.nbd-log{scroll-behavior:auto}}
 
 .nos-counts{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 16px}
-.nos-count{min-width:96px;padding:10px 14px;background:#F5F4F0;border-radius:14px;text-align:center}
+.nos-count{min-width:96px;padding:10px 14px;background:#f0eee8;border-radius:14px;text-align:center}
 .nos-count b{display:block;font-size:22px;font-weight:300}
-.nos-count span{font-size:12px;color:rgba(0,0,0,.55)}
+.nos-count span{font-size:12px;color:#64748b}
 .nos-h3{font-size:15px;font-weight:500;margin:18px 0 6px}
-.nos-msg{white-space:pre-wrap;direction:auto;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:10px 12px;font-size:13px;margin:6px 0;max-height:220px;overflow:auto}
+.nos-msg{white-space:pre-wrap;direction:auto;background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:10px 12px;font-size:13px;margin:6px 0;max-height:220px;overflow:auto}
+.nos-kicker{margin:0 0 4px;font-size:12px;letter-spacing:.04em;color:#64748b}
+.nos-meter{height:10px;border-radius:999px;background:#e5e5e5;overflow:hidden;margin:8px 0 12px}
+.nos-meter>span{display:block;height:100%;width:0;background:#155dfc;border-radius:inherit}
+.nos-nav{display:flex;flex-wrap:wrap;gap:8px}
+.nos-cmd{position:sticky;top:8px;z-index:4}
+@media(max-width:860px){.nos-cmd{position:static}}
 .nos-item.is-flagged{border-color:#155dfc}
 
 /* Owner command box (light glass, site palette only) */

@@ -125,3 +125,29 @@ async def test_linkedin_posts_come_in_through_the_safe_ingest(maker):
     with pytest.raises(ValueError):
         async with maker() as s:
             await hunter.ingest(s, [], source="mostaql")
+
+
+def test_quick_commands_and_owner_actions_are_buttons():
+    from src.services.narjis_os.command import QUICK
+
+    for item in QUICK:
+        assert f'data-cmd="{item["text"]}"' in TPL
+    for needle in ("nosCycleNow", "nosCycleQuiet", "nosHunt", "nosFollowups", "nosMemoryForm",
+                   "nosEventForm", "nosLeadForm", "nosIngestForm", "nosMeter", "targetT", "readyT"):
+        assert f'id="{needle}"' in TPL
+    assert "/api/owner/os/sales/followups" in JS
+    assert "/api/owner/os/memory" in JS
+    assert "/api/owner/os/ingest" in JS
+    banned = "kar" + "maai"
+    assert banned not in TPL.lower() and banned not in JS.lower()
+
+
+def test_lead_review_uses_linked_artifacts_not_opportunity_url():
+    review = JS.split("function appendLeadReview", 1)[1].split("function showRun", 1)[0]
+    assert "lead.run_id" in review and "lead.demo_path" in review
+    assert "d.demo_path" in review and "d.proposal_path" in review
+    assert "d.quality_rounds" in review
+    assert "lead.url" not in review and "d.url" not in review
+    assert "String(d.id) !== String(lead.run_id)" in review
+    assert "لا يوجد ديمو خاص مرتبط" in review
+    assert JS.count("appendLeadReview(it, r)") == 3
