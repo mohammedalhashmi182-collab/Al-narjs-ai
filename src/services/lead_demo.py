@@ -44,8 +44,38 @@ def lead_site(lead: Any) -> str:
     return ""
 
 
+def site_profile(lead: Any) -> dict:
+    """What Firecrawl read from the lead's website (cached on the lead), or {}."""
+    raw = getattr(lead, "raw_data", None) or {}
+    profile = raw.get("site_profile") if isinstance(raw, dict) else None
+    return profile if isinstance(profile, dict) else {}
+
+
 async def lead_facts(lead: Any) -> str:
-    """Public facts already stored on the lead (its listing / post), used when it has no website of its own."""
+    """The text a lead's demo is built from.
+
+    With FIRECRAWL_API_KEY and a website: the site read through Firecrawl (text and services). The full profile,
+    logo and colours included, is cached on the lead as raw_data["site_profile"], so a site is read once.
+    Without the key, without a website, or when Firecrawl fails: the public facts already stored on the lead.
+    """
+    from src.services import firecrawl_client
+
+    site = lead_site(lead)
+    if site and firecrawl_client.configured():
+        cached = site_profile(lead)
+        if cached.get("url") == site and cached.get("text"):
+            return firecrawl_client.facts_of(cached)
+        profile = await firecrawl_client.scrape(site)
+        if profile is not None:
+            raw = dict(lead.raw_data) if isinstance(getattr(lead, "raw_data", None), dict) else {}
+            raw["site_profile"] = profile.as_dict()
+            lead.raw_data = raw
+            return profile.facts()
+    return _listing_facts(lead)
+
+
+def _listing_facts(lead: Any) -> str:
+    """Public facts already stored on the lead (its listing / post)."""
     raw = getattr(lead, "raw_data", None) or {}
     if not isinstance(raw, dict):
         return ""
@@ -69,6 +99,7 @@ async def demo_alive(slug: str) -> bool:
 async def ensure_demo(session_factory: Any, lead: Any, *, crawl=None, alive=None) -> Optional[str]:
     """Return the working demo URL for this lead, building it once from the lead's own site. None if impossible."""
     from src.services.narjis_os import bot_factory, crawler
+    from src.services.narjis_os.crawler import Page
     from src.services.outreach_quality import clean_company_name
 
     crawl = crawl or crawler.crawl
@@ -78,38 +109,53 @@ async def ensure_demo(session_factory: Any, lead: Any, *, crawl=None, alive=None
     if saved.get("slug") and await alive(saved["slug"]):
         return f"{SITE}/demo/bot/{saved['slug']}"
     site = lead_site(lead)
-    facts = lead_facts(lead)
+    facts = await lead_facts(lead)
+    profile = site_profile(lead)
+    read = bool(site and profile.get("url") == site and profile.get("text"))  # Firecrawl read the site
     if not site and not facts:
         return None
     name = clean_company_name(getattr(lead, "company_name", "") or "")["name"] or (getattr(lead, "company_name", "") or "")
     try:
         pages = []
-        if site:
+        if read:
+            pages = [Page(url=site, title=str(profile.get("title") or name or site), text=facts)]
+        elif site:
             try:
                 pages = await crawl(site, max_pages=4)
             except Exception:  # noqa: BLE001 - fall back to the listing facts
                 pages = []
         if not pages and facts:
-            from src.services.narjis_os.crawler import Page
-
             pages = [Page(url=site or "listing", title=name or "listing", text=facts)]
         if not pages:
             return None
+        color = (profile.get("colors") or [None])[0] if read else None
+        logo = profile.get("logo_url") if read else None
         if hasattr(session_factory, "execute"):  # an open session: build inside a savepoint, the caller commits
             async with session_factory.begin_nested():
                 built = await bot_factory.build(session_factory, company_name=name or site, source_url=site, pages=pages)
+                await _brand(session_factory, built["slug"], color, logo)
         else:
             async with session_factory() as s:
                 built = await bot_factory.build(s, company_name=name or site, source_url=site, pages=pages)
+                await _brand(s, built["slug"], color, logo)
                 await s.commit()
     except Exception as exc:  # noqa: BLE001 - a demo failure only holds this lead
         log.warning("lead demo build failed: %s", type(exc).__name__)
         return None
     if not await alive(built["slug"]):
         return None
+    raw = dict(lead.raw_data or {}) if isinstance(lead.raw_data, dict) else {}  # lead_facts may have cached the site
     raw["demo"] = {"slug": built["slug"], "site": site[:200]}
     lead.raw_data = raw
     return f"{SITE}{built['path']}"
+
+
+async def _brand(session: Any, slug: str, color: str | None, logo: str | None) -> None:
+    """Put the logo and colour Firecrawl found on the demo (the same fields POST /api/demo/bot stores)."""
+    if color or logo:
+        from src.services.narjis_os.demo_register import _stamp
+
+        await _stamp(session, slug, color, logo)
 
 
 def with_demo_line(text: str, url: str) -> str:
