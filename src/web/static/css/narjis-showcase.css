@@ -1,0 +1,80 @@
+/* Per-client demo page: the live layout on top of the site's demo system (demo.css).
+   --brand / --brand-ink are set per client and only colour the client's own WhatsApp phone. */
+.dm-eyebrow{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.85rem;margin:0 0 12px}
+.dm-eyebrow b{color:var(--ink);font-weight:500}
+.dm-eyebrow .nd-av{width:30px;height:30px;font-size:.82rem;background:var(--brand);color:var(--brand-ink);position:relative}
+.nd-av .dm-logo{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain}
+.nd-av.has-logo{background:#fff}
+.nd-av.has-logo .ini{visibility:hidden}
+.dm-services{margin-top:12px}
+.dm-services .nd-sub{margin-inline-end:2px}
+.nd-tabs[hidden]{display:none}
+.dm-ph{font-size:1.05rem;font-weight:500;margin:26px 0 12px}
+body.js .dm-ph{display:none}
+.dm-live{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.dm-live{grid-template-columns:minmax(0,1fr)}}
+.dm-lbl{font-size:.8rem;color:var(--muted);margin-bottom:8px;text-align:center}
+.dm-lbl b{color:var(--ink);font-weight:500}
+.dm-side .dm-lbl{text-align:start}
+.dm-phone{max-width:400px;width:100%;margin:0 auto;background:#111;border-radius:32px;padding:10px;box-shadow:0 24px 60px rgba(17,17,17,.16)}
+.dm-scr{background:#efeae2;border-radius:24px;overflow:hidden;display:flex;flex-direction:column;height:600px}
+.dm-wh{background:var(--brand);color:var(--brand-ink);display:flex;align-items:center;gap:10px;padding:11px 12px}
+.dm-wh b{font-weight:500;font-size:.92rem;line-height:1.25;display:block}
+.dm-wh small{opacity:.82;font-size:.72rem;display:block}
+.dm-wh .nd-av{background:#fff;color:var(--brand);width:36px;height:36px;position:relative}
+.dm-scr .nd-log{background:transparent;max-height:none;min-height:0;flex:1;padding:12px 10px}
+.dm-scr .nd-msg{border-radius:10px;box-shadow:0 1px 1px rgba(0,0,0,.08);font-size:.88rem;max-width:86%}
+.dm-scr .nd-msg.in{background:#fff;border:0}
+.dm-scr .nd-msg.out{background:#d9fdd3;color:#111}
+.dm-day{align-self:center;background:#fff;color:var(--muted);border-radius:8px;padding:2px 10px;font-size:.7rem;box-shadow:0 1px 1px rgba(0,0,0,.06)}
+.dm-scr .nd-chips{background:transparent;padding:6px 10px 0}
+.dm-scr .nd-chip{font-size:.75rem;padding:4px 10px;text-align:start;line-height:1.5}
+.dm-scr .nd-form{background:#f0f0f0;border:0;padding:8px}
+.dm-scr .nd-form input{border:0;padding:9px 14px}
+.nd .dm-scr .nd-form button{background:var(--brand);color:var(--brand-ink);padding:0 16px}
+.dm-side{display:flex;flex-direction:column;gap:14px}
+.dm-head{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+.dm-head h2{margin:0}
+.dm-inbox{margin-top:12px}
+.dm-inbox .nd-ev{flex-direction:column;align-items:stretch;gap:4px}
+.dm-ev-top{display:flex;align-items:center;gap:8px}
+.dm-ev-top b{font-weight:500}
+.dm-ev-top .dm-mark{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:0 0 auto}
+.dm-ev-q{margin:0;color:var(--ink)}
+.dm-ev-foot{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.75rem}
+.dm-ev-foot time{margin-inline-start:auto}
+.dm-empty{padding:14px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+.dm-fix .nd-card{border-top:3px solid var(--brand)}
+.dm-fix .dm-k{display:block;color:var(--muted);font-size:.74rem;margin-bottom:2px}
+.dm-fix .dm-pain{margin:0 0 12px;color:var(--muted);font-size:.86rem;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.dm-fix p:last-child{margin:0;font-size:.88rem}
+.dm-steps{counter-reset:s}
+.dm-steps li{display:flex;gap:12px;align-items:flex-start}
+.dm-steps li::before{counter-increment:s;content:counter(s);flex:0 0 26px;height:26px;border-radius:50%;background:var(--accent-wash);color:var(--accent-deep);display:grid;place-items:center;font-size:.8rem;font-weight:500}
+.dm-steps b{display:block;font-weight:500}
+.dm-real li{padding-inline-start:16px;position:relative}
+.dm-real li::before{content:"";position:absolute;inset-inline-start:0;top:.7em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.dm-plans tr.dm-featured td{background:var(--accent-wash)}
+.dm-plans td:nth-child(2){font-variant-numeric:tabular-nums;white-space:nowrap}
+.dm-cta{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:22px}
+.dm-cta h2{font-weight:300;font-size:1.4rem;margin:0 0 4px}
+.dm-cta p{margin:0}
+.dm-mt{margin-top:14px}
+@media(max-width:560px){.dm-scr{height:560px}.dm-cta h2{font-size:1.2rem}}
+@media print{.nd-top{position:static}.nd-tabs,.nd-form,.nd-chips{display:none!important}.nd-panel[hidden]{display:block!important}}
+/* The client's own photo (from their site) beside the headline, shown only once it really loaded. */
+.dm-hero{display:grid;gap:22px;align-items:center}
+.dm-hero.has-photo{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:900px){.dm-hero.has-photo{grid-template-columns:minmax(0,1fr)}}
+.dm-visual{display:none;margin:0;position:relative;border-radius:20px;overflow:hidden;aspect-ratio:1200/630;background:#e9e6df;border:1px solid var(--line);box-shadow:0 24px 60px rgba(17,17,17,.14)}
+.dm-hero.has-photo .dm-visual{display:block}
+.dm-visual img{width:100%;height:100%;object-fit:cover;display:block}
+/* "Your numbers": the client moves two sliders; nothing is claimed beyond their own inputs. */
+.dm-calc[hidden]{display:none}
+.dm-calc label{display:flex;justify-content:space-between;font-size:.82rem;color:var(--muted);margin:10px 0 4px}
+.dm-calc label output{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+.dm-calc input[type=range]{width:100%;accent-color:var(--accent)}
+.dm-calc .nd-kpi b{font-size:1.5rem}
+/* Phones: the sticky bar stays one line (brand + a truncated badge). */
+@media(max-width:560px){.nd-top-in{flex-wrap:nowrap}.nd-top .nd-home{display:none}.nd-brand{flex:0 0 auto}
+.nd-flag{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.7rem}.nd-flag i{display:none}}

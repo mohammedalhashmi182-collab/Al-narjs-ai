@@ -1,0 +1,125 @@
+{#- One prospect's checked demo (Al-Qareen's approved layout). Noindex. Copy is plain text from
+    demo_showcase.parse; prices come from the catalog. The engine writes with textContent only. -#}
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ s.dir }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F5F4F0">
+<title>{{ s.title }}</title>
+<link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="/static/demos/demo.css?v=20261211">
+<link rel="stylesheet" href="/static/css/narjis-showcase.css?v=20261211">
+<style>:root{--brand:{{ brand.colour }};--brand-ink:{{ brand.ink }}}</style>
+</head>
+<body class="nd">
+{%- macro avatar() -%}
+<span class="nd-av"><span class="ini">{{ initial }}</span>{% if brand.logo_url %}<img class="dm-logo" src="{{ brand.logo_url }}" alt="" hidden referrerpolicy="no-referrer">{% endif %}</span>
+{%- endmacro %}
+<header class="nd-top"><div class="nd-top-in">
+  <a class="nd-brand" href="/{{ lang }}/home"><img src="/static/brand/approved-2026-11-27/mark.svg?v=20261204" alt="" width="34" height="34"><span><b>{{ s.brand }}</b><small>{{ s.brand_small }}</small></span></a>
+  <span class="nd-flag"><i></i>{{ s.flag }}</span>
+  <a class="nd-home" href="/{{ lang }}/home">alnarjisai.com</a>
+</div></header>
+<div class="nd-wrap">
+<section class="nd-hero dm-hero" id="hero">
+  <div>
+    <div class="dm-eyebrow">{{ avatar() }}<span><b>{{ name }}</b>{% if show.sector %} · {{ show.sector }}{% endif %}</span></div>
+    <h1>{{ show.headline }}</h1>
+    <p>{{ s.intro }}</p>
+    {% if show.services %}<div class="nd-row dm-services"><span class="nd-sub">{{ s.covers }}</span>{% for item in show.services %}<span class="nd-pill">{{ item }}</span>{% endfor %}</div>{% endif %}
+  </div>
+  {% if brand.image_url %}<figure class="dm-visual"><img class="dm-photo" src="{{ brand.image_url }}" alt="{{ name }}" hidden referrerpolicy="no-referrer"></figure>{% endif %}
+</section>
+<div class="nd-note" role="note"><b>{{ s.note_lead }}</b> {{ s.note }}</div>
+<div class="nd-tabs" role="tablist" aria-label="{{ s.tabs[0] }}" hidden>{% for key, label in tabs %}<button type="button" class="nd-tab" role="tab" data-tab="{{ key }}" aria-selected="{{ 'true' if key == 'live' else 'false' }}">{{ label }}</button>{% endfor %}</div>
+
+<section class="nd-panel" id="p-live">
+  <h2 class="dm-ph">{{ s.tabs[0] }}</h2>
+  <div class="dm-live">
+    <div>
+      <div class="dm-lbl"><b>{{ s.customer[0] }}</b><br>{{ s.customer[1] }}</div>
+      <div class="dm-phone"><div class="dm-scr">
+        <div class="dm-wh">{{ avatar() }}<div><b>{{ name }}</b><small>{{ s.wa_sub }}</small></div></div>
+        <div class="nd-log" id="logC" aria-live="polite">
+          <span class="dm-day">{{ s.today }}</span>
+          <div class="nd-msg in">{{ s.welcome }}</div>
+          {% for item in shown %}<div class="nd-msg out" data-static>{{ item.q }}</div><div class="nd-msg in" data-static>{{ item.a }}</div>{% endfor %}
+        </div>
+        <div class="nd-chips" id="chipsC">{% for q in chips %}<button type="button" class="nd-chip">{{ q }}</button>{% endfor %}</div>
+        <form class="nd-form" id="formC"><input id="inC" type="text" maxlength="200" placeholder="{{ s.placeholder }}" aria-label="{{ s.placeholder }}" autocomplete="off"><button type="submit" aria-label="{{ s.send }}">{{ s.send }}</button></form>
+      </div></div>
+    </div>
+    <div class="dm-side">
+      <div class="dm-lbl"><b>{{ s.team[0] }}</b> · {{ s.team[1] }}</div>
+      <div class="nd-card">
+        <div class="dm-head"><span class="nd-dot" aria-hidden="true"></span><h2>{{ s.inbox }}</h2></div>
+        <p class="nd-sub" style="margin:0">{{ s.inbox_sub }}</p>
+        <ul class="nd-list nd-feed dm-inbox" id="inbox" aria-live="polite">
+          {%- set handed = shown | selectattr('handoff') | list -%}
+          {% for item in handed %}<li class="nd-ev" data-static><div class="dm-ev-top"><span class="dm-mark"></span><b>{{ data.t.newRequest }} · {{ item.topic }}</b></div><p class="dm-ev-q">{{ item.q }}</p><div class="dm-ev-foot"><span class="nd-pill warn">{{ data.t.waiting }}</span><span>{{ data.t.fromWa }}</span></div></li>{% else %}<li class="nd-sub dm-empty">{{ data.t.inboxEmpty }}</li>{% endfor %}
+        </ul>
+      </div>
+      <div class="nd-card">
+        <h2>{{ s.session }}</h2>
+        <div class="nd-grid nd-g3 keep2">{% for key, label in mini %}<div class="nd-kpi"><small>{{ label }}</small><b id="{{ key }}">0</b></div>{% endfor %}</div>
+      </div>
+      <div class="nd-card dm-calc" id="calc" hidden>
+        <h2>{{ s.calc }}</h2>
+        <p class="nd-sub" style="margin:0">{{ s.calc_sub }}</p>
+        <label for="cDaily">{{ s.calc_daily }}<output id="cDailyV"></output></label>
+        <input id="cDaily" type="range" min="5" max="400" step="5" value="40">
+        <label for="cLate">{{ s.calc_late }}<output id="cLateV"></output></label>
+        <input id="cLate" type="range" min="0" max="80" step="5" value="35">
+        <div class="nd-grid nd-g2 keep2" style="margin-top:12px">{% for key, label in calc_out %}<div class="nd-kpi"><small>{{ label }}</small><b id="{{ key }}">—</b></div>{% endfor %}</div>
+        <p class="nd-sub" style="margin:10px 0 0">{{ s.calc_note }}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="nd-panel" id="p-logs">
+  <h2 class="dm-ph">{{ s.tabs[1] }}</h2>
+  <div class="nd-grid nd-g4 keep2" style="margin-bottom:14px">{% for key, label in kpis %}<div class="nd-kpi"><small>{{ label }}</small><b id="{{ key }}">{{ '—' if key == 'kT' else '0' }}</b></div>{% endfor %}</div>
+  <div class="nd-split">
+    <div class="nd-card"><h2>{{ s.log }}</h2><div class="nd-table-wrap"><table class="nd-table"><thead><tr>{% for label in s.log_cols %}<th>{{ label }}</th>{% endfor %}</tr></thead><tbody id="lg">{% for item in shown %}<tr data-static><td>·</td><td>{{ item.q }}</td><td>{{ item.topic }}</td><td><span class="nd-pill {{ 'warn' if item.handoff else 'ok' }}">{{ data.t.resTeam if item.handoff else data.t.resOk }}</span></td></tr>{% endfor %}</tbody></table></div></div>
+    <div class="nd-card"><h2>{{ s.open }}</h2><p class="nd-sub">{{ s.open_sub }}</p><ul class="nd-list" id="un"><li class="nd-sub dm-empty">{{ data.t.none }}</li></ul></div>
+  </div>
+</section>
+
+<section class="nd-panel" id="p-how">
+  <h2 class="dm-ph">{{ s.tabs[2] }}</h2>
+  <div class="nd-card" style="box-shadow:none;background:transparent;border:0;padding:0">
+    <h2>{{ s.fix }}</h2>
+    <div class="nd-grid nd-g3 dm-fix">{% for problem, fix in fixes %}<div class="nd-card"><span class="dm-k">{{ s.pain }}</span><p class="dm-pain">{{ problem }}</p><span class="dm-k">{{ s.with }}</span><h3>{{ fix.title }}</h3><p>{{ fix.text }}</p></div>{% endfor %}</div>
+  </div>
+  <div class="nd-grid nd-g2 dm-mt">
+    <div class="nd-card"><h2>{{ s.real }}</h2><ul class="nd-list nd-sub dm-real">{% for item in s.real_items %}<li>{{ item }}</li>{% endfor %}</ul></div>
+    <div class="nd-card"><h2>{{ s.steps }}</h2><ol class="nd-list dm-steps">{% for title, body in s.step_items %}<li><span><b>{{ title }}</b><span class="nd-sub">{{ body }}</span></span></li>{% endfor %}</ol></div>
+  </div>
+  <div class="nd-card dm-mt dm-plans" id="plans">
+    <h2>{{ s.plans }}</h2>
+    <div class="nd-table-wrap"><table class="nd-table"><thead><tr>{% for label in s.plan_cols %}<th>{{ label }}</th>{% endfor %}</tr></thead><tbody>{% for plan in plans %}<tr{% if plan.featured %} class="dm-featured"{% endif %}><td><b>{{ plan.name }}</b></td><td>{{ plan.price }}</td><td>{{ plan.includes }}</td></tr>{% endfor %}</tbody></table></div>
+    <p class="nd-sub" style="margin:8px 0 0">{{ s.plans_note }} <a href="/{{ lang }}/pricing">{{ s.plans_link }}</a>.</p>
+  </div>
+</section>
+
+<section class="nd-card dm-cta" id="cta">
+  <div><h2>{{ s.cta }}</h2><p class="nd-sub">{{ s.cta_sub }}</p></div>
+  <div class="nd-row">
+    <a class="nd-btn" href="/{{ lang }}/voice">{{ s.cta_voice }}</a>
+    <a class="nd-btn-alt" href="/{{ lang }}/pricing">{{ s.cta_plans }}</a>
+  </div>
+</section>
+
+<footer class="nd-foot"><span>{{ s.foot }}</span><span>{{ s.brand }} · <a href="/{{ lang }}/home">alnarjisai.com</a> · <a href="/{{ lang }}/voice">{{ s.voice }}</a> · <a href="mailto:AlNarjisai@gmail.com">{{ s.email }}</a></span></footer>
+</div>
+<script type="application/json" id="nd-data">{{ data | tojson }}</script>
+<script src="/static/js/narjis-showcase.js?v=20261211" defer></script>
+</body>
+</html>

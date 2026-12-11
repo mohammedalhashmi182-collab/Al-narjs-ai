@@ -422,6 +422,15 @@ async def bot_demo_page(slug: str, request: Request):
         if project is None:
             raise HTTPException(404, "Not Found")
         demo = bot_factory.info(project)
+        showcase = bot_factory.meta_of(project).get("showcase")
+    if showcase is not None:
+        from src.services.narjis_os import demo_showcase
+
+        checked = demo_showcase.parse(showcase)  # read back through the same checks it was stored with
+        if checked:
+            return _templates().TemplateResponse(
+                request, "bot_showcase.html", demo_showcase.context(checked, slug), headers=NOINDEX,
+            )
     demo["slug"] = slug
     return _templates().TemplateResponse(request, "bot_demo.html", {"demo": demo}, headers=NOINDEX)
 
