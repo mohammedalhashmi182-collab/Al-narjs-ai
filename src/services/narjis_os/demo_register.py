@@ -4,6 +4,10 @@
 ``x-cron-secret``) and calls ``bot_factory.build``. The same company and
 source URL return the existing slug. The body, the secret, and query
 tokens are not logged. Nothing here is fetched from the network.
+
+An optional ``showcase`` carries the copy Al-Qareen's quality checker passed for this prospect;
+when it validates, ``/demo/bot/<slug>`` shows the approved demo layout (``bot_showcase.html``).
+Registering again with a showcase updates it on the same slug.
 """
 from __future__ import annotations
 
@@ -44,6 +48,7 @@ class DemoBotIn(BaseModel):
     language: str = Field(default="ar", pattern="^(ar|en)$")
     brand_color: str | None = Field(default=None, max_length=32)
     logo_url: str | None = Field(default=None, max_length=300)
+    showcase: dict | None = None
 
 
 def reset_limits() -> None:
@@ -218,6 +223,18 @@ async def _stamp(session, slug: str, color: str | None, logo: str | None) -> Non
     await session.flush()
 
 
+async def _stamp_showcase(session, slug: str, showcase: dict) -> None:
+    from src.services.narjis_os import bot_factory
+
+    project = await bot_factory.get_demo(session, slug)
+    if project is None:
+        return
+    meta = bot_factory.meta_of(project)
+    meta["showcase"] = showcase
+    project.subscription_note = json.dumps(meta, ensure_ascii=False)
+    await session.flush()
+
+
 def _ok(slug: str) -> JSONResponse:
     from src.services.narjis_os import bot_factory
 
@@ -237,11 +254,21 @@ async def register(request: Request, session_factory) -> JSONResponse:
     url = _require_url(body.source_url, "bad_url")
     color = _color(body.brand_color)
     logo = _require_url(body.logo_url, "bad_logo") if body.logo_url and body.logo_url.strip() else None
+    showcase = None
+    if body.showcase is not None:
+        from src.services.narjis_os import demo_showcase
+
+        showcase = demo_showcase.parse(body.showcase)
+        if showcase is None:
+            raise HTTPException(422, "bad_showcase")
     lock = await _lock_for(f"{_source_key(url)}|{_company_key(name)}")
     async with lock:
         async with session_factory() as session:
             found = await _existing(session, source_url=url, company_name=name)
             if found:
+                if showcase:
+                    await _stamp_showcase(session, found, showcase)
+                    await session.commit()
                 return _ok(found)
             _limit_build()
             from src.services.narjis_os import bot_factory
@@ -264,5 +291,7 @@ async def register(request: Request, session_factory) -> JSONResponse:
                 raise HTTPException(422, "invalid_input") from None
             if color or logo:
                 await _stamp(session, built["slug"], color, logo)
+            if showcase:
+                await _stamp_showcase(session, built["slug"], showcase)
             await session.commit()
             return _ok(built["slug"])
