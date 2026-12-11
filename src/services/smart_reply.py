@@ -489,6 +489,8 @@ async def approve(session: AsyncSession, draft_id: UUID, *, text: str | None = N
     if text is not None and text.strip():
         draft.final_text = text.strip()[:4000]
     await _outreach_gate_or_raise(session, draft)
+    # The owner's approval, the only stamp Composio's Gmail / Calendar actions accept (composio_client).
+    draft.meta = {**(draft.meta if isinstance(draft.meta, dict) else {}), "owner_approved_at": datetime.now(UTC).isoformat()}
     return await _send_draft(session, draft, base_url=base_url)
 
 

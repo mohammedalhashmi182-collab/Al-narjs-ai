@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
@@ -414,7 +414,8 @@ async def _demo_project(session, slug: str):
 
 
 @router.get("/demo/bot/{slug}", response_class=HTMLResponse, include_in_schema=False)
-async def bot_demo_page(slug: str, request: Request):
+async def bot_demo_page(slug: str, request: Request, background: BackgroundTasks):
+    from src.services import demo_analytics
     from src.services.narjis_os import bot_factory
 
     async with _factory(request)() as session:
@@ -423,16 +424,45 @@ async def bot_demo_page(slug: str, request: Request):
             raise HTTPException(404, "Not Found")
         demo = bot_factory.info(project)
         showcase = bot_factory.meta_of(project).get("showcase")
+    track = demo_analytics.configured()
+    counted = track and not demo_analytics.is_preview(request.headers.get("user-agent"))
     if showcase is not None:
         from src.services.narjis_os import demo_showcase
 
         checked = demo_showcase.parse(showcase)  # read back through the same checks it was stored with
         if checked:
+            if counted:
+                background.add_task(demo_analytics.capture, slug, demo_analytics.OPENED, page="showcase")
             return _templates().TemplateResponse(
-                request, "bot_showcase.html", demo_showcase.context(checked, slug), headers=NOINDEX,
+                request, "bot_showcase.html", {**demo_showcase.context(checked, slug), "track": track},
+                headers=NOINDEX,
             )
+    if counted:
+        background.add_task(demo_analytics.capture, slug, demo_analytics.OPENED, page="bot")
     demo["slug"] = slug
-    return _templates().TemplateResponse(request, "bot_demo.html", {"demo": demo}, headers=NOINDEX)
+    return _templates().TemplateResponse(request, "bot_demo.html", {"demo": demo, "track": track}, headers=NOINDEX)
+
+
+class DemoEventIn(BaseModel):
+    target: str = Field(min_length=1, max_length=40)
+
+
+@router.post("/api/demo-bot/{slug}/event", status_code=204, include_in_schema=False)
+async def bot_demo_event(slug: str, body: DemoEventIn, request: Request, background: BackgroundTasks):
+    """A click on a demo page, forwarded to PostHog with the slug and a fixed target name only."""
+    from src.services import demo_analytics
+    from src.utils.rate_limit import client_ip
+
+    done = Response(status_code=204)
+    if (not demo_analytics.configured() or body.target not in demo_analytics.TARGETS
+            or demo_analytics.is_preview(request.headers.get("user-agent"))
+            or not demo_analytics.allow(client_ip(request), slug)):
+        return done
+    async with _factory(request)() as session:
+        if await _demo_project(session, slug) is None:
+            raise HTTPException(404, "Not Found")
+    background.add_task(demo_analytics.capture, slug, demo_analytics.CLICKED, target=body.target)
+    return done
 
 
 class DemoChatIn(BaseModel):

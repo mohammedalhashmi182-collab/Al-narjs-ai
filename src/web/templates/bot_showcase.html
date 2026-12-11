@@ -121,5 +121,6 @@
 </div>
 <script type="application/json" id="nd-data">{{ data | tojson }}</script>
 <script src="/static/js/narjis-showcase.js?v=20261211" defer></script>
+{% if track %}<script src="/static/js/narjis-demo-track.js?v=20261211" data-slug="{{ slug }}" defer></script>{% endif %}
 </body>
 </html>
