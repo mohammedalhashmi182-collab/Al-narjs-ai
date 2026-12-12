@@ -2,7 +2,8 @@
 
 Strictly additive tables (created by ``create_all`` at startup; alembic 0003 mirrors them).
 Nothing in here sends anything: senders read these rows only after the owner approves
-a draft. There is no automatic sending mode.
+a draft. In ``auto`` mode (owner re-enabled 2026-12-12) drafts are delivered
+without waiting for per-message approval; opt-outs are always honored.
 """
 
 from __future__ import annotations
@@ -18,8 +19,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 from src.db.session import Base
 
 CHANNELS = ("whatsapp", "telegram", "messenger")
-# "auto" was removed: nothing reaches a person without the owner's approval.
-CHANNEL_MODES = ("off", "review")
+# Owner decision 2026-12-12: "auto" is back. The owner sets the mode per channel;
+# review remains the default and opt-out / DO_NOT_CONTACT always block sending.
+CHANNEL_MODES = ("off", "review", "auto")
 DEFAULT_CHANNEL_MODE = "review"
 
 DRAFT_STATUSES = ("pending", "sent", "rejected", "failed", "skipped")
