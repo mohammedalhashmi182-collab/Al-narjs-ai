@@ -183,27 +183,24 @@ class Settings(BaseSettings):
     # Revenue execution (maximum-revenue mode): daily operational target in SAR.
     revenue_target_sar: int = Field(default=50_000, gt=0, alias="REVENUE_TARGET")
 
-    # --- RETIRED: WhatsApp / 360dialog ------------------------------------------
-    # Telegram is the only messaging channel (docs/design-system.md). No code path
-    # reads these any more: the WhatsApp router, sender and webhook were removed.
-    # The env-var NAMES are kept in place on purpose so no deployed environment or
-    # secret store breaks, and so the change stays reversible. Removing the fields
-    # and the matching Render/dashboard variables is a separate, explicit step
-    # (CLAUDE.md rule 6 — settings env-var names and render.yaml need owner sign-off).
+    # --- WhatsApp / 360dialog (owner re-enabled 2026-12-12) ---------------------
+    # WhatsApp sending is active again by owner decision: smart_reply auto mode
+    # and the company-task outreach executor read these. Env-var NAMES are
+    # unchanged; values live only in the hosting environment (Render).
 
-    # WhatsApp Business Cloud API — retired, auto-send is gone.
+    # WhatsApp Business Cloud API — owner re-enabled 2026-12-12.
     whatsapp_token: str | None = Field(default=None, alias="WHATSAPP_TOKEN")
     whatsapp_phone_number_id: str | None = Field(default=None, alias="WHATSAPP_PHONE_ID")
 
-    # WhatsApp inbound webhook — retired; the app no longer verifies Meta signatures.
+    # WhatsApp inbound webhook — Meta signature verification.
     whatsapp_app_secret: str | None = Field(default=None, alias="WHATSAPP_APP_SECRET")
     whatsapp_webhook_verify_token: str | None = Field(default=None, alias="WHATSAPP_WEBHOOK_VERIFY_TOKEN")
 
-    # Anti-spam governance values — retired with the sender they governed.
+    # Anti-spam governance values for the WhatsApp sender (daily cap, cooldown).
     whatsapp_daily_auto_limit: int = Field(default=200, alias="WHATSAPP_DAILY_AUTO_LIMIT")
     whatsapp_lead_cooldown_hours: int = Field(default=12, alias="WHATSAPP_LEAD_COOLDOWN_HOURS")
 
-    # 360dialog gateway — retired with the Cloud-API-compatible sender it fronted.
+    # 360dialog gateway — alternative Cloud-API-compatible sender.
     dialog_api_key: str | None = Field(default=None, alias="DIALOG_API_KEY")
     dialog_base_url: str = Field(default="https://waba.360dialog.io", alias="DIALOG_BASE_URL")
     dialog_phone_id: str | None = Field(default=None, alias="DIALOG_PHONE_ID")
@@ -232,7 +229,7 @@ class Settings(BaseSettings):
     meta_graph_version: str = Field(default="v21.0", alias="META_GRAPH_VERSION")
 
     # Smart-reply automation. Channel modes live in the DB (owner console);
-    # this only seeds a channel the owner has never touched. Keep it "review".
+    # this only seeds a channel the owner has never touched (off|review|auto).
     automation_default_mode: str = Field(default="review", alias="AUTOMATION_DEFAULT_MODE")
     automation_followup_hours: str = Field(default="24,72,168", alias="AUTOMATION_FOLLOWUP_HOURS")
 

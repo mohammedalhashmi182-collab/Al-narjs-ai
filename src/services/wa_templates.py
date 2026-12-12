@@ -50,6 +50,23 @@ DEFAULT_TEMPLATES: dict[str, dict] = {
         "purpose": "payment_link", "category": "UTILITY", "language": "ar",
         "body": "مرحباً {{1}}، هذا رابط الدفع الآمن لباقة {{2}}: {{3}}",
     },
+    # Owner-approved outreach templates (drafted 2026-12-12, seeded as draft;
+    # the owner flips them to approved only after Meta approves each one).
+    # {{1}} company, {{2}} introducing company, {{3}} sector (sector template).
+    "alnarjis_demo_sector_ar": {
+        "purpose": "outreach_sector", "category": "MARKETING", "language": "ar",
+        "body": "السلام عليكم فريق {{1}}، نحن فريق النرجس AI، وتعارفنا عليكم عن طريق {{2}} وبموافقتهم. "
+                "نقدر نجهّز لكم ديمو باسم شركتكم مخصّص لقطاع {{3}}: موظف ذكاء اصطناعي يرد على عملائكم "
+                "على الواتساب فورًا ويرتّب الطلبات والمواعيد. تحبّون نجربه لايف 15 دقيقة قبل أي دفع "
+                "وبدون أي التزام؟ للايقاف ردّوا بكلمة: إيقاف",
+    },
+    "alnarjis_demo_standard_ar": {
+        "purpose": "outreach_standard", "category": "MARKETING", "language": "ar",
+        "body": "السلام عليكم فريق {{1}}، نحن فريق النرجس AI، وتعارفنا عليكم عن طريق {{2}} وبموافقتهم. "
+                "نقدر نجهّز لكم ديمو باسم شركتكم لموظف ذكاء اصطناعي يرد على عملائكم على الواتساب فورًا "
+                "ويرتّب الطلبات والمواعيد. تحبّون نجربه لايف 15 دقيقة قبل أي دفع وبدون أي التزام؟ "
+                "للايقاف ردّوا بكلمة: إيقاف",
+    },
     "weekly_report_ar": {
         "purpose": "weekly_report", "category": "UTILITY", "language": "ar",
         "body": "مرحباً {{1}}، تقريرك الأسبوعي من النرجس للذكاء الاصطناعي جاهز: {{2}} محادثة هذا الأسبوع. "
