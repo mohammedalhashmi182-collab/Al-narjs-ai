@@ -1,7 +1,7 @@
 """Owner console for customer automation + the public Messenger webhook.
 
 Owner API (cookie-authenticated, ``/api/owner/automation/*``):
-  channels   GET / PUT {mode: off|review}   (no automatic sending: approval is always required)
+  channels   GET / PUT {mode: off|review|auto}   (auto re-enabled by owner 2026-12-12)
   drafts     GET ?status=pending ; POST {id}/approve {text?} ; {id}/edit {text} ; {id}/reject {reason?}
   pipeline   GET ; POST {lead_id}/stage {stage} ; POST {lead_id}/payment-link {plan_key, billing_period}
   social     GET ; POST generate-week
