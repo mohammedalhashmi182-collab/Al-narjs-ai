@@ -69,7 +69,8 @@
 <section class="sec" style="padding-bottom:0"><div class="wrap"><h1 style="text-align:center">{% if ar %}الباقات والأسعار{% else %}Plans and pricing{% endif %}</h1></div></section>
 {% include "partials/_pricing_section.html" %}
 <section class="sec" style="padding-top:0"><div class="wrap">
-    <p class="addon-note">{% if ar %}الأسعار شهرية ونهائية بالريال السعودي. لا نعد هنا بنتيجة استرداد. أسئلة الاسترداد تُراجع عبر البريد AlNarjisai@gmail.com — راجع <a href="/refund-policy">سياسة الاسترداد</a> و<a href="/terms">الشروط</a>.{% else %}Prices are the final monthly amount in SAR. We do not promise a refund outcome here. Refund questions are reviewed by email at AlNarjisai@gmail.com — see the <a href="/refund-policy">refund policy</a> and <a href="/terms">terms</a>.{% endif %}</p>
+    <p style="text-align:center;margin:0 0 24px"><a class="btn btn-primary" href="/{{ 'ar' if ar else 'en' }}/home#free-demo">{% if ar %}اطلب عرضك التجريبي المجاني{% else %}Request your free demo{% endif %}</a></p>
+    <p class="addon-note">{% if ar %}الأسعار شهرية ونهائية بالريال السعودي، والإلغاء في أي وقت قبل التجديد. تفاصيل الاسترداد في <a href="/refund-policy">سياسة الاسترداد</a> و<a href="/terms">الشروط</a>، وأي سؤال راسلنا على <a href="mailto:AlNarjisai@gmail.com" dir="ltr" style="unicode-bidi:isolate">AlNarjisai@gmail.com</a>.{% else %}Prices are final monthly amounts in SAR, and you can cancel any time before renewal. Refund details are in the <a href="/refund-policy">refund policy</a> and <a href="/terms">terms</a>; for any question, email us at <a href="mailto:AlNarjisai@gmail.com">AlNarjisai@gmail.com</a>.{% endif %}</p>
 </div></section>
 </main>
 <footer class="v2-footer">
