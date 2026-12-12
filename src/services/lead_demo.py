@@ -1,8 +1,8 @@
 """A personalized demo bot for each outreach lead (owner requirement, asked 4 Dec 2026).
 
-Every outreach email to a business gets a link to a demo bot on alnarjisai.com (/demo/bot/<slug>) that is built
-from that business's own public pages. The demo is only used when its page really answers (HTTP 200), and the
-send path holds any message that has no working personalized demo link.
+Every outreach message to a business gets a link to a demo bot on alnarjisai.com (/demo/bot/<slug>).
+Owner rule 2026-12-12: a demo tailored to the client's sector; when the sector is unknown or the
+business has no site/facts, the standard demo is built instead of holding the send.
 """
 from __future__ import annotations
 
@@ -66,6 +66,31 @@ async def demo_alive(slug: str) -> bool:
         return False
 
 
+_SECTOR_AR = {
+    "restaurant_food": "المطاعم والوجبات", "services": "الخدمات", "retail": "التجزئة",
+    "professional_services": "الخدمات المهنية", "healthcare": "الرعاية الصحية",
+    "ecommerce": "التجارة الإلكترونية", "real_estate": "العقارات",
+}
+
+
+def _sector_facts(name: str, segment: str) -> str:
+    """Demo source text when a lead has no site/facts: sector-tailored when the
+    sector is known, the standard demo otherwise (owner rule 2026-12-12)."""
+    who = name or "المنشأة"
+    sector_ar = _SECTOR_AR.get(segment)
+    if sector_ar:
+        return (
+            f"{who} منشأة تعمل في قطاع {sector_ar}. موظف النرجس AI يرد على عملائها على الواتساب فورًا، "
+            f"يجيب عن الأسئلة الشائعة في قطاع {sector_ar}، يرتّب الطلبات والمواعيد، ويتابع العملاء "
+            "المهتمين حتى إتمام الطلب أو الحجز، على مدار الساعة."
+        )
+    return (
+        f"{who} منشأة تستقبل عملاءها على الواتساب. موظف النرجس AI يرد عليهم فورًا، يجيب عن الأسئلة "
+        "الشائعة، يرتّب الطلبات والمواعيد، ويتابع العملاء المهتمين حتى إتمام الطلب أو الحجز، "
+        "على مدار الساعة."
+    )
+
+
 async def ensure_demo(session_factory: Any, lead: Any, *, crawl=None, alive=None) -> Optional[str]:
     """Return the working demo URL for this lead, building it once from the lead's own site. None if impossible."""
     from src.services.narjis_os import bot_factory, crawler
@@ -79,9 +104,12 @@ async def ensure_demo(session_factory: Any, lead: Any, *, crawl=None, alive=None
         return f"{SITE}/demo/bot/{saved['slug']}"
     site = lead_site(lead)
     facts = lead_facts(lead)
-    if not site and not facts:
-        return None
     name = clean_company_name(getattr(lead, "company_name", "") or "")["name"] or (getattr(lead, "company_name", "") or "")
+    segment = (getattr(lead, "segment", "") or "unknown").strip().lower()
+    if not site and not facts:
+        # Sector demo when the sector is known, standard demo otherwise
+        # (owner rule 2026-12-12): never hold the send for a missing site.
+        facts = _sector_facts(name, segment)
     try:
         pages = []
         if site:
@@ -89,12 +117,11 @@ async def ensure_demo(session_factory: Any, lead: Any, *, crawl=None, alive=None
                 pages = await crawl(site, max_pages=4)
             except Exception:  # noqa: BLE001 - fall back to the listing facts
                 pages = []
-        if not pages and facts:
+        if not pages:
             from src.services.narjis_os.crawler import Page
 
-            pages = [Page(url=site or "listing", title=name or "listing", text=facts)]
-        if not pages:
-            return None
+            pages = [Page(url=site or "listing", title=name or "listing",
+                          text=facts or _sector_facts(name, segment))]
         if hasattr(session_factory, "execute"):  # an open session: build inside a savepoint, the caller commits
             async with session_factory.begin_nested():
                 built = await bot_factory.build(session_factory, company_name=name or site, source_url=site, pages=pages)
@@ -107,7 +134,9 @@ async def ensure_demo(session_factory: Any, lead: Any, *, crawl=None, alive=None
         return None
     if not await alive(built["slug"]):
         return None
-    raw["demo"] = {"slug": built["slug"], "site": site[:200]}
+    raw["demo"] = {"slug": built["slug"], "site": site[:200],
+                   "kind": "site" if site else ("sector" if segment not in ("", "unknown") else "standard"),
+                   "segment": segment}
     lead.raw_data = raw
     return f"{SITE}{built['path']}"
 
