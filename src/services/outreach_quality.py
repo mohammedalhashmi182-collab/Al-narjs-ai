@@ -16,8 +16,8 @@ Three layers, all free:
    number, link or new claim. With no model configured the rules alone decide.
 
 ``gate`` combines them. ``repair_pending`` re-checks and regenerates the drafts already waiting
-in the panel, and moves cold leads off WhatsApp (owner rule: no WhatsApp to people who did not
-ask for contact). Nothing is ever deleted: a draft that cannot be fixed is rejected with a
+in the panel, and moves cold leads off WhatsApp (WhatsApp only for leads who asked or are on
+the owner-approved introduced list, owner override 2026-12-12). Nothing is ever deleted: a draft that cannot be fixed is rejected with a
 reason, and the lead stays.
 """
 from __future__ import annotations
@@ -247,23 +247,57 @@ def lead_requested_contact(lead: Any) -> bool:
     return bool(v("buying_signal"))
 
 
+# Owner override 2026-12-12: Karim lifted his 2026-12-06 "no WhatsApp to
+# anyone who did not request contact" rule for the introduced/consented list
+# (his friend's company customers, whose owner agreed Alnarjis may contact
+# them). A lead counts as introduced when it carries an explicit consent flag
+# in raw_data, or its source is one of the introduced-list sources below.
+# Opt-out / DO_NOT_CONTACT remain absolute and are checked first.
+INTRODUCED_SOURCES = frozenset({"excel_import", "friend_company", "introduced", "consented_list"})
+_CONSENT_KEYS = ("whatsapp_consent", "consented", "introduced", "friend_company_customer")
+
+
+def lead_introduced(lead: Any) -> bool:
+    """True for leads on the owner-approved introduced/consented list."""
+    def v(k, d=None):
+        return lead.get(k, d) if isinstance(lead, dict) else getattr(lead, k, d)
+
+    raw = v("raw_data") or {}
+    if isinstance(raw, dict) and any(raw.get(k) for k in _CONSENT_KEYS):
+        return True
+    return (v("source") or "") in INTRODUCED_SOURCES
+
+
+def whatsapp_allowed(lead: Any) -> bool:
+    """WhatsApp may be used: lead asked, or is on the introduced list.
+
+    Opt-out / DO_NOT_CONTACT always win, whatever the source."""
+    def v(k, d=None):
+        return lead.get(k, d) if isinstance(lead, dict) else getattr(lead, k, d)
+
+    if v("opt_out") or (v("lead_status") or "") == "DO_NOT_CONTACT":
+        return False
+    return lead_requested_contact(lead) or lead_introduced(lead)
+
+
 def pick_channel(lead: Any) -> Optional[str]:
-    """Free, allowed channel for this lead. Cold leads: email only. WhatsApp only if they asked."""
+    """Allowed channel for this lead. WhatsApp if they asked or are on the
+    owner-approved introduced list (2026-12-12); otherwise email only."""
     def v(k, d=None):
         return lead.get(k, d) if isinstance(lead, dict) else getattr(lead, k, d)
 
     from src.services.lead_normalize import is_valid_email, normalize_email
 
     email = normalize_email(v("email"))
-    if lead_requested_contact(lead):
+    if whatsapp_allowed(lead):
         return "whatsapp"
     if email and is_valid_email(email):
         return "email"
     return None
 
 
-COLD_WHATSAPP_REASON_AR = ("هذا العميل ما طلب التواصل معنا، وقاعدتك: لا واتساب لمن لم يطلب. "
-                           "القناة المسموحة له البريد أو نموذج التواصل فقط.")
+COLD_WHATSAPP_REASON_AR = ("هذا العميل ما طلب التواصل معنا ومو من القائمة المُعرَّفة بموافقة صاحبها، "
+                           "فالقناة المسموحة له البريد أو نموذج التواصل فقط.")
 
 
 # --------------------------------------------------------------------------- LLM proofread
@@ -370,7 +404,7 @@ async def repair_pending(session_factory: Any, provider: Any = None, *, limit: i
             edited = bool((d.final_text or "").strip())
             channel = d.channel
             # 1) cold lead on WhatsApp -> email if it has one, otherwise set aside (not deleted)
-            if lead is not None and channel == "whatsapp" and not lead_requested_contact(lead):
+            if lead is not None and channel == "whatsapp" and not whatsapp_allowed(lead):
                 target = pick_channel(lead)
                 if target == "email":
                     from src.services.lead_normalize import normalize_email
