@@ -52,20 +52,21 @@ DEFAULT_TEMPLATES: dict[str, dict] = {
     },
     # Owner-approved outreach templates (drafted 2026-12-12, seeded as draft;
     # the owner flips them to approved only after Meta approves each one).
-    # {{1}} company, {{2}} introducing company, {{3}} sector (sector template).
+    # {{1}} company, {{2}} introducing company; sector template: {{3}} sector,
+    # {{4}} demo_url. Standard template: {{3}} demo_url.
     "alnarjis_demo_sector_ar": {
         "purpose": "outreach_sector", "category": "MARKETING", "language": "ar",
         "body": "السلام عليكم فريق {{1}}، نحن فريق النرجس AI، وتعارفنا عليكم عن طريق {{2}} وبموافقتهم. "
-                "نقدر نجهّز لكم ديمو باسم شركتكم مخصّص لقطاع {{3}}: موظف ذكاء اصطناعي يرد على عملائكم "
-                "على الواتساب فورًا ويرتّب الطلبات والمواعيد. تحبّون نجربه لايف 15 دقيقة قبل أي دفع "
-                "وبدون أي التزام؟ للايقاف ردّوا بكلمة: إيقاف",
+                "جهّزنا لكم ديمو باسم شركتكم مخصّص لقطاع {{3}}، جرّبوه من هنا: {{4}} وهو موظف ذكاء "
+                "اصطناعي يرد على عملائكم على الواتساب فورًا ويرتّب الطلبات والمواعيد. تحبّون نجربه "
+                "لايف 15 دقيقة قبل أي دفع وبدون أي التزام؟ للايقاف ردّوا بكلمة: إيقاف",
     },
     "alnarjis_demo_standard_ar": {
         "purpose": "outreach_standard", "category": "MARKETING", "language": "ar",
         "body": "السلام عليكم فريق {{1}}، نحن فريق النرجس AI، وتعارفنا عليكم عن طريق {{2}} وبموافقتهم. "
-                "نقدر نجهّز لكم ديمو باسم شركتكم لموظف ذكاء اصطناعي يرد على عملائكم على الواتساب فورًا "
-                "ويرتّب الطلبات والمواعيد. تحبّون نجربه لايف 15 دقيقة قبل أي دفع وبدون أي التزام؟ "
-                "للايقاف ردّوا بكلمة: إيقاف",
+                "جهّزنا لكم ديمو باسم شركتكم، جرّبوه من هنا: {{3}} وهو موظف ذكاء اصطناعي يرد على "
+                "عملائكم على الواتساب فورًا ويرتّب الطلبات والمواعيد. تحبّون نجربه لايف 15 دقيقة قبل "
+                "أي دفع وبدون أي التزام؟ للايقاف ردّوا بكلمة: إيقاف",
     },
     "weekly_report_ar": {
         "purpose": "weekly_report", "category": "UTILITY", "language": "ar",
@@ -83,14 +84,23 @@ def param_count(body: str) -> int:
 
 
 async def seed_defaults(session: AsyncSession) -> int:
-    """Insert missing default templates as ``draft``. Never overwrites an existing status."""
+    """Insert missing default templates as ``draft``.
+
+    Rows still ``draft`` get their body/param_count refreshed from the defaults
+    (so wording/parameter fixes reach Meta submission); an ``approved`` row —
+    or any other status — is never touched.
+    """
     added = 0
     for name, d in DEFAULT_TEMPLATES.items():
-        if await session.get(WhatsAppTemplate, name) is None:
+        row = await session.get(WhatsAppTemplate, name)
+        if row is None:
             session.add(WhatsAppTemplate(name=name, language=d["language"], category=d["category"],
                                          purpose=d["purpose"], body=d["body"],
                                          param_count=param_count(d["body"]), status="draft"))
             added += 1
+        elif row.status == "draft":
+            row.body = d["body"]
+            row.param_count = param_count(d["body"])
     await session.flush()
     return added
 
@@ -209,25 +219,33 @@ async def _fallback(session: AsyncSession, *, phone: Any, text: str, lead_id: An
 async def send_business_initiated(
     session: AsyncSession, *, phone: Any, purpose: str, text: str,
     params: list[str] | None = None, lead_id: Any = None, now: datetime | None = None,
+    record_fallback: bool = True,
 ) -> dict:
-    """Deliver a business-initiated WhatsApp message by the right path (see module doc)."""
+    """Deliver a business-initiated WhatsApp message by the right path (see module doc).
+
+    With ``record_fallback=False`` a failure creates no manual-fallback row and
+    no owner alert (batch callers record/report failures themselves).
+    """
     from src.services import whatsapp_sender
+
+    async def fallback(reason: str) -> dict:
+        if not record_fallback:
+            return {"ok": False, "path": "fallback", "reason": reason, "recorded": False}
+        return await _fallback(session, phone=phone, text=text, lead_id=lead_id,
+                               purpose=purpose, reason=reason)
 
     if not _digits(phone):
         return {"ok": False, "path": "none", "reason": "no phone"}
     if not whatsapp_sender.is_enabled():
-        return await _fallback(session, phone=phone, text=text, lead_id=lead_id, purpose=purpose,
-                               reason="WhatsApp Cloud API not configured")
+        return await fallback("WhatsApp Cloud API not configured")
     if await within_window(session, phone, now):
         res = await whatsapp_sender.send_now(session, lead_id=lead_id, phone=phone, text=text)
         if res.get("ok") or res.get("status") == "sent":
             return {"ok": True, "path": "session_text"}
-        return await _fallback(session, phone=phone, text=text, lead_id=lead_id, purpose=purpose,
-                               reason=f"text send failed ({res.get('error_code') or 'error'})")
+        return await fallback(f"text send failed ({res.get('error_code') or 'error'})")
     tpl = await approved_for(session, purpose)
     if tpl is None:
-        return await _fallback(session, phone=phone, text=text, lead_id=lead_id, purpose=purpose,
-                               reason=f"outside 24h window and no approved template for {purpose}")
+        return await fallback(f"outside 24h window and no approved template for {purpose}")
     params = params or []
     res = await _post_template(build_template_payload(str(phone), tpl, params))
     now_ = datetime.now(UTC)
@@ -243,8 +261,7 @@ async def send_business_initiated(
     await session.flush()
     if res.get("ok"):
         return {"ok": True, "path": "template", "template": tpl.name}
-    return await _fallback(session, phone=phone, text=text, lead_id=lead_id, purpose=purpose,
-                           reason=f"template {tpl.name} send failed ({res.get('error_code') or 'error'})")
+    return await fallback(f"template {tpl.name} send failed ({res.get('error_code') or 'error'})")
 
 
 def params_from_text(purpose: str, text: str) -> list[str]:

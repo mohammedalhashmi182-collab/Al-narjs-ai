@@ -50,8 +50,8 @@ def mail(monkeypatch):
     return calls
 
 
-def test_auto_mode_is_removed():
-    assert CHANNEL_MODES == ("off", "review")
+def test_auto_mode_is_available():
+    assert CHANNEL_MODES == ("off", "review", "auto")
 
 
 async def test_outbox_api_is_owner_only(maker):
@@ -167,4 +167,9 @@ def test_no_payment_banner_or_auto_option_in_owner_files():
                 "src/web/static/js/narjis-owner-studio.js"):
         text = (ROOT / rel).read_text(encoding="utf-8")
         assert BANNER not in text
+    # Auto is an owner choice on the automation page only, never in the studio.
+    for rel in ("src/web/templates/owner_studio.html", "src/web/static/js/narjis-owner-studio.js"):
+        text = (ROOT / rel).read_text(encoding="utf-8")
         assert '"auto"' not in text and "value=\"auto\"" not in text
+    automation = (ROOT / "src/web/templates/owner_automation.html").read_text(encoding="utf-8")
+    assert 'auto: "تلقائي"' in automation

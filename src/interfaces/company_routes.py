@@ -181,7 +181,15 @@ async def create_task(request: Request, body: TaskCreate):
 
 @router.post("/api/tasks/run", dependencies=[Depends(require_owner)])
 async def run_queued_company_tasks(request: Request):
-    """Drain queued company tasks. Does not send outreach or change lead status."""
+    """Drain queued company tasks.
+
+    Qualification is count/draft only. Outreach sends only for an explicit
+    ``evidence.handler == "send_outreach_batch"`` task owned by
+    ``sales_closer`` carrying ``evidence.campaign_id`` and
+    ``evidence.owner_approved is True``, and only when governance authorizes
+    ``external`` for that agent; otherwise the task escalates and nothing
+    sends. Seed that policy deliberately via POST /api/governance/policies.
+    """
     from src.services.company_task_runner import run_queued_tasks
 
     brain = request.app.state.company_brain

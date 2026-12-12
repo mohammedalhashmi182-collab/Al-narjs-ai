@@ -34,6 +34,8 @@ _KEYWORDS: dict[str, list[str]] = {
         "بطلوا", "كفاية رسائل", "لا تزعجوني", "لست مهتم بالرسائل", "unsubscribe",
         "opt out", "opt-out", "stop messaging", "don't message", "لا اريد رسائل",
         "ابلغوا عن", "ارفعوني من القائمة", "ما ابي رسايل", "منعني",
+        "لا تراسلني", "لا تراسلوني", "ايقاف الرسائل", "وقف الرسائل",
+        "الغاء الاشتراك", "الغاء الرسائل", "do not contact",
     ],
     "READY_TO_BUY": [
         "ابغى", "ابغا", "ابي", "أبي", "اريد", "أريد", "عايز", "بدنا",
@@ -77,6 +79,12 @@ _KEYWORDS: dict[str, list[str]] = {
         "good", "يعطيك العافية", "تابعوا", "كملوا", "استمروا", "بس عندي سؤال",
     ],
 }
+
+# Bare opt-out words (normalized forms): as a standalone token they always mean
+# opt-out ("لو سمحت إيقاف", "please stop"). "الغاء" only counts when it is the
+# whole message, so "إلغاء الطلب" (cancel the order) is not an opt-out.
+_OPT_OUT_TOKENS = {"ايقاف", "وقف", "stop", "unsubscribe"}
+_OPT_OUT_EXACT = _OPT_OUT_TOKENS | {"الغاء"}
 
 # Intent matching priority — OPT_OUT wins over everything else.
 _INTENT_ORDER = (
@@ -127,12 +135,14 @@ def classify_intent(text: str) -> tuple[str, Optional[str]]:
     text = _norm(str(text or "") or "")
     if not text:
         return "UNKNOWN", None
+    if text in _OPT_OUT_EXACT or any(tok in _OPT_OUT_TOKENS for tok in text.split()):
+        return "OPT_OUT", detect_objection(text)
 
     for intent in _INTENT_ORDER:
         if intent == "UNKNOWN":
             return "UNKNOWN", detect_objection(text)
         for kw in _KEYWORDS.get(intent, []):
-            if kw in text:
+            if _norm(kw) in text:
                 return intent, detect_objection(text)
     return "UNKNOWN", detect_objection(text)
 

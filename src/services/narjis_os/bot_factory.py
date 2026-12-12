@@ -29,6 +29,9 @@ from src.services.narjis_os.crawler import Page
 EMAIL_PREFIX = "factory-"
 EMAIL_DOMAIN = "@demo.invalid"
 MAX_DEMOS = 300
+# Shared sector/standard demos are infrastructure, not per-lead demos: they
+# neither count toward nor are blocked by the MAX_DEMOS cap.
+SHARED_SLUG_PREFIXES = ("sector-", "standard-")
 MAX_DOC_CHARS = 8000
 MAX_TEXT = 500
 PAYMENT_WORDS = ("ادفع", "دفع", "الدفع", "بطاقة", "مدى", "فيزا", "تحويل", "سداد", "عربون", "اشتري الآن",
@@ -115,11 +118,15 @@ async def build(session, *, company_name: str, source_url: str, pages: list[Page
     if not pages:
         raise ValueError("no_pages")
     await purge(session)
-    count = (await session.execute(select(func.count()).select_from(ClientProject).where(
-        ClientProject.email.like(f"{EMAIL_PREFIX}%{EMAIL_DOMAIN}")))).scalar() or 0
-    if count >= MAX_DEMOS:
-        raise ValueError("demo_limit")
     slug = slug or make_slug(company_name if re.search(r"[A-Za-z]", company_name or "") else source_url.split("//")[-1])
+    if not slug.startswith(SHARED_SLUG_PREFIXES):
+        count = (await session.execute(select(func.count()).select_from(ClientProject).where(
+            ClientProject.email.like(f"{EMAIL_PREFIX}%{EMAIL_DOMAIN}"),
+            ~ClientProject.email.like(f"{EMAIL_PREFIX}sector-%{EMAIL_DOMAIN}"),
+            ~ClientProject.email.like(f"{EMAIL_PREFIX}standard-%{EMAIL_DOMAIN}"),
+        ))).scalar() or 0
+        if count >= MAX_DEMOS:
+            raise ValueError("demo_limit")
     meta = {"factory": True, "lang": lang, "v": BUILDER_VERSION, "slug": slug, "company": company_name[:80], "source_url": source_url[:300],
             "pages": [p.url for p in pages][:12], "created_at": datetime.now(UTC).isoformat(), "run_id": run_id}
     project = ClientProject(client_name=f"تجربة: {company_name}"[:255], phone="demo", email=_email(slug),

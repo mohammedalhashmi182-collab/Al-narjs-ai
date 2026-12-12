@@ -1,0 +1,91 @@
+{#- Free sector demo lead form. Posts to /api/leads; the message must contain
+    «عرض تجريبي» so the lead is treated as a hot lead. There is no sector
+    field in the API, so the sector is encoded in the message. Needs: ar. -#}
+<!-- ==================== FREE DEMO ==================== -->
+<section id="free-demo" class="py-32 px-6 md:px-12 lg:px-20 border-t border-black/[0.06]" aria-label="{% if ar %}اطلب عرضك التجريبي المجاني{% else %}Request your free demo{% endif %}">
+  <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+    <div>
+      <h2 class="text-4xl md:text-5xl font-light tracking-tight leading-[1.15]">{% if ar %}شوف النرجس يشتغل على نشاطك — قبل ما تدفع{% else %}See Al-Narjis work on your business — before you pay{% endif %}</h2>
+      <p class="mt-6 text-base text-black/45 leading-relaxed max-w-md">{% if ar %}نحن فريق النرجس AI. نجهّز لك عرضًا تجريبيًا مجانيًا مصممًا لقطاع نشاطك — أو عرضًا قياسيًا إذا لم تحدد القطاع — ونرسله لك على واتساب. بدون دفع وبدون أي التزام.{% else %}We are the Al-Narjis AI team. We prepare a free demo tailored to your sector — or a standard demo if you do not specify one — and send it to you on WhatsApp. No payment and no commitment.{% endif %}</p>
+    </div>
+    <div class="ag-card relative rounded-2xl border border-black/[0.07] bg-white overflow-hidden p-6 md:p-8" data-ag-card>
+      <form id="freeDemoForm">
+        <div class="mb-4">
+          <label for="freeDemoName" class="block text-sm text-black/60 mb-2">{% if ar %}اسم المنشأة{% else %}Business name{% endif %}</label>
+          <input type="text" id="freeDemoName" name="name" required autocomplete="organization" placeholder="{% if ar %}اسم منشأتك{% else %}Your business name{% endif %}" class="w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm text-[#111] placeholder:text-black/30 focus:border-black/30 focus:outline-none transition-colors">
+        </div>
+        <div class="mb-4">
+          <label for="freeDemoPhone" class="block text-sm text-black/60 mb-2">{% if ar %}رقم الجوال واتساب{% else %}WhatsApp mobile number{% endif %}</label>
+          <input type="tel" id="freeDemoPhone" name="phone" required inputmode="tel" autocomplete="tel" dir="ltr" placeholder="05XXXXXXXX" class="w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm text-[#111] placeholder:text-black/30 focus:border-black/30 focus:outline-none transition-colors" style="text-align:start">
+        </div>
+        <div class="mb-4">
+          <label for="freeDemoSector" class="block text-sm text-black/60 mb-2">{% if ar %}القطاع{% else %}Sector{% endif %}</label>
+          <select id="freeDemoSector" name="sector" class="w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm text-[#111] focus:border-black/30 focus:outline-none transition-colors">
+            <option value="متجر إلكتروني">{% if ar %}متجر إلكتروني{% else %}Online store{% endif %}</option>
+            <option value="مطعم أو كافيه">{% if ar %}مطعم أو كافيه{% else %}Restaurant or cafe{% endif %}</option>
+            <option value="عيادة">{% if ar %}عيادة{% else %}Clinic{% endif %}</option>
+            <option value="عقار">{% if ar %}عقار{% else %}Real estate{% endif %}</option>
+            <option value="خدمات">{% if ar %}خدمات{% else %}Services{% endif %}</option>
+            <option value="غير محدد" selected>{% if ar %}غير محدد{% else %}Not specified{% endif %}</option>
+          </select>
+        </div>
+        <label for="freeDemoConsent" class="flex items-start gap-3 text-sm text-black/55 leading-relaxed mb-6 cursor-pointer">
+          <input type="checkbox" id="freeDemoConsent" name="consent" required class="mt-1 shrink-0">
+          <span>{% if ar %}أوافق على تواصل فريق النرجس AI معي بخصوص العرض التجريبي{% else %}I agree that the Al-Narjis AI team may contact me about the free demo{% endif %}</span>
+        </label>
+        <button type="submit" id="freeDemoSubmit" class="block text-center w-full py-3 rounded-xl text-sm tracking-wide transition-all duration-200 bg-[#111] text-white hover:bg-[#333] font-medium disabled:opacity-50 disabled:cursor-not-allowed">{% if ar %}اطلب عرضك التجريبي المجاني{% else %}Request your free demo{% endif %}</button>
+      </form>
+      <div id="freeDemoMsg" role="status" aria-live="polite" class="hidden text-sm leading-relaxed rounded-xl px-4 py-3"></div>
+    </div>
+  </div>
+</section>
+<script>
+(function () {
+    var form = document.getElementById('freeDemoForm');
+    if (!form) return;
+    var msg = document.getElementById('freeDemoMsg');
+    var btn = document.getElementById('freeDemoSubmit');
+    var ar = {{ 'true' if ar else 'false' }};
+    function show(ok, text) {
+        msg.className = 'text-sm leading-relaxed rounded-xl px-4 py-3 ' +
+            (ok ? 'bg-black/[0.04] border border-black/10 text-black/70'
+                : 'bg-red-50 border border-red-200 text-red-700');
+        msg.textContent = text;
+    }
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var name = document.getElementById('freeDemoName').value.trim();
+        var phone = document.getElementById('freeDemoPhone').value.trim();
+        var sector = document.getElementById('freeDemoSector').value;
+        var consent = document.getElementById('freeDemoConsent').checked;
+        if (!name || !phone || !consent) {
+            show(false, ar ? 'عبّ اسم المنشأة ورقم الجوال ووافق على التواصل عشان نرسل لك العرض.'
+                           : 'Please add your business name and mobile number and agree to be contacted so we can send your demo.');
+            return;
+        }
+        btn.disabled = true;
+        fetch('/api/leads', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name: name,
+                phone: phone,
+                consent: true,
+                message: 'طلب عرض تجريبي مجاني — القطاع: ' + sector
+            })
+        }).then(function (r) {
+            if (!r.ok) throw new Error('lead failed');
+            return r.json().catch(function () { return {}; });
+        }).then(function () {
+            if (window.fbq) fbq('track', 'Lead');
+            form.style.display = 'none';
+            show(true, ar ? 'وصلنا طلبك، شكرًا لك. نحن فريق النرجس AI، بنجهّز عرضك التجريبي ونرسله لك على واتساب.'
+                          : 'We got your request, thank you. We are the Al-Narjis AI team; we will prepare your demo and send it to you on WhatsApp.');
+        }).catch(function () {
+            btn.disabled = false;
+            show(false, ar ? 'صار خطأ وما وصلنا طلبك. جرّب مرة ثانية، أو راسلنا على AlNarjisai@gmail.com.'
+                           : 'Something went wrong and your request did not reach us. Please try again, or email us at AlNarjisai@gmail.com.');
+        });
+    });
+})();
+</script>
