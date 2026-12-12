@@ -8,10 +8,11 @@ This runner is the missing consumer. It is deliberately narrow:
 
 * Qualification writes a count-only report and, for at most five recent
   inbound enquiries, a draft in the existing campaign tables.
-* ``opt_out`` is not marketing consent. Imported and historical records are
-  counted and left untouched.
-* Lead status and outreach status are not modified.
-* Nothing is emailed, messaged, or posted.
+* Qualification is count-only. The outreach executor (owner decision
+  2026-12-12) sends WhatsApp to READY / due follow-up leads on the
+  owner-approved introduced list, records sent_at / awaiting_template per
+  lead, and moves sent leads to CONTACTED.
+* ``opt_out`` / DO_NOT_CONTACT always block sending.
 * A task with no safe handler is marked ``escalated`` with an explicit
   blocker instead of sitting in ``queued``.
 """
@@ -47,11 +48,17 @@ _FAILED_LEARNING = "تعذّر تنفيذ المهمة. لم يُرسَل شيء
 def handler_for(task) -> str:
     evidence = task.evidence or {}
     explicit = str(evidence.get("handler") or "").strip()
-    if explicit == "qualify_new_ready":
+    if explicit in ("qualify_new_ready", "send_outreach_batch"):
         return explicit
     title = (task.title or "").strip().lower()
     if title.startswith("qualify ") or "new/ready leads" in title:
         return "qualify_new_ready"
+    if (
+        "contact_lead" in title or "send outreach" in title or "outreach batch" in title
+        or "due follow" in title or "follow-up" in title or "followup" in title
+        or "إرسال" in (task.title or "") or "متابعة" in (task.title or "")
+    ):
+        return "send_outreach_batch"
     return ""
 
 
@@ -117,7 +124,24 @@ async def _execute_one(session_factory, task_id: UUID, governance) -> dict:
             return {"key": key, "status": "failed", "blocker_code": "claim_lost"}
         try:
             handler = handler_for(task)
-            if handler == "qualify_new_ready":
+            if handler == "send_outreach_batch":
+                allowed = governance is None or (
+                    await governance.authorize(task.owner_agent or "sales_closer", "external")
+                ).get("allowed")
+                if allowed:
+                    payload = await _send_outreach(session, task)
+                else:
+                    payload = {
+                        "status": "escalated",
+                        "learning": _DENIED_LEARNING,
+                        "result": {
+                            "handler": handler,
+                            "blocker_code": "policy_denied",
+                            "sent": 0,
+                            "lead_status_changed": 0,
+                        },
+                    }
+            elif handler == "qualify_new_ready":
                 allowed = governance is None or (
                     await governance.authorize(task.owner_agent or "sales_closer", "internal")
                 ).get("allowed")
@@ -168,6 +192,7 @@ async def _execute_one(session_factory, task_id: UUID, governance) -> dict:
             "status": payload["status"],
             "blocker_code": payload["result"].get("blocker_code"),
             "drafts_prepared": payload["result"].get("drafts_prepared", 0),
+            "sent": payload["result"].get("sent", 0),
         }
 
 
@@ -296,5 +321,185 @@ async def _qualify(session, task) -> dict:
             "campaign_id": campaign_id,
             "sent": 0,
             "lead_status_changed": 0,
+        },
+    }
+
+
+# ---------------------------------------------------------------------------
+# Outreach sending executor (owner decision 2026-12-12)
+#
+# Al-Qareen / the team sends; the owner does not send manually. This handler
+# takes READY (or due follow-up) leads on the owner-approved introduced list,
+# builds each lead's demo (sector-tailored, standard when sector unknown),
+# and sends via wa_templates.send_business_initiated (free text inside the
+# 24h window, Meta-approved template outside it). Opt-out / DO_NOT_CONTACT
+# always block; the daily cap and per-lead cooldown are enforced here as
+# well as in whatsapp_sender. When no approved template exists yet the lead
+# is recorded as awaiting_template instead of being marked contacted.
+
+_SEND_LEARNING = "نفّذ القرين/الفريق الإرسال وسجّل النتيجة لكل عميل في اللوحة."
+_SEND_BATCH_CAP = 200
+
+
+async def _sent_today_count(session) -> int:
+    from datetime import UTC, datetime, time
+
+    from src.models import OutboundMessage
+
+    start = datetime.combine(datetime.now(UTC).date(), time.min, tzinfo=UTC)
+    return int((await session.execute(
+        select(func.count(OutboundMessage.id)).where(
+            OutboundMessage.channel == "whatsapp",
+            OutboundMessage.status == "sent",
+            OutboundMessage.sent_at >= start,
+        )
+    )).scalar_one() or 0)
+
+
+async def _lead_cooldown_active(session, lead_id, hours: int) -> bool:
+    from datetime import UTC, datetime, timedelta
+
+    from src.models import OutboundMessage
+
+    last = (await session.execute(
+        select(func.max(OutboundMessage.sent_at)).where(
+            OutboundMessage.lead_id == lead_id,
+            OutboundMessage.channel == "whatsapp",
+            OutboundMessage.status == "sent",
+        )
+    )).scalar_one_or_none()
+    if last is None:
+        return False
+    if last.tzinfo is None:
+        last = last.replace(tzinfo=UTC)
+    return datetime.now(UTC) - last < timedelta(hours=hours)
+
+
+async def _send_outreach(session, task) -> dict:
+    from datetime import UTC, datetime
+
+    from src.config.settings import get_settings
+    from src.models import AcquisitionLead, LeadEvent
+    from src.services import lead_demo, outreach_quality as oq, wa_templates
+    from src.services.lead_normalize import is_valid_phone, normalize_phone
+    from src.services.lead_outreach import generate_message
+
+    evidence = task.evidence or {}
+    followups_only = bool(evidence.get("followups_only")) or "follow" in (task.title or "").lower()
+    limit = min(int(evidence.get("limit") or _SEND_BATCH_CAP), _SEND_BATCH_CAP)
+    introducer = str(evidence.get("introducer_name") or "").strip()
+    settings = get_settings()
+    daily_cap = int(getattr(settings, "whatsapp_daily_auto_limit", 200) or 200)
+    cooldown_hours = int(getattr(settings, "whatsapp_lead_cooldown_hours", 12) or 12)
+
+    statuses = ("FOLLOW_UP", "CONTACTED") if followups_only else ("READY", "NEW")
+    query = (
+        select(AcquisitionLead)
+        .where(
+            AcquisitionLead.lead_status.in_(statuses),
+            AcquisitionLead.opt_out.is_(False),
+        )
+        .order_by(AcquisitionLead.priority_score.desc(), AcquisitionLead.created_at.asc())
+        .limit(limit * 3)
+    )
+    lead_ids = evidence.get("lead_ids") or []
+    if lead_ids:
+        ids = []
+        for raw_id in lead_ids:
+            try:
+                ids.append(UUID(str(raw_id)))
+            except (ValueError, TypeError):
+                continue
+        if ids:
+            query = select(AcquisitionLead).where(AcquisitionLead.id.in_(ids))
+    leads = list((await session.execute(query)).scalars().all())
+
+    sent = awaiting_template = skipped = 0
+    sent_today = await _sent_today_count(session)
+    now = datetime.now(UTC)
+    for lead in leads:
+        if sent >= limit:
+            break
+        if (lead.lead_status or "") == "DO_NOT_CONTACT" or lead.opt_out:
+            skipped += 1
+            continue
+        phone = normalize_phone(lead.phone) or lead.phone
+        if not phone or not is_valid_phone(phone) or not oq.whatsapp_allowed(lead):
+            skipped += 1
+            continue
+        if sent_today >= daily_cap:
+            break
+        if await _lead_cooldown_active(session, lead.id, cooldown_hours):
+            skipped += 1
+            continue
+
+        segment = (lead.segment or "unknown").strip().lower()
+        sector_known = segment not in ("", "unknown")
+        demo_url = await lead_demo.ensure_demo(session, lead)
+        draft = generate_message(lead)
+        text = draft["message"]
+        if demo_url:
+            text = lead_demo.with_demo_line(text, demo_url)
+        company = oq.clean_company_name(lead.company_name or "")["name"] or (lead.company_name or "فريقكم")
+        raw = dict(lead.raw_data or {}) if isinstance(lead.raw_data, dict) else {}
+        who = introducer or str(raw.get("introduced_by") or "").strip() or "أحد شركائنا"
+        if sector_known:
+            purpose = "outreach_sector"
+            params = [company, who, lead_demo._SECTOR_AR.get(segment, segment)]
+        else:
+            purpose = "outreach_standard"
+            params = [company, who]
+        result = await wa_templates.send_business_initiated(
+            session, phone=phone, purpose=purpose, text=text, params=params, lead_id=lead.id,
+        )
+        before = lead.lead_status
+        if result.get("ok"):
+            sent += 1
+            sent_today += 1
+            lead.lead_status = "CONTACTED"
+            lead.outreach_status = "SENT"
+            lead.last_contacted_at = now
+            lead.last_message = text[:2000]
+            raw["sent_at"] = now.isoformat()
+            raw.pop("awaiting_template", None)
+            lead.raw_data = raw
+            session.add(LeadEvent(
+                lead_id=lead.id, event_type="outreach_sent", status_before=before,
+                status_after="CONTACTED", channel="whatsapp", message=text[:2000],
+                note=f"executor=company_task_runner path={result.get('path')} demo={demo_url or '-'}",
+            ))
+        else:
+            # No approved Meta template / WhatsApp not configured yet: record
+            # awaiting_template; never mark the lead contacted without an ack.
+            awaiting_template += 1
+            raw["awaiting_template"] = {
+                "purpose": purpose, "reason": str(result.get("reason") or "")[:200],
+                "at": now.isoformat(),
+            }
+            lead.raw_data = raw
+            session.add(LeadEvent(
+                lead_id=lead.id, event_type="outreach_awaiting_template",
+                status_before=before, status_after=before, channel="whatsapp",
+                message=text[:2000],
+                note=f"executor=company_task_runner reason={str(result.get('reason') or '')[:200]}",
+            ))
+        await session.flush()
+
+    blocker = None
+    if sent == 0 and awaiting_template:
+        blocker = "awaiting_template"
+    elif sent == 0:
+        blocker = "no_eligible_leads"
+    return {
+        "status": "completed",
+        "learning": _SEND_LEARNING,
+        "result": {
+            "handler": "send_outreach_batch",
+            "blocker_code": blocker,
+            "sent": sent,
+            "awaiting_template": awaiting_template,
+            "skipped": skipped,
+            "lead_status_changed": sent,
+            "followups_only": followups_only,
         },
     }
