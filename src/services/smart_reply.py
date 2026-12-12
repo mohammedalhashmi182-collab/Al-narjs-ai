@@ -6,10 +6,9 @@ Modes (``automation_channel_settings``):
 * ``off``    - inbound is still recorded by the channel webhook; no draft, no reply.
 * ``review`` - DEFAULT. A draft lands in the owner's queue; nothing reaches the
                customer until the owner approves (optionally after editing).
-
-There is no automatic mode: every outbound message waits in the owner's outbox
-(``src.services.outbox``) until the owner approves it. A legacy ``auto`` value
-stored in the database is read as ``review``.
+* ``auto``   - Owner re-enabled 2026-12-12: drafts are delivered immediately
+               through the existing deliver path. Opt-out / DO_NOT_CONTACT
+               leads are still always blocked by the senders.
 
 The wording is deterministic Arabic built from ``ceo_advisor.diagnose`` (rules,
 optionally refined by the configured LLM, which can only pick catalog agents).
@@ -53,8 +52,6 @@ def _default_mode() -> str:
 
 async def get_mode(session: AsyncSession, channel: str) -> str:
     row = await session.get(ChannelSetting, channel)
-    if row is not None and row.mode == "auto":
-        return "review"  # legacy: automatic sending is gone, approval is always required
     return row.mode if row is not None and row.mode in CHANNEL_MODES else _default_mode()
 
 
@@ -66,7 +63,7 @@ async def set_mode(session: AsyncSession, channel: str, mode: str) -> str:
     if channel not in CHANNELS:
         raise ValueError(f"unknown channel: {channel}")
     if mode not in CHANNEL_MODES:
-        raise ValueError(f"unknown mode: {mode}")  # includes "auto": approval is always required
+        raise ValueError(f"unknown mode: {mode}")
     row = await session.get(ChannelSetting, channel)
     if row is None:
         session.add(ChannelSetting(channel=channel, mode=mode))
@@ -189,7 +186,8 @@ async def _lead_for(session: AsyncSession, channel: str, recipient: str, lead_id
 
 async def deliver(session: AsyncSession, channel: str, recipient: str, text: str, lead_id: Any,
                   subject: str | None = None) -> dict:
-    """The only path that talks to a customer. Called only after the owner approves."""
+    """The only path that talks to a customer. Called after owner approval, or
+    immediately in owner-enabled ``auto`` mode."""
     if channel == "telegram":
         from src.services import telegram_sender
 
@@ -279,8 +277,12 @@ async def queue_or_send(session: AsyncSession, draft: ReplyDraft, *, base_url: s
         log.warning("draft QA failed", exc_info=True)
     session.add(draft)
     await session.flush()
-    # Never sends: every draft (reply, follow-up, outreach, payment link) waits in the
-    # owner's outbox until approved. QA only tags it for the reviewer.
+    # Owner decision 2026-12-12: in ``auto`` mode the draft is delivered now
+    # through the same path approval uses (senders still block opt-outs and
+    # DO_NOT_CONTACT). In ``review``/``off`` it waits in the owner's outbox.
+    if await get_mode(session, draft.channel) == "auto":
+        await _outreach_gate_or_raise(session, draft)
+        return await _send_draft(session, draft, base_url=base_url)
     return draft
 
 
@@ -500,7 +502,7 @@ async def _outreach_gate_or_raise(session: AsyncSession, draft: ReplyDraft) -> N
     from src.services import outreach_quality as oq
 
     lead = await session.get(AcquisitionLead, draft.lead_id) if draft.lead_id else None
-    if lead is not None and draft.channel == "whatsapp" and not oq.lead_requested_contact(lead):
+    if lead is not None and draft.channel == "whatsapp" and not oq.whatsapp_allowed(lead):
         raise ValueError(oq.COLD_WHATSAPP_REASON_AR)
     raw = (lead.company_name if lead is not None else "") or ""
     issues = oq.rule_issues(draft.final_text or draft.draft_text, raw_name=raw,
