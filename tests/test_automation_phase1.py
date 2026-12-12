@@ -446,4 +446,4 @@ async def test_env_switch_cannot_be_cleared_from_the_panel(maker, monkeypatch):
 async def test_approval_behaviour_is_unchanged():
     from src.models.automation import CHANNEL_MODES
 
-    assert CHANNEL_MODES == ("off", "review")
+    assert CHANNEL_MODES == ("off", "review", "auto")

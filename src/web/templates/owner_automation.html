@@ -69,7 +69,9 @@ textarea{width:100%;min-height:150px;background:#0f0f13;color:var(--text);border
 (function () {
   var API = "/api/owner/automation";
   var CH = {whatsapp: "واتساب", telegram: "تيليجرام", messenger: "ماسنجر"};
-  var MODES = [["off", "إيقاف"], ["review", "مراجعة"]];
+  var MODE_LABELS = {off: "إيقاف", review: "مراجعة", auto: "تلقائي"};
+  var MODE_HINTS = {off: "لا مسودات ولا ردود", review: "مسودة تنتظر موافقتك",
+    auto: "يُرسل الرد تلقائياً دون موافقة على كل رسالة"};
   var KIND = {reply: "رد", followup: "متابعة", payment_link: "رابط دفع", outreach: "تواصل جديد", billing: "تذكير فاتورة", agent: "من الفريق", human: "يدوي"};
   var STAGE = {new: "جديد", qualified: "مؤهل", offer_sent: "أُرسل العرض", payment_link_sent: "أُرسل رابط الدفع", paid: "مدفوع", lost: "مفقود"};
   var current = "pending";
@@ -83,18 +85,20 @@ textarea{width:100%;min-height:150px;background:#0f0f13;color:var(--text);border
     });
   }
 
-  function renderChannels(modes) {
+  function renderChannels(modes, allowed) {
     var box = document.getElementById("channels");
+    var list = (allowed && allowed.length) ? allowed : Object.keys(MODE_LABELS);
     box.innerHTML = Object.keys(CH).map(function (ch) {
       var m = modes[ch] || "review";
-      var hint = m === "review" ? "مسودة تنتظر موافقتك" : "لا مسودات ولا ردود";
+      var hint = MODE_HINTS[m] || "";
       return '<div class="card"><h2>' + CH[ch] + '</h2><div class="seg" data-ch="' + ch + '">' +
-        MODES.map(function (x) { return '<button data-m="' + x[0] + '" class="' + (x[0] === m ? "on" : "") + '">' + x[1] + "</button>"; }).join("") +
+        list.map(function (x) { return '<button data-m="' + x + '" class="' + (x === m ? "on" : "") + '">' + (MODE_LABELS[x] || x) + "</button>"; }).join("") +
         '</div><div class="note">' + hint + "</div></div>";
     }).join("");
     box.querySelectorAll(".seg button").forEach(function (b) {
       b.onclick = function () {
         var ch = b.parentNode.getAttribute("data-ch"), m = b.getAttribute("data-m");
+        if (m === "auto" && !confirm("الوضع التلقائي: يُرسل الرد تلقائياً دون موافقة على كل رسالة. تأكيد التفعيل؟")) { return; }
         req("PUT", API + "/channels/" + ch, {mode: m}).then(loadChannels);
       };
     });
@@ -159,7 +163,7 @@ textarea{width:100%;min-height:150px;background:#0f0f13;color:var(--text);border
     });
   }
 
-  function loadChannels() { return req("GET", API + "/channels").then(function (r) { renderChannels(r.modes || {}); }); }
+  function loadChannels() { return req("GET", API + "/channels").then(function (r) { renderChannels(r.modes || {}, r.allowed); }); }
   function loadDrafts() { return req("GET", API + "/drafts?status=" + current).then(function (r) { renderDrafts(r.drafts || []); }); }
   function loadPipeline() { return req("GET", API + "/pipeline").then(renderStages); }
   function loadSocial() { return req("GET", API + "/social").then(function (r) { renderSocial(r.posts || []); }); }
