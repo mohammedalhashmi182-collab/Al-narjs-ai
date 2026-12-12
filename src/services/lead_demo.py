@@ -91,54 +91,126 @@ def _sector_facts(name: str, segment: str) -> str:
     )
 
 
+def _shared_demo(segment: str) -> tuple[str, str]:
+    """(slug, kind) of the shared demo for a lead with no site of its own.
+
+    Sector segments use ``sector-<segment>`` (underscores slugified to
+    hyphens so the slug stays valid); anything else uses the standard demo.
+    """
+    if segment in _SECTOR_AR:
+        return f"sector-{segment.replace('_', '-')}", "sector"
+    return "standard-demo", "standard"
+
+
+async def _build_shared(session: Any, slug: str, segment: str, kind: str) -> str:
+    """Reuse the shared sector/standard demo, building it once if absent.
+
+    Race-safe: the build runs in a nested savepoint, so if a concurrent
+    builder wins the unique demo email, this transaction rolls back only to
+    the savepoint and then reuses the winner's demo.
+    """
+    from src.services.narjis_os import bot_factory
+    from src.services.narjis_os.crawler import Page
+
+    if await bot_factory.get_demo(session, slug) is not None:
+        return slug
+    facts = _sector_facts("المنشأة", segment if kind == "sector" else "unknown")
+    pages = [Page(url="listing", title="المنشأة", text=facts)]
+    try:
+        async with session.begin_nested():
+            built = await bot_factory.build(
+                session, company_name="المنشأة", source_url="", pages=pages, slug=slug,
+            )
+        return built["slug"]
+    except Exception:
+        if await bot_factory.get_demo(session, slug) is not None:
+            return slug
+        raise
+
+
 async def ensure_demo(session_factory: Any, lead: Any, *, crawl=None, alive=None) -> Optional[str]:
-    """Return the working demo URL for this lead, building it once from the lead's own site. None if impossible."""
+    """Return the working demo URL for this lead, or None if impossible.
+
+    Leads with a site get a per-lead demo built from that site. Leads with
+    no site share one demo per sector (``sector-<segment>``), or the
+    ``standard-demo`` when the sector is unknown, built from generic facts
+    under the generic name «المنشأة» — never a per-lead demo, so a large
+    no-site batch cannot exhaust the demo cap.
+
+    Session contract:
+
+    * ``session_factory`` is a factory (owned session): the demo is built
+      and **committed before** the live ``alive()`` check, so the check can
+      actually see it. ``lead.raw_data["demo"]`` is recorded either way.
+    * ``session_factory`` is an open session: the demo is built inside a
+      savepoint and the live check is **skipped** — the demo is not visible
+      to the live site until the caller commits, so checking would always
+      fail. The caller must commit before sending a message that links to
+      the returned URL (the outreach executor's idempotency-claim commit
+      does exactly that).
+    """
     from src.services.narjis_os import bot_factory, crawler
     from src.services.outreach_quality import clean_company_name
 
     crawl = crawl or crawler.crawl
     alive = alive or demo_alive
+    owned = not hasattr(session_factory, "execute")
     raw = dict(lead.raw_data or {}) if isinstance(lead.raw_data, dict) else {}
     saved = raw.get("demo") if isinstance(raw.get("demo"), dict) else {}
-    if saved.get("slug") and await alive(saved["slug"]):
-        return f"{SITE}/demo/bot/{saved['slug']}"
     site = lead_site(lead)
-    facts = lead_facts(lead)
-    name = clean_company_name(getattr(lead, "company_name", "") or "")["name"] or (getattr(lead, "company_name", "") or "")
     segment = (getattr(lead, "segment", "") or "unknown").strip().lower()
-    if not site and not facts:
-        # Sector demo when the sector is known, standard demo otherwise
-        # (owner rule 2026-12-12): never hold the send for a missing site.
-        facts = _sector_facts(name, segment)
+    if saved.get("slug"):
+        if owned:
+            if await alive(saved["slug"]):
+                return f"{SITE}/demo/bot/{saved['slug']}"
+        elif await bot_factory.get_demo(session_factory, saved["slug"]) is not None:
+            # Already built (possibly earlier in this transaction); the
+            # caller commits, so no live check here.
+            return f"{SITE}/demo/bot/{saved['slug']}"
+    name = clean_company_name(getattr(lead, "company_name", "") or "")["name"] or (getattr(lead, "company_name", "") or "")
+    shared = not site
+    if shared:
+        slug, kind = _shared_demo(segment)
+    else:
+        slug, kind = None, "site"
     try:
-        pages = []
-        if site:
+        if shared:
+            if owned:
+                async with session_factory() as s:
+                    slug = await _build_shared(s, slug, segment, kind)
+                    await s.commit()
+            else:
+                slug = await _build_shared(session_factory, slug, segment, kind)
+        else:
+            facts = await lead_facts(lead)
             try:
                 pages = await crawl(site, max_pages=4)
             except Exception:  # noqa: BLE001 - fall back to the listing facts
                 pages = []
-        if not pages:
-            from src.services.narjis_os.crawler import Page
+            if not pages:
+                from src.services.narjis_os.crawler import Page
 
-            pages = [Page(url=site or "listing", title=name or "listing",
-                          text=facts or _sector_facts(name, segment))]
-        if hasattr(session_factory, "execute"):  # an open session: build inside a savepoint, the caller commits
-            async with session_factory.begin_nested():
-                built = await bot_factory.build(session_factory, company_name=name or site, source_url=site, pages=pages)
-        else:
-            async with session_factory() as s:
-                built = await bot_factory.build(s, company_name=name or site, source_url=site, pages=pages)
-                await s.commit()
+                pages = [Page(url=site, title=name or "listing",
+                              text=facts or _sector_facts(name, segment))]
+            if owned:
+                async with session_factory() as s:
+                    built = await bot_factory.build(s, company_name=name or site, source_url=site, pages=pages)
+                    await s.commit()
+            else:
+                async with session_factory.begin_nested():
+                    built = await bot_factory.build(session_factory, company_name=name or site, source_url=site, pages=pages)
+            slug = built["slug"]
     except Exception as exc:  # noqa: BLE001 - a demo failure only holds this lead
         log.warning("lead demo build failed: %s", type(exc).__name__)
         return None
-    if not await alive(built["slug"]):
-        return None
-    raw["demo"] = {"slug": built["slug"], "site": site[:200],
-                   "kind": "site" if site else ("sector" if segment not in ("", "unknown") else "standard"),
-                   "segment": segment}
+    demo = {"slug": slug, "site": site[:200], "kind": kind, "segment": segment}
+    if shared:
+        demo["shared"] = True
+    raw["demo"] = demo
     lead.raw_data = raw
-    return f"{SITE}{built['path']}"
+    if owned and not await alive(slug):
+        return None
+    return f"{SITE}/demo/bot/{slug}"
 
 
 def with_demo_line(text: str, url: str) -> str:
