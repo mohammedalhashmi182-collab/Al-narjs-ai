@@ -258,14 +258,18 @@ async def test_reject_never_sends(maker, api, wa_sent):
     assert (await api.get("/api/owner/automation/drafts")).json()["drafts"] == []
 
 
-async def test_off_mode_records_nothing_and_auto_mode_is_gone(maker, api, wa_sent):
+async def test_off_mode_records_nothing_and_auto_mode_sticks(maker, api, wa_sent):
     with _wa_creds():
         assert (await api.put("/api/owner/automation/channels/whatsapp", json={"mode": "off"})).status_code == 200
         await _wa_post(api, _wa_payload("wamid.off", PROBLEM))
         async with maker() as s:
             assert (await s.execute(select(ReplyDraft))).scalars().all() == []
-        # "auto" no longer exists: nothing reaches a person without the owner's approval.
-        assert (await api.put("/api/owner/automation/channels/whatsapp", json={"mode": "auto"})).status_code == 400
+        # Owner re-enabled "auto" 2026-12-12: the PUT must succeed and stick
+        # (regression: the panel button appeared to do nothing).
+        r = await api.put("/api/owner/automation/channels/whatsapp", json={"mode": "auto"})
+        assert r.status_code == 200 and r.json() == {"channel": "whatsapp", "mode": "auto"}
+        modes = (await api.get("/api/owner/automation/channels")).json()
+        assert modes["modes"]["whatsapp"] == "auto" and "auto" in modes["allowed"]
         await api.put("/api/owner/automation/channels/whatsapp", json={"mode": "review"})
         await _wa_post(api, _wa_payload("wamid.auto", PROBLEM, sender="966533334444"))
     assert wa_sent == []
@@ -273,18 +277,24 @@ async def test_off_mode_records_nothing_and_auto_mode_is_gone(maker, api, wa_sen
         assert (await s.execute(select(ReplyDraft))).scalars().one().status == "pending"
 
 
-async def test_legacy_auto_row_is_read_as_review_and_never_sends(maker, api, wa_sent):
+def test_automation_page_auto_button_uses_inline_confirm_and_surfaces_errors():
+    # Native confirm() can be silently dismissed, so Auto must arm inline;
+    # save failures must be shown, not swallowed by a re-render.
+    from pathlib import Path
+
+    html = (Path(__file__).resolve().parents[1] / "src/web/templates/owner_automation.html").read_text(encoding="utf-8")
+    assert "تأكيد التفعيل؟" in html and "channels-status" in html
+    assert 'if (!r.ok)' in html and "تعذّر حفظ وضع قناة" in html
+    assert 'confirm("الوضع التلقائي' not in html
+
+
+async def test_stored_auto_row_is_read_as_auto(maker, api, wa_sent):
     from src.models.automation import ChannelSetting
 
     async with maker() as s:
         s.add(ChannelSetting(channel="whatsapp", mode="auto"))
         await s.commit()
-        assert await smart_reply.get_mode(s, "whatsapp") == "review"
-    with _wa_creds():
-        await _wa_post(api, _wa_payload("wamid.legacy", PROBLEM, sender="966533335555"))
-    assert wa_sent == []
-    async with maker() as s:
-        assert (await s.execute(select(ReplyDraft))).scalars().one().status == "pending"
+        assert await smart_reply.get_mode(s, "whatsapp") == "auto"
 
 
 async def test_opt_out_creates_no_reply_and_marks_lost(maker):

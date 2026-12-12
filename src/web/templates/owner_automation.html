@@ -48,6 +48,7 @@ textarea{width:100%;min-height:150px;background:#0f0f13;color:var(--text);border
   <section class="card" id="switch" style="margin-bottom:14px"><h2>مفتاح الإيقاف الطارئ</h2><div id="switch-body" class="note">جارٍ التحميل…</div></section>
   <section class="card" id="keys" style="margin-bottom:14px"><h2>مفاتيح القنوات (موجود / ناقص)</h2><div id="keys-body" class="note">جارٍ التحميل…</div></section>
   <section class="grid" id="channels"></section>
+  <div class="note" id="channels-status" role="status" aria-live="polite"></div>
 
   <h2 style="margin:22px 0 8px;font-size:15px;color:var(--gold)">مسار العملاء</h2>
   <section class="stages" id="stages"></section>
@@ -80,9 +81,17 @@ textarea{width:100%;min-height:150px;background:#0f0f13;color:var(--text);border
   function req(method, url, body) {
     return fetch(url, {method: method, credentials: "same-origin", headers: {"Content-Type": "application/json"},
       body: body ? JSON.stringify(body) : undefined}).then(function (r) {
-      if (r.status === 401) { location.href = "/login"; }
-      return r.json();
+      if (r.status === 401) { location.href = "/login"; throw new Error("انتهت الجلسة، سجّل الدخول من جديد"); }
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) { throw new Error((j && typeof j.detail === "string" && j.detail) || ("خطأ من الخادم (" + r.status + ")")); }
+        return j;
+      });
     });
+  }
+  var armedAuto = {};  // channel -> true after first click; survives the 30s re-render
+  function channelStatus(msg, bad) {
+    var el = document.getElementById("channels-status");
+    if (el) { el.textContent = msg || ""; el.style.color = bad ? "var(--bad)" : ""; }
   }
 
   function renderChannels(modes, allowed) {
@@ -92,14 +101,34 @@ textarea{width:100%;min-height:150px;background:#0f0f13;color:var(--text);border
       var m = modes[ch] || "review";
       var hint = MODE_HINTS[m] || "";
       return '<div class="card"><h2>' + CH[ch] + '</h2><div class="seg" data-ch="' + ch + '">' +
-        list.map(function (x) { return '<button data-m="' + x + '" class="' + (x === m ? "on" : "") + '">' + (MODE_LABELS[x] || x) + "</button>"; }).join("") +
+        list.map(function (x) { var armed = x === "auto" && armedAuto[ch] && m !== "auto";
+          return '<button data-m="' + x + '" class="' + (x === m ? "on" : "") + '">' + (armed ? "تأكيد التفعيل؟" : (MODE_LABELS[x] || x)) + "</button>"; }).join("") +
         '</div><div class="note">' + hint + "</div></div>";
     }).join("");
     box.querySelectorAll(".seg button").forEach(function (b) {
       b.onclick = function () {
         var ch = b.parentNode.getAttribute("data-ch"), m = b.getAttribute("data-m");
-        if (m === "auto" && !confirm("الوضع التلقائي: يُرسل الرد تلقائياً دون موافقة على كل رسالة. تأكيد التفعيل؟")) { return; }
-        req("PUT", API + "/channels/" + ch, {mode: m}).then(loadChannels);
+        // Inline two-step confirmation: native confirm() can be silently
+        // dismissed (automation, some embedded browsers), which made Auto
+        // look broken with no request and no error. First click arms the
+        // button ("تأكيد التفعيل؟"), second click saves.
+        if (m === "auto" && !b.classList.contains("on") && !armedAuto[ch]) {
+          armedAuto[ch] = true;
+          channelStatus("الوضع التلقائي لقناة " + (CH[ch] || ch) + ": يُرسل الرد تلقائياً دون موافقة على كل رسالة. اضغط «تأكيد التفعيل؟» للحفظ.");
+          loadChannels();
+          return;
+        }
+        armedAuto[ch] = false;
+        b.disabled = true;
+        channelStatus("جارٍ حفظ وضع قناة " + (CH[ch] || ch) + "…");
+        req("PUT", API + "/channels/" + ch, {mode: m}).then(function (r) {
+          if (!r || r.mode !== m) { throw new Error("الخادم لم يؤكد الحفظ"); }
+          channelStatus("تم حفظ وضع قناة " + (CH[ch] || ch) + ": " + (MODE_LABELS[m] || m) + ".");
+          return loadChannels();
+        }).catch(function (e) {
+          channelStatus("تعذّر حفظ وضع قناة " + (CH[ch] || ch) + ": " + (e && e.message ? e.message : "خطأ غير معروف"), true);
+          return loadChannels();
+        });
       };
     });
   }
