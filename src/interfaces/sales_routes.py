@@ -692,9 +692,10 @@ def _outreach_recipient(lead, channel: str) -> Optional[str]:
 async def _queue_outreach(session, lead, text: str, channel: str, variant: Optional[str], provider=None):
     """One owner-reviewed outreach draft in the approval queue. Never sent from here.
 
-    Gate (owner, 6 Dec 2026): WhatsApp only to a lead who asked for contact (everyone else gets a
-    free non-WhatsApp channel), and the text must pass ``outreach_quality`` (rules + free-model
-    proofread) or it never reaches the panel.
+    Gate: WhatsApp only to a lead who asked for contact or is on the owner-approved
+    introduced list (override 12 Dec 2026; opt-out always wins), and the text must pass
+    ``outreach_quality`` (rules + free-model proofread) or it never reaches the panel.
+    Always pending: channel ``auto`` mode governs inbound replies, never this queue.
     """
     from src.models.automation import ReplyDraft
     from src.services import outreach_quality as oq
@@ -702,7 +703,7 @@ async def _queue_outreach(session, lead, text: str, channel: str, variant: Optio
 
     if lead.opt_out or (lead.lead_status or "") == "DO_NOT_CONTACT":
         raise HTTPException(409, "Lead has opted out")
-    if channel == "whatsapp" and not oq.lead_requested_contact(lead):
+    if channel == "whatsapp" and not oq.whatsapp_allowed(lead):
         raise HTTPException(409, oq.COLD_WHATSAPP_REASON_AR)
     recipient = _outreach_recipient(lead, channel)
     if not recipient:
@@ -718,7 +719,7 @@ async def _queue_outreach(session, lead, text: str, channel: str, variant: Optio
         meta["subject"] = "تعريف بفريق النرجس للذكاء الاصطناعي"
     draft = ReplyDraft(channel=channel, recipient=recipient[:64], lead_id=lead.id, kind="outreach",
                        draft_text=verdict.text.strip()[:4000], plan_key=lead.suggested_package, meta=meta)
-    await smart_reply.queue_or_send(session, draft)
+    await smart_reply.queue_or_send(session, draft, force_pending=True)
     await _log_event(session, lead, "outreach_queued", channel=channel, note=variant)
     return draft
 

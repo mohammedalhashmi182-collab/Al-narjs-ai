@@ -6,7 +6,7 @@
   <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
     <div>
       <h2 class="text-4xl md:text-5xl font-light tracking-tight leading-[1.15]">{% if ar %}شوف النرجس يشتغل على نشاطك — قبل ما تدفع{% else %}See Al-Narjis work on your business — before you pay{% endif %}</h2>
-      <p class="mt-6 text-base text-black/45 leading-relaxed max-w-md">{% if ar %}نحن فريق النرجس AI. نجهّز لك عرضًا تجريبيًا مجانيًا مصممًا لقطاع نشاطك — أو عرضًا قياسيًا إذا لم تحدد القطاع — ونرسله لك على واتساب. بدون دفع وبدون أي التزام.{% else %}We are the Al-Narjis AI team. We prepare a free demo tailored to your sector — or a standard demo if you do not specify one — and send it to you on WhatsApp. No payment and no commitment.{% endif %}</p>
+      <p class="mt-6 text-base text-black/45 leading-relaxed max-w-md">{% if ar %}نحن فريق النرجس للذكاء الاصطناعي. نجهّز لك عرضًا تجريبيًا مجانيًا مصممًا لقطاع نشاطك — أو عرضًا قياسيًا إذا لم تحدد القطاع — ونرسله لك على واتساب. بدون دفع وبدون أي التزام.{% else %}We are the alnarjisai team. We prepare a free demo tailored to your sector — or a standard demo if you do not specify one — and send it to you on WhatsApp. No payment and no commitment.{% endif %}</p>
     </div>
     <div class="ag-card relative rounded-2xl border border-black/[0.07] bg-white overflow-hidden p-6 md:p-8" data-ag-card>
       <form id="freeDemoForm">
@@ -31,7 +31,7 @@
         </div>
         <label for="freeDemoConsent" class="flex items-start gap-3 text-sm text-black/55 leading-relaxed mb-6 cursor-pointer">
           <input type="checkbox" id="freeDemoConsent" name="consent" required class="mt-1 shrink-0">
-          <span>{% if ar %}أوافق على تواصل فريق النرجس AI معي بخصوص العرض التجريبي{% else %}I agree that the Al-Narjis AI team may contact me about the free demo{% endif %}</span>
+          <span>{% if ar %}أوافق على تواصل فريق النرجس للذكاء الاصطناعي معي بخصوص العرض التجريبي{% else %}I agree that the alnarjisai team may contact me about the free demo{% endif %}</span>
         </label>
         <button type="submit" id="freeDemoSubmit" class="block text-center w-full py-3 rounded-xl text-sm tracking-wide transition-all duration-200 bg-[#111] text-white hover:bg-[#333] font-medium disabled:opacity-50 disabled:cursor-not-allowed">{% if ar %}اطلب عرضك التجريبي المجاني{% else %}Request your free demo{% endif %}</button>
       </form>
@@ -79,7 +79,7 @@
         }).then(function () {
             if (window.fbq) fbq('track', 'Lead');
             form.style.display = 'none';
-            show(true, ar ? 'وصلنا طلبك، شكرًا لك. نحن فريق النرجس AI، بنجهّز عرضك التجريبي ونرسله لك على واتساب.'
+            show(true, ar ? 'وصلنا طلبك، شكرًا لك. نحن فريق النرجس للذكاء الاصطناعي، بنجهّز عرضك التجريبي ونرسله لك على واتساب.'
                           : 'We got your request, thank you. We are the Al-Narjis AI team; we will prepare your demo and send it to you on WhatsApp.');
         }).catch(function () {
             btn.disabled = false;
