@@ -31,9 +31,9 @@ def test_ladder_prices_and_agents():
     ladder = {k: (catalog.PACKAGES[k]["name"], catalog.PACKAGES[k]["amount"], catalog.plan_agent_count(k))
               for k in catalog.PACKAGE_ORDER}
     assert ladder == {
-        "bidaya": ("البداية", 79000, 5),
-        "numuw": ("النمو", 149000, 15),
-        "sharikat": ("الشركات", 299000, 34),
+        "bidaya": ("البداية", 39900, 5),
+        "numuw": ("النمو", 79000, 15),
+        "sharikat": ("الشركات", 149000, 34),
     }
     assert catalog.PACKAGES["sharikat"]["display_agents"] == 35
     assert catalog.RECOMMENDED_PACKAGE == "numuw"
@@ -45,10 +45,10 @@ def test_ladder_prices_and_agents():
 
 def test_addon_and_annual_amounts():
     assert catalog.ADDON_AGENT["amount"] == 14900 and catalog.ADDON_AGENT["price"] == "149"
-    assert catalog.plan_amount("bidaya", "monthly", 2) == 79000 + 2 * 14900
+    assert catalog.plan_amount("bidaya", "monthly", 2) == 39900 + 2 * 14900
     # annual: pay 10 months, get 12
-    assert catalog.plan_amount("numuw", "annual") == 149000 * 10
-    assert catalog.plan_amount("bidaya", "annual", 1) == (79000 + 14900) * 10
+    assert catalog.plan_amount("numuw", "annual") == 79000 * 10
+    assert catalog.plan_amount("bidaya", "annual", 1) == (39900 + 14900) * 10
     # a ردّ subscriber renews at the old price and the old 299 add-on
     assert catalog.plan_amount("radd", "monthly", 2) == 59900 + 2 * 29900
     assert catalog.BILLING_PERIODS["annual"]["months_granted"] == 12
@@ -57,12 +57,12 @@ def test_addon_and_annual_amounts():
 @pytest.mark.parametrize("n,expected", [
     (1, ("bidaya", 0)),
     (5, ("bidaya", 0)),
-    (6, ("bidaya", 1)),     # 939 < 1,490
-    (7, ("bidaya", 2)),     # 1,088 < 1,490
+    (6, ("bidaya", 1)),     # 548 < 790
+    (7, ("bidaya", 2)),     # 697 < 790
     (8, ("numuw", 0)),      # three add-ons is more than "slightly"
     (15, ("numuw", 0)),
-    (16, ("numuw", 1)),     # 1,639 < 2,990
-    (17, ("numuw", 2)),     # 1,788 < 2,990
+    (16, ("numuw", 1)),     # 939 < 1,490
+    (17, ("numuw", 2)),     # 1,088 < 1,490
     (18, ("sharikat", 0)),
     (34, ("sharikat", 0)),
     (36, ("sharikat", 2)),  # beyond the roster the gap is add-ons
@@ -85,18 +85,18 @@ def test_build_result_exposes_addons_and_annual():
     plan = r["plan"]
     assert plan["key"] == "bidaya" and plan["addons"] == 0
     assert plan["agents_included"] == 5
-    assert plan["base_halalas"] == 79000
-    assert plan["total_halalas"] == pm.total_with_vat(79000)
-    assert plan["annual_halalas"] == 79000 * 10
+    assert plan["base_halalas"] == 39900
+    assert plan["total_halalas"] == pm.total_with_vat(39900)
+    assert plan["annual_halalas"] == 39900 * 10
     assert r["cta"]["subscribe"].startswith("/portal?pkg=bidaya&agents=")
 
 
 # ---------------------------------------------------------------- payments
 
 def test_package_amount_validates_period_and_addons():
-    assert pm.package_amount("numuw") == 149000
-    assert pm.package_amount("numuw", "annual") == 1490000
-    assert pm.package_amount("numuw", "monthly", 3) == 149000 + 3 * 14900
+    assert pm.package_amount("numuw") == 79000
+    assert pm.package_amount("numuw", "annual") == 790000
+    assert pm.package_amount("numuw", "monthly", 3) == 79000 + 3 * 14900
     with pytest.raises(pm.PaymentError):
         pm.package_amount("numuw", "weekly")
     with pytest.raises(pm.PaymentError):
@@ -127,7 +127,7 @@ async def maker():
 async def test_annual_order_amount_vat_and_gateway_check_agree(maker):
     async with maker() as s:
         p = await pm.create_payment(s, "numuw", "x", "0555000000", None, billing_period="annual", addons=1)
-    assert p.amount == (149000 + 14900) * 10 + 99000  # annual: 10 months + setup fee (no waiver)
+    assert p.amount == (79000 + 14900) * 10 + 99000  # annual: 10 months + setup fee (no waiver)
     assert p.billing_period == "annual" and p.addon_agents == 1
     assert "سنوي" in p.description and "وكيل إضافي" in p.description
     total = pm.total_with_vat(p.amount)
@@ -140,7 +140,7 @@ async def test_annual_order_amount_vat_and_gateway_check_agree(maker):
 async def test_annual_expected_charge_includes_setup_and_vat(maker):
     async with maker() as s:
         p = await pm.create_payment(s, "numuw", "x", None, None, billing_period="annual")
-    assert pm.expected_charge(p) == pm.total_with_vat(1490000 + 99000) == 1827350
+    assert pm.expected_charge(p) == pm.total_with_vat(790000 + 99000) == 1022350
 
 
 async def _project(s, *, end, period="monthly", addons=0, status="active", package="team"):
@@ -269,7 +269,7 @@ async def test_checkout_api_bills_annual_with_addons(maker):
         bad = await c.post("/api/payments", json={"refund_consent": True, "package": "bidaya", "method": "invoice",
                                                   "billing_period": "weekly"})
     body = r.json()
-    assert body["amount"] == (79000 + 14900) * 10
+    assert body["amount"] == (39900 + 14900) * 10
     assert body["total"] == pm.total_with_vat(body["amount"])
     assert bad.status_code == 400
 
@@ -323,8 +323,8 @@ def test_setup_fee_first_order_monthly_and_annual():
 def test_founding_offer_and_guarantee():
     f = catalog.FOUNDING_OFFER
     assert (f["seats"], f["annual_pct"], f["monthly_pct"], f["monthly_commitment_months"]) == (15, 30, 20, 3)
-    assert catalog.founding_amount("numuw", "annual") == 1490000 * 70 // 100
-    assert catalog.founding_amount("numuw") == 149000 - 149000 * 20 // 100
+    assert catalog.founding_amount("numuw", "annual") == 790000 * 70 // 100
+    assert catalog.founding_amount("numuw") == 79000 - 79000 * 20 // 100
     assert catalog.SETUP_GUARANTEE["business_days"] == 10
     assert catalog.SETUP_GUARANTEE["refunds"] == "setup_fee"
 
@@ -337,8 +337,8 @@ async def test_first_monthly_order_adds_setup_fee_outside_promo(maker):
     async with maker() as s:
         p = await pm.create_payment(s, "numuw", "x", "0555000000", None)
         r = await pm.create_payment(s, "numuw", "x", "0555000000", None, is_renewal=True)
-    assert p.amount == 149000 + 99000 and "رسوم إعداد" in p.description
-    assert r.amount == 149000
+    assert p.amount == 79000 + 99000 and "رسوم إعداد" in p.description
+    assert r.amount == 79000
 
 
 async def test_legacy_tier_renews_at_old_price_but_cannot_be_bought(maker):
