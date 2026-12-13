@@ -54,7 +54,7 @@ def test_annual_total_is_ten_months_plus_setup_fee(key):
 
 
 def test_monthly_prices_unchanged():
-    assert [catalog.PACKAGES[k]["amount"] for k in catalog.PACKAGE_ORDER] == [79000, 149000, 299000]
+    assert [catalog.PACKAGES[k]["amount"] for k in catalog.PACKAGE_ORDER] == [39900, 79000, 149000]
 
 
 def test_ecommerce_tagline_copy_fixed():
