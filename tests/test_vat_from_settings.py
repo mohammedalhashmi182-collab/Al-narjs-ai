@@ -210,6 +210,6 @@ async def test_pricing_page_states_final_sar_without_tax(monkeypatch):
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t",
                                  follow_redirects=True, cookies={"narjis_lang": "en"}) as c:
         r = await c.get("/pricing")
-    assert "790" in r.text and "1,490" in r.text and "2,990" in r.text
+    assert "399" in r.text and "790" in r.text and "1,490" in r.text
     assert "السعر الشهري النهائي" in r.text
     assert "ضريبة" not in r.text and "VAT" not in r.text and "قبل الضريبة" not in r.text
