@@ -73,8 +73,8 @@ PACKAGES = {
     "bidaya": {
         "name": "البداية",
         "name_en": "Starter",
-        "amount": 79000,
-        "price": "790",
+        "amount": 39900,
+        "price": "399",
         "agents": 5,
         "display_agents": 5,
         "setup_fee": 0,
@@ -101,8 +101,8 @@ PACKAGES = {
     "numuw": {
         "name": "النمو",
         "name_en": "Growth",
-        "amount": 149000,
-        "price": "1490",
+        "amount": 79000,
+        "price": "790",
         "agents": 15,
         "display_agents": 15,
         "setup_fee": 99000,
@@ -131,8 +131,8 @@ PACKAGES = {
     "sharikat": {
         "name": "الشركات",
         "name_en": "Enterprise",
-        "amount": 299000,
-        "price": "2990",
+        "amount": 149000,
+        "price": "1490",
         # Specialists the CEO can staff. Not printed on public pages.
         "agents": 34,
         "display_agents": 35,
