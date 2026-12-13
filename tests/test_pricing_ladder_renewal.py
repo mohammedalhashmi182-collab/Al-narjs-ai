@@ -127,7 +127,7 @@ async def maker():
 async def test_annual_order_amount_vat_and_gateway_check_agree(maker):
     async with maker() as s:
         p = await pm.create_payment(s, "numuw", "x", "0555000000", None, billing_period="annual", addons=1)
-    assert p.amount == (79000 + 14900) * 10 + 99000  # annual: 10 months + setup fee (no waiver)
+    assert p.amount == (79000 + 14900) * 10  # annual: 10 months, no setup fee
     assert p.billing_period == "annual" and p.addon_agents == 1
     assert "سنوي" in p.description and "وكيل إضافي" in p.description
     total = pm.total_with_vat(p.amount)
@@ -137,10 +137,10 @@ async def test_annual_order_amount_vat_and_gateway_check_agree(maker):
 
 
 @pytest.mark.usefixtures("vat15")
-async def test_annual_expected_charge_includes_setup_and_vat(maker):
+async def test_annual_expected_charge_has_no_setup_fee(maker):
     async with maker() as s:
         p = await pm.create_payment(s, "numuw", "x", None, None, billing_period="annual")
-    assert pm.expected_charge(p) == pm.total_with_vat(790000 + 99000) == 1022350
+    assert pm.expected_charge(p) == pm.total_with_vat(790000) == 908500
 
 
 async def _project(s, *, end, period="monthly", addons=0, status="active", package="team"):
@@ -311,10 +311,10 @@ def test_usage_addons_and_enterprise():
 
 
 def test_setup_fee_first_order_monthly_and_annual():
-    assert [catalog.PACKAGES[k]["setup_fee"] for k in catalog.PACKAGE_ORDER] == [0, 99000, 199000]
-    assert catalog.setup_fee("numuw") == 99000
-    assert catalog.setup_fee("numuw", "annual") == 99000
-    assert catalog.setup_fee("sharikat", "annual") == 199000
+    assert [catalog.PACKAGES[k]["setup_fee"] for k in catalog.PACKAGE_ORDER] == [0, 0, 0]
+    assert catalog.setup_fee("numuw") == 0
+    assert catalog.setup_fee("numuw", "annual") == 0
+    assert catalog.setup_fee("sharikat", "annual") == 0
     assert catalog.setup_fee("numuw", "annual", renewal=True) == 0
     assert catalog.setup_fee("numuw", renewal=True) == 0
     assert catalog.setup_fee("sharikat", founding=True) == 0
@@ -330,14 +330,14 @@ def test_founding_offer_and_guarantee():
 
 
 def test_per_agent_price_falls_with_the_plan():
-    assert [catalog.PACKAGES[k]["per_agent_price"] for k in catalog.PACKAGE_ORDER] == ["80", "53", "44"]
+    assert [catalog.PACKAGES[k]["per_agent_price"] for k in catalog.PACKAGE_ORDER] == ["80", "53", "43"]
 
 
-async def test_first_monthly_order_adds_setup_fee_outside_promo(maker):
+async def test_first_monthly_order_has_no_setup_fee(maker):
     async with maker() as s:
         p = await pm.create_payment(s, "numuw", "x", "0555000000", None)
         r = await pm.create_payment(s, "numuw", "x", "0555000000", None, is_renewal=True)
-    assert p.amount == 79000 + 99000 and "رسوم إعداد" in p.description
+    assert p.amount == 79000 and "رسوم إعداد" not in p.description
     assert r.amount == 79000
 
 
@@ -386,6 +386,6 @@ def test_portal_packages_api_exposes_limits_and_enterprise():
     with TestClient(app) as c:
         d = c.get("/api/portal/packages").json()
     assert [p["key"] for p in d["packages"]] == catalog.PACKAGE_ORDER
-    assert d["packages"][1]["recommended"] and d["packages"][1]["setup_fee"] == 99000
+    assert d["packages"][1]["recommended"] and d["packages"][1]["setup_fee"] == 0
     assert d["enterprise"] is None and d["addon"]["price"] == "149"
     assert d["usage_addons"]["conversations"]["purchasable"] is False

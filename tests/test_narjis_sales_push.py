@@ -34,7 +34,7 @@ def _client(cookies=None):
 # ------------------------------------------------------------------ offer
 def test_offer_table_is_the_catalogue_with_double_before_price():
     rows = {p["name_en"]: p for p in offers.plans()}
-    assert [rows[n]["sale_monthly_sar"] for n in ("Starter", "Growth", "Business")] == [790, 1490, 2990]
+    assert [rows[n]["sale_monthly_sar"] for n in ("Starter", "Growth", "Business")] == [399, 790, 1490]
     for key, name in (("bidaya", "Starter"), ("numuw", "Growth"), ("sharikat", "Business")):
         p = rows[name]
         assert p["sale_monthly_sar"] == int(catalog.PACKAGES[key]["amount"]) // 100  # sale price = real price
@@ -234,7 +234,7 @@ async def test_sales_api_is_owner_only_and_overview_carries_the_funnel(maker):
         assert (await c.post("/api/owner/os/sales/event", json={"email": EMAIL, "kind": "meeting"})).json()["status"] == "meeting"
         data = (await c.get("/api/owner/os/sales")).json()
         assert data["funnel"]["sent_total"] == 1 and data["funnel"]["meetings"] == 1
-        assert [p["sale_monthly_sar"] for p in data["offer"]["plans"]] == [790, 1490, 2990]
+        assert [p["sale_monthly_sar"] for p in data["offer"]["plans"]] == [399, 790, 1490]
         ov = (await c.get("/api/owner/os/overview")).json()
         assert ov["sales"]["sent_total"] == 1 and ov["sales"]["offer_table"]["off_percent"] == 50
         html = await c.get("/owner/os")

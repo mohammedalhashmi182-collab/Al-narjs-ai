@@ -49,7 +49,7 @@
 {% endfor %}
 </tbody>
 </table>
-<p class="pf-note">{% if ar %}لا يغطي الرصيد رسوم الإعداد، ولا يُمنح إذا كان الاشتراك متأخراً عن الدفع.{% else %}Credit does not cover setup fees, and it is not issued while the subscription is past due.{% endif %}</p>
+<p class="pf-note">{% if ar %}لا يُمنح الرصيد إذا كان الاشتراك متأخراً عن الدفع.{% else %}Credit is not issued while the subscription is past due.{% endif %}</p>
 <h2 class="n-title text-lg">{% if ar %}الحوادث الكبرى{% else %}Major incidents{% endif %}</h2>
 <p>{{ incident_ar if ar else incident_en }}</p>
 <h2 class="n-title text-lg">{% if ar %}التصعيد{% else %}Escalation{% endif %}</h2>

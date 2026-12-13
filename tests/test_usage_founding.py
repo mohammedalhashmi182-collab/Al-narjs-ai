@@ -174,7 +174,7 @@ def founding_on(monkeypatch):
 async def test_founding_disabled_by_default_no_discount_full_setup(maker, monkeypatch):
     monkeypatch.delenv("FOUNDING_ENABLED", raising=False)
     async with maker() as s:
-        for key, setup in (("bidaya", 0), ("numuw", 99000), ("sharikat", 199000)):
+        for key, setup in (("bidaya", 0), ("numuw", 0), ("sharikat", 0)):
             m = await pm.create_payment(s, key, "a", "0555000150", None, founding=None)
             assert not m.founding and m.amount == catalog.PACKAGES[key]["amount"] + setup
             assert "المؤسسين" not in m.description
@@ -188,10 +188,10 @@ async def test_founding_auto_applies_and_waives_setup(maker, founding_on):
         monthly = await pm.create_payment(s, "numuw", "a", "0555000100", None, founding=None)
         annual = await pm.create_payment(s, "numuw", "b", "0555000101", None, billing_period="annual", founding=None)
         regular = await pm.create_payment(s, "numuw", "c", "0555000102", None)  # default: not auto
-    assert monthly.founding and monthly.amount == 149000 - 149000 * 20 // 100  # no 990 setup fee
-    assert annual.founding and annual.amount == 1490000 - 1490000 * 30 // 100
+    assert monthly.founding and monthly.amount == 79000 - 79000 * 20 // 100  # founding discount, no setup fee
+    assert annual.founding and annual.amount == 790000 - 790000 * 30 // 100
     assert "المؤسسين" in monthly.description
-    assert not regular.founding and regular.amount == 149000 + 99000
+    assert not regular.founding and regular.amount == 79000
 
 
 async def test_founding_stops_at_15_seats_and_revoke_frees_one(maker, founding_on):
@@ -261,11 +261,11 @@ async def test_founding_renewal_keeps_price_until_locked_and_not_after_revoke(ma
         out = await renewals.run_renewals(s, now=NOW, days_before=5, use_gateway=False)
         assert len(out["invoiced"]) == 1
         pay = (await s.execute(select(Payment).where(Payment.project_id == proj.id))).scalar_one()
-        assert pay.founding and pay.amount == 149000 - 149000 * 20 // 100
+        assert pay.founding and pay.amount == 79000 - 79000 * 20 // 100
         await founding.revoke(s, proj)
         again = await pm.create_payment(s, "numuw", "c", "0555000009", None, project_id=proj.id,
                                         is_renewal=True, founding=None)
-        assert not again.founding and again.amount == 149000
+        assert not again.founding and again.amount == 79000
 
 
 async def test_legacy_renewal_never_gets_founding(maker):
@@ -283,7 +283,7 @@ async def test_usage_packs_are_billed_and_carried_to_the_project(maker, monkeypa
         proj = await _project(s, package="numuw", status="pending")
         pay = await pm.create_payment(s, "numuw", "x", "0555000500", None, project_id=proj.id,
                                       billing_period="annual", conversation_packs=2, voice_packs=1)
-        assert pay.amount == 1490000 + 3 * 9900 * 10 + 99000  # + setup fee (no annual waiver)
+        assert pay.amount == 790000 + 3 * 9900 * 10  # annual plan + packs, no setup fee
         assert "محادثة إضافية" in pay.description and "دقيقة صوت" in pay.description
         pay.status = "paid"
         await s.commit()
@@ -316,7 +316,7 @@ async def test_checkout_api_has_no_founding_and_refuses_packs(maker, monkeypatch
                                                   "voice_packs": 99})
     body = plain.json()
     assert body["founding_applied"] is False and body["discount"] == 0
-    assert body["amount"] == 149000 + 99000  # plan + setup; conversation packs are not for sale
+    assert body["amount"] == 79000  # plan only, no setup fee; packs are not for sale
     assert packs.status_code == 400
     assert fnd == {"enabled": False}
     assert bad.status_code == 400
@@ -359,7 +359,7 @@ def test_landing_and_portal_have_no_founding_offer(monkeypatch):
         pkgs = c.get("/api/portal/packages").json()
     assert "founding" not in pkgs and "founding_offer" not in pkgs
     assert pkgs["usage_packs_max"] == catalog.MAX_USAGE_PACKS
-    assert [p["setup_fee"] for p in pkgs["packages"]] == [0, 99000, 199000]
+    assert [p["setup_fee"] for p in pkgs["packages"]] == [0, 0, 0]
     for html in (page, portal):
         assert "data-founding-remaining" not in html
         assert "العملاء المؤسسين" not in html and "Founding customers" not in html
