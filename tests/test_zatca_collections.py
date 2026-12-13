@@ -85,7 +85,7 @@ def test_plan_names_are_human_arabic():
 
 # ------------------------------------------------------------------ lines
 
-async def test_lines_reconcile_with_setup_addons_packs(maker, monkeypatch):
+async def test_lines_reconcile_with_addons_packs_and_no_setup(maker, monkeypatch):
     from src.services import catalog as _c
     monkeypatch.setitem(_c.USAGE_ADDONS["conversations"], "purchasable", True)
     monkeypatch.setitem(_c.USAGE_ADDONS["voice_minutes"], "purchasable", True)  # billing maths for when packs are sold
@@ -96,7 +96,7 @@ async def test_lines_reconcile_with_setup_addons_packs(maker, monkeypatch):
     names = [l["name"] for l in pv["lines"]]
     assert names[0].startswith("باقة النمو")
     assert any("وكيل إضافي" in n for n in names)
-    assert any("رسوم إعداد" in n for n in names)
+    assert not any("رسوم إعداد" in n for n in names)  # setup fees cancelled: no zero line
     assert sum(1 for n in names if n.startswith("باقة ١")) == 2
     assert pv["subtotal"] == p.amount
     assert pv["total"] == pm.total_with_vat(p.amount)

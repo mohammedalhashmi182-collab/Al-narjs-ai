@@ -208,7 +208,7 @@ async def test_founding_stops_at_15_seats_and_revoke_frees_one(maker, founding_o
         assert await founding.seats_remaining(s) == 0
         assert all(p.founding and p.founding_commitment_until is not None for p in projects)
         late = await pm.create_payment(s, "bidaya", "late", "0555000300", None, founding=None)
-        assert not late.founding and late.amount == 79000
+        assert not late.founding and late.amount == 39900
         result = await founding.revoke(s, projects[0])
         assert result["revoked"] and result["seats_remaining"] == 1
         nxt = await pm.create_payment(s, "bidaya", "next", "0555000301", None, founding=None)
@@ -249,7 +249,7 @@ async def test_seats_rechecked_at_activation_price_honoured_without_exceeding(ma
             await s.commit()
             await pm.activate_subscription(s, pay)
         assert p1.founding and not p2.founding  # never more than the seat count
-        assert pay2.founding and pay2.amount == 79000 - 79000 * 20 // 100  # price honoured
+        assert pay2.founding and pay2.amount == 39900 - 39900 * 20 // 100  # price honoured
         assert p2.status == "active"
         assert await founding.seats_remaining(s) == 0
 

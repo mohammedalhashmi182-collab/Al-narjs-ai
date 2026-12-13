@@ -122,8 +122,8 @@ async def test_rate_15_charges_plan_price(monkeypatch, maker):
     assert pm.payment_total(p) == base and pm.expected_charge(p) == base
     from src.services import catalog
 
-    assert catalog.PACKAGES["bidaya"]["amount"] == 79_000
-    assert pm.total_with_vat(79_000) == 79_000  # 790 plan -> 790 charged
+    assert catalog.PACKAGES["bidaya"]["amount"] == 39_900
+    assert pm.total_with_vat(39_900) == 39_900  # 399 plan -> 399 charged
 
 
 async def test_payment_created_at_15_confirms_after_switch(monkeypatch, maker):
