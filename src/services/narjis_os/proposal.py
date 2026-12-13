@@ -345,7 +345,7 @@ def public_view(p: dict) -> dict:
     """Customer serialization: internal fields never leave the building."""
     out = {k: v for k, v in (p or {}).items() if k not in _INTERNAL_KEYS}
     if isinstance(out.get("roi"), dict):
-        out["roi"] = {k: v for k, v in out["roi"].items() if k not in ("inputs", "meta")}
+        out["roi"] = {k: v for k, v in out["roi"].items() if k not in ("meta",)}
     return out
 
 

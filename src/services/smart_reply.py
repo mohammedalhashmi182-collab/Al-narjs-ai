@@ -270,7 +270,8 @@ async def _send_draft(session: AsyncSession, draft: ReplyDraft, *, base_url: str
     return draft
 
 
-async def queue_or_send(session: AsyncSession, draft: ReplyDraft, *, base_url: str | None = None) -> ReplyDraft:
+async def queue_or_send(session: AsyncSession, draft: ReplyDraft, *, base_url: str | None = None,
+                        force_pending: bool = False) -> ReplyDraft:
     try:
         from src.services import draft_qa
 
@@ -282,7 +283,7 @@ async def queue_or_send(session: AsyncSession, draft: ReplyDraft, *, base_url: s
     # Owner decision 2026-12-12: in ``auto`` mode the draft is delivered now
     # through the same path approval uses (senders still block opt-outs and
     # DO_NOT_CONTACT). In ``review``/``off`` it waits in the owner's outbox.
-    if await get_mode(session, draft.channel) == "auto":
+    if not force_pending and await get_mode(session, draft.channel) == "auto":
         await _outreach_gate_or_raise(session, draft)
         return await _send_draft(session, draft, base_url=base_url)
     return draft
