@@ -34,7 +34,8 @@ _KEYWORDS: dict[str, list[str]] = {
         "بطلوا", "كفاية رسائل", "لا تزعجوني", "لست مهتم بالرسائل", "unsubscribe",
         "opt out", "opt-out", "stop messaging", "don't message", "لا اريد رسائل",
         "ابلغوا عن", "ارفعوني من القائمة", "ما ابي رسايل", "منعني",
-        "لا تراسلني", "لا تراسلوني", "ايقاف الرسائل", "وقف الرسائل",
+        "لا تراسلني", "لا تراسلوني", "لا تراسل", "لا تراسلون", "اوقفوا", "أوقفوا",
+        "لا أرغب", "لا ارغب", "stop emailing", "ايقاف الرسائل", "وقف الرسائل",
         "الغاء الاشتراك", "الغاء الرسائل", "do not contact",
     ],
     "READY_TO_BUY": [
@@ -115,6 +116,7 @@ _NORM_RE = re.compile(r"[^\w\s]", re.UNICODE)
 
 def _norm(text: str) -> str:
     """Light normalization for keyword matching (not a display form)."""
+    text = re.sub(r"[\u064B-\u0652\u0640]", "", text or "")
     out: list[str] = []
     for ch in text.lower():
         if ch in "أإآٱ":
@@ -130,12 +132,46 @@ def _norm(text: str) -> str:
     return _NORM_RE.sub(" ", "".join(out)).strip()
 
 
+# Public aliases: one token set shared by every inbound classifier
+# (funnel_replies imports these instead of keeping its own copy).
+OPT_OUT_TOKENS = _OPT_OUT_TOKENS
+OPT_OUT_EXACT = _OPT_OUT_EXACT
+
+
+def is_opt_out(text: str) -> bool:
+    """Opt-out is checked FIRST, before any sales/trial/LLM branch."""
+    folded = _norm(str(text or ""))
+    if not folded:
+        return False
+    if folded in _OPT_OUT_EXACT or any(tok in _OPT_OUT_TOKENS for tok in folded.split()):
+        return True
+    return any(_norm(kw) in folded for kw in _KEYWORDS["OPT_OUT"])
+
+
+_TRIAL_TOKENS = {"تجربه", "trial"}
+_TRIAL_PHRASES = (
+    "تجربة مجانية", "تجربه مجانيه", "ابغى اجرب", "ابي اجرب", "بدي جرب", "بدي اجرب",
+    "اريد التجربة", "ابغى تجربة", "ابي تجربة", "تجربة 3", "تجربة ٣", "ثلاثة ايام تجربة",
+    "free trial", "3-day trial", "3 day trial", "three-day trial", "three day trial",
+)
+
+
+def is_trial_request(text: str) -> bool:
+    """The approved «تجربة» / 3-day trial ask (not a generic demo question)."""
+    if is_opt_out(text):
+        return False
+    folded = _norm(str(text or ""))
+    if any(tok in _TRIAL_TOKENS for tok in folded.split()):
+        return True
+    return any(_norm(p) in folded for p in _TRIAL_PHRASES)
+
+
 def classify_intent(text: str) -> tuple[str, Optional[str]]:
     """Return ``(intent, objection_or_None)`` from free text."""
     text = _norm(str(text or "") or "")
     if not text:
         return "UNKNOWN", None
-    if text in _OPT_OUT_EXACT or any(tok in _OPT_OUT_TOKENS for tok in text.split()):
+    if is_opt_out(text):
         return "OPT_OUT", detect_objection(text)
 
     for intent in _INTENT_ORDER:

@@ -27,7 +27,8 @@ def review(kind: str, text: str, *, html: str = "", allow_links: tuple[str, ...]
     """Issue codes for one artifact. ``kind`` is outreach | proposal | post | demo.
 
     ``approved_offer``: the owner approved one sale on 6 Dec 2026 (``offers``): only its exact wording
-    (the half-price sale and the 24-hour trial) is let through; any other discount or free offer is still blocked.
+    (the half-price sale, the 24-hour trial, and the approved per-contact
+    3-day trial code) is let through; any other discount or free offer is still blocked.
     """
     body = text or ""
     discount_view = body
@@ -35,9 +36,15 @@ def review(kind: str, text: str, *, html: str = "", allow_links: tuple[str, ...]
         from src.services.narjis_os import offers
 
         discount_view = offers.strip_approved(body)
+        # Owner-approved 2026-12-13: the per-contact 3-day trial code offer.
+        discount_view = re.sub(
+            r"تجربة\s+مجانية\s+لمدة\s+3\s+أيام|3-day free trial|three-day free trial",
+            "", discount_view, flags=re.I)
     issues: list[str] = []
     if _LEGACY.search(body) or _LEGACY.search(html):
         issues.append("legacy_domain")
+    if re.search(r"summary_source|\bmeta\s*[:=]|\bqa\s*[:=]|internal[_ ]only|DO_NOT_CONTACT", body):
+        issues.append("internal_marker")
     if _DISCOUNT.search(discount_view):
         issues.append("discount_or_free_offer")
     if _TESTIMONIAL.search(body):

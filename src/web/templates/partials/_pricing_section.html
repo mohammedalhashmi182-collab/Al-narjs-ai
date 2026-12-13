@@ -38,7 +38,7 @@
             </article>
             {% endfor %}
         </div>
-        <p class="addon-note">{% if ar %}تحتاج وكيلاً زيادة؟ <b>وكيل إضافي بـ{{ addon.price }} ر.س</b> شهرياً. رسوم ميتا فوق السقف تُحسب بالتكلفة بدون أي زيادة.{% else %}Need another agent? <b>An extra agent is SAR {{ addon.price }}</b> a month. Meta fees above the cap are charged at cost, with no markup.{% endif %}</p>
+        <p class="addon-note">{% if ar %}<b>بدون رسوم إعداد</b> على جميع الباقات — تدفع الاشتراك الشهري فقط للبدء.{% else %}<b>No setup fee</b> on any plan — you pay only the monthly subscription to start.{% endif %}</p>
         <p class="addon-note">{% if ar %}<b>رسوم الإعداد لمرة واحدة:</b> {% for plan in plans %}{{ plan.name }} {% if plan.setup_fee %}{{ '{:,}'.format(plan.setup_fee // 100) }} ر.س{% else %}بدون رسوم{% endif %}{% if not loop.last %} · {% endif %}{% endfor %} — تُدفع في الاشتراك الشهري والسنوي.{% else %}<b>One-time setup fee:</b> {% for plan in plans %}{{ plan.name_en }} {% if plan.setup_fee %}SAR {{ '{:,}'.format(plan.setup_fee // 100) }}{% else %}no setup fee{% endif %}{% if not loop.last %} · {% endif %}{% endfor %} — charged on monthly and annual billing.{% endif %}</p>
         <p class="addon-note">{% if ar %}قبل ما تقرر، <a href="/ar/home#free-demo">اطلب عرضك التجريبي المجاني</a> وشوف النرجس يشتغل على نشاطك — بدون دفع وبدون التزام.{% else %}Before you decide, <a href="/en/home#free-demo">request your free demo</a> and see Al-Narjis work on your business — no payment, no commitment.{% endif %}</p>
         <div class="table-scroll rv" tabindex="0" role="region" aria-label="{% if ar %}مقارنة الباقات{% else %}Plan comparison{% endif %}">
@@ -51,7 +51,7 @@
                 <tr><td>{% if ar %}المحادثات شهرياً{% else %}Conversations / month{% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>{{ '{:,}'.format(plan.limits.conversations) }}</td>{% endfor %}</tr>
                 <tr><td>{% if ar %}رسوم ميتا المشمولة (ر.س){% else %}Meta fees covered (SAR){% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>{{ plan.limits.meta_cap // 100 }}</td>{% endfor %}</tr>
                 <tr><td>{% if ar %}فاتورة / إيصال دفع{% else %}Invoice / payment receipt{% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>✓</td>{% endfor %}</tr>
-                <tr><td>{% if ar %}رسوم الإعداد (لمرة واحدة){% else %}Setup fee (one-time){% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>{{ '{:,}'.format(plan.setup_fee // 100) if plan.setup_fee else '0' }}</td>{% endfor %}</tr>
+                <tr><td>{% if ar %}رسوم الإعداد{% else %}Setup fee{% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>{{ '{:,}'.format(plan.setup_fee // 100) if plan.setup_fee else ('بدون رسوم إعداد' if ar else 'No setup fee') }}</td>{% endfor %}</tr>
                 <tr><td>{% if ar %}إلغاء في أي وقت قبل التجديد{% else %}Cancel any time before renewal{% endif %}</td>{% for plan in plans %}<td{% if plan.recommended %} class="is-rec"{% endif %}>✓</td>{% endfor %}</tr>
             </tbody>
         </table>

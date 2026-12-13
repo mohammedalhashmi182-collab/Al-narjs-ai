@@ -63,7 +63,7 @@ ESCALATION_EN = (
 )
 
 # Account credit on the next invoice, not cash. Percents of that month's
-# subscription fee only (setup fees are outside the credit). The cap is 25%.
+# subscription fee only (there is no setup fee). The cap is 25%.
 CREDITS: list[dict[str, str]] = [
     {
         "ar": "أقل من 99.0% وحتى 98.0%",
@@ -85,8 +85,8 @@ CREDITS: list[dict[str, str]] = [
     },
 ]
 
-CREDIT_CAP_AR = "السقف 25% من رسوم الاشتراك لذلك الشهر. رسوم الإعداد غير مشمولة."
-CREDIT_CAP_EN = "The cap is 25% of that month's subscription fee. Setup fees are excluded."
+CREDIT_CAP_AR = "السقف 25% من رسوم الاشتراك لذلك الشهر. لا توجد رسوم إعداد."
+CREDIT_CAP_EN = "The cap is 25% of that month's subscription fee. There is no setup fee."
 
 REVIEW_CYCLE_AR = "تُراجع هذه الالتزامات كل ثلاثة أشهر وتُحدَّث حسب تطور البنية التحتية."
 REVIEW_CYCLE_EN = (

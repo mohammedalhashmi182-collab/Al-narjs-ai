@@ -4,30 +4,8 @@ from __future__ import annotations
 
 import re
 
-_OPT_OUT = (
-    "unsubscribe",
-    "opt out",
-    "opt-out",
-    "stop emailing",
-    "do not contact",
-    "لا تراسل",
-    "لا تراسلون",
-    "اوقفوا",
-    "أوقفوا",
-    "الغاء الاشتراك",
-    "إلغاء الاشتراك",
-    "الغاء الرسائل",
-    "إلغاء الرسائل",
-    "لا أرغب",
-    "لا ارغب",
-    "لا تراسلني",
-    "ايقاف الرسائل",
-    "وقف الرسائل",
-)
-# Bare opt-out words (normalized forms): as a standalone token they always mean
-# opt-out. "الغاء" only counts as the whole message ("إلغاء الطلب" is not one).
-_OPT_OUT_TOKENS = {"ايقاف", "وقف", "stop", "unsubscribe"}
-_OPT_OUT_EXACT = _OPT_OUT_TOKENS | {"الغاء"}
+from src.services.intent_classify import is_opt_out
+
 _NOT_NOW = (
     "not now",
     "later",
@@ -68,9 +46,7 @@ def classify_reply(text: str) -> str:
     folded = _norm(text)
     if not folded:
         return "unknown"
-    if folded in _OPT_OUT_EXACT or any(tok in _OPT_OUT_TOKENS for tok in folded.split()):
-        return "opt_out"
-    if any(_norm(phrase) in folded for phrase in _OPT_OUT):
+    if is_opt_out(text):
         return "opt_out"
     if any(_norm(phrase) in folded for phrase in _NOT_NOW):
         return "not_now"

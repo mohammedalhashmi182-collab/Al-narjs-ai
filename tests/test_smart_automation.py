@@ -297,9 +297,11 @@ async def test_stored_auto_row_is_read_as_auto(maker, api, wa_sent):
         assert await smart_reply.get_mode(s, "whatsapp") == "auto"
 
 
-async def test_opt_out_creates_no_reply_and_marks_lost(maker):
+async def test_opt_out_confirms_once_and_marks_lost(maker):
     async with maker() as s:
         assert await smart_reply.handle_inbound(s, channel="telegram", recipient="77", text=PROBLEM) is not None
+        confirm = await smart_reply.handle_inbound(s, channel="telegram", recipient="77", text="لا ترسل لي رسائل")
+        assert confirm is not None and confirm.kind == "opt_out_confirm"
         assert await smart_reply.handle_inbound(s, channel="telegram", recipient="77", text="لا ترسل لي رسائل") is None
         pipe = (await s.execute(select(LeadPipeline))).scalars().one()
         assert pipe.stage == "lost" and pipe.lost_reason == "opt_out"

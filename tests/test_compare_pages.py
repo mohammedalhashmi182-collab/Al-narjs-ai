@@ -130,8 +130,14 @@ def test_changed_site_text_does_not_mention_a_trial() -> None:
                 continue
             if any(part in SKIP_PARTS for part in path.parts):
                 continue
-            if path.relative_to(ROOT).as_posix() == "src/services/narjis_os/offers.py":
-                continue  # owner-approved sale of 6 Dec 2026 (24-hour trial), owner-system only, never on public pages
+            if path.relative_to(ROOT).as_posix() in (
+                "src/services/narjis_os/offers.py",
+                "src/services/trial_offer.py",
+                "src/services/voice_live.py",
+                "src/services/intent_classify.py",
+                "src/services/narjis_os/critic.py",
+            ):
+                continue  # owner-approved per-contact 3-day trial code (2026-12-13), issued on request, not public page copy
             text = path.read_text(encoding="utf-8", errors="ignore")
             for phrase in BANNED:
                 if phrase in text:

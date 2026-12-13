@@ -11,12 +11,17 @@ GROUPS: dict[str, tuple[str, list[tuple[str, bool]]]] = {
         ("OPENAI_API_KEY", False), ("GROQ_API_KEY", False), ("ANTHROPIC_API_KEY", False),
     ]),
     "email": ("البريد الإلكتروني", [
+        ("SMTP_HOST", False), ("SMTP_PORT", False),
         ("SMTP_USERNAME", True), ("SMTP_PASSWORD", False), ("BREVO_API_KEY", False), ("SMTP_FROM", False),
     ]),
     "telegram": ("تيليجرام (تنبيهاتك والتقرير اليومي)", [
         ("TELEGRAM_TOKEN", True), ("TELEGRAM_OWNER_CHAT_ID", True), ("TELEGRAM_WEBHOOK_SECRET", False),
     ]),
-    "whatsapp": ("واتساب", [("WHATSAPP_TOKEN", True), ("WHATSAPP_PHONE_ID", True)]),
+    "whatsapp": ("واتساب", [
+        ("WHATSAPP_TOKEN", True), ("WHATSAPP_PHONE_ID", True),
+        ("WHATSAPP_APP_SECRET", True), ("WHATSAPP_WEBHOOK_VERIFY_TOKEN", True),
+        ("WHATSAPP_BUSINESS_NUMBER", False),
+    ]),
     "meta": ("ماسنجر وإنستقرام", [
         ("META_PAGE_ACCESS_TOKEN", True), ("META_APP_SECRET", True), ("MESSENGER_VERIFY_TOKEN", True),
         ("INSTAGRAM_MESSAGING_ENABLED", False),
@@ -41,6 +46,10 @@ GROUPS: dict[str, tuple[str, list[tuple[str, bool]]]] = {
     "payments": ("الدفع", [
         ("MOYASAR_API_SECRET", False), ("MOYASAR_PUBLISHABLE_KEY", False), ("MOYASAR_WEBHOOK_SECRET", False),
         ("PAYPAL_CLIENT_ID", False), ("PAYPAL_CLIENT_SECRET", False),
+    ]),
+    "voice": ("الوكيل الصوتي", [("XAI_VOICE_AGENT_ID", False), ("XAI_API_KEY", False)]),
+    "automation": ("الأتمتة والإرسال التلقائي", [
+        ("NARJIS_AUTOSEND", False), ("AUTOMATION_DEFAULT_MODE", False),
     ]),
     "platform": ("المنصة", [("OWNER_PASSWORD", True), ("SECRET_KEY", True), ("CRON_SECRET", False)]),
 }

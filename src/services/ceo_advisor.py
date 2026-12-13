@@ -318,7 +318,14 @@ def build_result(d: Diagnosis) -> dict:
             "key": plan_key,
             "name": pkg["name"],
             "name_en": pkg["name_en"],
+            # Price semantics (unambiguous): ``price``/``tier_price_sar`` is the
+            # tier alone; ``monthly_price``/``monthly_total_sar`` is THE total
+            # = catalog.plan_amount(key, "monthly", addons), add-ons included
+            # exactly once. Clients must never add add-ons on top of it.
             "price": pkg["price"],
+            "tier_price_sar": str(pkg["amount"] // 100),
+            "monthly_total_sar": str(base // 100),
+            "addons_total_sar": str((addons * catalog.ADDON_AGENT["amount"]) // 100),
             "agents_included": pkg["agent_count"] + addons,
             "tier_agents": pkg["agent_count"],
             "monthly_price": str(base // 100),

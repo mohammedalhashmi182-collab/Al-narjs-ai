@@ -20,13 +20,13 @@
 ### البايو (العربية)
 
 ```
-الباقات المنشورة تبدأ من 790 ريال شهرياً قبل الضريبة. التفاصيل ← alnarjisai.com/pricing
+الباقات المنشورة تبدأ من 399 ريال شهرياً، بدون رسوم إعداد. التفاصيل ← alnarjisai.com/pricing
 ```
 
 ### البايو (الإنجليزية)
 
 ```
-Published plans start at SAR 790 a month, before VAT. See alnarjisai.com/pricing
+Published plans start at SAR 399 a month, no setup fee. See alnarjisai.com/pricing
 ```
 
 ### الصورة الشخصية (Profile Photo)
@@ -55,7 +55,7 @@ Published plans start at SAR 790 a month, before VAT. See alnarjisai.com/pricing
 ✍️ يكتبون المحتوى
 📞 يردّون على عملائك
 📊 يديرون حملاتك التسويقية
-💰 الباقات من 790 ريال شهرياً قبل الضريبة
+💰 الباقات من 399 ريال شهرياً، بدون رسوم إعداد
 
 التفاصيل ← alnarjisai.com/pricing
 
@@ -144,7 +144,7 @@ Published plans start at SAR 790 a month, before VAT. See alnarjisai.com/pricing
 📱 إيجنت إدارة السوشيال ميديا
 🎯 إيجنت الحملات الإعلانية
 
-كلها تعمل باللغة العربية. الباقات المنشورة تبدأ من 790 ريال شهرياً قبل الضريبة: alnarjisai.com/pricing.
+كلها تعمل باللغة العربية. الباقات المنشورة تبدأ من 399 ريال شهرياً، بدون رسوم إعداد: alnarjisai.com/pricing.
 
 تأسست المنصة عام 2026 على يد محمد الهاشمي، بهدف محو الخرافات حول الذكاء الاصطناعي وتقديمه كأداة عملية يومية لأعمالنا في المنطقة.
 
@@ -166,7 +166,7 @@ Our platform alnarjisai.com provides 5 pre-built AI agents:
 📱 Social Media Manager Agent
 🎯 Ad Campaign Agent
 
-All operate in Arabic. Published plans start at SAR 790 a month, before VAT: alnarjisai.com/pricing.
+All operate in Arabic. Published plans start at SAR 399 a month, no setup fee: alnarjisai.com/pricing.
 
 Founded in 2026 by Mohammed Al-Hashmi with a clear mission: demystify AI and make it a daily tool for businesses in the region.
 
@@ -254,7 +254,7 @@ Founded in 2026 by Mohammed Al-Hashmi with a clear mission: demystify AI and mak
 📱 إيجنت السوشيال ميديا
 🎯 إيجنت الحملات الإعلانية
 
-كلها بالعربية. الباقات من 790 ريال شهرياً قبل الضريبة.
+كلها بالعربية. الباقات من 399 ريال شهرياً، بدون رسوم إعداد.
 
 التفاصيل ← alnarjisai.com/pricing
 

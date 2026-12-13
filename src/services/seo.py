@@ -382,8 +382,7 @@ def build_llms(employees: list[tuple[str, dict]]) -> str:
         *plans,
         f"- Extra agent ({ADDON_AGENT['name_en']} / {ADDON_AGENT['name']}): "
         f"{ADDON_AGENT['price']} SAR per agent per month.",
-        "- Annual billing bills 10 months and grants 12. Setup fees, when a plan has one,",
-        "  are shown on the pricing page and are not waived by annual billing.",
+        "- Annual billing bills 10 months and grants 12. There is no setup fee on any plan.",
         "",
         "## Contact",
         "",
