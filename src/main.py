@@ -14,6 +14,7 @@ from uuid import UUID
 
 from fastapi import BackgroundTasks, FastAPI, Depends, HTTPException, Request, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -309,6 +310,8 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
+
+app.add_middleware(GZipMiddleware, minimum_size=500)
 
 app.add_middleware(
     CORSMiddleware,
@@ -1369,6 +1372,10 @@ async def landing_page(request: Request):
     # Catalog is the public source. A lagging registry must not print 30
     # agents while the division list still shows nine departments.
     agent_count = catalog.AGENT_COUNT
+    _home_headers = (
+        {"Cache-Control": "public, max-age=60, stale-while-revalidate=300"}
+        if request.url.path in ("/ar/home", "/en/home") else {}
+    )
     return templates.TemplateResponse(
         request,
         "landing.html",
@@ -1398,6 +1405,7 @@ async def landing_page(request: Request):
             ),
             "telegram_handle": transfer.telegram_contact_handle(),
         },
+        headers=_home_headers,
     )
 
 
@@ -3061,6 +3069,67 @@ class CeoConsultRequest(BaseModel):
     lang: Optional[str] = None
 
 
+
+async def _deterministic_chat_reply(texts: list[str], locale: str) -> Optional[str]:
+    """«تجربة» / «إيقاف» on web chat, before any LLM (owner-approved 2026-12-13).
+
+    Opt-out wins; a trial ask issues the tracked 3-day code once a phone is
+    known (from this or an earlier turn), otherwise asks for name + WhatsApp.
+    Returns None when the normal advisor should answer.
+    """
+    from src.services import trial_offer
+
+    lang = "en" if str(locale).startswith("en") else "ar"
+    joined = "\n".join(texts)
+    last = texts[-1] if texts else ""
+    phone = trial_offer.extract_phone(joined)
+    if trial_offer.is_opt_out(last):
+        if phone and getattr(app.state, "session_factory", None) is not None:
+            try:
+                from sqlalchemy import select as _select
+
+                from src.models import AcquisitionLead
+
+                async with app.state.session_factory() as session:
+                    lead = (await session.execute(_select(AcquisitionLead).where(
+                        AcquisitionLead.phone.in_([phone, "0" + phone[3:], "+" + phone])))).scalars().first()
+                    if lead is not None:
+                        trial_offer.mark_opt_out(lead)
+                        await session.commit()
+            except Exception:  # noqa: BLE001 - confirmation still goes out
+                logger.warning("web opt-out marking failed", exc_info=True)
+        return trial_offer.opt_out_reply(lang=lang)
+    if not (trial_offer.is_trial_request(last) or any(trial_offer.is_trial_request(x) for x in texts)):
+        return None
+    if not phone:
+        return trial_offer.ask_contact_reply(lang=lang)
+    name_match = re.search(r"(?:اسمي|أنا|انا|name is)\s+([\w\u0600-\u06FF]{2,40})", joined)
+    name = name_match.group(1) if name_match else None
+    if getattr(app.state, "session_factory", None) is None:
+        return trial_offer.ask_contact_reply(lang=lang)
+    from sqlalchemy import select as _select
+
+    from src.models import AcquisitionLead, LeadEvent
+
+    async with app.state.session_factory() as session:
+        lead = (await session.execute(_select(AcquisitionLead).where(
+            AcquisitionLead.phone.in_([phone, "0" + phone[3:], "+" + phone])))).scalars().first()
+        if lead is None:
+            lead = AcquisitionLead(company_name=name or f"عميل الموقع {phone[-6:]}",
+                                   contact_name=name, phone=phone, source="website",
+                                   segment="unknown", lead_status="DEMO")
+            session.add(lead)
+            await session.flush()
+        if lead.opt_out or lead.lead_status == "DO_NOT_CONTACT":
+            return trial_offer.opt_out_reply(lang=lang)
+        rec = trial_offer.issue_trial_code(lead, channel="web", contact=phone, name=name, phone=phone)
+        session.add(LeadEvent(lead_id=lead.id, event_type="trial_code", channel="web",
+                              message=f"trial {rec['code']} until {rec['expires_at'][:10]}",
+                              note=trial_offer.APPROVED_OFFER))
+        await session.commit()
+    return trial_offer.trial_reply(rec, lang=lang, ask_name=not name)
+
+
 @app.post("/api/ceo/consult", dependencies=[Depends(rate_limit_consult)])
 async def ceo_consult(request: CeoConsultRequest, http_request: Request):
     """The CEO advisor: diagnose, staff with real agents, recommend a tier.
@@ -3080,6 +3149,10 @@ async def ceo_consult(request: CeoConsultRequest, http_request: Request):
     from src.services import funnel
 
     lang = "en" if str(locale).startswith("en") else "ar"
+    _det = await _deterministic_chat_reply([request.problem], lang)
+    if _det is not None:
+        return {"offer": False, "reply": _det, "diagnosis_ar": _det, "diagnosis_en": _det,
+                "agents": [], "plan": {}, "cta": {}}
     await funnel.track("ceo_problem_submitted", http_request, {"lang": lang})
     from src.services import prompt_refiner
 
@@ -3430,6 +3503,10 @@ async def consult_chat(request: ConsultRequest, http_request: Request):
 
     last_user = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
     locale = reply_locale(last_user, page_locale)
+    _det = await _deterministic_chat_reply(
+        [m["content"] for m in history if m["role"] == "user"], locale)
+    if _det is not None:
+        return {"reply": _det}
     try:
         from src.services.funnel_callback import note_consult_turn
         await note_consult_turn(app.state.session_factory, history)

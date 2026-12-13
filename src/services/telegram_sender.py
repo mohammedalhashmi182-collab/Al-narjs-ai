@@ -136,7 +136,7 @@ async def _outreach_block_reason(session: AsyncSession, record: OutboundMessage)
     lead = await _lead_for(session, record)
     if lead is None:
         return None
-    if lead.opt_out or (lead.lead_status or "") == "DO_NOT_CONTACT":
+    if record.message_type != "opt_out_confirm" and (lead.opt_out or (lead.lead_status or "") == "DO_NOT_CONTACT"):
         return "opted_out"
     return None
 
@@ -248,9 +248,9 @@ async def _send_with_ack(session: AsyncSession, record: OutboundMessage) -> dict
     }
 
 
-async def send_now(session: AsyncSession, *, lead_id: Any, chat_id: Any, text: str) -> dict:
+async def send_now(session: AsyncSession, *, lead_id: Any, chat_id: Any, text: str, message_type: str = "text") -> dict:
     """Enqueue and immediately attempt delivery (gated by credentials)."""
-    record = await enqueue(session, lead_id=lead_id, message=text, chat_id=chat_id)
+    record = await enqueue(session, lead_id=lead_id, message=text, chat_id=chat_id, message_type=message_type)
     return await _send_with_ack(session, record)
 
 

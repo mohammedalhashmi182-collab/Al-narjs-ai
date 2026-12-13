@@ -113,7 +113,7 @@
     {% if not is_render_preview %}{% include "partials/_analytics.html" %}{% endif %}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400&family=IBM+Plex+Sans:wght@300&family=IBM+Plex+Sans+Arabic:wght@300;400&family=Courier+Prime:wght@400;700&display=swap">
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500&family=Geist:wght@300;400;500&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500&family=Geist:wght@300;400;500&display=swap"></noscript>
     <link rel="stylesheet" href="/static/css/agentic.css?v=20261129">
     <link rel="stylesheet" href="/static/css/narjis-portfolio.css">
 </head>
@@ -177,9 +177,9 @@
 
 <main>
 <!-- Hero -->
-<section class="relative h-screen overflow-hidden">
-  <video autoplay loop muted playsinline preload="metadata" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover z-0" src="{{ blob }}/agentic-hero-9yW3wnTNMfn2U6lsVhTTZSJFEvAoSj.mp4" style="transform:scale(1.05)"></video>
-  <div class="absolute inset-x-0 bottom-0 z-10 pointer-events-none" style="height:65%;background:linear-gradient(to top, #F5F4F0 0%, #F5F4F0 18%, rgba(245,244,240,0.85) 35%, rgba(245,244,240,0.5) 55%, rgba(245,244,240,0.15) 75%, transparent 100%)"></div>
+<section class="relative h-screen overflow-hidden" style="background:#F5F4F0">
+  <video autoplay loop muted playsinline preload="none" poster="{{ glass_mark }}" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover z-0" data-src="{{ blob }}/agentic-hero-9yW3wnTNMfn2U6lsVhTTZSJFEvAoSj.mp4" style="transform:scale(1.05)"></video>
+  <div class="absolute inset-0 z-10 pointer-events-none" style="background:linear-gradient(to top, #F5F4F0 0%, rgba(245,244,240,0.88) 22%, rgba(245,244,240,0.45) 48%, rgba(245,244,240,0.12) 78%, rgba(245,244,240,0.05) 100%)"></div>
   <div class="absolute inset-x-0 bottom-0 z-10 pointer-events-none" style="height:20%;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);mask-image:linear-gradient(to top, black 0%, transparent 100%);-webkit-mask-image:linear-gradient(to top, black 0%, transparent 100%)"></div>
   <div class="absolute inset-x-0 bottom-0 z-10 pointer-events-none" style="height:38%;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);mask-image:linear-gradient(to top, black 0%, transparent 100%);-webkit-mask-image:linear-gradient(to top, black 0%, transparent 100%)"></div>
   <div class="absolute inset-x-0 bottom-0 z-10 pointer-events-none" style="height:55%;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);mask-image:linear-gradient(to top, black 0%, transparent 100%);-webkit-mask-image:linear-gradient(to top, black 0%, transparent 100%)"></div>
@@ -676,5 +676,6 @@
 </script>
 <script src="/static/js/narjis-agentic-home.js?v=20261129" defer></script>
 <script src="/static/js/narjis-ceo-concierge.js" defer></script>
+<script>(function(){var v=document.querySelector('video[data-src]');if(!v)return;var load=function(){v.src=v.dataset.src;v.removeAttribute('data-src');var p=v.play();if(p&&p.catch)p.catch(function(){});};if('requestIdleCallback' in window)requestIdleCallback(load,{timeout:2500});else setTimeout(load,1200);})();</script>
 </body>
 </html>

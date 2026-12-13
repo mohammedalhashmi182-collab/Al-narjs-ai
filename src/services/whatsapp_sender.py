@@ -165,7 +165,8 @@ async def _lead_for(session: AsyncSession, record: OutboundMessage) -> Acquisiti
 async def _outreach_block_reason(session: AsyncSession, record: OutboundMessage) -> str | None:
     """Governance gate. Return a reason to block/hold, or None to allow sending."""
     lead = await _lead_for(session, record)
-    if lead is not None and (lead.opt_out or (lead.lead_status or "") == "DO_NOT_CONTACT"):
+    if (lead is not None and record.message_type != "opt_out_confirm"
+            and (lead.opt_out or (lead.lead_status or "") == "DO_NOT_CONTACT")):
         return "opted_out"
 
     if lead is not None:

@@ -338,11 +338,22 @@ _STATIC = Path(__file__).resolve().parents[2] / "web" / "static"
 _FONTS = Path(__file__).resolve().parents[1] / "docgen" / "fonts"
 
 
+_INTERNAL_KEYS = ("summary_source", "quality", "meta", "qa", "critic", "rounds")
+
+
+def public_view(p: dict) -> dict:
+    """Customer serialization: internal fields never leave the building."""
+    out = {k: v for k, v in (p or {}).items() if k not in _INTERNAL_KEYS}
+    if isinstance(out.get("roi"), dict):
+        out["roi"] = {k: v for k, v in out["roi"].items() if k not in ("inputs", "meta")}
+    return out
+
+
 def render_html(p: dict, *, pdf: bool = False) -> str:
     from src.main import templates
 
     tpl = templates.env.get_template("narjis_proposal.html")
-    return tpl.render(p=p, pdf=pdf, fmt=_fmt, mark_url=(_STATIC / "brand/approved-2026-11-27/mark.svg").as_uri()
+    return tpl.render(p=public_view(p), pdf=pdf, fmt=_fmt, mark_url=(_STATIC / "brand/approved-2026-11-27/mark.svg").as_uri()
                       if pdf else "/static/brand/approved-2026-11-27/mark.svg?v=20261204",
                       font_dir=_FONTS.as_uri() if pdf else "", site=SITE)
 

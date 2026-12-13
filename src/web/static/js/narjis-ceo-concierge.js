@@ -48,9 +48,9 @@
     waText: function (r) {
       var p = r.plan || {};
       // Name the add-on agents, or the total reads as a wrong plan price.
-      var extra = p.addons ? ' (' + num(p.price) + ' ر.س) + ' + p.addons + ' وكيل إضافي (' + num(p.addon_price) + ' ر.س لكل وكيل)' : '';
+      var extra = p.addons ? ' (' + num(p.tier_price_sar || p.price) + ' ر.س) + ' + p.addons + ' وكيل إضافي (' + num(p.addon_price) + ' ر.س لكل وكيل)' : '';
       return 'السلام عليكم، جهّز لي الرئيس التنفيذي في النرجس عرضاً مبدئياً: باقة ' + (p.name || '') + extra +
-        '، الإجمالي ' + num(p.monthly_price || p.price) + ' ر.س شهرياً. أبغى أكمل.';
+        '، الإجمالي ' + num(p.monthly_total_sar || p.monthly_price || p.price) + ' ر.س شهرياً. أبغى أكمل.';
     },
     compose: function (a) {
       var s = a.biz || '';
@@ -79,9 +79,9 @@
     dockClose: 'Hide',
     waText: function (r) {
       var p = r.plan || {};
-      var extra = p.addons ? ' (SAR ' + num(p.price) + ') + ' + p.addons + ' add-on agent' + (p.addons === 1 ? '' : 's') + ' (SAR ' + num(p.addon_price) + ' each)' : '';
+      var extra = p.addons ? ' (SAR ' + num(p.tier_price_sar || p.price) + ') + ' + p.addons + ' add-on agent' + (p.addons === 1 ? '' : 's') + ' (SAR ' + num(p.addon_price) + ' each)' : '';
       return 'Hello, the Al-Narjis AI CEO prepared an initial offer for me: the ' + (p.name_en || '') + ' plan' + extra +
-        ', total SAR ' + num(p.monthly_price || p.price) + '/month. I would like to continue.';
+        ', total SAR ' + num(p.monthly_total_sar || p.monthly_price || p.price) + '/month. I would like to continue.';
     },
     compose: function (a) {
       var s = a.biz || '';
@@ -199,7 +199,7 @@
       var plan = el('div', 'ngc-offer-plan');
       var l = el('div'); l.appendChild(el('small', null, T.plan)); l.appendChild(el('strong', null, AR ? p.name : p.name_en));
       var rgt = el('div', 'ngc-offer-price');
-      rgt.appendChild(el('strong', null, num(p.monthly_price || p.price) + T.perMonth));
+      rgt.appendChild(el('strong', null, num(p.monthly_total_sar || p.monthly_price || p.price) + T.perMonth));
       if (p.total_sar) rgt.appendChild(el('small', null, T.total + p.total_sar));
       plan.appendChild(l); plan.appendChild(rgt);
       card.appendChild(plan);

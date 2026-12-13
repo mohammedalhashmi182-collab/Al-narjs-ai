@@ -134,6 +134,9 @@ def score_draft(text: str, kb_texts: Iterable[str] = ()) -> dict:
         score -= 20
         issues.append({"code": "unsupported_claim", "detail": g.group(0)})
 
+    if re.search(r"summary_source|\bmeta\s*[:=]|\bqa\s*[:=]|internal[_ ]only|DO_NOT_CONTACT", text):
+        score -= 40
+        issues.append({"code": "internal_marker"})
     if not text.strip() or _PLACEHOLDER.search(text):
         score -= 30
         issues.append({"code": "placeholder_or_empty"})

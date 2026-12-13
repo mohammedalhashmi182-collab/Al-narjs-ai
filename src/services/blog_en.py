@@ -387,7 +387,7 @@ EN: dict[str, dict] = {
             },
             {
                 "q": "Where do I actually start?",
-                "a": "On the pricing page: pick the plan that matches your monthly conversation volume. Starter, Growth, and Enterprise publish the cap, the Meta fee cap, and the setup fee.",
+                "a": "On the pricing page: pick the plan that matches your monthly conversation volume. Starter, Growth, and Enterprise publish the cap and the Meta fee cap, with no setup fee.",
             },
         ],
     },

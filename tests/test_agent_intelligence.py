@@ -60,7 +60,8 @@ def test_no_legacy_project_identity_in_runtime_agent_definitions():
 def test_orchestrator_no_longer_claims_fixed_ten_agent_platform():
     text = Path("agents/base/orchestrator.yaml").read_text(encoding="utf-8")
     assert "منصة 10 وكلاء" not in text
-    assert "النرجس AI" in text
+    assert "النرجس للذكاء الاصطناعي" in text
+    assert "النرجس AI" not in text
 
 
 def test_all_execution_surfaces_use_central_runtime():

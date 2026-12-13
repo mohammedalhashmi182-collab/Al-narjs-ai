@@ -35,7 +35,7 @@ from src.models.automation import (
     ReplyDraft,
 )
 from src.services import catalog, ceo_advisor
-from src.services.intent_classify import classify_intent
+from src.services.intent_classify import classify_intent, is_opt_out, is_trial_request
 
 log = logging.getLogger(__name__)
 
@@ -185,17 +185,17 @@ async def _lead_for(session: AsyncSession, channel: str, recipient: str, lead_id
 # --------------------------------------------------------------------------- sending
 
 async def deliver(session: AsyncSession, channel: str, recipient: str, text: str, lead_id: Any,
-                  subject: str | None = None) -> dict:
+                  subject: str | None = None, message_type: str = "text") -> dict:
     """The only path that talks to a customer. Called after owner approval, or
     immediately in owner-enabled ``auto`` mode."""
     if channel == "telegram":
         from src.services import telegram_sender
 
-        return await telegram_sender.send_now(session, lead_id=lead_id, chat_id=recipient, text=text)
+        return await telegram_sender.send_now(session, lead_id=lead_id, chat_id=recipient, text=text, message_type=message_type)
     if channel == "whatsapp":
         from src.services import whatsapp_sender
 
-        return await whatsapp_sender.send_now(session, lead_id=lead_id, phone=recipient, text=text)
+        return await whatsapp_sender.send_now(session, lead_id=lead_id, phone=recipient, text=text, message_type=message_type)
     if channel in ("messenger", "instagram"):
         from src.services import messenger
 
@@ -248,6 +248,8 @@ async def _send_draft(session: AsyncSession, draft: ReplyDraft, *, base_url: str
     if result is None:
         subject = (draft.meta or {}).get("subject")
         extra = {"subject": subject} if subject else {}
+        if draft.kind == "opt_out_confirm":
+            extra["message_type"] = "opt_out_confirm"
         result = await deliver(session, draft.channel, draft.recipient, text, draft.lead_id, **extra)
     draft.send_result = {k: v for k, v in result.items() if k in ("ok", "error", "error_code", "message_id", "provider_message_id", "status", "id", "path", "reason", "wa_me_link")}
     draft.status = "sent" if _sent_ok(result) else "failed"
@@ -320,23 +322,53 @@ async def handle_inbound(
     lead = await _lead_for(session, channel, recipient, lead_id)
     pipe = await lead_pipeline.ensure(session, lead, channel=channel, recipient=recipient)
     lead_pipeline.on_inbound(pipe)
-    if lead.opt_out:
+
+    # Deterministic branch BEFORE any LLM/sales reply (owner-approved
+    # 2026-12-13): opt-out first, then the «تجربة» 3-day trial code.
+    from src.services import trial_offer
+
+    if is_opt_out(text):
+        if lead.opt_out and lead.lead_status == "DO_NOT_CONTACT":
+            return None  # already confirmed once; stay silent
+        trial_offer.mark_opt_out(lead)
+        lead_pipeline.set_stage(pipe, "lost", "opt_out")
+        draft = ReplyDraft(
+            channel=channel, recipient=recipient, lead_id=lead.id, kind="opt_out_confirm",
+            inbound_text=text[:4000], draft_text=trial_offer.opt_out_reply(),
+            plan_key=pipe.plan_key, meta={"intent": "OPT_OUT"}, status="pending",
+        )
+        return await queue_or_send(session, draft, base_url=base_url)
+    if lead.opt_out or lead.lead_status == "DO_NOT_CONTACT":
         return None
 
     intent, _objection = classify_intent(text)
     meta: dict = {"intent": intent}
     kind, plan_key = "reply", pipe.plan_key
 
+    if is_trial_request(text):
+        phone = trial_offer.extract_phone(text) or (recipient if channel == "whatsapp" else lead.phone)
+        rec = trial_offer.issue_trial_code(lead, channel=channel, contact=recipient, phone=phone)
+        lead_pipeline.set_stage(pipe, "qualified", "trial_code")
+        meta.update(intent="DEMO", trial_code=rec["code"], trial_expires_at=rec["expires_at"],
+                    approved_offer=trial_offer.APPROVED_OFFER)
+        draft = ReplyDraft(
+            channel=channel, recipient=recipient, lead_id=lead.id, kind="trial",
+            inbound_text=text[:4000],
+            draft_text=trial_offer.trial_reply(rec, ask_name=not lead.contact_name),
+            plan_key=plan_key, meta=meta, status="pending",
+        )
+        if not _is_owner_chat(recipient):
+            await _flag_hot_reply(lead, text, channel=channel)
+        return await queue_or_send(session, draft, base_url=base_url)
+
     if override_text:
         body = override_text
         meta["override"] = True
-    elif intent == "OPT_OUT":
-        lead.opt_out = True
-        lead_pipeline.set_stage(pipe, "lost", "opt_out")
-        return None
     if not _is_owner_chat(recipient):
         await _flag_hot_reply(lead, text, channel=channel)
-    if intent == "NOT_INTERESTED":
+    if override_text:
+        pass
+    elif intent == "NOT_INTERESTED":
         lead_pipeline.set_stage(pipe, "lost", "not_interested")
         body = compose_closing()
     elif intent == "READY_TO_BUY" and pipe.plan_key:

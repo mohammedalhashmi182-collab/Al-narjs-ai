@@ -62,6 +62,12 @@ def _public_files():
                 continue
             yield path
     yield ROOT / "static" / "brand" / "vnext" / "tokens.css"
+    # Customer-facing copy outside src/web (WhatsApp templates, lead demos,
+    # agent definitions) carries the same brand rule.
+    repo = ROOT.parents[1]
+    for rel in ("src/services/wa_templates.py", "src/services/lead_demo.py",
+                "agents/base/orchestrator.yaml"):
+        yield repo / rel
     for path in ROOT.rglob("*"):
         if path.suffix.lower() in {".js", ".svg"}:
             yield path
@@ -92,7 +98,7 @@ def test_public_surfaces_have_no_forbidden_claims():
         if path.name.startswith("owner_") and path.name != "owner_studio.html":
             continue
         text = _DATA_URI.sub("", path.read_text(encoding="utf-8", errors="replace"))
-        rel = path.relative_to(ROOT).as_posix()
+        rel = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.name
         for number, line in enumerate(text.splitlines(), 1):
             fresh = _claim_kinds(line)
             if fresh:
