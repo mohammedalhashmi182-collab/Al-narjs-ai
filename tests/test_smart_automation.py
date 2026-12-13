@@ -118,7 +118,7 @@ PROBLEM = "عندي متجر إلكتروني والمبيعات ضعيفة وا
 
 def test_offer_quotes_only_catalog_prices():
     text = smart_reply.plan_lines("numuw")
-    assert "1,490" in text and "14,900" in text and "149" in text and "4,000" in text
+    assert "790" in text and "7,900" in text and "149" in text and "4,000" in text
     assert "رؤية 2030" in smart_reply.VISION_LINE
     for key, pkg in catalog.PACKAGES.items():
         assert f"{pkg['amount'] // 100:,}" in smart_reply.ladder_text()
@@ -127,7 +127,7 @@ def test_offer_quotes_only_catalog_prices():
 
 def test_ladder_matches_owner_pricing():
     got = {k: (p["amount"] // 100, p.get("display_agents")) for k, p in catalog.PACKAGES.items()}
-    assert got == {"bidaya": (790, 5), "numuw": (1490, 15), "sharikat": (2990, 35)}
+    assert got == {"bidaya": (399, 5), "numuw": (790, 15), "sharikat": (1490, 35)}
     assert catalog.plan_amount("bidaya", "annual") == 10 * catalog.plan_amount("bidaya", "monthly")
 
 
