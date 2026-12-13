@@ -89,7 +89,7 @@ def test_salla_zid_scope_line_stays_coming_soon():
 
 
 def test_prices_and_limits_unchanged():
-    assert [catalog.PACKAGES[k]["amount"] for k in catalog.PACKAGE_ORDER] == [79000, 149000, 299000]
+    assert [catalog.PACKAGES[k]["amount"] for k in catalog.PACKAGE_ORDER] == [39900, 79000, 149000]
     assert [catalog.PACKAGES[k]["limits"]["conversations"] for k in catalog.PACKAGE_ORDER] == [1000, 4000, 10000]
 
 
@@ -138,8 +138,9 @@ async def test_drafts_stay_pending_and_low_score_is_flagged(maker, monkeypatch):
 
     monkeypatch.setattr(smart_reply, "_send_draft", _fake_send)
     async with maker() as s:
-        with pytest.raises(ValueError):
-            await smart_reply.set_mode(s, "telegram", "auto")  # automatic sending is gone
+        # Owner re-enabled auto on 2026-12-12; this test pins review behaviour.
+        assert await smart_reply.set_mode(s, "telegram", "auto") == "auto"
+        assert await smart_reply.set_mode(s, "telegram", "review") == "review"
         bad = ReplyDraft(channel="telegram", recipient="1", kind="reply", draft_text="السعر 777 ريال", status="pending")
         good = ReplyDraft(channel="telegram", recipient="2", kind="reply", draft_text="أهلاً بك", status="pending")
         await smart_reply.queue_or_send(s, bad)

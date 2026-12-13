@@ -24,11 +24,11 @@ def _open_payments(monkeypatch) -> None:
 
 def test_catalog_prices_stay_final_without_a_code_change() -> None:
     assert {key: catalog.PACKAGES[key]["amount"] for key in catalog.PACKAGE_ORDER} == {
-        "bidaya": 79000,
-        "numuw": 149000,
-        "sharikat": 299000,
+        "bidaya": 39900,
+        "numuw": 79000,
+        "sharikat": 149000,
     }
-    assert [catalog.PACKAGES[key]["price"] for key in catalog.PACKAGE_ORDER] == ["790", "1490", "2990"]
+    assert [catalog.PACKAGES[key]["price"] for key in catalog.PACKAGE_ORDER] == ["399", "790", "1490"]
 
 
 def test_subscribe_path_adds_checkout_only_while_payments_are_open(monkeypatch) -> None:
@@ -56,7 +56,7 @@ def test_plan_buttons_point_at_checkout_for_each_plan(monkeypatch) -> None:
     with TestClient(app) as client:
         home = client.get("/home").text
         pricing = client.get("/pricing").text
-    for key, shown in (("bidaya", "790"), ("numuw", "1,490"), ("sharikat", "2,990")):
+    for key, shown in (("bidaya", "399"), ("numuw", "790"), ("sharikat", "1,490")):
         monthly = f"/portal?pkg={key}&amp;checkout=1"
         annual = f"/portal?pkg={key}&amp;billing=annual&amp;checkout=1"
         assert monthly in home and monthly in pricing

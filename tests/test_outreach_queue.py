@@ -57,7 +57,7 @@ async def _lead(maker, **kw) -> str:
             company_name=kw.get("company_name", "متجر العطور"), phone=kw.get("phone", "+966553078789"),
             email=kw.get("email"), lead_status=kw.get("lead_status", "NEW"), segment="ecommerce",
             priority="HIGH", priority_score=kw.get("score", 70), suggested_package="numuw",
-            opt_out=kw.get("opt_out", False),
+            opt_out=kw.get("opt_out", False), source=kw.get("source", "website"),
         )
         s.add(lead)
         await s.commit()
@@ -119,6 +119,7 @@ async def test_prepare_drafts_eligible_leads_once_and_skips_the_rest(maker, sent
     await _lead(maker, phone="+966553078783", opt_out=True)
     await _lead(maker, phone="", company_name="بلا جوال")
     await _lead(maker, phone="+966553078784", lead_status="WON")
+    introduced = await _lead(maker, phone="+966553078787", source="excel_import")  # owner-approved list: WhatsApp ok
     async with _client(maker) as api:
         r = await api.post("/api/owner/outreach/prepare", json={"limit": 20})
         assert r.status_code == 200, r.text
@@ -126,7 +127,8 @@ async def test_prepare_drafts_eligible_leads_once_and_skips_the_rest(maker, sent
         r2 = await api.post("/api/owner/outreach/prepare", json={"limit": 20})
         assert r2.status_code == 200, r2.text
     drafts = await _drafts(maker)
-    assert {str(d.lead_id): d.channel for d in drafts} == {by_email: "email", asked: "whatsapp"}
+    assert {str(d.lead_id): d.channel for d in drafts} == {
+        by_email: "email", asked: "whatsapp", introduced: "whatsapp"}
     assert all(d.status == "pending" and d.draft_text for d in drafts)
     assert sent == []
 

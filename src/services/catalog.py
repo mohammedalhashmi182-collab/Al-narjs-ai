@@ -65,16 +65,16 @@ CEO_SLUG = "orchestrator"
 #    voice_minutes   - voice-agent minutes (0: not part of these plans)
 #    meta_cap        - Meta (WhatsApp) conversation fees we cover, halalas;
 #                      anything above is passed through at cost.
-#  ``setup_fee`` is a one-time fee (halalas) charged on the first order, on
-#  monthly AND annual billing alike; 0 only for founding customers.
+#  ``setup_fee`` is 0 on every plan: owner cancelled setup fees entirely
+#  on 13 Dec 2026 (monthly and annual alike).
 #  Public scope lists only what checkout and the weekly-report job actually do.
 # ---------------------------------------------------------------------
 PACKAGES = {
     "bidaya": {
         "name": "البداية",
         "name_en": "Starter",
-        "amount": 79000,
-        "price": "790",
+        "amount": 39900,
+        "price": "399",
         "agents": 5,
         "display_agents": 5,
         "setup_fee": 0,
@@ -101,11 +101,11 @@ PACKAGES = {
     "numuw": {
         "name": "النمو",
         "name_en": "Growth",
-        "amount": 149000,
-        "price": "1490",
+        "amount": 79000,
+        "price": "790",
         "agents": 15,
         "display_agents": 15,
-        "setup_fee": 99000,
+        "setup_fee": 0,
         "limits": {"conversations": 4000, "voice_minutes": 0, "meta_cap": 25000},
         "tagline": "٤٬٠٠٠ محادثة شهرياً، وتقارير أسبوعية",
         "tagline_en": "4,000 conversations a month, and weekly reports",
@@ -113,7 +113,7 @@ PACKAGES = {
             "٤٬٠٠٠ محادثة شهرياً",
             "رسوم ميتا مشمولة حتى ٢٥٠ ريال",
             "تقارير أسبوعية آلية",
-            "رسوم إعداد ٩٩٠ ريال لمرة واحدة، في الشهري والسنوي",
+            "بدون رسوم إعداد",
             "فواتير",
             "دعم بالبريد الإلكتروني",
         ],
@@ -122,7 +122,7 @@ PACKAGES = {
             "4,000 conversations a month",
             "Meta fees included up to 250 SAR",
             "Weekly automated reports",
-            "One-time setup fee of 990 SAR, on monthly and annual billing",
+            "No setup fee",
             "Invoices",
             "Email support",
         ],
@@ -131,13 +131,13 @@ PACKAGES = {
     "sharikat": {
         "name": "الشركات",
         "name_en": "Enterprise",
-        "amount": 299000,
-        "price": "2990",
+        "amount": 149000,
+        "price": "1490",
         # Specialists the CEO can staff. Not printed on public pages.
         "agents": 34,
         "display_agents": 35,
         "roster_all": True,
-        "setup_fee": 199000,
+        "setup_fee": 0,
         "limits": {"conversations": 10000, "voice_minutes": 0, "meta_cap": 50000},
         "tagline": "١٠٬٠٠٠ محادثة شهرياً، والرد خلال يوم عمل واحد",
         "tagline_en": "10,000 conversations a month, and a reply within one working day",
@@ -146,7 +146,7 @@ PACKAGES = {
             "رسوم ميتا مشمولة حتى ٥٠٠ ريال",
             "تقارير أسبوعية آلية",
             "الرد خلال يوم عمل واحد",
-            "رسوم إعداد ١٬٩٩٠ ريال لمرة واحدة، في الشهري والسنوي",
+            "بدون رسوم إعداد",
             "فواتير",
             "دعم بالبريد الإلكتروني",
         ],
@@ -156,7 +156,7 @@ PACKAGES = {
             "Meta fees included up to 500 SAR",
             "Weekly automated reports",
             "A reply within one working day",
-            "One-time setup fee of 1,990 SAR, on monthly and annual billing",
+            "No setup fee",
             "Invoices",
             "Email support",
         ],
@@ -398,12 +398,12 @@ LEGACY_TIERS = {
     },
     "bay": {
         "name": "بيع", "name_en": "Sell", "amount": 149900, "price": "1499", "agents": 6,
-        "setup_fee": 99000, "addon_amount": _V2_ADDON, "legacy": True,
+        "setup_fee": 0, "addon_amount": _V2_ADDON, "legacy": True,
         "limits": {"conversations": 4000, "voice_minutes": 150, "meta_cap": 25000},
     },
     "tashgheel": {
         "name": "تشغيل", "name_en": "Operate", "amount": 349900, "price": "3499", "agents": 15,
-        "setup_fee": 199000, "addon_amount": _V2_ADDON, "legacy": True,
+        "setup_fee": 0, "addon_amount": _V2_ADDON, "legacy": True,
         "limits": {"conversations": 8000, "voice_minutes": 500, "meta_cap": 50000},
     },
 }
@@ -435,10 +435,9 @@ def plan_amount(package_key: str, billing_period: str = "monthly", addons: int =
 
 
 def setup_fee(package_key: str, billing_period: str = "monthly", *, renewal: bool = False, founding: bool = False) -> int:
-    """One-time setup fee (halalas) for a first order, monthly or annual.
+    """Setup fee (halalas): 0 on every plan, monthly and annual.
 
-    Charged on annual billing too (owner decision 24 Oct 2026); 0 only on
-    renewals and for founding customers.
+    Owner cancelled setup fees entirely on 13 Dec 2026.
     """
     if renewal or founding:
         return 0

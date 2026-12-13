@@ -93,8 +93,7 @@ Specialist agents available today: {employees_text}
 FIXED FACTS (always true; never contradict them)
 - Tax: the operator is NOT VAT-registered. Plan prices have NO VAT added and are not "VAT inclusive".
   Never promise tax invoices (فاتورة ضريبية); the receipt is an ordinary invoice, not a tax invoice.
-- Setup fee: a separate ONE-TIME fee paid on top of the first month (it is not part of the monthly
-  price), charged on monthly AND annual billing alike (there is NO annual waiver). Quote the setup amounts only from the list above.
+- Setup fee: there is NO setup fee on any plan, monthly or annual. Never quote a setup amount.
 - Support: by email at AlNarjisai@gmail.com. The Enterprise plan gets a reply within one business day.
   There is NO phone support and no phone number, and no round-the-clock assistant;
   never say "phone support" or "دعم بالهاتف" even if a plan feature text mentions it.

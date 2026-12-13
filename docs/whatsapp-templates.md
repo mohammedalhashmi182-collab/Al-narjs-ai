@@ -28,6 +28,8 @@ The daily renewal pass itself (`renewals.py`) is unchanged.
 | `renewal_reminder_ar` | Utility | Arabic (ar) | renewal | مرحباً {{1}}، اشتراكك في باقة {{2}} لدى النرجس للذكاء الاصطناعي ينتهي في {{3}}. رابط فاتورة التجديد: {{4}} |
 | `followup_ar` | Marketing | Arabic (ar) | followup | مرحباً {{1}}، نتابع معك بخصوص طلبك لدى النرجس للذكاء الاصطناعي. هل تحب نكمل؟ رد على هذه الرسالة وبنساعدك. |
 | `payment_link_ar` | Utility | Arabic (ar) | payment_link | مرحباً {{1}}، هذا رابط الدفع الآمن لباقة {{2}}: {{3}} |
+| `alnarjis_demo_sector_ar` | Marketing | Arabic (ar) | outreach_sector | السلام عليكم فريق {{1}}، نحن فريق النرجس للذكاء الاصطناعي، وتعارفنا عليكم عن طريق {{2}} وبموافقتهم. جهّزنا لكم ديمو باسم شركتكم مخصّص لقطاع {{3}}، جرّبوه من هنا: {{4}} — للايقاف ردّوا بكلمة: إيقاف |
+| `alnarjis_demo_standard_ar` | Marketing | Arabic (ar) | outreach_standard | السلام عليكم فريق {{1}}، نحن فريق النرجس للذكاء الاصطناعي، وتعارفنا عليكم عن طريق {{2}} وبموافقتهم. جهّزنا لكم ديمو باسم شركتكم، جرّبوه من هنا: {{3}} — للايقاف ردّوا بكلمة: إيقاف |
 | `weekly_report_ar` | Utility | Arabic (ar) | weekly_report | مرحباً {{1}}، تقريرك الأسبوعي من النرجس للذكاء الاصطناعي جاهز: {{2}} محادثة هذا الأسبوع. رد على هذه الرسالة لنرسل لك التفاصيل. |
 
 Sample values for Meta review: `{{1}}`=سارة, `{{2}}`=بيع, `{{3}}`=2026-11-01, `{{4}}`=https://alnarjisai.com/invoice/…

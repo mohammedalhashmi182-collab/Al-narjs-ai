@@ -87,7 +87,7 @@ async def _paid(maker, project, package, addons=0, amount=None):
 
 
 def _cheapest_and_bigger():
-    tiers = sorted({catalog.resolve_tier(k) for k in ("bidaya", "numuw", "team")}, key=_price)
+    tiers = sorted({catalog.resolve_tier(k) for k in ("bidaya", "numuw", "sharikat")}, key=_price)
     return tiers[0], tiers[-1]
 
 

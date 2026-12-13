@@ -161,14 +161,14 @@ def _project(**kw):
 
 def test_fit_accepts_an_in_scope_project_at_or_above_our_real_price():
     fit = freelancer_bid.assess(_project())
-    assert fit["ok"] and fit["amount"] == 211 and fit["currency"] == "USD" and fit["period"] == 14
+    assert fit["ok"] and fit["amount"] == 107 and fit["currency"] == "USD" and fit["period"] == 14
 
 
 def test_fit_converts_the_price_with_the_projects_own_rate_and_never_bids_under_it():
     inr = _project(budget={"minimum": 5000, "maximum": 60000}, currency={"code": "INR", "exchange_rate": 0.010754})
     fit = freelancer_bid.assess(inr)
-    assert fit["ok"] and fit["amount"] * 0.010754 >= 790 / 3.75
-    low = freelancer_bid.assess(_project(budget={"minimum": 10, "maximum": 150}))
+    assert fit["ok"] and fit["amount"] * 0.010754 >= 399 / 3.75
+    low = freelancer_bid.assess(_project(budget={"minimum": 10, "maximum": 100}))
     assert not low["ok"] and "under_price" in low["reasons"]
 
 
@@ -193,7 +193,7 @@ def test_bid_text_states_our_real_price_and_passes_the_critic(lang):
     project = _project(language=lang, description="Chatbot with WhatsApp and Instagram DMs")
     fit = freelancer_bid.assess(project)
     msg = freelancer_bid.compose(project, fit)
-    assert "790" in msg["body"] and "211" in msg["body"]
+    assert "399" in msg["body"] and "107" in msg["body"]
     verdict = outreach.check(msg)
     assert verdict["passed"], verdict
     assert "https://" not in msg["body"] and "@" not in msg["body"]
@@ -246,13 +246,13 @@ async def test_bids_are_placed_through_the_official_api_and_counted(maker, monke
         await s.commit()
         assert r["placed"] == 1 and len(fake.posted) == 1
         body = fake.posted[0]
-        assert body["project_id"] == 4001 and body["bidder_id"] == 777 and body["amount"] == 211 and body["period"] == 14
-        assert body["milestone_percentage"] == 50 and "790" in body["description"]
+        assert body["project_id"] == 4001 and body["bidder_id"] == 777 and body["amount"] == 107 and body["period"] == 14
+        assert body["milestone_percentage"] == 50 and "399" in body["description"]
         card = (await leads.all_cards(s))[0]
         assert card.evidence["outreach"] == "bid_placed" and card.evidence["bid"]["id"] == 5001
         assert await leads.sent_today(s) == 1
         today = await autopilot.today(s)
-        assert today["freelancer"]["placed"][0]["bid"]["amount"] == 211 and today["counts"]["bids_placed"] == 1
+        assert today["freelancer"]["placed"][0]["bid"]["amount"] == 107 and today["counts"]["bids_placed"] == 1
         # a second pass never bids on the same project twice
         assert (await freelancer_bid.process_queue(s, await _opps(s), client=c))["placed"] == 0 and len(fake.posted) == 1
 
@@ -443,7 +443,7 @@ async def test_cross_post_publishes_one_due_checked_post_a_day_per_configured_ch
         again = await social_agent.cross_post(s, now=later, publishers={"telegram": tg})
         await s.commit()
     assert [p["channel"] for p in first["posted"]] == ["telegram"] and again["posted"] == [] and len(sent) == 1
-    assert "790" in sent[0] or "alnarjisai.com" in sent[0]
+    assert "399" in sent[0] or "alnarjisai.com" in sent[0]
 
 
 def test_status_reports_tools_by_name_only(monkeypatch):

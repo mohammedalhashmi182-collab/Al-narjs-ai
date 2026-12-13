@@ -34,7 +34,7 @@ def test_voice_page_renders_the_advisor_and_waveform(lang, name):
     assert "/static/brand/vnext/tokens.css" in page.text
     assert "prefers-reduced-motion" in css.text
     assert "/static/css/voice-stage.css?v=stage-20261206" in page.text
-    assert "/static/js/voice-stage.js?v=stage-20261205" in page.text
+    assert "/static/js/voice-stage.js?v=stage-20261213" in page.text
     assert "voice-aurora.css" not in page.text and "narjis-diamond" not in page.text
     assert '<canvas id="voiceOrb"' in page.text
     assert 'src="/static/js/narjis-orb.js?v=liquid-20261205"' in page.text
@@ -141,7 +141,7 @@ def test_voice_denied_microphone_opens_silent_text_fallback(lang, width, directi
         with page.expect_request("**/api/voice/reply") as request:
             page.locator("#send").click()
         assert request.value.post_data_json["lang"] == lang
-        expect(page.get_by_text("Test reply")).to_be_visible()
+        expect(page.locator("#log").get_by_text("Test reply")).to_be_visible()
         assert page.evaluate("window.voiceOutputs") == 1
         page.locator("#voiceBack").click()
         expect(page.locator("#start")).to_be_focused()

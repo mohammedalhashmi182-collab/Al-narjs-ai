@@ -122,7 +122,7 @@ async def test_registration_with_a_showcase_serves_the_approved_demo(app, maker)
     assert 'class="dm-photo" src="https://nukhba.example.sa/share.jpg"' in html
     assert "--brand:#0F766E" in html
     # Prices come from the catalog, the contact is the voice agent and the company email.
-    assert "1,490 SAR" in html and "790 SAR" in html and "2,990 SAR" in html
+    assert "399 SAR" in html and "790 SAR" in html and "1,490 SAR" in html
     assert 'href="/en/voice"' in html and "mailto:AlNarjisai@gmail.com" in html
     assert "wa.me" not in html and "tel:" not in html
     data = json.loads(html.split('id="nd-data">', 1)[1].split("</script>", 1)[0])
@@ -173,7 +173,7 @@ async def test_arabic_showcase_reads_right_to_left_with_catalog_prices(app, make
     created = await _call(app, "POST", "/api/demo/bot", _body(showcase, language="ar"))
     html = (await _call(app, "GET", f"/demo/bot/{created.json()['slug']}")).text
     assert '<html lang="ar" dir="rtl">' in html and "عيادات النخبة" in html
-    assert "1,490 ر.س" in html and 'href="/ar/voice"' in html
+    assert "790 ر.س" in html and 'href="/ar/voice"' in html
 
 
 async def test_a_stored_showcase_that_no_longer_validates_falls_back_to_the_bot_page(app, maker):

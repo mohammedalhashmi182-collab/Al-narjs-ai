@@ -1,5 +1,5 @@
-"""Owner decision 24 Oct 2026: setup fees 0 / 990 / 1,990 are charged on monthly
-AND annual billing; annual = pay 10 months, get 12; no annual setup-fee waiver."""
+"""Owner decision 13 Dec 2026: setup fees cancelled entirely (0 on every
+plan, monthly and annual); annual = pay 10 months, get 12."""
 import re
 from pathlib import Path
 
@@ -36,7 +36,7 @@ def test_site_kb_and_catalog_scope_have_no_waiver():
     assert not WAIVER.search(blob)
 
 
-@pytest.mark.parametrize("key,fee", [("bidaya", 0), ("numuw", 99000), ("sharikat", 199000)])
+@pytest.mark.parametrize("key,fee", [("bidaya", 0), ("numuw", 0), ("sharikat", 0)])
 def test_setup_fee_same_on_monthly_and_annual(key, fee):
     assert catalog.PACKAGES[key]["setup_fee"] == fee
     assert catalog.setup_fee(key, "monthly") == fee
@@ -54,7 +54,7 @@ def test_annual_total_is_ten_months_plus_setup_fee(key):
 
 
 def test_monthly_prices_unchanged():
-    assert [catalog.PACKAGES[k]["amount"] for k in catalog.PACKAGE_ORDER] == [79000, 149000, 299000]
+    assert [catalog.PACKAGES[k]["amount"] for k in catalog.PACKAGE_ORDER] == [39900, 79000, 149000]
 
 
 def test_ecommerce_tagline_copy_fixed():

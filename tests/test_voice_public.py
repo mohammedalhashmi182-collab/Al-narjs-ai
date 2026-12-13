@@ -172,9 +172,9 @@ def test_voice_instructions_name_al_narjis_and_forbid_grok():
     assert "bank transfer exists" not in text
     assert "bots, automation, agents, design, and content" in text
     prices = {
-        "bidaya": "790",
-        "numuw": "1,490",
-        "sharikat": "2,990",
+        "bidaya": "399",
+        "numuw": "790",
+        "sharikat": "1,490",
     }
     for key, shown in prices.items():
         assert f"{int(catalog.PACKAGES[key]['price']):,}" == shown

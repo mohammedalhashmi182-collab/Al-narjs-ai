@@ -15,6 +15,7 @@
   }
 
   var log = document.getElementById("log"), cap = document.getElementById("caption");
+  var panel = document.getElementById("chatPanel");
   if (!log || !cap || !window.MutationObserver) return;
   var hideTimer = 0, last = "";
   function show(text, user) {
@@ -28,10 +29,14 @@
     hideTimer = setTimeout(function () { cap.classList.remove("on"); }, 7000);
   }
   function refresh() {
+    // Text chat already shows the log itself; mirroring the reply into the
+    // caption (hidden while chat is open) only duplicates its text.
+    if (panel && !panel.hidden) { cap.classList.remove("on"); cap.textContent = ""; last = ""; return; }
     var rows = log.querySelectorAll(".row");
     if (!rows.length) { cap.classList.remove("on"); cap.textContent = ""; last = ""; return; }
     var row = rows[rows.length - 1], m = row.querySelector(".m");
     show(m ? m.textContent : "", row.classList.contains("u"));
   }
   new MutationObserver(refresh).observe(log, { childList: true, subtree: true, characterData: true });
+  if (panel) new MutationObserver(refresh).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
 })();

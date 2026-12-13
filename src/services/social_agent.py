@@ -237,7 +237,14 @@ async def cross_post(session: AsyncSession, now: datetime | None = None, publish
     result: dict = {"channels": configured_channels(), "posted": []}
     if not result["channels"]:
         return result
-    await generate_week(session)
+    # Generate the week containing `now` (plus the previous one, so the 2-day due
+    # window is covered early in the week) — not the coming week from the real
+    # clock, which left cross_post with no due drafts on first run mid-week and
+    # made the injected-`now` path depend on the wall-clock time of day.
+    riyadh_today = now.astimezone(RIYADH).date()
+    current_week = riyadh_today - timedelta(days=(riyadh_today.weekday() + 1) % 7)
+    await generate_week(session, start=current_week - timedelta(days=7))
+    await generate_week(session, start=current_week)
     done = (await session.execute(select(Decision).where(Decision.actor == CROSS_POST_ACTOR))).scalars().all()
     seen = {((d.evidence or {}).get("post"), (d.evidence or {}).get("channel")) for d in done}
     today = {(d.evidence or {}).get("channel") for d in done if leads.is_today((d.evidence or {}).get("at"), now)}
