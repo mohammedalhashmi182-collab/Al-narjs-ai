@@ -50,9 +50,9 @@ def test_url_is_found_with_or_without_scheme():
 def test_target_plan_uses_catalog_prices_only():
     tp = command.target_plan({"target_halalas": 5_000_000, "net_halalas": 0, "remaining_halalas": 5_000_000})
     by = {r["plan"]: r for r in tp["per_plan"]}
-    assert by["bidaya"]["first_invoice_halalas"] == 79_000 and by["bidaya"]["deals_needed"] == 64
-    assert by["numuw"]["first_invoice_halalas"] == 248_000 and by["numuw"]["deals_needed"] == 21
-    assert by["sharikat"]["deals_needed"] == 11
+    assert by["bidaya"]["first_invoice_halalas"] == 39_900 and by["bidaya"]["deals_needed"] == 126
+    assert by["numuw"]["first_invoice_halalas"] == 79_000 and by["numuw"]["deals_needed"] == 64
+    assert by["sharikat"]["first_invoice_halalas"] == 149_000 and by["sharikat"]["deals_needed"] == 34
     assert command.target_plan({"target_halalas": 1, "net_halalas": 1, "remaining_halalas": 0})["per_plan"][0]["deals_needed"] == 0
 
 

@@ -9,8 +9,8 @@
 {{ seo.head(
     "النرجس | موظف ذكي يكتب منتجات متجرك ويرد على عملائك",
     "Al-Narjis | AI that writes your product pages and answers your customers",
-    "وصف منتجات احترافي وردود ذكية على عملاء متجرك بالعربي والإنجليزي. جرّب العرض المباشر الحين، والباقات من 790 ريال شهرياً.",
-    "Professional product copy and smart customer replies in Arabic and English. Try the live demo now; plans from SAR 790 a month.",
+    "وصف منتجات احترافي وردود ذكية على عملاء متجرك بالعربي والإنجليزي. جرّب العرض المباشر الحين، والباقات من 399 ريال شهرياً.",
+    "Professional product copy and smart customer replies in Arabic and English. Try the live demo now; plans from SAR 399 a month.",
     _base_path, 'website',
     {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Al Narjis AI",
      "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "url": "https://alnarjisai.com/" ~ _lang ~ "/start",
@@ -119,7 +119,7 @@
 
 <section id="pricing" class="sx-wrap sx-sec" aria-labelledby="price-h">
   <h2 id="price-h">{{ 'أسعار واضحة' if ar else 'Simple pricing' }}</h2>
-  <p class="sx-sub">{{ 'نفس باقات النرجس: ادفع شهرياً أو سنوياً، ورسوم الإعداد لمرة واحدة واضحة على كل باقة.' if ar else 'The same Al-Narjis plans: pay monthly or yearly, with a clear one-time setup fee on each plan.' }}</p>
+  <p class="sx-sub">{{ 'نفس باقات النرجس: ادفع شهرياً أو سنوياً، وبدون رسوم إعداد على أي باقة.' if ar else 'The same Al-Narjis plans: pay monthly or yearly, with no setup fee on any plan.' }}</p>
   <div class="sx-toggle" role="group" aria-label="{{ 'فترة الدفع' if ar else 'Billing period' }}">
     <button type="button" data-period="monthly" aria-pressed="true">{{ 'شهري' if ar else 'Monthly' }}</button>
     <button type="button" data-period="annual" aria-pressed="false">{{ 'سنوي' if ar else 'Yearly' }} {% if annual_saving %}<span class="sx-save">−{{ annual_saving }}%</span>{% endif %}</button>

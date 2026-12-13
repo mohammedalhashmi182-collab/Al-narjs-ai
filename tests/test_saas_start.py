@@ -42,10 +42,9 @@ def test_start_page_renders_both_languages(client, lang, dir_, h1):
 
 def test_start_lists_the_same_paid_plans_as_pricing(client):
     html = client.get("/en/start").text
-    for monthly in (790, 1490, 2990):
+    for monthly in (399, 790, 1490):
         assert f'data-monthly="{monthly}"' in html
-    for setup in ("990", "1,990"):
-        assert f"SAR {setup} one-time setup" in html
+    assert "one-time setup" not in html and "No setup fee" in html
     assert "SAR / month" in html
     assert 'data-monthly="0"' not in html
 

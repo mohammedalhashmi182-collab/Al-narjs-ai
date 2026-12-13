@@ -27,7 +27,7 @@ Machine-readable status: [https://alnarjisai.com/api/status](https://alnarjisai.
 ## Features
 
 - **39 agents** including the AI CEO, who staffs each plan with specialists from the live catalog. The roster and prices come from `src/services/catalog.py`.
-- **Plans:** البداية / Starter 790 SAR, النمو / Growth 1,490 SAR, الشركات / Enterprise 2,990 SAR per month. VAT is not added while the operator is not VAT-registered.
+- **Plans:** البداية / Starter 399 SAR, النمو / Growth 790 SAR, الشركات / Enterprise 1,490 SAR per month. VAT is not added while the operator is not VAT-registered.
 - **Customer portal** at `/portal`. Signup links (`/signup`, `/ar/signup`, `/en/signup`) redirect there.
 - **Moyasar** guest card checkout (mada, Visa, Mastercard). PayPal exists in the code and is shown only when live mode is turned on.
 - **Bilingual public site** under `/ar` and `/en`, with sitemap, hreflang, and `llms.txt`.

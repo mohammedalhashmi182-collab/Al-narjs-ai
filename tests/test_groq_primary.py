@@ -76,11 +76,17 @@ def _http_error(status: int, code: str = "") -> httpx.HTTPStatusError:
     return httpx.HTTPStatusError("status", request=request, response=response)
 
 
+def _pin_fallback_models(monkeypatch):
+    monkeypatch.setenv("GROQ_FALLBACK_MODELS", "openai/gpt-oss-20b")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "gemini-2.5-flash-lite,gemini-2.5-flash")
+
+
 def test_default_groq_model_is_the_free_tier_qwen():
     assert Settings.model_fields["groq_default_model"].default == "qwen/qwen3.8-27b"
 
 
-def test_groq_is_first_when_its_key_is_set():
+def test_groq_is_first_when_its_key_is_set(monkeypatch):
+    _pin_fallback_models(monkeypatch)
     provider = _provider(
         groq_api_key="groq-test-not-a-secret",
         gemini_api_key="gemini-test-not-a-secret",
@@ -88,14 +94,18 @@ def test_groq_is_first_when_its_key_is_set():
         openai_api_key="openai-test-not-a-secret",
         openrouter_api_key="openrouter-test-not-a-secret",
     )
-    assert _names(provider) == ["groq", "gemini", "moonshot", "openai", "openrouter"]
+    # Per-model free-quota fallbacks are intentional: a second Groq model and
+    # lighter Gemini models sit behind the primaries, same provider repeated.
+    assert _names(provider) == ["groq", "groq", "gemini", "gemini", "gemini",
+                                "moonshot", "openai", "openrouter"]
     assert provider._fallback_chains["gemini"][0].model_name == "qwen/qwen3.8-27b"
     assert "groq-test-not-a-secret" not in repr(provider._fallback_chains["gemini"])
 
 
-def test_groq_is_skipped_when_its_key_is_unset():
+def test_groq_is_skipped_when_its_key_is_unset(monkeypatch):
+    _pin_fallback_models(monkeypatch)
     provider = _provider(gemini_api_key="gemini-test-not-a-secret")
-    assert _names(provider) == ["gemini"]
+    assert _names(provider) == ["gemini", "gemini", "gemini"]  # primary + lighter fallbacks
     assert ModelProviderType.GROQ not in provider._clients
 
 
@@ -124,7 +134,8 @@ async def test_groq_is_used_when_it_answers():
     _http_error(503),
     httpx.ReadTimeout("timed out"),
 ])
-async def test_groq_failures_fall_through(error):
+async def test_groq_failures_fall_through(error, monkeypatch):
+    _pin_fallback_models(monkeypatch)
     provider = _provider(
         groq_api_key="groq-test-not-a-secret",
         gemini_api_key="gemini-test-not-a-secret",
@@ -136,7 +147,7 @@ async def test_groq_failures_fall_through(error):
     response = await provider.complete_with_fallback("gemini", ModelRequest(prompt="مرحبا", max_tokens=1800))
 
     assert response.content == "from-gemini"
-    assert groq.calls == 1
+    assert groq.calls == 2  # primary Groq model, then its per-model fallback
     assert gemini.calls == 1
     assert gemini.max_tokens == 1800
 
