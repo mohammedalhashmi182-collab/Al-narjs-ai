@@ -330,7 +330,7 @@ def test_founding_offer_and_guarantee():
 
 
 def test_per_agent_price_falls_with_the_plan():
-    assert [catalog.PACKAGES[k]["per_agent_price"] for k in catalog.PACKAGE_ORDER] == ["158", "99", "85"]
+    assert [catalog.PACKAGES[k]["per_agent_price"] for k in catalog.PACKAGE_ORDER] == ["80", "53", "44"]
 
 
 async def test_first_monthly_order_adds_setup_fee_outside_promo(maker):
