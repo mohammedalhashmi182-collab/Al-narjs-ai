@@ -68,6 +68,50 @@ LINES: dict[str, dict] = {
 _TELEPHONY = re.compile(r"\b(cold\s+call|dialer|telephony|ivr|call\s+center|sip)\b", re.I)
 
 
+# A copy assignment uses the existing content pack, including its price and word limit.
+# New deliverables require their own configured prices before they can be sent.
+LINES["copy"] = {
+    **LINES["content"],
+    "name_ar": "تحرير محتوى إنجليزي", "name_en": "English editorial copy",
+    "queries": ("article writing", "website copywriting", "blog writing"),
+    "match": re.compile(
+        r"^(?:write clear,? engaging content|(?:creative |freelance |english )*(?:content writer|copywriter|blog writing|article writing|website copywriting)\b)"
+        r"|\bwriting support for a content project\b|\bcreative writer\b.{0,60}\b(?:article|blog)\b", re.I),
+    "scope_en": "one English draft of up to 1,500 words using your brief and reference materials",
+    "scope_ar": "مسودة إنجليزية واحدة حتى 1,500 كلمة استناداً إلى موجزكم ومراجعكم",
+    "deliver_en": ["An outline aligned with the reader's goal", "Edited copy checked for clarity, grammar and consistency"],
+    "deliver_ar": ["تصور يناسب الجمهور المستهدف", "نسخة محررة مع تدقيق اللغة والاتساق"],
+}
+LINES["web_design"] = {
+    "name_ar": "تصميم موقع خدمات", "name_en": "Service website design",
+    "env": "NARJIS_PRICE_WEB_DESIGN_SAR", "period": 10, "agent": "store_builder",
+    "queries": ("business website design", "service website design", "تصميم موقع تعريفي"),
+    "match": re.compile(r"\b(?:services?|business|company|portfolio) website design\b|تصميم موقع تعريفي", re.I),
+    "relax": {"build_site"}, "samples": (),
+    "scope_en": "responsive design for a service business, with up to four page layouts",
+    "scope_ar": "تصميم متجاوب لموقع خدمات حتى أربعة تخطيطات للصفحات",
+    "deliver_en": ["Mobile and desktop layouts", "Service, team and quote-request journeys"],
+    "deliver_ar": ["تصميم للجوال والكمبيوتر", "مسار تصفح الخدمات والفريق وطلب عرض"],
+}
+LINES["document"] = {
+    "name_ar": "تنسيق مستندات", "name_en": "Document formatting",
+    "env": "NARJIS_PRICE_DOCUMENT_SAR", "period": 5, "agent": "content_writer",
+    "queries": ("editable PDF", "document formatting", "تنسيق مستندات"),
+    "match": re.compile(r"\b(?:retype pdf|typing support needed|document formatting|editable pdf)\b|تنسيق مستندات", re.I),
+    "relax": set(), "samples": (),
+    "scope_en": "a clean editable document of up to ten pages from your supplied material",
+    "scope_ar": "تنسيق ملف قابل للتعديل حتى عشر صفحات من المواد التي تزودوننا بها",
+    "deliver_en": ["Editable layout", "Page-by-page text and formatting checks"],
+    "deliver_ar": ["ملف قابل للتعديل", "مطابقة النص والتنسيق صفحة بصفحة"],
+}
+
+
+def excludes_ai(text: str) -> bool:
+    return bool(re.search(
+        r"\b(?:no|without|do not want|don't want|not accept|must not (?:be|use))\b.{0,28}\b(?:a\.?i\b|chatgpt)"
+        r"|\bhuman[- ]only\b|ممنوع استخدام الذكاء الاصطناعي", text, re.I))
+
+
 def queries() -> tuple[str, ...]:
     return tuple(q for line in LINES.values() for q in line["queries"])
 
@@ -130,7 +174,7 @@ def quote(key: str, text: str) -> dict:
         if n and n > 20:
             factor = max(factor, -(-n // 20))  # ceil
             extras.append(f"{n} products (pack is 20)")
-    elif key == "content":
+    elif key in ("content", "copy"):
         posts = _qty(t, r"posts?|captions?|منشور(?:ات)?")
         words = _qty(t, r"words?|كلمة|كلمات")
         if posts and posts > 10:
@@ -280,3 +324,7 @@ def script_fit(script: str, seconds: int) -> dict:
     if not re.search(r"اطلب|زور|زر|احجز|تواصل|حمّل|حمل|جرّب|جرب|اطلبه|order|visit|book", script or "", re.I):
         issues.append("no_call_to_action")
     return {"words": words, "max_words": limit, "issues": issues, "ok": not issues}
+
+TOOLKIT["copy"] = TOOLKIT["content"]
+TOOLKIT["document"] = [{"name": "LibreOffice Draw", "use": "PDF layout and editing", "free": "مجاني", "url": "https://www.libreoffice.org/"}]
+TOOLKIT["web_design"] = [{"name": "Penpot", "use": "Responsive design", "free": "مفتوح المصدر", "url": "https://penpot.app/"}]

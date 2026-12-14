@@ -144,6 +144,8 @@ def assess(project: dict) -> dict[str, Any]:
     text = f"{project.get('title') or ''}\n{project.get('description') or project.get('preview_description') or ''}"
     from src.services.narjis_os import marketplace_services as ms
 
+    if ms.excludes_ai(text):
+        reasons.append("client_excludes_ai")
     chatbot = bool(SCOPE_IN.search(text))
     line = None if chatbot else ms.detect(text)
     tag = out_of_scope(text, relax=ms.LINES[line]["relax"] if line else frozenset())
@@ -160,7 +162,18 @@ def assess(project: dict) -> dict[str, Any]:
             extras = quoted.get("extras") or []
     budget = project.get("budget") or {}
     bmax, bmin = budget.get("maximum"), budget.get("minimum")
-    if project.get("type") != "hourly" and bmax is not None and float(bmax) < amount:
+    if line in ("copy", "document", "web_design"):
+        if re.search(r"\s--\s*\d+\s*$", str(project.get("title") or "")):
+            reasons.append("possible_repost")
+        if (project.get("type") != "fixed" or project.get("frontend_project_status") != "open"
+                or bmin is None or bmax is None or not (project.get("currency") or {}).get("exchange_rate")):
+            reasons.append("incomplete_fixed_terms")
+        if re.search(r"\b(?:casino|betting|academic|thesis|gambling|adult|no companies|ongoing|per word|per article)\b", text, re.I):
+            reasons.append("outside_pack")
+        if line == "copy" and (project.get("language") != "en" or re.search(
+                r"\b(?:translation|translate|native|medical|legal|financial|multiple|weekly|daily|articles|blogs|per month)\b", text, re.I)):
+            reasons.append("outside_copy_pack")
+    if not any(r.startswith("needs_price:") for r in reasons) and project.get("type") != "hourly" and bmax is not None and float(bmax) < amount:
         reasons.append("under_price")
     # A missing service price must still go to the owner. The fallback
     # chatbot amount is not a quote for that project.
@@ -227,6 +240,11 @@ def compose(project: dict, fit: dict) -> dict:
 
         lines = ms.compose(fit["service"], title, amount, code, "ar" if lang == "ar" else "en",
                            extras=fit.get("extras") or [])
+        if fit["service"] == "copy":
+            if "beginner" in text.lower():
+                lines[2] = f"For “{title}”, I would open with an everyday example, explain the concept in plain English, then give the reader a small exercise. What should a beginner be able to do after reading?"
+            else:
+                lines[2] = f"For “{title}”, I would start with the reader's main question, support each claim with your references and end with one clear next step. Who is the reader, and what should they do next?"
         body = "\n".join(lines)
         return {"subject": title, "body": body, "lang": lang, "channel": "freelancer", "personal": False, "service": fit["service"]}
     if lang == "ar":
