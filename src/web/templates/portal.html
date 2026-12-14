@@ -281,7 +281,13 @@
             const txt = (ar, en) => isAr() ? ar : en;
 
             let state = { projectId: null, pkg: null, current: null, questions: [], qIndex: 0, answers: {} };
-            const directCheckout = new URLSearchParams(window.location.search).get('checkout') === '1';
+            // Use the same selection for plan requests and direct checkout.
+            const coQs = new URLSearchParams(window.location.search);
+            const directCheckout = coQs.get('checkout') === '1';
+            const coBilling = coQs.get('billing') === 'annual' ? 'annual' : 'monthly';
+            const coAddons = Math.max(0, Math.min(12, parseInt(coQs.get('addons') || '0', 10) || 0));
+            const planPrice = p => coBilling === 'annual' ? Number(p.annual_amount) / 100 : p.price;
+            const priceUnit = coBilling === 'annual' ? txt('ر.س/سنة', 'SAR/yr') : txt('ر.س/شهر', 'SAR/mo');
 
             // ---- Load packages ----
             const packageController = new AbortController();
@@ -298,7 +304,7 @@
                         <h3 class="n-title text-lg">
                             {% if _lang == 'ar' %}<span>${p.name}</span>{% else %}<span data-inline>${p.name_en}</span>{% endif %}
                         </h3>
-                        <div class="price mt-1">${p.price} {% if _lang == 'ar' %}<small>ريال/شهر</small>{% else %}<small data-inline>SAR/mo</small>{% endif %}</div>
+                        <div class="price mt-1">${planPrice(p)} <small>${priceUnit}</small></div>
                         <div class="text-xs mt-2" style="color:var(--n-brown-2);">
                             {% if _lang == 'ar' %}<span>${p.tagline}</span>{% else %}<span data-inline>${p.tagline_en}</span>{% endif %}
                         </div>
@@ -325,10 +331,8 @@
                         c.classList.add('selected');
                         state.pkg = c.dataset.pkg;
                         const p = data.packages.find(x => x.key === state.pkg);
-                        $('pkgSummary').textContent = txt(
-                            'تم اختيار: ' + p.name + ' — ' + p.price + ' ر.س/شهر',
-                            'Selected: ' + p.name_en + ' — ' + p.price + ' SAR/mo'
-                        );
+                        $('pkgSummary').textContent = txt('تم اختيار: ' + p.name, 'Selected: ' + p.name_en)
+                            + ' — ' + planPrice(p) + ' ' + priceUnit;
                         $('regForm').classList.remove('hidden');
                     });
                 });
@@ -374,9 +378,10 @@
                             phone: state.client.phone,
                             email: state.client.email,
                             package: state.pkg,
+                            billing_period: coBilling,
                             // CEO diagnosis hand-off: staff the recommended agents.
-                            agents: (new URLSearchParams(window.location.search).get('agents') || '').split(',').filter(Boolean),
-                            addons: Math.max(0, Math.min(12, parseInt(new URLSearchParams(window.location.search).get('addons') || '0', 10) || 0))
+                            agents: (coQs.get('agents') || '').split(',').filter(Boolean),
+                            addons: coAddons
                         })
                     });
                     const data = await r.json();
@@ -636,12 +641,6 @@
             window.NARJIS_PROMO = { active: false };
             fetch('/api/promo').then(r => r.json()).then(d => { window.NARJIS_PROMO = d.promo || { active: false }; }).catch(() => {});
             let coPkg = null;
-            // Billing period and add-on agents arrive from the landing page
-            // (?billing=annual, ?addons=N). The server re-prices both; this
-            // summary only mirrors catalog.plan_amount for the buyer.
-            const coQs = new URLSearchParams(window.location.search);
-            const coBilling = coQs.get('billing') === 'annual' ? 'annual' : 'monthly';
-            const coAddons = Math.max(0, Math.min(12, parseInt(coQs.get('addons') || '0', 10) || 0));
             const coConvPacks = 0; // conversation packs are not for sale
             const coVoicePacks = 0; // voice packs are not sold yet
             function syncCheckoutIdentity() {
@@ -670,9 +669,12 @@
                 const VAT_RATE = {{ vat_rate() | tojson }};
                 const vat = VAT_RATE > 0 ? Math.round(after * VAT_RATE) : 0;
                 const total = after + vat;
+                const amountLabel = coBilling === 'annual'
+                    ? txt('المبلغ السنوي النهائي: ', 'Final annual amount: ')
+                    : txt('المبلغ الشهري النهائي: ', 'Final monthly amount: ');
                 $('coSummary').innerHTML =
                     '<div class="mb-1">' + txt('الباقة: ', 'Package: ') + '<b>' + (ar ? p.name : p.name_en) + '</b></div>' +
-                    (pct ? '<div class="mb-1">' + txt('كود الإطلاق ', 'Launch code ') + '<b style="color:#ff5a36;">%' + pct + '</b> ' + txt('خصم', 'off') + ' <span style="text-decoration:line-through;opacity:.6;">' + base.toLocaleString() + '</span> → <b>' + (base - disc).toLocaleString() + ' ' + cur + '</b></div>' : '<div>' + txt('المبلغ الشهري النهائي: ', 'Final monthly amount: ') + base.toLocaleString() + ' ' + cur + '</div>') +
+                    (pct ? '<div class="mb-1">' + txt('كود الإطلاق ', 'Launch code ') + '<b style="color:#ff5a36;">%' + pct + '</b> ' + txt('خصم', 'off') + ' <span style="text-decoration:line-through;opacity:.6;">' + base.toLocaleString() + '</span> → <b>' + (base - disc).toLocaleString() + ' ' + cur + '</b></div>' : '<div>' + amountLabel + base.toLocaleString() + ' ' + cur + '</div>') +
                     (setup ? '<div style="font-size:.85rem;opacity:.7;">' + txt('رسوم إعداد لمرة واحدة: ', 'One-time setup fee: ') + setup.toLocaleString() + ' ' + cur + '</div>' : '') +
                     (coAddons ? '<div style="font-size:.85rem;opacity:.7;">' + txt('وكلاء إضافيون: ', 'Extra agents: ') + coAddons + ' × ' + addonPrice + ' ' + cur + '</div>' : '') +
                     '' +
@@ -803,7 +805,8 @@
                             phone: phone,
                             email: email || null,
                             package: state.pkg,
-                            agents: (new URLSearchParams(window.location.search).get('agents') || '').split(',').filter(Boolean),
+                            billing_period: coBilling,
+                            agents: (coQs.get('agents') || '').split(',').filter(Boolean),
                             addons: coAddons
                         })
                     });

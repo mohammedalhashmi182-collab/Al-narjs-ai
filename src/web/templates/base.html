@@ -22,20 +22,18 @@
     <link rel="stylesheet" href="/static/css/narjis-owner-agentic.css?v=20261129">
     <style>
         .sidebar { transition: transform 0.3s ease-in-out; }
-        @media (max-width: 768px) {
-            .sidebar { transform: translateX(-100%); }
-            .sidebar.open { transform: translateX(0); }
-        }
-        [dir="ltr"] .sidebar.fixed { left: 0; right: auto; }
-        [dir="ltr"] .sidebar { transform: translateX(-100%); }
-        [dir="ltr"] .sidebar.open { transform: translateX(0); }
+        /* One hide breakpoint (lg) for every owner view. RTL slides from the
+           right (+100%), LTR from the left (-100%), only below lg. */
         @media (max-width: 1023px) {
-            body[data-owner-view="agents"] #sidebar { transform: translateX(-100%); visibility: hidden; }
-            html[dir="rtl"] body[data-owner-view="agents"] #sidebar { transform: translateX(100%); }
-            html body[data-owner-view="agents"] #sidebar.open { transform: translateX(0); visibility: visible; }
+            #sidebar { transform: translateX(-100%); visibility: hidden; }
+            html[dir="rtl"] #sidebar { transform: translateX(100%); }
+            html #sidebar.open { transform: translateX(0); visibility: visible; }
+            .sidebar-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,0.35); }
+            .sidebar-scrim[hidden] { display: none; visibility: hidden; opacity: 0; }
         }
         @media (min-width: 1024px) {
-            body[data-owner-view="agents"] #sidebar { transform: none; }
+            #sidebar { transform: none; visibility: visible; }
+            .sidebar-scrim { display: none; }
         }
     </style>
     {% include "partials/_analytics.html" %}
@@ -43,7 +41,8 @@
 <body data-lang="{{ _lang }}"{% if active == "agents" %} data-owner-view="agents"{% endif %} class="min-h-screen">
     <div class="flex">
         <!-- Sidebar -->
-        <aside id="sidebar" class="sidebar n-sidebar fixed inset-y-0 start-0 z-50 w-64 transform lg:relative lg:translate-x-0">
+        <div id="sidebar-scrim" class="sidebar-scrim" hidden></div>
+        <aside id="sidebar" class="sidebar n-sidebar fixed inset-y-0 start-0 z-50 w-64 shrink-0 transform lg:relative lg:translate-x-0">
             <div class="flex flex-col h-full">
                 <div class="p-4 border-b" style="border-color: rgba(230,198,101,0.2);">
                     <div class="brand"><span class="gem" data-narjis-gem style="width:32px;height:32px;display:inline-grid"><img src="/static/logo.svg?v=20261204" alt="" style="height:32px;width:32px;object-fit:contain"></span>{% if _lang == 'ar' %}<span>النرجس للذكاء الاصطناعي</span>{% else %}<span data-inline>Al Narjis AI</span>{% endif %}</div>
@@ -95,7 +94,7 @@
         </aside>
 
         <!-- Main Content -->
-        <div class="flex-1 min-h-screen">
+        <div class="flex-1 min-w-0 min-h-screen">
             <!-- Top Bar -->
             <header class="n-nav">
                 <div class="flex items-center justify-between px-4 py-3">
@@ -158,15 +157,20 @@
 
             const sidebar = document.getElementById('sidebar');
             const sbToggle = document.getElementById('sidebar-toggle');
+            const scrim = document.getElementById('sidebar-scrim');
+            function setSidebar(open) {
+                sidebar.classList.toggle('open', open);
+                if (scrim) scrim.hidden = !open;
+                if (sbToggle) sbToggle.setAttribute('aria-expanded', String(open));
+            }
             if (sbToggle) sbToggle.addEventListener('click', () => {
-                sbToggle.setAttribute('aria-expanded', String(sidebar.classList.toggle('open')));
+                setSidebar(!sidebar.classList.contains('open'));
             });
-
+            if (scrim) scrim.addEventListener('click', () => setSidebar(false));
             document.addEventListener('click', (e) => {
-                const mobileCutoff = document.body.dataset.ownerView === 'agents' ? 1024 : 768;
-                if (sbToggle && window.innerWidth < mobileCutoff && !sidebar.contains(e.target) && !sbToggle.contains(e.target)) {
-                    sidebar.classList.remove('open');
-                    sbToggle.setAttribute('aria-expanded', 'false');
+                if (sbToggle && window.innerWidth < 1024 && sidebar.classList.contains('open')
+                        && !sidebar.contains(e.target) && !sbToggle.contains(e.target)) {
+                    setSidebar(false);
                 }
             });
         })();

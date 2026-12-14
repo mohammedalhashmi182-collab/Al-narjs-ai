@@ -54,11 +54,11 @@
 <!-- ============ أرقام الأعمال ============ -->
 <section class="oc-grid-4">
     <div class="oc-card oc-kpi-b">
-        <span class="oc-kpi-l">طلبات واردة</span>
+        <span class="oc-kpi-l">إجمالي طلبات الموقع</span>
         <span class="oc-kpi-v big" id="stat-leads">-</span>
     </div>
     <div class="oc-card oc-kpi-b accent">
-        <span class="oc-kpi-l">الإيراد المؤكد (ر.س)</span>
+        <span class="oc-kpi-l">إجمالي المدفوع قبل الضريبة (ر.س)</span>
         <span class="oc-kpi-v big" id="stat-revenue">-</span>
     </div>
     <div class="oc-card oc-kpi-b">
@@ -377,10 +377,12 @@ document.addEventListener('click', async function (e) {
 
 async function loadBusiness() {
     try {
-        const d = await (await fetch('/api/owner/overview')).json();
+        const response = await fetch('/api/owner/overview', {cache: 'no-store'});
+        if (!response.ok) throw new Error('overview unavailable');
+        const d = await response.json();
         document.getElementById('stat-revenue').textContent =
-            ((d.payments && d.payments.revenue_sar) || 0).toLocaleString('en-US');
-        document.getElementById('stat-leads').textContent = (d.leads && d.leads.total) || 0;
+            d.payments.revenue_sar.toLocaleString('en-US');
+        document.getElementById('stat-leads').textContent = d.leads.site_requests;
         document.getElementById('stat-paid').textContent =
             (d.payments && d.payments.by_status && d.payments.by_status.paid) || 0;
         document.getElementById('stat-projects').textContent = (d.projects && d.projects.active) || 0;
@@ -407,7 +409,10 @@ async function loadBusiness() {
             }).join('')
             : '<tr><td colspan="4" class="oc-empty">لا توجد مدفوعات بعد</td></tr>';
     } catch (e) {
-        document.getElementById('recent-leads').innerHTML =
+        ['stat-leads', 'stat-paid', 'stat-revenue', 'stat-projects'].forEach(id => {
+            document.getElementById(id).textContent = '—';
+        });
+        document.getElementById('recent-leads').innerHTML = document.getElementById('recent-payments').innerHTML =
             '<tr><td colspan="4" class="oc-empty">تعذّر التحميل</td></tr>';
     }
 }

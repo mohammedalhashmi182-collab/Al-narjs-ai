@@ -35,8 +35,11 @@ def context(browser):
             target = url.path + ('?' + url.query if url.query else '')
             req = route.request
             # forward the real method and body so POST endpoints (the CEO consult) work
-            response = client.request(req.method, target, content=req.post_data_buffer,
-                                      headers={'content-type': req.headers.get('content-type', 'application/json')})
+            headers = {'content-type': req.headers.get('content-type', 'application/json')}
+            cookie = req.header_value('cookie')
+            if cookie:
+                headers['cookie'] = cookie
+            response = client.request(req.method, target, content=req.post_data_buffer, headers=headers)
             route.fulfill(status=response.status_code, body=response.content,
                           headers={'content-type': response.headers.get('content-type', 'text/plain')})
         # Keep browser checks offline too (pytest-socket only covers Python).
@@ -44,6 +47,27 @@ def context(browser):
         context.route('http://testserver/**', serve)
         yield context
         context.close()
+
+
+@pytest.mark.parametrize('path', ['/owner/os', '/en/owner/command'])
+def test_owner_mobile_visit_refresh(context, path):
+    from playwright.sync_api import expect
+    from src.core.owner_auth import make_session_token
+
+    context.add_cookies([{'name': 'narjis_owner', 'value': make_session_token(), 'url': 'http://testserver'}])
+    page = context.new_page()
+    page.goto('http://testserver' + path)
+    panel = page.locator('#ownerVisits')
+    amount = panel.locator('[data-value=paid_sar]')
+    expect(amount).not_to_have_text('—')
+    with page.expect_response('**/api/owner/visits?period=7d') as result:
+        panel.locator('select').select_option('7d')
+    assert result.value.status == 200
+    # A closed sidebar must not intercept taps in either text direction.
+    page.route('**/api/owner/visits?*', lambda route: route.fulfill(status=503, body='unavailable'))
+    panel.locator('button').click(timeout=5000)
+    expect(panel.locator('[role=status]')).to_contain_text('unavailable' if path.startswith('/en') else 'تعذّر')
+    expect(amount).to_have_text('—')
 
 
 def wait_for_preloader(page, timeout=15000):

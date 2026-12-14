@@ -235,7 +235,9 @@
     var sd = el("div", "nos-count"); sd.appendChild(el("b", "", f.format(sl.signed_sar || 0) + " / " + f.format(sl.target_sar || 0))); sd.appendChild(el("span", "", "ر.س موقعة نحو الهدف")); box.appendChild(sd);
     var b2 = sl.b2b || {};
     $("nosSalesNote").textContent = "أرقام حقيقية من السجل فقط (صفر إذا ما فيه). شركات في المتابعة: " + (b2.companies || 0) + " · نشطة: " + (b2.active || 0)
-      + " · أوقفت الرسائل: " + (b2.unsubscribed || 0) + (b2.followups_waiting_reply_check ? " · متابعات تنتظر فحص الردود: " + b2.followups_waiting_reply_check : "") + ".";
+      + " · أوقفت الرسائل: " + (b2.unsubscribed || 0) + "."
+      + (b2.followups_waiting_reply_check ? " تعذّر فحص الردود في Gmail. عدد المتابعات المعلّقة "
+        + b2.followups_waiting_reply_check + ". راجع صلاحية قراءة البريد قبل استئناف المتابعة." : "");
     var vb = $("nosSalesVariants"); vb.textContent = "";
     (sl.by_variant || []).forEach(function (v) {
       var tr = el("tr"); [v.label_ar, String(v.companies), String(v.replies), v.reply_rate_pct === null ? "—" : f.format(v.reply_rate_pct) + "%"].forEach(function (t) { tr.appendChild(el("td", "", t)); }); vb.appendChild(tr);

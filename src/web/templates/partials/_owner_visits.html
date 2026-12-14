@@ -1,0 +1,89 @@
+{# Private, aggregate-only visit and payment summary shared by the owner screens. #}
+{% set visits_ar = _lang == 'ar' %}
+{% macro vt(a, e) %}{{ a if visits_ar else e }}{% endmacro %}
+<style>
+#ownerVisits{margin:0 0 16px;padding:clamp(14px,2vw,24px);border:1px solid #dedfe2;border-radius:16px;background:#fff;color:#111827;min-width:0;line-height:1.55}
+#ownerVisits header,#ownerVisits .v-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+#ownerVisits h2{margin:0;font-size:19px;font-weight:650;color:inherit}
+#ownerVisits :is(button,select){font:inherit;font-size:14px;padding:6px 12px;border:1px solid #cbd5e1;border-radius:10px;background:white;color:inherit;min-height:42px;cursor:pointer}
+#ownerVisits button{background:#172235;color:white;border-color:#172235}
+#ownerVisits dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 12px}
+#ownerVisits dl div{background:#f3f5f8;border-radius:12px;padding:12px;overflow-wrap:anywhere}
+#ownerVisits dt,#ownerVisits p{font-size:13px;margin:0;color:#475569}
+#ownerVisits dd{font-size:clamp(20px,2vw,28px);font-weight:600;margin:3px 0 0;font-variant-numeric:tabular-nums}
+#ownerVisits dl div:last-child{background:#e5f5ed;color:#135b3a}
+#ownerVisits dl div:last-child dt{color:inherit}
+#ownerVisits [role=status]{margin-top:6px}
+@media(max-width:820px){ #ownerVisits dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section id="ownerVisits" dir="{{ 'rtl' if visits_ar else 'ltr' }}" aria-labelledby="visitsHeading">
+  <header>
+    <h2 id="visitsHeading">{{ vt('الزوار والمدفوعات', 'Visitors and payments') }}</h2>
+    <div class="v-actions">
+      <select aria-label="{{ vt('الفترة', 'Period') }}">
+        <option value="today">{{ vt('اليوم بتوقيت الرياض', 'Today in Riyadh') }}</option>
+        <option value="24h" selected>{{ vt('آخر 24 ساعة', 'Last 24 hours') }}</option>
+        <option value="7d">{{ vt('آخر 7 أيام', 'Last 7 days') }}</option>
+      </select>
+      <button type="button">{{ vt('تحديث', 'Refresh') }}</button>
+    </div>
+  </header>
+  <dl>
+    {% for field, label in [
+      ('sessions', vt('جلسات الزوار', 'Visitor sessions')),
+      ('views', vt('إجمالي المشاهدات', 'Total views')),
+      ('agent_views', vt('مشاهدات الوكلاء', 'Agent page views')),
+      ('service_views', vt('مشاهدات الخدمات', 'Service page views')),
+      ('inquiries', vt('استفسارات الموقع', 'Site inquiries')),
+      ('pending_requests', vt('طلبات باقات معلّقة', 'Pending plan requests')),
+      ('checkouts', vt('بدء الدفع', 'Checkout starts')),
+      ('paid_sar', vt('المدفوع دون ضريبة القيمة المضافة (ر.س)', 'Paid before tax (SAR)'))
+    ] %}
+    <div><dt>{{ label }}</dt><dd data-value="{{ field }}">—</dd>
+      {% if field == 'paid_sar' %}<small>{{ vt('طلبات مدفوعة', 'Paid orders') }} · <b data-value="paid_orders">—</b></small>{% endif %}
+    </div>
+    {% endfor %}
+  </dl>
+  <p>{{ vt('تشمل المشاهدات الرئيسية وصفحات الباقات والوكلاء والخدمات. معرّف الجلسة مجهول ويتغيّر يوميًا، وقد تتكرر زيارة الشخص نفسه. نستبعد المدفوعات التجريبية.',
+           'Views cover home, pricing, agent and service pages. Anonymous sessions reset daily, so a visitor can count more than once. Test payments are excluded.') }}</p>
+  <p role="status"></p>
+</section>
+<script>
+(function () {
+  const card = document.getElementById('ownerVisits');
+  const period = card.querySelector('select');
+  const status = card.querySelector('[role=status]');
+  const fields = card.querySelectorAll('[data-value]');
+  const ar = card.dir === 'rtl';
+  const format = new Intl.NumberFormat('en', {maximumFractionDigits: 2});
+  const time = new Intl.DateTimeFormat(ar ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', {
+    timeZone: 'Asia/Riyadh', dateStyle: 'medium', timeStyle: 'short'
+  });
+  let latest = 0;
+  async function refresh() {
+    const request = ++latest;
+    fields.forEach(field => { field.textContent = '—'; });
+    status.textContent = ar ? 'جارٍ التحديث…' : 'Updating…';
+    try {
+      const response = await fetch('/api/owner/visits?period=' + period.value, {cache: 'no-store'});
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (request !== latest) return;
+      const stamp = time.format(new Date(data.through));
+      fields.forEach(field => {
+        const value = data[field.dataset.value];
+        field.textContent = Number.isFinite(value) ? format.format(value) : '—';
+      });
+      status.textContent = (ar ? 'آخر تحديث بتوقيت الرياض · ' : 'Updated in Riyadh · ') + stamp;
+    } catch (error) {
+      if (request === latest) status.textContent = ar ? 'تعذّر تحميل البيانات. أعد المحاولة.' : 'Data unavailable. Try again.';
+    }
+  }
+  period.addEventListener('change', refresh);
+  card.querySelector('button').addEventListener('click', refresh);
+  document.addEventListener('click', event => {
+    if (event.target.closest('#nosRefresh, #ccRefresh')) refresh();
+  });
+  refresh();
+})();
+</script>

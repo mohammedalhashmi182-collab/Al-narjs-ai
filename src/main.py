@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 import time
 from contextlib import asynccontextmanager
-from typing import Optional
+from typing import Literal, Optional
 from urllib.parse import quote, urlsplit
 from uuid import UUID
 
@@ -2694,6 +2694,7 @@ class PortalProjectCreate(BaseModel):
     phone: str
     email: Optional[str] = None
     package: str
+    billing_period: Literal["monthly", "annual"] = "monthly"
     # Agents the CEO diagnosis recommended (?agents=a,b) and paid add-ons.
     agents: Optional[list[str]] = None
     addons: int = 0
@@ -2713,6 +2714,7 @@ async def portal_create_project(request: PortalProjectCreate):
             phone=request.phone.strip(),
             email=request.email,
             package=request.package,
+            billing_period=request.billing_period,
             status="pending",
         )
         session.add(project)
@@ -4152,20 +4154,33 @@ async def list_leads(limit: int = 100, offset: int = 0):
         ]}
 
 
+@app.get("/api/owner/visits", dependencies=[Depends(require_owner_api)])
+async def owner_visits(period: Literal["today", "24h", "7d"] = "24h"):
+    from src.services.owner_summary import visit_summary
+
+    async with app.state.session_factory() as session:
+        data = await visit_summary(session, period)
+    return JSONResponse(data, headers={"Cache-Control": "private, no-store"})
+
+
 @app.get("/api/owner/overview", dependencies=[Depends(require_owner_api)])
-async def owner_overview():
+async def owner_overview(response: Response):
     from src.models import AcquisitionLead, Payment, ClientProject
+    from src.services.owner_summary import customer_sar, SITE_SOURCES
     from sqlalchemy import select, func, desc
 
+    response.headers["Cache-Control"] = "private, no-store"
     async with app.state.session_factory() as session:
         lead_counts = dict((await session.execute(
             select(AcquisitionLead.lead_status, func.count()).group_by(AcquisitionLead.lead_status)
         )).all())
+        inbound = AcquisitionLead.source.in_(SITE_SOURCES)
+        site_requests = await session.scalar(select(func.count()).select_from(AcquisitionLead).where(inbound))
         payment_by_status = dict((await session.execute(
-            select(Payment.status, func.count()).group_by(Payment.status)
+            select(Payment.status, func.count()).where(customer_sar()).group_by(Payment.status)
         )).all())
         paid_total = (await session.execute(
-            select(func.coalesce(func.sum(Payment.amount), 0)).where(Payment.status == "paid")
+            select(func.coalesce(func.sum(Payment.amount), 0)).where(customer_sar(), Payment.status == "paid")
         )).scalar_one()
 
         projects = (await session.execute(
@@ -4176,15 +4191,16 @@ async def owner_overview():
         )).scalar_one()
 
         recent_payments_rows = (await session.execute(
-            select(Payment).order_by(desc(Payment.created_at)).limit(10)
+            select(Payment).where(customer_sar()).order_by(desc(Payment.created_at)).limit(10)
         )).scalars().all()
         recent_leads_rows = (await session.execute(
-            select(AcquisitionLead).order_by(desc(AcquisitionLead.created_at)).limit(10)
+            select(AcquisitionLead).where(inbound).order_by(desc(AcquisitionLead.created_at)).limit(10)
         )).scalars().all()
 
     return {
         "leads": {
             "total": sum(lead_counts.values()),
+            "site_requests": site_requests,
             "by_status": {k: v for k, v in sorted(lead_counts.items())},
         },
         "payments": {
