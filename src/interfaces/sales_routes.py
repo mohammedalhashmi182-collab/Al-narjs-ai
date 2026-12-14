@@ -86,6 +86,7 @@ def _raw_field(lead: AcquisitionLead, group: str, key: str):
 
 def _lead_dict(lead: AcquisitionLead) -> dict:
     from src.services.lead_attribution import attribution_summary
+    from src.services.outreach_quality import whatsapp_allowed
 
     next_action = compute_next_action(lead)
     return {
@@ -118,6 +119,8 @@ def _lead_dict(lead: AcquisitionLead) -> dict:
         "segment_reason": lead.segment_reason,
         "suggested_package": lead.suggested_package,
         "lead_status": lead.lead_status,
+        "opt_out": bool(lead.opt_out),
+        "whatsapp_allowed": whatsapp_allowed(lead),
         "priority": lead.priority,
         "priority_score": lead.priority_score,
         "priority_reason": lead.priority_reason or [],

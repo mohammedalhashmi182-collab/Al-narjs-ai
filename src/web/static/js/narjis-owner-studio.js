@@ -1,7 +1,7 @@
 /* Al-Narjis owner studio: overview, team of seven, client prep and messaging.
    Every value from the API is written with textContent. Nothing is sent
    automatically: a message leaves only when the owner presses "Approve & send"
-   in the approval queue, or opens WhatsApp/email on his own device. */
+   in the approval queue, or sends it himself in WhatsApp or email. */
 (function () {
   'use strict';
   var DATA = {};
@@ -92,9 +92,12 @@
 
   function openLead(id) {
     state.current = id; state.variant = null; state.channel = null;
+    state.detail = null;
+    $('clientPanel').hidden = true;
     renderList();
     say('');
     api('/api/acquisition/leads/' + encodeURIComponent(id)).then(function (d) {
+      if (state.current !== id) return;
       state.detail = d;
       $('clientPlaceholder').hidden = true;
       $('clientPanel').hidden = false;
@@ -123,9 +126,7 @@
     $('cSegment').value = l.segment || 'unknown';
     $('cSystem').value = l.system || 'none';
     $('cSaved').hidden = true;
-    var noPhone = !(state.detail && state.detail.draft && state.detail.draft.lead_mobile);
-    $('sendWa').setAttribute('aria-disabled', noPhone ? 'true' : 'false');
-    $('sendMail').setAttribute('aria-disabled', l.email ? 'false' : 'true');
+    updateLinks();
   }
 
   function renderEvents(events) {
@@ -204,32 +205,63 @@
 
   // ---------------------------------------------------------------- compose & send
   var body = $('msgBody');
+  var gmail = el('a', $('sendMail').className, T('تجهيز في Gmail', 'Compose in Gmail'));
+  gmail.id = 'sendGmail'; gmail.target = '_blank'; gmail.rel = 'noopener noreferrer';
+  var inbox = el('a', $('sendMail').className, T('البحث عن الردود', 'Find replies in Gmail'));
+  inbox.id = 'findGmail'; inbox.target = '_blank'; inbox.rel = 'noopener noreferrer';
+  $('sendMail').after(inbox, gmail);
   function updateLinks() {
     var d = state.detail; if (!d) return;
     var text = body.value || '';
-    var mobile = d.draft && d.draft.lead_mobile;
+    var ready = !body.readOnly && !d.lead.opt_out && d.lead.lead_status !== 'DO_NOT_CONTACT';
+    var mobile = ready && d.lead.whatsapp_allowed === true && d.draft && d.draft.lead_mobile;
     var wa = $('sendWa');
-    if (mobile) { wa.href = 'https://api.whatsapp.com/send?phone=' + String(mobile).replace(/[^0-9]/g, '') + '&text=' + encodeURIComponent(text); wa.setAttribute('aria-disabled', 'false'); }
+    if (mobile && /^\+?[1-9]\d{7,14}$/.test(mobile)) { wa.href = 'https://api.whatsapp.com/send?phone=' + String(mobile).replace(/^\+/, '') + '&text=' + encodeURIComponent(text); wa.setAttribute('aria-disabled', 'false'); }
     else { wa.href = '#send'; wa.setAttribute('aria-disabled', 'true'); }
     var mail = $('sendMail');
-    if (d.lead.email) {
-      mail.href = 'mailto:' + encodeURIComponent(d.lead.email) + '?subject=' + encodeURIComponent(T('فريق النرجس للذكاء الاصطناعي', 'Al-Narjis AI team')) + '&body=' + encodeURIComponent(text);
-      mail.setAttribute('aria-disabled', 'false');
-    } else { mail.href = '#send'; mail.setAttribute('aria-disabled', 'true'); }
+    var address = String(d.lead.email || '').trim();
+    if (!/^[^\s<>,;@"()]+@[^\s<>,;@"()]+\.[^\s<>,;@"()]+$/.test(address)) address = '';
+    // Open only the owner's inbox. A search is never evidence that a contact has replied.
+    inbox.hidden = !address;
+    if (address) inbox.href = 'https://mail.google.com/mail/u/?authuser=alnarjisai%40gmail.com#search/'
+      + encodeURIComponent('from:"' + address + '"');
+    else inbox.removeAttribute('href');
+    var recipient = ready && address;
+    if (recipient) {
+      var subject = encodeURIComponent(T('فريق النرجس للذكاء الاصطناعي', 'Al-Narjis AI team'));
+      var content = '&body=' + encodeURIComponent(text);
+      mail.href = 'mailto:' + encodeURIComponent(recipient) + '?subject=' + subject + content;
+      gmail.href = 'https://mail.google.com/mail/?authuser=AlNarjisai%40gmail.com&view=cm&fs=1&to='
+        + encodeURIComponent(recipient) + '&su=' + subject + content;
+    } else { mail.href = gmail.href = '#send'; }
+    [mail, gmail].forEach(function (a) { a.setAttribute('aria-disabled', recipient ? 'false' : 'true'); });
+    $('markSent').disabled = !ready;
+    $('queueWa').disabled = wa.getAttribute('aria-disabled') === 'true';
+    $('queueMail').disabled = !recipient;
   }
   body.addEventListener('input', updateLinks);
 
+  var draftVersion = 0;
   function setVariant(v, draft) {
+    var version = ++draftVersion, lead = state.current;
     state.variant = v;
     document.querySelectorAll('#msgVariants [data-variant]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-variant') === v ? 'true' : 'false'); });
-    if (draft) { body.value = draft.message || ''; updateLinks(); return; }
-    if (!v || !state.current) return;
+    body.readOnly = false;
+    if (draft || !v || !lead) { body.value = (draft && draft.message) || ''; updateLinks(); return; }
     body.value = T('جاري التجهيز…', 'Drafting…');
+    body.readOnly = true;
+    updateLinks();
     api('/api/acquisition/leads/' + encodeURIComponent(state.current) + '/message', { variant: v, lang: state.lang }).then(function (r) {
+      if (version !== draftVersion || lead !== state.current) return;
+      body.readOnly = false;
       body.value = (r.draft && r.draft.message) || '';
       if (state.detail && r.draft) state.detail.draft = Object.assign({}, state.detail.draft || {}, r.draft);
       updateLinks();
-    }).catch(function () { body.value = ''; say(T('تعذّر تجهيز المسودة.', 'Could not draft the message.')); });
+    }).catch(function () {
+      if (version !== draftVersion || lead !== state.current) return;
+      body.readOnly = false; body.value = ''; updateLinks();
+      say(T('تعذّر تجهيز المسودة.', 'Could not draft the message.'));
+    });
   }
   document.querySelectorAll('#msgVariants [data-variant]').forEach(function (b) { b.addEventListener('click', function () { setVariant(b.getAttribute('data-variant')); }); });
   document.querySelectorAll('#msgLang [data-lang]').forEach(function (b) {
@@ -240,7 +272,13 @@
     });
   });
   $('sendWa').addEventListener('click', function (e) { if (this.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; } state.channel = 'whatsapp'; say(T('بعد الإرسال من واتساب، اضغط «سجّل: تم الإرسال».', 'After sending in WhatsApp, press "Log: sent".')); });
-  $('sendMail').addEventListener('click', function (e) { if (this.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; } state.channel = 'email'; say(T('بعد الإرسال من بريدك، اضغط «سجّل: تم الإرسال».', 'After sending the email, press "Log: sent".')); });
+  [$('sendMail'), gmail].forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      if (a.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; }
+      state.channel = 'email';
+      say(T('بعد الإرسال من بريدك، اضغط «سجّل: تم الإرسال».', 'After sending the email, press "Log: sent".'));
+    });
+  });
   $('sendCopy').addEventListener('click', function () {
     state.channel = state.channel || 'manual';
     var ok = function () { say(T('تم نسخ الرسالة.', 'Message copied.')); };
@@ -251,6 +289,7 @@
     say(msg);
     var id = state.current;
     api('/api/acquisition/leads/' + encodeURIComponent(id)).then(function (d) {
+      if (state.current !== id || !state.detail) return;
       state.detail.lead = d.lead; state.detail.events = d.events;
       renderProfile(d.lead); renderEvents(d.events || []);
       var i = state.leads.findIndex(function (l) { return l.id === id; });
@@ -573,7 +612,7 @@
   // ---------------------------------------------------------------- approval queue
   // The team drafts (inbound replies + outreach); the owner approves, edits or rejects.
   if ($('queue')) {
-    var Q = { filter: 'all', drafts: [] };
+    var Q = { filter: 'all', drafts: [], approving: new Set() };
     var KIND = { outreach: T('تواصل جديد', 'Outreach'), followup: T('متابعة', 'Follow-up'), payment_link: T('رابط دفع', 'Payment link'), greeting: T('ترحيب', 'Greeting'), billing: T('تذكير فاتورة', 'Billing reminder'), agent: T('من الفريق', 'From the team'), human: T('يدوي', 'Manual') };
     var CH = { whatsapp: T('واتساب', 'WhatsApp'), email: T('بريد', 'Email'), telegram: T('تيليجرام', 'Telegram'), messenger: T('ماسنجر', 'Messenger'), instagram: T('إنستقرام', 'Instagram') };
     var qStatus = function (t) { $('qStatus').textContent = t; };
@@ -583,8 +622,8 @@
     };
     var isReply = function (d) { return !!d.inbound_text && d.kind !== 'outreach'; };
     var waLink = function (phone, text) {
-      var digits = String(phone || '').replace(/\D/g, '');
-      return digits ? 'https://api.whatsapp.com/send?phone=' + digits + '&text=' + encodeURIComponent(text || '') : null;
+      var digits = String(phone || '').replace(/^\+/, '');
+      return /^[1-9]\d{7,14}$/.test(digits) ? 'https://api.whatsapp.com/send?phone=' + digits + '&text=' + encodeURIComponent(text || '') : null;
     };
 
     function counts() {
@@ -632,30 +671,58 @@
       var busy = function (on) { [ok, save, no].forEach(function (b) { b.disabled = on; }); };
       var base = '/api/owner/automation/drafts/' + encodeURIComponent(d.id);
 
-      ok.addEventListener('click', function () {
+      if (Q.approving.has(d.id)) busy(true);
+      ok.addEventListener('click', async function () {
+        if (Q.approving.has(d.id)) return;
         var text = ta.value.trim();
         if (text.length < 2) { msg.textContent = T('النص فاضي.', 'The text is empty.'); return; }
-        busy(true); msg.textContent = T('جاري الإرسال…', 'Sending…');
+        Q.approving.add(d.id);
+        busy(true);
+        function release() { Q.approving.delete(d.id); busy(false); }
+        if (d.channel === 'whatsapp' || d.channel === 'email') {
+          // An unconfigured WhatsApp approval can queue a retry for later.
+          // Check first so a manual send never races that retry.
+          msg.textContent = T('جارٍ التحقق من القناة…', 'Checking the channel…');
+          try {
+            var channels = await api('/api/owner/outbox/channels');
+            var channel = channels.channels.find(function (item) { return item.channel === d.channel; });
+            if (!channel) throw new Error('unknown channel');
+            if (!channel.connected) {
+              msg.textContent = T('الإرسال غير مفعّل. المسودة ما زالت معلّقة. ارفضها قبل الإرسال اليدوي لتجنّب التكرار. ',
+                'Sending is not configured. This draft is still pending. Reject it before sending manually to avoid duplicates. ');
+              var desk = el('a', 'underline', T('العملاء والتحضير', 'Clients & prep'));
+              desk.href = '#clients'; msg.appendChild(desk);
+              release(); return;
+            }
+          } catch (e) {
+            msg.textContent = T('تعذّر التحقق من القناة. لم نرسل شيئاً.', 'Could not check the channel. Nothing was sent.');
+            release(); return;
+          }
+        }
+        msg.textContent = T('جاري الإرسال…', 'Sending…');
         api(base + '/approve', { text: text }).then(function (r) {
           if (r.status === 'sent') { msg.textContent = T('تم الإرسال.', 'Sent.'); setTimeout(loadQueue, 900); return; }
           var res = r.send_result || {};
+          if (res.status === 'awaiting_credential' || res.status === 'queued' || res.status === 'held') {
+            msg.textContent = T('الرسالة معلّقة وقد تُرسل لاحقاً. لا ترسل نسخة أخرى.', 'Delivery is pending and may retry later. Do not send another copy.');
+            return;
+          }
           if (res.path === 'fallback' && d.channel === 'whatsapp') {
-            var link = waLink(res.wa_me_link || d.recipient, text);
-            msg.textContent = T('خارج نافذة ٢٤ ساعة لواتساب، ولا يوجد قالب معتمد. أرسلها من واتسابك:', 'Outside the 24h WhatsApp window with no approved template. Send it from your WhatsApp:');
+            var link = waLink(res.wa_me_link || d.recipient, r.final_text || text);
+            msg.textContent = T('لم تُرسل الرسالة. راجعها في واتساب وأرسلها بنفسك.', 'Message not sent. Review it in WhatsApp and send it yourself.');
             if (link) {
               var a = el('a', 'ms-2 inline-block px-4 py-2 rounded-xl bg-[#111] text-white', T('افتح واتساب', 'Open WhatsApp'));
               a.href = link; a.target = '_blank'; a.rel = 'noopener noreferrer'; msg.appendChild(a);
-              if (d.lead_id) a.addEventListener('click', function () { api('/api/acquisition/leads/' + encodeURIComponent(d.lead_id) + '/status', { status: 'CONTACTED', channel: 'whatsapp' }).catch(function () {}); });
             }
             return;
           }
-          if (res.error_code === 'email_unconfigured') { msg.textContent = T('البريد غير مفعّل على الخادم (SMTP). انسخ النص وأرسله من بريدك.', 'Email (SMTP) is not configured. Copy the text and send it yourself.'); busy(false); return; }
+          if (res.error_code === 'email_unconfigured') { msg.textContent = T('البريد غير مفعّل على الخادم. لم تُرسل الرسالة.', 'Email is not configured. Message not sent.'); return; }
           msg.textContent = T('تعذّر الإرسال: ', 'Could not send: ') + (res.error || res.reason || res.error_code || '');
-          busy(false);
         }).catch(function (e) {
           var det = e.detail || '';
-          if (/409/.test(e.message) && det && !/already/.test(det)) { msg.textContent = det; busy(false); return; }
-          msg.textContent = /409/.test(e.message) ? T('هذه المسودة اتخذ فيها قرار من قبل.', 'Already decided.') : T('تعذّر الإرسال.', 'Could not send.'); busy(false);
+          if (/409/.test(e.message) && det && !/already/.test(det)) { msg.textContent = det; release(); return; }
+          msg.textContent = /409/.test(e.message) ? T('هذه المسودة اتخذ فيها قرار من قبل.', 'Already decided.')
+            : T('لم نتمكن من تأكيد الإرسال. تحقّق من القناة قبل المحاولة مجدداً.', 'Delivery is unconfirmed. Check the channel before retrying.');
         });
       });
       save.addEventListener('click', function () {
@@ -726,10 +793,21 @@
         li.setAttribute('data-channel', c.channel);
         var top = el('div', 'flex items-center gap-2');
         top.appendChild(el('span', 'w-1.5 h-1.5 rounded-full shrink-0 ' + (c.connected ? 'bg-emerald-500' : 'bg-black/20')));
-        top.appendChild(el('span', 'text-[12px] text-black/75', c.label));
-        top.appendChild(el('span', 'ms-auto text-[10px] ' + (c.connected ? 'text-black/60' : 'text-black/40'), c.connected ? T('مربوط', 'Connected') : T('غير مربوط', 'Not connected')));
+        top.appendChild(el('span', 'text-[12px] text-black/75', AR ? c.label : (CH[c.channel] || c.channel.toUpperCase())));
+        top.appendChild(el('span', 'ms-auto text-[10px] ' + (c.connected ? 'text-black/60' : 'text-black/40'), c.connected ? T('مُعدّ للإرسال', 'Configured') : T('غير مربوط', 'Not configured')));
         li.appendChild(top);
         var why = c.connected ? c.note : (c.needs || c.note);
+        if (!AR) {
+          var notes = {
+            whatsapp: 'Outside the 24-hour reply window, an approved template or manual handoff is required.',
+            email: 'Sends from the business mailbox after approval.',
+            telegram: 'Recipients must start a conversation with the bot first.',
+            messenger: 'Replies to Facebook messages received in the past 24 hours.',
+            instagram: 'Replies to Instagram messages received in the past 24 hours.'
+          };
+          why = c.connected ? notes[c.channel] : (c.missing || []).join(', ').replace(' أو ', ' or ');
+          if (c.posts_only) why = 'Public posts only. Direct messages are unavailable.';
+        }
         if (why) li.appendChild(el('p', 'mt-1 text-[10px] text-black/40 leading-relaxed', (c.connected ? '' : T('المطلوب: ', 'Needs: ')) + why));
         chBox.appendChild(li);
       });
@@ -755,6 +833,7 @@
   // Client desk → approval queue
   function queueFromDesk(channel) {
     if (!state.current) { say(T('افتح عميلًا أولًا.', 'Open a client first.')); return; }
+    if (body.readOnly || !state.detail) return;
     var text = ($('msgBody').value || '').trim();
     if (text.length < 10) { say(T('اكتب الرسالة أو اختر نوعها أولًا.', 'Write or draft the message first.')); return; }
     api('/api/acquisition/leads/' + encodeURIComponent(state.current) + '/queue', { text: text, channel: channel, variant: state.variant }).then(function () {

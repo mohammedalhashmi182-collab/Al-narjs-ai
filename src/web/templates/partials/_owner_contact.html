@@ -1,0 +1,94 @@
+{# The owner's browser opens the provider. Never send or mark a lead from this panel. #}
+{% macro contact_text(a, e) %}{{ a if _lang == 'ar' else e }}{% endmacro %}
+<style>
+#ownerContact{padding:clamp(14px,2vw,24px);margin:0 0 16px;background:white;border:1px solid #dedfe2;border-radius:16px;line-height:1.6;color:#172235;min-width:0}
+#ownerContact header,#ownerContact nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#ownerContact header{justify-content:space-between}
+#ownerContact h2{font-size:19px;font-weight:650;color:inherit;margin:0}
+#ownerContact :is(a,button){display:inline-flex;justify-content:center;align-items:center;font:inherit;font-size:14px;min-height:44px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:inherit;padding:6px 12px;cursor:pointer}
+#ownerContact a[target]{background:#172235;border-color:#172235;color:white}
+#ownerContact nav{margin:12px 0}
+#ownerContact p{font-size:13px;color:#475569;margin:4px 0}
+#ownerContact [data-warning]{font-weight:600;color:#854008}
+#ownerContact .channel-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px}
+#ownerContact .channel-details div{padding:12px 16px;background:#f3f5f8;border-radius:12px}
+#ownerContact .channel-details strong{font-size:15px}
+</style>
+<section id="ownerContact" dir="{{ 'rtl' if _lang == 'ar' else 'ltr' }}" aria-labelledby="contactHeading">
+  <header>
+    <h2 id="contactHeading">{{ contact_text('متابعة العملاء', 'Customer follow-up') }}</h2>
+    <button type="button">{{ contact_text('تحديث الحالة', 'Refresh status') }}</button>
+  </header>
+  <nav aria-label="{{ contact_text('قنوات التواصل', 'Contact channels') }}">
+    <a href="https://mail.google.com/mail/u/?authuser=alnarjisai%40gmail.com#inbox" target="_blank" rel="noopener noreferrer">{{ contact_text('فتح Gmail', 'Open Gmail') }}</a>
+    <a href="https://web.whatsapp.com/" target="_blank" rel="noopener noreferrer">{{ contact_text('فتح واتساب ويب', 'Open WhatsApp Web') }}</a>
+    <a href="/{{ _lang }}/#queue">{{ contact_text('مراجعة المسودات', 'Review drafts') }}</a>
+    <a href="/{{ _lang }}/#clients">{{ contact_text('اختيار عميل للتواصل', 'Choose a client') }}</a>
+  </nav>
+  <div class="channel-details">
+    <div>
+      <strong>{{ contact_text('البريد الإلكتروني', 'Email') }}</strong>
+      <p>{{ contact_text('فحص الردود في Gmail', 'Gmail reply checks') }} · <span data-channel="gmail_reply_configured">—</span></p>
+      <p>{{ contact_text('إرسال البريد', 'Email sending') }} · <span data-channel="email_send_configured">—</span></p>
+      <p>{{ contact_text('متابعات معلّقة لفحص الردود', 'Follow-ups waiting for reply checks') }} · <b data-channel="gmail_holds">—</b></p>
+      <p data-warning hidden>{{ contact_text('راجع البريد والردود وطلبات إيقاف التواصل قبل المتابعة.', 'Review replies and opt-outs before following up.') }}</p>
+    </div>
+    <div>
+      <strong>{{ contact_text('واتساب الشركة', 'Business WhatsApp') }}</strong>
+      <p>{{ contact_text('استقبال الرسائل', 'Incoming messages') }} · <span data-channel="whatsapp_webhook_configured">—</span></p>
+      <p>{{ contact_text('إرسال الرسائل', 'Sending') }} · <span data-channel="whatsapp_send_configured">—</span></p>
+      <p>{{ contact_text('الوارد المسجّل في آخر 7 أيام', 'Received in app over 7 days') }} · <b data-channel="whatsapp_inbound_7d">—</b></p>
+      <p>{{ contact_text('آخر رسالة بتوقيت الرياض', 'Last received in Riyadh') }} · <span data-channel="whatsapp_last_inbound">—</span></p>
+    </div>
+  </div>
+  <p role="status" aria-live="polite"></p>
+</section>
+<script>
+(() => {
+  const panel = document.getElementById('ownerContact');
+  const ar = panel.dir === 'rtl';
+  const status = panel.querySelector('[role=status]');
+  const warning = panel.querySelector('[data-warning]');
+  const entries = panel.querySelectorAll('[data-channel]');
+  const time = new Intl.DateTimeFormat(ar ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', {
+    timeZone: 'Asia/Riyadh', dateStyle: 'medium', timeStyle: 'short'
+  });
+  const button = panel.querySelector('button');
+  function display(key, value) {
+    if (key === 'whatsapp_last_inbound') {
+      if (value === null) return ar ? 'لم تُسجّل رسالة' : 'None recorded';
+      return typeof value === 'string' && Number.isFinite(Date.parse(value)) ? time.format(new Date(value)) : '—';
+    }
+    if (typeof value === 'boolean') {
+      if (ar) return value ? 'مُعدّ' : 'غير مُعدّ';
+      return value ? 'Configured' : 'Not configured';
+    }
+    return Number.isInteger(value) ? String(value) : '—';
+  }
+  async function load() {
+    if (button.disabled) return;
+    button.disabled = true;
+    entries.forEach(node => { node.textContent = '—'; });
+    warning.hidden = true;
+    status.textContent = ar ? 'جارٍ التحديث…' : 'Updating…';
+    try {
+      const response = await fetch('/api/owner/os/contact-status', {cache: 'no-store'});
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      entries.forEach(node => {
+        const key = node.dataset.channel;
+        node.textContent = display(key, data[key]);
+      });
+      warning.hidden = !(data.gmail_holds > 0);
+      status.textContent = ar ? 'تُظهر الحالة إعدادات التطبيق فقط. لا يؤكّد التحديث وصول الرسائل ولا يرسل شيئًا.'
+        : 'Status shows app settings. Refreshing does not send messages or verify delivery.';
+    } catch {
+      status.textContent = ar ? 'تعذّر تحميل الحالة. أعد المحاولة.' : 'Status unavailable. Try again.';
+    } finally {
+      button.disabled = false;
+    }
+  }
+  button.addEventListener('click', load);
+  load();
+})();
+</script>

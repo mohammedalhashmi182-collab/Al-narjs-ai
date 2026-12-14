@@ -70,6 +70,40 @@ def test_owner_mobile_visit_refresh(context, path):
     expect(amount).to_have_text('—')
 
 
+@pytest.mark.parametrize('lang', ['ar', 'en'])
+def test_owner_language_and_contact_panel(context, lang):
+    from playwright.sync_api import expect
+    from src.core.owner_auth import make_session_token
+
+    context.add_cookies([{'name': 'narjis_owner', 'value': make_session_token(), 'url': 'http://testserver'}])
+    page = context.new_page()
+    page.set_default_timeout(10000)
+    page.set_viewport_size({'width': 360, 'height': 810})
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    page.goto('http://testserver/' + lang + '/owner/os')
+    panel = page.locator('#ownerContact')
+    expect(panel).to_have_attribute('dir', 'rtl' if lang == 'ar' else 'ltr')
+    expect(panel.locator('h2')).to_have_text('متابعة العملاء' if lang == 'ar' else 'Customer follow-up')
+    expect(panel.locator('[data-channel=gmail_holds]')).not_to_have_text('—')
+    assert panel.evaluate('(el) => el.scrollWidth <= el.clientWidth + 1')
+    assert panel.locator('a').evaluate_all('(links) => links.map(a => a.getAttribute("href"))') == [
+        'https://mail.google.com/mail/u/?authuser=alnarjisai%40gmail.com#inbox',
+        'https://web.whatsapp.com/', '/' + lang + '/#queue', '/' + lang + '/#clients',
+    ]
+    page.route('**/api/owner/os/contact-status', lambda route: route.fulfill(status=503, body='error'))
+    panel.locator('button').click()
+    expect(panel.locator('[role=status]')).to_contain_text('تعذّر' if lang == 'ar' else 'unavailable')
+    expect(panel.locator('[data-channel=gmail_holds]')).to_have_text('—')
+    other = 'ar' if lang == 'en' else 'en'
+    page.locator('#langToggle [data-lang-btn="' + other + '"]').click()
+    expect(page.locator('html')).to_have_attribute('lang', other)
+    expect(page.locator('#nos')).to_have_attribute('dir', 'rtl' if other == 'ar' else 'ltr')
+    panel.locator('a[href$="#clients"]').click()
+    expect(page.locator('#clients')).to_be_visible()
+    assert not errors
+
+
 def wait_for_preloader(page, timeout=15000):
     """Wait until the landing overlay stops intercepting pointer events.
 
