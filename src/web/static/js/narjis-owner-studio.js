@@ -213,7 +213,8 @@
   function updateLinks() {
     var d = state.detail; if (!d) return;
     var text = body.value || '';
-    var ready = !body.readOnly && !d.lead.opt_out && d.lead.lead_status !== 'DO_NOT_CONTACT';
+    var stopped = d.stopping || d.lead.opt_out || d.lead.lead_status === 'DO_NOT_CONTACT';
+    var ready = !body.readOnly && !stopped;
     var mobile = ready && d.lead.whatsapp_allowed === true && d.draft && d.draft.lead_mobile;
     var wa = $('sendWa');
     if (mobile && /^\+?[1-9]\d{7,14}$/.test(mobile)) { wa.href = 'https://api.whatsapp.com/send?phone=' + String(mobile).replace(/^\+/, '') + '&text=' + encodeURIComponent(text); wa.setAttribute('aria-disabled', 'false'); }
@@ -226,7 +227,7 @@
     if (address) inbox.href = 'https://mail.google.com/mail/u/?authuser=alnarjisai%40gmail.com#search/'
       + encodeURIComponent('from:"' + address + '"');
     else inbox.removeAttribute('href');
-    var recipient = ready && address;
+    var recipient = ready && d.lead.email_allowed === true && address;
     if (recipient) {
       var subject = encodeURIComponent(T('فريق النرجس للذكاء الاصطناعي', 'Al-Narjis AI team'));
       var content = '&body=' + encodeURIComponent(text);
@@ -235,9 +236,14 @@
         + encodeURIComponent(recipient) + '&su=' + subject + content;
     } else { mail.href = gmail.href = '#send'; }
     [mail, gmail].forEach(function (a) { a.setAttribute('aria-disabled', recipient ? 'false' : 'true'); });
-    $('markSent').disabled = !ready;
     $('queueWa').disabled = wa.getAttribute('aria-disabled') === 'true';
     $('queueMail').disabled = !recipient;
+    var selected = state.channel === 'whatsapp' ? !$('queueWa').disabled :
+      state.channel === 'email' && !!recipient;
+    if (!selected) state.channel = null;
+    $('markSent').disabled = !selected || !!d.logging;
+    $('markDnc').disabled = !!stopped;
+    document.querySelectorAll('[data-followup]').forEach(function (b) { b.disabled = !!stopped; });
   }
   body.addEventListener('input', updateLinks);
 
@@ -271,25 +277,34 @@
       if (state.variant) setVariant(state.variant);
     });
   });
-  $('sendWa').addEventListener('click', function (e) { if (this.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; } state.channel = 'whatsapp'; say(T('بعد الإرسال من واتساب، اضغط «سجّل: تم الإرسال».', 'After sending in WhatsApp, press "Log: sent".')); });
+  $('sendWa').addEventListener('click', function (e) {
+    if (this.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; }
+    state.channel = 'whatsapp';
+    updateLinks();
+    say(T('بعد الإرسال من واتساب، اضغط «سجّل: تم الإرسال».', 'After sending in WhatsApp, press "Log: sent".'));
+  });
   [$('sendMail'), gmail].forEach(function (a) {
     a.addEventListener('click', function (e) {
       if (a.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; }
       state.channel = 'email';
+      updateLinks();
       say(T('بعد الإرسال من بريدك، اضغط «سجّل: تم الإرسال».', 'After sending the email, press "Log: sent".'));
     });
   });
   $('sendCopy').addEventListener('click', function () {
-    state.channel = state.channel || 'manual';
     var ok = function () { say(T('تم نسخ الرسالة.', 'Message copied.')); };
     if (navigator.clipboard) navigator.clipboard.writeText(body.value).then(ok, function () {}); else { body.select(); document.execCommand('copy'); ok(); }
   });
 
   function refreshCurrent(msg) {
     say(msg);
-    var id = state.current;
+    var id = state.current, detail = state.detail;
+    if (!detail) return;
+    var version = detail.refresh = (detail.refresh || 0) + 1;
     api('/api/acquisition/leads/' + encodeURIComponent(id)).then(function (d) {
-      if (state.current !== id || !state.detail) return;
+      if (state.detail !== detail || detail.refresh !== version) return;
+      if (detail.lead.email !== d.lead.email || (detail.draft || {}).lead_mobile !== (d.draft || {}).lead_mobile) state.channel = null;
+      detail.draft = d.draft;
       state.detail.lead = d.lead; state.detail.events = d.events;
       renderProfile(d.lead); renderEvents(d.events || []);
       var i = state.leads.findIndex(function (l) { return l.id === id; });
@@ -298,10 +313,25 @@
     }).catch(function () {});
   }
   $('markSent').addEventListener('click', function () {
-    if (!state.current) return;
-    api('/api/acquisition/leads/' + encodeURIComponent(state.current) + '/status', { status: 'CONTACTED', channel: state.channel || 'whatsapp', note: state.variant ? (DATA.variants || {})[state.variant] : null })
-      .then(function () { refreshCurrent(T('سُجّل الإرسال.', 'Logged as sent.')); })
-      .catch(function () { say(T('تعذّر التسجيل.', 'Could not log it.')); });
+    var detail = state.detail;
+    if (!detail || !state.channel || this.disabled || detail.logging) return;
+    detail.logging = true;
+    updateLinks();
+    api('/api/acquisition/leads/' + encodeURIComponent(state.current) + '/status', { status: 'CONTACTED', channel: state.channel, note: state.variant ? (DATA.variants || {})[state.variant] : null })
+      .then(function () {
+        if (state.detail !== detail) return;
+        state.channel = null;
+        refreshCurrent(T('سُجّل الإرسال.', 'Logged as sent.'));
+      })
+      .catch(function () {
+        if (state.detail !== detail) return;
+        state.channel = null;
+        refreshCurrent(T('تعذّر تأكيد التسجيل. راجع السجل قبل إعادة المحاولة.', 'Log unconfirmed. Check the history before retrying.'));
+      })
+      .finally(function () {
+        detail.logging = false;
+        if (state.detail === detail) updateLinks();
+      });
   });
   document.querySelectorAll('[data-followup]').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -313,11 +343,22 @@
     });
   });
   $('markDnc').addEventListener('click', function () {
-    if (!state.current) return;
+    var detail = state.detail;
+    if (!detail || this.disabled) return;
     if (!window.confirm(T('إيقاف التواصل مع هذا العميل نهائيًا؟', 'Stop contacting this client?'))) return;
+    // Keep actions disabled even when the confirmation or the refresh is lost.
+    detail.stopping = true;
+    updateLinks();
     api('/api/acquisition/leads/' + encodeURIComponent(state.current) + '/do-not-contact', {})
-      .then(function () { refreshCurrent(T('لن يظهر للتواصل بعد الآن.', 'Marked do-not-contact.')); })
-      .catch(function () { say(T('تعذّر الحفظ.', 'Could not save.')); });
+      .then(function () {
+        if (state.detail !== detail) return;
+        detail.lead.lead_status = 'DO_NOT_CONTACT';
+        renderProfile(detail.lead);
+        refreshCurrent(T('لن يظهر للتواصل بعد الآن.', 'Marked do-not-contact.'));
+      })
+      .catch(function () {
+        if (state.detail === detail) say(T('تعذّر تأكيد الحفظ. أعد فتح العميل للتحقق.', 'Save unconfirmed. Reopen this client to check.'));
+      });
   });
   $('noteForm').addEventListener('submit', function (e) {
     e.preventDefault();

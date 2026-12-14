@@ -486,8 +486,15 @@ async def _pending(session: AsyncSession, draft_id: UUID) -> ReplyDraft:
 
 async def approve(session: AsyncSession, draft_id: UUID, *, text: str | None = None, base_url: str | None = None) -> ReplyDraft:
     from src.services import outbox
+    from src.services.suppression import contact_block_reason
 
     draft = await _pending(session, draft_id)
+    if draft.channel in ("email", "whatsapp"):
+        # Permission may have changed after queueing. Check before any provider or manual fallback.
+        lead = await session.get(AcquisitionLead, draft.lead_id) if draft.lead_id else None
+        reason = await contact_block_reason(session, lead, draft.recipient)
+        if reason:
+            raise ValueError(reason)
     outbox.ensure_sendable(draft.channel)  # unconnected channel: stays pending, owner sees why
     if text is not None and text.strip():
         draft.final_text = text.strip()[:4000]

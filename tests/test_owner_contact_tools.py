@@ -30,7 +30,7 @@ def desk(browser):
     page.set_default_timeout(4000)
     page.route("**/*", lambda route: route.abort())
 
-    def open_desk(channel, connected, result, lang="en", *, opted_out=False, whatsapp_allowed=True):
+    def open_desk(channel, connected, result, lang="en", *, opted_out=False, whatsapp_allowed=True, email_allowed=True):
         request = Request(
             {
                 "type": "http",
@@ -42,10 +42,10 @@ def desk(browser):
         )
         page.set_content(_owner_studio(request).body.decode())
         page.evaluate(
-            """([channel, connected, result, lang, optedOut, whatsappAllowed]) => {
+            """([channel, connected, result, lang, optedOut, whatsappAllowed, emailAllowed]) => {
             window.posts = [];
             const lead = {id:'shop', company_name:'Example', lead_status:'REPLIED', email:'store+sales@example.test',
-                          opt_out: optedOut, whatsapp_allowed: whatsappAllowed};
+                          opt_out: optedOut, whatsapp_allowed: whatsappAllowed, email_allowed: emailAllowed};
             const draft = {id:'1', lead_id:lead.id, channel, draft_text:'Follow up', recipient:'966500000000'};
             const responses = {
                 '/api/owner/outbox/channels': {channels:[{channel, connected}]},
@@ -62,7 +62,7 @@ def desk(browser):
                 if (e.target.closest('a')) e.preventDefault();
             });
         }""",
-            [channel, connected, result, lang, opted_out, whatsapp_allowed],
+            [channel, connected, result, lang, opted_out, whatsapp_allowed, email_allowed],
         )
         page.add_script_tag(path=str(STUDIO))
         return page
@@ -126,15 +126,54 @@ def test_manual_links_log_only_after_owner_confirms(desk, lang):
     assert query.hostname == "mail.google.com"
     assert unquote(query.fragment) == 'search/from:"store+sales@example.test"'
     inbox.click()
+    expect(page.locator("#markSent")).to_be_disabled()
     assert page.evaluate("posts") == []
     page.locator("#sendWa").click()
     page.locator("#sendMail").click()
     gmail.click()
     assert page.evaluate("posts") == []
-    page.locator("#markSent").click()
+    page.locator("#markSent").evaluate("b => { b.click(); b.click(); }")
+    expect(page.locator("#markSent")).to_be_disabled()
     assert page.evaluate("posts") == [
         [
             "/api/acquisition/leads/shop/status",
             {"status": "CONTACTED", "channel": "email", "note": None},
         ]
     ]
+
+
+@pytest.mark.parametrize("allowed", [False, None])
+def test_suppressed_or_unknown_email_permission_keeps_search_only(desk, allowed):
+    page = desk("email", True, {}, email_allowed=allowed)
+    page.locator("#clientList button").first.click()
+    for selector in ("#sendGmail", "#sendMail"):
+        expect(page.locator(selector)).to_have_attribute("href", "#send")
+    expect(page.locator("#queueMail")).to_be_disabled()
+    page.locator("#findGmail").click()
+    page.locator("#sendCopy").click()
+    expect(page.locator("#markSent")).to_be_disabled()
+    page.locator("#sendWa").click()
+    expect(page.locator("#markSent")).to_be_enabled()
+    page.locator("#clientList button").first.click()
+    expect(page.locator("#markSent")).to_be_disabled()
+    assert page.evaluate("posts") == []
+
+
+def test_stop_contact_closes_links_even_when_refresh_fails(desk):
+    page = desk("email", True, {})
+    page.locator("#clientList button").first.click()
+    page.locator("#sendGmail").click()
+    expect(page.locator("#markSent")).to_be_enabled()
+    page.evaluate("""() => {
+        const fetch = window.fetch;
+        window.fetch = (url, opts) => url.endsWith('/shop') ?
+            Promise.reject(new Error('offline')) : fetch(url, opts);
+    }""")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator("#markDnc").click()
+    expect(page.locator("#actionMsg")).to_contain_text("Marked do-not-contact")
+    for selector in ("#sendWa", "#sendGmail", "#sendMail"):
+        expect(page.locator(selector)).to_have_attribute("href", "#send")
+    for selector in ("#markSent", "#queueMail", "#queueWa", "[data-followup]"):
+        expect(page.locator(selector).first).to_be_disabled()
+    assert page.evaluate("posts") == [["/api/acquisition/leads/shop/do-not-contact", {}]]
