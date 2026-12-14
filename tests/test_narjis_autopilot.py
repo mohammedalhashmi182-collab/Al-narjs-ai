@@ -377,7 +377,7 @@ async def test_marketplace_job_goes_to_the_freelancer_bid_queue_not_email(maker,
     import httpx
 
     project = {"id": 99, "title": "Build a booking chatbot", "description": "FAQ bot with booking handoff.",
-               "budget": {"minimum": 250, "maximum": 500}, "currency": {"code": "USD"}, "type": "fixed",
+               "budget": {"minimum": 100, "maximum": 500}, "currency": {"code": "USD"}, "type": "fixed",
                "frontend_project_status": "open", "status": "active", "time_submitted": int(time.time())}
 
     def listing(request):
@@ -409,7 +409,7 @@ async def test_marketplace_job_goes_to_the_freelancer_bid_queue_not_email(maker,
         assert cards[0].evidence["hold"] == "needs_token"
         queue = (await autopilot.today(s))["freelancer"]["queue"]
         assert len(queue) == 1 and queue[0]["bid"]["amount"] == 107 and queue[0]["bid"]["currency"] == "USD"
-        assert queue[0]["budget"] == {"minimum": 250, "maximum": 500, "currency": "USD", "type": "fixed"}
+        assert queue[0]["budget"] == {"minimum": 100, "maximum": 500, "currency": "USD", "type": "fixed"}
         assert "https://" not in queue[0]["body"] and "107 USD" in queue[0]["body"]
         assert not (await autopilot.today(s))["sent"] and not (await autopilot.today(s))["ready_to_send"]
     await bid_client.aclose()
