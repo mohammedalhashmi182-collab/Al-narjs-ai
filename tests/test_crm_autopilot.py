@@ -79,7 +79,7 @@ def test_social_and_directory_links_are_not_a_business_site():
 def test_compose_email_adds_opt_out_before_signature():
     body = crm.compose_email("السلام عليكم.\nنص الرسالة.\n— فريق النرجس للذكاء الاصطناعي، الرياض")
     lines = body.split("\n")
-    assert crm.OPT_OUT_AR in body and lines[-1] == "alnarjisai.com"
+    assert crm.OPT_OUT_AR in body and lines[-1] == "— alnarjisai.com"
     assert body.index(crm.OPT_OUT_AR) < body.index("— فريق النرجس")
 
 
