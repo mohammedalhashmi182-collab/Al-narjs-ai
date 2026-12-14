@@ -88,6 +88,24 @@ def test_proposal_public_view_strips_internal():
     assert view == {"headline": "x", "roi": {"label": "y"}}
 
 
+def test_proposal_public_roi_keeps_only_numeric_formula_inputs():
+    from src.services.narjis_os import proposal
+
+    original = proposal.sample()
+    inputs = original["roi"]["inputs"]
+    inputs["internal_note"] = "private"
+    view = proposal.public_view(original)
+    assert view["roi"]["inputs"] == {
+        "monthly_inquiries": 600, "minutes_per_inquiry": 4,
+        "automatable_percent": 60, "hourly_cost": 40,
+    }
+    assert inputs["internal_note"] == "private"
+    assert 'id="roiT"' in proposal.render_html(original)
+    inputs.update(hourly_cost={"note": "private"}, automatable_percent=True, minutes_per_inquiry=float("nan"))
+    assert proposal.public_view(original)["roi"]["inputs"] == {"monthly_inquiries": 600}
+    assert 'id="roiT"' not in proposal.render_html(original)
+
+
 def test_critic_approved_trial_wording():
     from src.services.narjis_os import critic
 

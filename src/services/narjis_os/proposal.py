@@ -16,6 +16,7 @@ Loop: designer writes -> critic scores and lists issues -> designer rewrites
 """
 from __future__ import annotations
 
+import math
 import re
 import secrets
 from datetime import UTC, datetime, timedelta
@@ -339,13 +340,21 @@ _FONTS = Path(__file__).resolve().parents[1] / "docgen" / "fonts"
 
 
 _INTERNAL_KEYS = ("summary_source", "quality", "meta", "qa", "critic", "rounds")
+_ROI_INPUTS = ("monthly_inquiries", "minutes_per_inquiry", "automatable_percent", "hourly_cost")
 
 
 def public_view(p: dict) -> dict:
     """Customer serialization: internal fields never leave the building."""
     out = {k: v for k, v in (p or {}).items() if k not in _INTERNAL_KEYS}
     if isinstance(out.get("roi"), dict):
-        out["roi"] = {k: v for k, v in out["roi"].items() if k not in ("meta",)}
+        roi = out["roi"]
+        out["roi"] = {k: v for k, v in roi.items() if k not in ("meta", "inputs")}
+        inputs = roi.get("inputs")
+        if isinstance(inputs, dict):
+            public = {k: v for k, v in inputs.items() if k in _ROI_INPUTS
+                      and (type(v) is int or (type(v) is float and math.isfinite(v)))}
+            if public:
+                out["roi"]["inputs"] = public
     return out
 
 
@@ -353,7 +362,12 @@ def render_html(p: dict, *, pdf: bool = False) -> str:
     from src.main import templates
 
     tpl = templates.env.get_template("narjis_proposal.html")
-    return tpl.render(p=public_view(p), pdf=pdf, fmt=_fmt, mark_url=(_STATIC / "brand/approved-2026-11-27/mark.svg").as_uri()
+    view = public_view(p)
+    # The estimate template needs every input. Omit incomplete legacy estimates.
+    roi = view.get("roi")
+    if not isinstance(roi, dict) or len(roi.get("inputs", {})) != len(_ROI_INPUTS):
+        view.pop("roi", None)
+    return tpl.render(p=view, pdf=pdf, fmt=_fmt, mark_url=(_STATIC / "brand/approved-2026-11-27/mark.svg").as_uri()
                       if pdf else "/static/brand/approved-2026-11-27/mark.svg?v=20261204",
                       font_dir=_FONTS.as_uri() if pdf else "", site=SITE)
 
