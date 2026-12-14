@@ -283,6 +283,38 @@ async def test_preferred_only_and_underpriced_projects_are_skipped_not_bid(maker
         assert card.evidence["outreach"] == "skipped" and "preferred_only" in card.evidence["hold"]
 
 
+@pytest.mark.parametrize("title,minimum,maximum,quote", [
+    ("Chatbot for customer support", 250, 750, 107),
+    ("Build a Shopify store for my perfume brand", 750, 1500, 400),
+])
+async def test_below_minimum_bid_is_skipped_before_posting(maker, monkeypatch, title, minimum, maximum, quote):
+    monkeypatch.setenv("NARJIS_PRICE_STORE_SAR", "1500")
+    await _bid_lead(maker, 1)
+    project = _project(title=title, description="", budget={"minimum": minimum, "maximum": maximum})
+    fake = FakeFreelancer(project)
+    async with fake.client() as c, maker() as s:
+        result = await freelancer_bid.process_queue(s, await _opps(s), client=c, tok="tok")
+        await s.commit()
+        assert result["skipped"] == 1 and result["placed"] == 0 and not fake.posted
+        card = (await leads.all_cards(s))[0]
+        assert card.evidence["hold"] == "bid_fit:below_project_minimum"
+        assert card.evidence["bid"]["amount"] == quote
+        assert card.evidence["bid"]["budget_min"] == minimum
+        assert card.evidence["outreach"] == "skipped"
+
+
+@pytest.mark.parametrize("minimum", [None, 0, "107"])
+def test_missing_or_matching_project_minimum_keeps_approved_quote(minimum):
+    fit = freelancer_bid.assess(_project(budget={"minimum": minimum, "maximum": 750}))
+    assert fit["ok"] and fit["amount"] == 107
+
+
+@pytest.mark.parametrize("minimum", ["invalid", "NaN"])
+def test_invalid_project_minimum_does_not_break_queue(minimum):
+    fit = freelancer_bid.assess(_project(budget={"minimum": minimum, "maximum": 750}))
+    assert not fit["ok"] and "invalid_project_minimum" in fit["reasons"]
+
+
 async def test_without_a_token_the_bids_wait_flagged_in_the_queue(maker, monkeypatch):
     monkeypatch.delenv("FREELANCER_OAUTH_TOKEN", raising=False)
     await _bid_lead(maker, 1)
@@ -494,7 +526,7 @@ def test_bidder_skips_human_roles_and_custom_software_but_keeps_bot_asks():
         assert f.out_of_scope(ask) is None and f.SCOPE_IN.search(ask)
 
 
-def _mk_project(title, desc="", budget=(500, 1500)):
+def _mk_project(title, desc="", budget=(400, 1500)):
     return {"id": 1, "title": title, "description": desc, "status": "active", "frontend_project_status": "open",
             "type": "fixed", "currency": {"code": "USD", "exchange_rate": 1.0}, "budget": {"minimum": budget[0], "maximum": budget[1]},
             "bid_stats": {"bid_count": 5}, "language": "en", "upgrades": {}}
