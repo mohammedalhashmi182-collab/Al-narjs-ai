@@ -227,6 +227,8 @@ def score(f: Finding, now: Optional[float] = None) -> tuple[int, list[str]]:
         intent = 30
         from src.services.narjis_os import marketplace_services
 
+        if marketplace_services.excludes_ai(low):
+            return 0, ["client_excludes_ai"]
         line = marketplace_services.detect(f"{f.title}\n{f.text}")
         if line:  # marketplace-only income lines (store, Arabic content, ads with a Saudi voice)
             service = max(service, 40)
@@ -722,10 +724,58 @@ async def hunt(session, *, sources: Optional[list[str]] = None, client: Optional
             continue
         report["sources"][src] = {"ok": True, "found": len(res)}
         await store(session, src, res, report)
+    if "freelancer" in sources and report["sources"]["freelancer"].get("ok"):
+        await _revisit_services(session, report)
     await audit.log(session, "hunter", f"جولة صيد: {report['new']} فرصة جديدة، {len(report['qualified'])} مؤهلة",
                     reason="مصادر عامة مجانية: " + ", ".join(sources),
                     evidence={"sources": report["sources"], "duplicates": report["skipped_duplicates"]}, run_id=run_id)
     return report
+
+
+async def _revisit_services(session, report: dict) -> None:
+    """Route recently missed service briefs to normal live checks, never directly to bids."""
+    from datetime import UTC
+
+    from sqlalchemy import select
+
+    from src.models.orchestration import MarketOpportunity as Opp
+    from src.services.narjis_os import leads
+    from src.services.opportunity_pipeline import transition
+
+    rows = (await session.execute(select(Opp).where(
+        Opp.source == "hunter:freelancer", Opp.state == "new",
+        Opp.summary.like("[50/100] %"),
+    ).order_by(Opp.created_at.desc()).limit(100))).scalars().all()
+    now = time.time()
+    seen = set()
+    for item in rows:
+        stamp = item.created_at
+        if not stamp:
+            continue
+        ts = (stamp if stamp.tzinfo else stamp.replace(tzinfo=UTC)).timestamp()
+        if not 0 <= now - ts <= 4 * 3600:
+            continue
+        body = item.summary.partition("] ")[2]
+        line = _ms.detect(f"{item.title}\n{body}")
+        if line not in {"copy", "document", "web_design"} or not body or body in seen:
+            continue
+        # Relisted projects must never be promoted as a second application.
+        if re.search(r"\s--\s*\d+\s*$", item.title):
+            continue
+        seen.add(body)
+        f = Finding("freelancer", str(item.id), item.title, body, item.url, ts)
+        fit, reasons = score(f, now)
+        if fit < QUALIFY_AT:
+            continue
+        row = (await session.execute(select(Opp).where(
+            Opp.id == item.id, Opp.state == "new").with_for_update(skip_locked=True))).scalar_one_or_none()
+        if row is None or await leads.get(session, row.id):
+            continue
+        await transition(session, row, "qualified", note=f"Service reassessment: {line} ({fit})")
+        await leads.create(session, row.id, reasons=reasons, score=fit)
+        report["qualified"].append({"id": str(row.id), "title": row.title, "url": row.url,
+                                    "score": fit, "has_contact": False, "has_site": False, "source": "freelancer"})
+        report["sources"]["freelancer"]["reassessed"] = report["sources"]["freelancer"].get("reassessed", 0) + 1
 
 
 async def store(session, src: str, findings: list[Finding], report: dict) -> None:
