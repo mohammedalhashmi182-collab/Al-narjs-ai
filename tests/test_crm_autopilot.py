@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
 import httpx
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
-
 from src.db.session import Base
 from src.models import AcquisitionLead
 from src.models.automation import ReplyDraft
@@ -77,7 +79,7 @@ def test_social_and_directory_links_are_not_a_business_site():
 def test_compose_email_adds_opt_out_before_signature():
     body = crm.compose_email("السلام عليكم.\nنص الرسالة.\n— فريق النرجس للذكاء الاصطناعي، الرياض")
     lines = body.split("\n")
-    assert crm.OPT_OUT_AR in body and lines[-1] == "alnarjisai.com"
+    assert crm.OPT_OUT_AR in body and lines[-1] == "— alnarjisai.com"
     assert body.index(crm.OPT_OUT_AR) < body.index("— فريق النرجس")
 
 
@@ -193,3 +195,88 @@ async def test_sent_email_carries_the_personalized_demo_link(maker, mails):
     await _lead(maker, "مطعم الأصالة", email="info@asala.sa", score=90)
     await crm.send_ready(maker, None, limit=5)
     assert "https://alnarjisai.com/demo/bot/test-client" in mails[0]["body"]
+
+
+async def test_lookup_reaches_the_801st_lead_without_rescanning_or_leaking_personal_data(maker, monkeypatch):
+    from src.models.funnel import FunnelCallback
+
+    now = datetime.now(UTC)
+    recent = {"enrichment": {"checked_at": now.isoformat()}}
+    async with maker() as s:
+        s.add_all(AcquisitionLead(company_name="مطعم الأصيل", priority_score=98, raw_data=recent)
+                  for _ in range(800))
+        for fields in ({"historical_customer": True}, {"last_contacted_at": now}, {"last_reply_at": now},
+                       {"lead_status": "FOLLOW_UP"}, {"outreach_status": "DO_NOT_CONTACT"}, {"opt_out": True}):
+            s.add(AcquisitionLead(company_name="مطعم مستبعد", priority_score=96, **fields))
+        s.add(AcquisitionLead(company_name="محمد المنصور", priority_score=95))
+        callback = AcquisitionLead(company_name="مطعم التجربة", phone="0550000000", priority_score=94)
+        s.add(callback)
+        await s.flush()
+        s.add(FunnelCallback(lead_id=callback.id, source="website", next_step="demo", owner_agent="test",
+                             work_kind="demo", sla_due_at=now))
+        await s.commit()
+    await _lead(maker, "مطعم الأصالة", score=10)
+    await _lead(maker, "مقهى النخيل", score=5)
+    queries = []
+
+    async def directory(client, name, city):
+        queries.append(name)
+        return [{"name": name, "extratags": {"email": "info@asala.sa"}}]
+
+    monkeypatch.setattr(crm, "_osm_search", directory)
+    result = await crm.enrich_batch(maker, limit=1, pace=False)
+    assert queries == ["مطعم الأصالة"]
+    assert result == {"enrich_checked": 1, "enrich_email": 1, "enrich_form": 0, "enrich_pending": 1}
+
+
+async def test_first_email_once_even_in_auto_mode_and_never_to_other_queues(maker, mails):
+    from src.models.automation import ChannelSetting
+    from src.services import suppression
+    from src.services.narjis_os import funnel, leads
+
+    async with maker() as s:
+        s.add(ChannelSetting(channel="email", mode="auto"))
+        s.add(ReplyDraft(channel="email", recipient="HOLD@shop.sa", kind="outreach", draft_text="x", status="pending"))
+        await funnel.record_sent(s, email="past@shop.sa", company="shop", sector="estore", variant="formal")
+        card = await leads.create(s, uuid4(), email="prior@shop.sa")
+        leads.update(card, outreach="sent")
+        await suppression.store_fingerprints(s, [("email", suppression.fingerprint("stop@shop.sa"))])
+        await s.commit()
+    for email in ("hold@shop.sa", "past@shop.sa", "prior@shop.sa", "stop@shop.sa",
+                  "info@shop.sa", "INFO@shop.sa", "a" * 60 + "@shop.sa"):
+        await _lead(maker, "مطعم الأصالة", email=email)
+    assert (await crm.send_ready(maker))["crm_sent"] == 1
+    assert (await crm.send_ready(maker))["crm_sent"] == 0
+    assert [m["to"] for m in mails] == ["info@shop.sa"]
+
+
+@pytest.mark.parametrize("mode", ["off", "review"])
+async def test_explicit_email_mode_takes_priority(maker, mails, mode):
+    from src.models.automation import ChannelSetting
+
+    async with maker() as s:
+        s.add(ChannelSetting(channel="email", mode=mode))
+        await s.commit()
+    await _lead(maker, "مطعم الأصالة", email="info@shop.sa")
+    assert (await crm.send_ready(maker))["crm_hold_reason"] == "email_not_auto"
+    assert not mails
+
+
+async def test_final_quality_check_blocks_malformed_outreach(maker, mails, monkeypatch):
+    original = crm.compose_email
+    monkeypatch.setattr(crm, "compose_email", lambda text: original(text) + "\nunfinished text")
+    await _lead(maker, "مطعم الأصالة", email="info@shop.sa")
+    result = await crm.send_ready(maker)
+    assert result["crm_issue_codes"] == {"final_quality": 1}
+    assert not mails
+
+
+async def test_sent_count_only_includes_company_email_already_sent_today(maker):
+    now = datetime(2026, 12, 14, 9, tzinfo=UTC)
+    async with maker() as s:
+        for channel, project, at in (("email", None, now), ("email", None, now + timedelta(minutes=1)),
+                                     ("email", uuid4(), now), ("whatsapp", None, now)):
+            s.add(ReplyDraft(channel=channel, recipient="info@shop.sa", kind="outreach", draft_text="x",
+                             project_id=project, status="sent", decided_at=at, meta={"auto": True}))
+        await s.commit()
+        assert await crm.sent_today(s, now) == 1
