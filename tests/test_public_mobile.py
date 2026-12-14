@@ -27,6 +27,11 @@ def browser():
 def context(browser):
     from fastapi.testclient import TestClient
     from src.main import app
+    from src.utils.rate_limit import beacon_limiter
+
+    # The in-process client shares a single address across all simulated
+    # visitors. Keep the real beacon limit within each independent session.
+    beacon_limiter.reset()
     with TestClient(app) as client:
         context = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True,
                                       reduced_motion='reduce')
@@ -45,8 +50,11 @@ def context(browser):
         # Keep browser checks offline too (pytest-socket only covers Python).
         context.route('**/*', lambda route: route.abort())
         context.route('http://testserver/**', serve)
-        yield context
-        context.close()
+        try:
+            yield context
+        finally:
+            context.close()
+            beacon_limiter.reset()
 
 
 @pytest.mark.parametrize('path', ['/owner/os', '/en/owner/command'])
