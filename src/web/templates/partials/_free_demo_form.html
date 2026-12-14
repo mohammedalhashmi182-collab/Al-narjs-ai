@@ -1,12 +1,11 @@
-{#- Free sector demo lead form. Posts to /api/leads; the message must contain
-    «عرض تجريبي» so the lead is treated as a hot lead. There is no sector
-    field in the API, so the sector is encoded in the message. Needs: ar. -#}
+{#- Free sector demo. Keep the sector in the canonical message for the sales team.
+    Contact permission covers only this request. Needs: ar, wa. -#}
 <!-- ==================== FREE DEMO ==================== -->
 <section id="free-demo" class="py-32 px-6 md:px-12 lg:px-20 border-t border-black/[0.06]" aria-label="{% if ar %}اطلب عرضك التجريبي المجاني{% else %}Request your free demo{% endif %}">
   <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
     <div>
       <h2 class="text-4xl md:text-5xl font-light tracking-tight leading-[1.15]">{% if ar %}شوف النرجس يشتغل على نشاطك — قبل ما تدفع{% else %}See Al-Narjis work on your business — before you pay{% endif %}</h2>
-      <p class="mt-6 text-base text-black/45 leading-relaxed max-w-md">{% if ar %}نحن فريق النرجس للذكاء الاصطناعي. نجهّز لك عرضًا تجريبيًا مجانيًا مصممًا لقطاع نشاطك — أو عرضًا قياسيًا إذا لم تحدد القطاع — ونرسله لك على واتساب. بدون دفع وبدون أي التزام.{% else %}We are the alnarjisai team. We prepare a free demo tailored to your sector — or a standard demo if you do not specify one — and send it to you on WhatsApp. No payment and no commitment.{% endif %}</p>
+      <p class="mt-6 text-base text-black/45 leading-relaxed max-w-md">{% if ar %}اطلب عرضًا تجريبيًا مجانيًا من فريق النرجس عبر واتساب. اختر قطاعك لنجهّز مثالًا يناسب نشاطك، أو اتركه فارغًا لعرض عام. بدون دفع أو التزام.{% else %}Request a free demo from Al-Narjis on WhatsApp. Choose your sector for a tailored example or leave it unspecified for a general demo. No payment or commitment required.{% endif %}</p>
     </div>
     <div class="ag-card relative rounded-2xl border border-black/[0.07] bg-white overflow-hidden p-6 md:p-8" data-ag-card>
       <form id="freeDemoForm">
@@ -35,7 +34,14 @@
         </label>
         <button type="submit" id="freeDemoSubmit" class="block text-center w-full py-3 rounded-xl text-sm tracking-wide transition-all duration-200 bg-[#111] text-white hover:bg-[#333] font-medium disabled:opacity-50 disabled:cursor-not-allowed">{% if ar %}اطلب عرضك التجريبي المجاني{% else %}Request your free demo{% endif %}</button>
       </form>
-      <div id="freeDemoMsg" role="status" aria-live="polite" class="hidden text-sm leading-relaxed rounded-xl px-4 py-3"></div>
+      <div id="freeDemoMsg" role="status" aria-live="polite" tabindex="-1" class="hidden text-sm leading-relaxed rounded-xl px-4 py-3"></div>
+      <div id="freeDemoNext" hidden>
+        {% set demo_text = demo_requests['ar' if ar else 'en'] %}
+        <p class="mt-4 text-sm leading-relaxed text-black/60">{% if ar %}لمتابعة طلبك الآن، افتح واتساب وراجع الرسالة ثم أرسلها إلى فريقنا.{% else %}To continue now, open WhatsApp, review the message and send it to our team.{% endif %}</p>
+        <a href="{{ wa }}?text={{ demo_text|urlencode }}" target="_blank" rel="noopener noreferrer" class="mt-4 block text-center w-full py-3 rounded-xl text-sm bg-[#111] text-white hover:bg-[#333] font-medium">{% if ar %}تابع طلبك على واتساب{% else %}Continue on WhatsApp{% endif %}</a>
+        <a href="/{{ 'ar' if ar else 'en' }}/samples" class="mt-3 block text-center w-full py-3 rounded-xl border border-black/10 text-sm text-black/70 hover:text-black hover:border-black/30">{% if ar %}جرّب النماذج التفاعلية الآن{% else %}Try the interactive demos now{% endif %}</a>
+        <a href="#start-ceo" class="mt-2 block text-center py-3 text-sm text-black/70 hover:text-black underline">{% if ar %}احصل على توصية فورية بالباقة المناسبة{% else %}Get an instant plan recommendation{% endif %}</a>
+      </div>
     </div>
   </div>
 </section>
@@ -54,6 +60,7 @@
     }
     form.addEventListener('submit', function (e) {
         e.preventDefault();
+        if (btn.disabled) return;
         var name = document.getElementById('freeDemoName').value.trim();
         var phone = document.getElementById('freeDemoPhone').value.trim();
         var sector = document.getElementById('freeDemoSector').value;
@@ -64,27 +71,33 @@
             return;
         }
         btn.disabled = true;
+        form.setAttribute('aria-busy', 'true');
         fetch('/api/leads', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 name: name,
                 phone: phone,
+                request_type: 'free_demo',
                 consent: true,
                 message: 'طلب عرض تجريبي مجاني — القطاع: ' + sector
             })
         }).then(function (r) {
             if (!r.ok) throw new Error('lead failed');
-            return r.json().catch(function () { return {}; });
-        }).then(function () {
-            if (window.fbq) fbq('track', 'Lead');
+            return r.json();
+        }).then(function (result) {
+            if (!result || result.success !== true || !result.lead_id) throw new Error('unconfirmed lead');
             form.style.display = 'none';
-            show(true, ar ? 'وصلنا طلبك، شكرًا لك. نحن فريق النرجس للذكاء الاصطناعي، بنجهّز عرضك التجريبي ونرسله لك على واتساب.'
-                          : 'We got your request, thank you. We are the Al-Narjis AI team; we will prepare your demo and send it to you on WhatsApp.');
+            show(true, ar ? 'شكرًا لك، استلمنا طلب العرض التجريبي.' : 'Thank you. We received your demo request.');
+            document.getElementById('freeDemoNext').hidden = false;
+            msg.focus();
+            try { if (window.fbq) fbq('track', 'Lead'); } catch (_) {}
         }).catch(function () {
             btn.disabled = false;
-            show(false, ar ? 'صار خطأ وما وصلنا طلبك. جرّب مرة ثانية، أو راسلنا على AlNarjisai@gmail.com.'
-                           : 'Something went wrong and your request did not reach us. Please try again, or email us at AlNarjisai@gmail.com.');
+            show(false, ar ? 'تعذّر تأكيد طلبك. راجع رقم الجوال وحاول مجددًا، أو راسلنا على AlNarjisai@gmail.com.'
+                           : 'We could not confirm your request. Check your mobile number and try again, or email us at AlNarjisai@gmail.com.');
+        }).finally(function () {
+            form.removeAttribute('aria-busy');
         });
     });
 })();

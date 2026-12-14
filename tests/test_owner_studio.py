@@ -63,6 +63,19 @@ async def _lead(maker, **kw) -> str:
         return str(lead.id)
 
 
+@pytest.mark.parametrize("source,stopped,allowed", [
+    ("website", False, False), ("introduced", False, True), ("introduced", True, False),
+])
+async def test_studio_exposes_existing_channel_decisions(owner, maker, source, stopped, allowed):
+    async with maker() as s:
+        lead = AcquisitionLead(company_name="Example", source=source, opt_out=stopped)
+        s.add(lead)
+        await s.commit()
+    row = (await owner.get(f"/api/acquisition/leads/{lead.id}")).json()["lead"]
+    assert row["opt_out"] is stopped
+    assert row["whatsapp_allowed"] is allowed
+
+
 async def test_studio_is_owner_only(anon) -> None:
     r = await anon.get("/", follow_redirects=False)
     assert r.status_code == 200

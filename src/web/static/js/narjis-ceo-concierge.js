@@ -162,7 +162,7 @@
       .then(function (r) {
         wait.remove();
         state.result = r; state.step = 3; save();
-        bubble('ceo', T.ready);
+        if (r.offer !== false) bubble('ceo', T.ready);
         offer(r);
         if (window.NarjisCEO && window.NarjisCEO.render) {
           try { window.NarjisCEO.render(r, { quiet: true }); } catch (e) {}
@@ -174,7 +174,27 @@
 
   function waHref(r) { return WA ? WA + '?text=' + encodeURIComponent(T.waText(r)) : ''; }
 
+  function restartButton() {
+    var rs = el('button', 'ngc-link', T.restart); rs.type = 'button';
+    rs.addEventListener('click', restart);
+    return rs;
+  }
+
   function offer(r) {
+    // A non-sales answer can still carry a plan internally. Never quote it.
+    if (r.offer === false) {
+      var reply = bubble('ceo', AR ? r.diagnosis_ar : r.diagnosis_en, false);
+      if (r.notice === 'payments_closed') {
+        var plans = el('a', 'btn ngc-primary', AR ? 'عرض الباقات' : 'View plans');
+        plans.href = AR ? '/ar/pricing' : '/en/pricing';
+        reply.appendChild(plans);
+      }
+      reply.appendChild(restartButton());
+      var previousDock = document.getElementById('ngcDock');
+      if (previousDock) previousDock.hidden = true;
+      scrollThread();
+      return;
+    }
     var p = r.plan || {};
     var card = el('section', 'ngc-offer');
     card.setAttribute('aria-label', T.offerTitle);
@@ -183,7 +203,7 @@
     head.appendChild(el('p', 'ngc-offer-diag', AR ? r.diagnosis_ar : r.diagnosis_en));
     card.appendChild(head);
 
-    if (r.offer !== false) {
+    if (r.plan) {
       card.appendChild(el('b', 'ngc-offer-label', T.team));
       var ul = el('ul', 'ngc-offer-team');
       (r.agents || []).slice(0, 6).forEach(function (a) {
@@ -207,9 +227,9 @@
     card.appendChild(el('p', 'ngc-offer-note', T.note));
 
     var acts = el('div', 'ngc-offer-actions');
-    var closedPay = r.offer === false || r.notice === 'payments_closed';
+    var closedPay = r.notice === 'payments_closed';
     var sub = el('a', 'btn ngc-primary', closedPay ? T.request : T.subscribe);
-    sub.href = closedPay ? '/consult' : ((r.cta && r.cta.subscribe) || '/portal');
+    sub.href = (r.cta && r.cta.subscribe) || '/portal';
     sub.addEventListener('click', close);
     acts.appendChild(sub);
     var w = waHref(r);
@@ -227,9 +247,7 @@
       window.print();
     });
     acts.appendChild(sv);
-    var rs = el('button', 'ngc-link', T.restart); rs.type = 'button';
-    rs.addEventListener('click', restart);
-    acts.appendChild(rs);
+    acts.appendChild(restartButton());
     card.appendChild(acts);
 
     thread.appendChild(card);
@@ -266,7 +284,7 @@
     }
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (es) {
-        es.forEach(function (e) { d.hidden = state.closed || state.dockHidden || e.isIntersecting; });
+        es.forEach(function (e) { d.hidden = !state.result || state.result.offer === false || state.closed || state.dockHidden || e.isIntersecting; });
       }, { threshold: 0.15 }).observe(root);
     } else { d.hidden = false; }
   }

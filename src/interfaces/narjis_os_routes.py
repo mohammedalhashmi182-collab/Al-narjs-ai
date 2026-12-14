@@ -231,6 +231,16 @@ async def owner_os_keys():
                         headers=NO_STORE)
 
 
+@router.get("/api/owner/os/contact-status", dependencies=[Depends(require_owner)])
+async def owner_os_contact_status(request: Request):
+    """Show channel configuration and recent activity without contacting providers."""
+    from src.services.narjis_os.contact_status import contact_status
+
+    async with _factory(request)() as session:
+        data = await contact_status(session)
+    return JSONResponse(data, headers=NO_STORE)
+
+
 class CommandIn(BaseModel):
     text: str = Field(min_length=2, max_length=1200)
 

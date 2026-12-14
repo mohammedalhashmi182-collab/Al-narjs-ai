@@ -5,7 +5,7 @@ All first-party requests are served by TestClient; no production writes occur.
 """
 import os
 from http import HTTPStatus
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -27,6 +27,11 @@ def browser():
 def context(browser):
     from fastapi.testclient import TestClient
     from src.main import app
+    from src.utils.rate_limit import beacon_limiter
+
+    # The in-process client shares a single address across all simulated
+    # visitors. Keep the real beacon limit within each independent session.
+    beacon_limiter.reset()
     with TestClient(app) as client:
         context = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True,
                                       reduced_motion='reduce')
@@ -35,15 +40,76 @@ def context(browser):
             target = url.path + ('?' + url.query if url.query else '')
             req = route.request
             # forward the real method and body so POST endpoints (the CEO consult) work
-            response = client.request(req.method, target, content=req.post_data_buffer,
-                                      headers={'content-type': req.headers.get('content-type', 'application/json')})
+            headers = {'content-type': req.headers.get('content-type', 'application/json')}
+            cookie = req.header_value('cookie')
+            if cookie:
+                headers['cookie'] = cookie
+            response = client.request(req.method, target, content=req.post_data_buffer, headers=headers)
             route.fulfill(status=response.status_code, body=response.content,
                           headers={'content-type': response.headers.get('content-type', 'text/plain')})
         # Keep browser checks offline too (pytest-socket only covers Python).
         context.route('**/*', lambda route: route.abort())
         context.route('http://testserver/**', serve)
-        yield context
-        context.close()
+        try:
+            yield context
+        finally:
+            context.close()
+            beacon_limiter.reset()
+
+
+@pytest.mark.parametrize('path', ['/owner/os', '/en/owner/command'])
+def test_owner_mobile_visit_refresh(context, path):
+    from playwright.sync_api import expect
+    from src.core.owner_auth import make_session_token
+
+    context.add_cookies([{'name': 'narjis_owner', 'value': make_session_token(), 'url': 'http://testserver'}])
+    page = context.new_page()
+    page.goto('http://testserver' + path)
+    panel = page.locator('#ownerVisits')
+    amount = panel.locator('[data-value=paid_sar]')
+    expect(amount).not_to_have_text('—')
+    with page.expect_response('**/api/owner/visits?period=7d') as result:
+        panel.locator('select').select_option('7d')
+    assert result.value.status == 200
+    # A closed sidebar must not intercept taps in either text direction.
+    page.route('**/api/owner/visits?*', lambda route: route.fulfill(status=503, body='unavailable'))
+    panel.locator('button').click(timeout=5000)
+    expect(panel.locator('[role=status]')).to_contain_text('unavailable' if path.startswith('/en') else 'تعذّر')
+    expect(amount).to_have_text('—')
+
+
+@pytest.mark.parametrize('lang', ['ar', 'en'])
+def test_owner_language_and_contact_panel(context, lang):
+    from playwright.sync_api import expect
+    from src.core.owner_auth import make_session_token
+
+    context.add_cookies([{'name': 'narjis_owner', 'value': make_session_token(), 'url': 'http://testserver'}])
+    page = context.new_page()
+    page.set_default_timeout(10000)
+    page.set_viewport_size({'width': 360, 'height': 810})
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    page.goto('http://testserver/' + lang + '/owner/os')
+    panel = page.locator('#ownerContact')
+    expect(panel).to_have_attribute('dir', 'rtl' if lang == 'ar' else 'ltr')
+    expect(panel.locator('h2')).to_have_text('متابعة العملاء' if lang == 'ar' else 'Customer follow-up')
+    expect(panel.locator('[data-channel=gmail_holds]')).not_to_have_text('—')
+    assert panel.evaluate('(el) => el.scrollWidth <= el.clientWidth + 1')
+    assert panel.locator('a').evaluate_all('(links) => links.map(a => a.getAttribute("href"))') == [
+        'https://mail.google.com/mail/u/?authuser=alnarjisai%40gmail.com#inbox',
+        'https://web.whatsapp.com/', '/' + lang + '/#queue', '/' + lang + '/#clients',
+    ]
+    page.route('**/api/owner/os/contact-status', lambda route: route.fulfill(status=503, body='error'))
+    panel.locator('button').click()
+    expect(panel.locator('[role=status]')).to_contain_text('تعذّر' if lang == 'ar' else 'unavailable')
+    expect(panel.locator('[data-channel=gmail_holds]')).to_have_text('—')
+    other = 'ar' if lang == 'en' else 'en'
+    page.locator('#langToggle [data-lang-btn="' + other + '"]').click()
+    expect(page.locator('html')).to_have_attribute('lang', other)
+    expect(page.locator('#nos')).to_have_attribute('dir', 'rtl' if other == 'ar' else 'ltr')
+    panel.locator('a[href$="#clients"]').click()
+    expect(page.locator('#clients')).to_be_visible()
+    assert not errors
 
 
 def wait_for_preloader(page, timeout=15000):
@@ -144,6 +210,67 @@ def test_portal_timeout_and_retry_preserve_plan(context):
     page.locator('#retry-packages').click()
     page.locator('.pkg.selected').wait_for()
     assert page.locator('.pkg.selected').get_attribute('data-pkg') == 'bidaya'
+
+
+@pytest.mark.parametrize('lang', ['ar', 'en'])
+def test_free_demo_uses_consent_and_offers_an_optional_next_step(context, lang):
+    from playwright.sync_api import expect
+
+    requests = []
+
+    def capture(route):
+        requests.append(route.request.post_data_json)
+        if len(requests) == 1:
+            # Neither an HTTP failure nor an unconfirmed 200 should hide the form.
+            route.fulfill(status=503 if lang == 'ar' else 200, json={'success': False})
+        else:
+            route.fulfill(json={'success': True, 'lead_id': 'private-lead', 'email_queued': False,
+                                'deduped': False, 'hot': True})
+
+    page = context.new_page()
+    page.set_viewport_size({'width': 320, 'height': 820})
+    page.route('**/api/leads', capture)
+    page.goto(f'http://testserver/{lang}/home#free-demo')
+    wait_for_preloader(page)
+    form = page.locator('#freeDemoForm')
+    actions = page.locator('#freeDemoNext')
+    button = page.locator('#freeDemoSubmit')
+    page.locator('#freeDemoName').fill('Private Shop')
+    page.locator('#freeDemoPhone').fill('0553078711')
+    page.locator('#freeDemoSector').select_option(value='عيادة')
+    button.click()
+    expect(actions).to_be_hidden()
+    assert not requests
+
+    page.locator('#freeDemoConsent').check()
+    button.click()
+    expect(page.locator('#freeDemoMsg')).to_contain_text('تعذّر' if lang == 'ar' else 'could not confirm')
+    expect(form).to_be_visible()
+    expect(actions).to_be_hidden()
+    expect(button).to_be_enabled()
+    page.evaluate("() => { window.fbq = () => { throw new Error('analytics unavailable'); }; }")
+    form.evaluate('f => { f.requestSubmit(); f.requestSubmit(); }')
+    expect(actions).to_be_visible()
+    expect(form).to_be_hidden()
+    expect(page.locator('#freeDemoMsg')).to_be_focused()
+    assert requests == 2 * [{
+        'name': 'Private Shop', 'phone': '0553078711', 'consent': True, 'request_type': 'free_demo',
+        'message': 'طلب عرض تجريبي مجاني — القطاع: عيادة',
+    }]
+    assert actions.evaluate('(el) => el.scrollWidth <= el.clientWidth + 1')
+    expect(actions.locator(f'a[href="/{lang}/samples"]')).to_be_visible()
+    whatsapp = actions.locator('a[target="_blank"]')
+    target = urlsplit(whatsapp.get_attribute('href'))
+    assert (target.scheme, target.hostname, target.path) == ('https', 'wa.me', '/966552978753')
+    query = parse_qs(target.query)
+    assert set(query) == {'text'}
+    message, = query['text']
+    assert ('عرضًا تجريبيًا' if lang == 'ar' else 'free demo') in message
+    assert ('الباقة' if lang == 'ar' else 'plan') in message
+    assert not any(value in message for value in ('Private Shop', '0553078711', 'عيادة', 'private-lead'))
+    actions.locator('a[href="#start-ceo"]').click()
+    expect(page.locator('#ngHeroProblem')).to_be_focused()
+    assert len(requests) == 2
 
 
 def test_portal_http_failure(context):

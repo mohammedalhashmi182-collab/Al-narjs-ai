@@ -92,6 +92,7 @@ def _interleave(lists: list[list]) -> list:
 async def revenue_progress(session: AsyncSession, now: datetime, *, target_sar: int | None = None) -> dict:
     """SAR sales documented in the trailing 24 hours, based on immutable issue dates."""
     from src.models.billing import TaxInvoice
+    from src.services.owner_summary import customer_sar
 
     start = now - timedelta(hours=24)
     amount = case((TaxInvoice.kind == "credit_note", -TaxInvoice.subtotal), else_=TaxInvoice.subtotal)
@@ -99,7 +100,7 @@ async def revenue_progress(session: AsyncSession, now: datetime, *, target_sar: 
     count, net = (await session.execute(sa_select(sa_func.count(), sa_func.coalesce(sa_func.sum(amount), 0))
         .select_from(TaxInvoice).join(Payment, Payment.id == TaxInvoice.payment_id)
         .where(TaxInvoice.kind.in_(("invoice", "credit_note")), TaxInvoice.issued_at > start,
-               TaxInvoice.issued_at <= now, Payment.currency == "SAR", Payment.gateway != "sandbox")
+               TaxInvoice.issued_at <= now, customer_sar())
     )).one()
     target = (target_sar or settings.revenue_target_sar) * 100
     return {"target_halalas": target, "net_halalas": int(net), "remaining_halalas": max(0, target - int(net)),

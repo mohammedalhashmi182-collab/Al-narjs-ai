@@ -270,3 +270,32 @@ async def test_batch_files_import_once_and_replies_stop_the_sequence(maker, tmp_
         f = await funnel.funnel(s)
         assert f["sent_total"] == 2 and f["replies"] == 1
         assert (await funnel.get(s, "y@y.sa")).evidence["status"] == "replied"
+
+
+async def test_owner_totals_include_whole_day_and_sends_outside_board_preview(maker):
+    from src.models import Decision
+    from src.services.narjis_os import autopilot, leads
+
+    now = datetime(2026, 12, 14, 20, tzinfo=UTC)
+    async with maker() as s:
+        for i in range(60):
+            s.add(Decision(decision="cycle", actor=autopilot.CYCLE_ACTOR,
+                           created_at=now - timedelta(minutes=20 * i),
+                           evidence={"bids_skipped": 1, "bids_queued": 2}))
+        for i in range(501):
+            s.add(Decision(decision="card", actor=leads.ACTOR,
+                           created_at=now - timedelta(days=2, minutes=i),
+                           evidence={"outreach": "bid_placed" if i == 500 else "skipped",
+                                     "sent_at": now.isoformat()}))
+        row = await funnel.record_sent(s, email=EMAIL, company="Test", sector="clinic", variant="formal", at=now)
+        row.evidence = {**row.evidence, "hold": "reply_check_unavailable"}
+        await s.commit()
+        today = await autopilot.today(s, now)
+        assert today["cycles_today"] == 60
+        assert today["hunt_today"]["bids"]["skipped"] == 60
+        assert today["hunt_today"]["bids"]["queued"] == 2
+        sales = await funnel.funnel(s, now)
+        assert sales["sent_today"] == sales["sent_total"] == 2
+        assert sales["b2b"]["followups_waiting_reply_check"] == 1
+        await funnel.record_event(s, EMAIL, "reply")
+        assert (await funnel.funnel(s, now))["b2b"]["followups_waiting_reply_check"] == 0

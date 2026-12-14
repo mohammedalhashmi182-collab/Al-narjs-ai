@@ -42,6 +42,7 @@ from src.services.lead_next_action import compute_next_action, prepare_follow_up
 from src.services import lead_outreach
 from src.services.lead_outreach import VARIANT_LABELS_AR, determine_variant, generate_message
 from src.services.lead_segmentation import SEGMENT_LABELS_AR
+from src.services.suppression import contact_block_reason
 
 router = APIRouter()
 templates = Jinja2Templates(directory="src/web/templates")
@@ -118,6 +119,7 @@ def _lead_dict(lead: AcquisitionLead) -> dict:
         "segment_reason": lead.segment_reason,
         "suggested_package": lead.suggested_package,
         "lead_status": lead.lead_status,
+        "opt_out": bool(lead.opt_out),
         "priority": lead.priority,
         "priority_score": lead.priority_score,
         "priority_reason": lead.priority_reason or [],
@@ -412,6 +414,13 @@ async def sales_lead_detail(request: Request, lead_id: str):
             )
         ).scalars().all()
         draft = generate_message(lead)
+        # Resolve permission only for the selected client, never per row of a list.
+        contact = _lead_dict(lead)
+        for channel in ("email", "whatsapp"):
+            recipient, reason = await _contact_target(session, lead, channel)
+            contact[f"{channel}_allowed"] = reason is None
+            if channel == "whatsapp":
+                draft["lead_mobile"] = recipient
         from src.models.funnel import FunnelCallback
         from src.services.funnel_callback import public_callback
 
@@ -419,7 +428,7 @@ async def sales_lead_detail(request: Request, lead_id: str):
             await session.execute(select(FunnelCallback).where(FunnelCallback.lead_id == lead.id))
         ).scalar_one_or_none()
     return {
-        "lead": _lead_dict(lead),
+        "lead": contact,
         "events": [_event_dict(e) for e in events],
         "callback": public_callback(callback_row) if callback_row is not None else None,
         "draft": draft,
@@ -442,11 +451,14 @@ async def sales_update_status(request: Request, lead_id: str, body: StatusUpdate
 
     async with _session_factory(request)() as session:
         lead = (
-            await session.execute(select(AcquisitionLead).where(AcquisitionLead.id == _uuid(lead_id)))
+            await session.execute(select(AcquisitionLead).where(AcquisitionLead.id == _uuid(lead_id)).with_for_update())
         ).scalar_one_or_none()
         if not lead:
             raise HTTPException(404, "Lead not found")
 
+        if body.status == "CONTACTED":
+            # An older tab must never reverse an opt-out when logging a manual send.
+            await _require_contact(session, lead, body.channel)
         before = lead.lead_status
         lead.lead_status = body.status
         lead.outreach_status = body.status
@@ -481,6 +493,7 @@ async def sales_generate_message(request: Request, lead_id: str, body: MessageRe
 
         variant = body.variant or determine_variant(lead)
         draft = generate_message(lead, variant=variant, lang=body.lang if body.lang in ("ar", "en") else "ar")
+        draft["lead_mobile"] = _outreach_recipient(lead, "whatsapp")
         lead.last_message = draft["message"]
         lead.outreach_status = "READY"
         await _log_event(
@@ -507,11 +520,12 @@ async def sales_schedule_followup(request: Request, lead_id: str, body: Followup
 
     async with _session_factory(request)() as session:
         lead = (
-            await session.execute(select(AcquisitionLead).where(AcquisitionLead.id == _uuid(lead_id)))
+            await session.execute(select(AcquisitionLead).where(AcquisitionLead.id == _uuid(lead_id)).with_for_update())
         ).scalar_one_or_none()
         if not lead:
             raise HTTPException(404, "Lead not found")
 
+        await _require_contact(session, lead, None)
         lead.next_followup_at = target
         lead.followup_count = (lead.followup_count or 0) + 1
         lead.followup_stage = lead.lead_status
@@ -689,6 +703,25 @@ def _outreach_recipient(lead, channel: str) -> Optional[str]:
     return None
 
 
+async def _contact_target(session, lead, channel: str | None) -> tuple[str | None, str | None]:
+    from src.services import outreach_quality as oq
+
+    recipient = _outreach_recipient(lead, channel) if channel in ("whatsapp", "email") else None
+    reason = await contact_block_reason(session, lead, recipient)
+    if not reason and channel == "whatsapp" and not oq.whatsapp_allowed(lead):
+        reason = oq.COLD_WHATSAPP_REASON_AR
+    return recipient, reason
+
+
+async def _require_contact(session, lead, channel: str | None) -> str | None:
+    recipient, reason = await _contact_target(session, lead, channel)
+    if reason:
+        raise HTTPException(409, reason)
+    if not recipient and channel in ("whatsapp", "email"):
+        raise HTTPException(422, "No WhatsApp mobile number" if channel == "whatsapp" else "No email address")
+    return recipient
+
+
 async def _queue_outreach(session, lead, text: str, channel: str, variant: Optional[str], provider=None):
     """One owner-reviewed outreach draft in the approval queue. Never sent from here.
 
@@ -701,13 +734,7 @@ async def _queue_outreach(session, lead, text: str, channel: str, variant: Optio
     from src.services import outreach_quality as oq
     from src.services import smart_reply
 
-    if lead.opt_out or (lead.lead_status or "") == "DO_NOT_CONTACT":
-        raise HTTPException(409, "Lead has opted out")
-    if channel == "whatsapp" and not oq.whatsapp_allowed(lead):
-        raise HTTPException(409, oq.COLD_WHATSAPP_REASON_AR)
-    recipient = _outreach_recipient(lead, channel)
-    if not recipient:
-        raise HTTPException(422, "No WhatsApp mobile number" if channel == "whatsapp" else "No email address")
+    recipient = await _require_contact(session, lead, channel)
     raw = lead.company_name or ""
     verdict = await oq.gate(text, raw_name=raw, display_name=oq.clean_company_name(raw)["name"],
                             provider=provider, min_len=10)

@@ -1,7 +1,13 @@
 {% extends "base.html" %}
 {# Owner-only operating view. Public pages are not styled from here. #}
-{% block title %}منصة النرجس | فريق الوكلاء{% endblock %}
-{% block page_title %}منصة النرجس — فريق الوكلاء{% endblock %}
+{% set os_ar = page_lang(request) == 'ar' %}
+{% macro os_text(ar, en) -%}{{ ar if os_ar else en }}{%- endmacro %}
+{% import 'partials/owner_team_en.html' as team_en %}
+{% macro role_text(original, english=none) -%}
+  {{ original if os_ar else (english or team_en.labels.get(original, original)) }}
+{%- endmacro %}
+{% block title %}{{ os_text('منصة النرجس | فريق الوكلاء', 'Al-Narjis OS | Agent team') }}{% endblock %}
+{% block page_title %}{{ os_text('منصة النرجس — فريق الوكلاء', 'Al-Narjis OS — Agent team') }}{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="/static/css/narjis-os.css?v=20261210a">
 <style>
@@ -32,145 +38,146 @@
  #nos .nos-nav a { flex-basis:calc(50% - 8px); }
 }
 </style>
-<div class="nos" id="nos" dir="rtl">
+<div class="nos" id="nos" dir="{{ 'rtl' if os_ar else 'ltr' }}">
   <section class="nos-hero">
     <div>
       <span class="nos-eyebrow">AL-NARJIS OS</span>
-      <h1 class="nos-h1">تشغيل المالك من مكان واحد.</h1>
-      <p class="nos-mut">{{ team|length }} وكلاء في {{ teams|length }} فرق. الأرقام من السجلات فقط، والمفاتيح بأسمائها دون قيمها. الموقع العام يبقى alnarjisai.com.</p>
+      <h1 class="nos-h1">{{ os_text('تشغيل المالك من مكان واحد.', 'Owner dashboard') }}</h1>
+      <p class="nos-mut">{{ team|length }} {{ os_text('وكلاء في', 'agents in') }} {{ teams|length }} {{ os_text('فرق. الأرقام من السجلات فقط، والمفاتيح بأسمائها دون قيمها. الموقع العام يبقى alnarjisai.com.', 'teams. Figures come from recorded activity. Key values stay private. The public site is alnarjisai.com.') }}</p>
     </div>
   </section>
 
-  <nav class="nos-nav" aria-label="أقسام لوحة المالك">
-    <a class="nos-qa" href="#cmdT">الأوامر</a>
-    <a class="nos-qa" href="#targetT">هدف المبيعات</a>
-    <a class="nos-qa" href="#todayT">خط اليوم</a>
-    <a class="nos-qa" href="#readyT">جاهز للإرسال</a>
-    <a class="nos-qa" href="#apprT">الاعتمادات</a>
-    <a class="nos-qa" href="#huntT">الطلبات والديمو</a>
-    <a class="nos-qa" href="#pipeT">مهام الفريق</a>
-    <a class="nos-qa" href="#runT">مهمة جديدة</a>
-    <a class="nos-qa" href="#teamT">الوكلاء</a>
-    <a class="nos-qa" href="#salesT">المبيعات</a>
-    <a class="nos-qa" href="#keysT">المفاتيح</a>
-    <a class="nos-qa" href="#auditT">السجل</a>
+{% include "partials/_owner_visits.html" %}
+  <nav class="nos-nav" aria-label="{{ os_text('أقسام لوحة المالك', 'Owner dashboard sections') }}">
+    <a class="nos-qa" href="#cmdT">{{ os_text('الأوامر', 'Commands') }}</a>
+    <a class="nos-qa" href="#targetT">{{ os_text('هدف المبيعات', 'Sales target') }}</a>
+    <a class="nos-qa" href="#todayT">{{ os_text('خط اليوم', 'Today') }}</a>
+    <a class="nos-qa" href="#readyT">{{ os_text('جاهز للإرسال', 'Ready to send') }}</a>
+    <a class="nos-qa" href="#apprT">{{ os_text('الاعتمادات', 'Approvals') }}</a>
+    <a class="nos-qa" href="#huntT">{{ os_text('الطلبات والديمو', 'Leads and demos') }}</a>
+    <a class="nos-qa" href="#pipeT">{{ os_text('مهام الفريق', 'Team tasks') }}</a>
+    <a class="nos-qa" href="#runT">{{ os_text('مهمة جديدة', 'New task') }}</a>
+    <a class="nos-qa" href="#teamT">{{ os_text('الوكلاء', 'Agents') }}</a>
+    <a class="nos-qa" href="#salesT">{{ os_text('المبيعات', 'Sales') }}</a>
+    <a class="nos-qa" href="#keysT">{{ os_text('المفاتيح', 'Keys') }}</a>
+    <a class="nos-qa" href="#auditT">{{ os_text('السجل', 'History') }}</a>
   </nav>
 
   <section class="nos-card nos-wide nos-cmd" aria-labelledby="cmdT">
-    <p class="nos-kicker">شريط الأوامر</p>
-    <h2 class="nos-h2" id="cmdT">أوامر المالك</h2>
-    <p class="nos-mut">كل أمر موجود في الكود له زر. الدورة والصيد والمتابعات تستخدم المسارات الحالية كما هي.</p>
-    <div class="nos-actions" aria-label="إجراءات مباشرة">
-      <button type="button" class="nos-qa" id="nosRefresh">تحديث</button>
-      <button type="button" class="nos-qa" id="nosCycleNow">شغّل دورة الآن</button>
-      <button type="button" class="nos-qa" id="nosCycleQuiet">دورة بلا صيد إجباري</button>
-      <button type="button" class="nos-qa" id="nosHunt">اصطد الآن</button>
-      <button type="button" class="nos-qa" id="nosFollowups">أرسل متابعات الاستحقاق</button>
-      <a class="nos-qa" href="/proposal/sample" target="_blank" rel="noopener">نموذج عرض</a>
-      <a class="nos-qa" href="/demo/bot/alnarjis" target="_blank" rel="noopener">بوت تجريبي لموقعنا</a>
-      <a class="nos-qa" href="/owner">لوحة المالك</a>
+    <p class="nos-kicker">{{ os_text('شريط الأوامر', 'Shortcuts') }}</p>
+    <h2 class="nos-h2" id="cmdT">{{ os_text('أوامر المالك', 'Owner commands') }}</h2>
+    <p class="nos-mut">{{ os_text('كل أمر موجود في الكود له زر. الدورة والصيد والمتابعات تستخدم المسارات الحالية كما هي.', 'Use these shortcuts to run a cycle, find leads or send follow-ups with your current settings.') }}</p>
+    <div class="nos-actions" aria-label="{{ os_text('إجراءات مباشرة', 'Direct actions') }}">
+      <button type="button" class="nos-qa" id="nosRefresh">{{ os_text('تحديث', 'Refresh') }}</button>
+      <button type="button" class="nos-qa" id="nosCycleNow">{{ os_text('شغّل دورة الآن', 'Run a cycle now') }}</button>
+      <button type="button" class="nos-qa" id="nosCycleQuiet">{{ os_text('دورة بلا صيد إجباري', 'Run without forcing a search') }}</button>
+      <button type="button" class="nos-qa" id="nosHunt">{{ os_text('اصطد الآن', 'Find leads now') }}</button>
+      <button type="button" class="nos-qa" id="nosFollowups">{{ os_text('أرسل متابعات الاستحقاق', 'Send due follow-ups') }}</button>
+      <a class="nos-qa" href="/proposal/sample" target="_blank" rel="noopener">{{ os_text('نموذج عرض', 'Sample proposal') }}</a>
+      <a class="nos-qa" href="/demo/bot/alnarjis" target="_blank" rel="noopener">{{ os_text('بوت تجريبي لموقعنا', 'Demo bot for our site') }}</a>
+      <a class="nos-qa" href="/owner">{{ os_text('لوحة المالك', 'Owner dashboard') }}</a>
     </div>
     <p class="nos-mut" id="nosCycleMsg" role="status" aria-live="polite"></p>
     <p class="nos-mut" id="nosHuntMsg" role="status" aria-live="polite"></p>
     <p class="nos-mut" id="nosFollowMsg" role="status" aria-live="polite"></p>
     <form id="nosCmdForm" class="nos-cmd-form">
-      <label for="nosCmdText" class="nos-sr">طلبك</label>
-      <textarea id="nosCmdText" rows="2" maxlength="1200" placeholder="وش تبي الفريق يسوي؟" required></textarea>
-      <button type="submit" class="nos-qa nos-cmd-go" id="nosCmdGo">أرسل للفريق</button>
+      <label for="nosCmdText" class="nos-sr">{{ os_text('طلبك', 'Your request') }}</label>
+      <textarea id="nosCmdText" rows="2" maxlength="1200" placeholder="{{ os_text('وش تبي الفريق يسوي؟', 'What would you like the team to do?') }}" required></textarea>
+      <button type="submit" class="nos-qa nos-cmd-go" id="nosCmdGo">{{ os_text('أرسل للفريق', 'Send to team') }}</button>
     </form>
-    <div class="nos-row nos-chips" aria-label="أوامر سريعة">
-      <button type="button" class="nos-mini" data-cmd="وش صار اليوم">وش صار اليوم؟</button>
-      <button type="button" class="nos-mini" data-cmd="كيف نوصل للهدف">كيف نوصل للهدف؟</button>
-      <button type="button" class="nos-mini" data-cmd="دور لي عملاء">دوّر لي عملاء</button>
-      <button type="button" class="nos-mini" data-cmd="وش المبيعات مقابل الهدف">المبيعات مقابل الهدف</button>
-      <button type="button" class="nos-mini" data-cmd="وش قرارات الفلوس المعلقة">قرارات الفلوس</button>
-      <button type="button" class="nos-mini" data-cmd="وش وضع عروض فريلانسر">عروض Freelancer</button>
-      <button type="button" class="nos-mini" data-cmd="سوّ عرض من صفحة واحدة">عرض من صفحة</button>
-      <button type="button" class="nos-mini" data-cmd="صيغلي رسالة رد على العميل">رد لعميل</button>
-      <button type="button" class="nos-mini" data-cmd="ابي ٣ منشورات">٣ منشورات</button>
-      <button type="button" class="nos-mini" data-cmd="وش وضع منصة الربط">منصة الربط</button>
-      <button type="button" class="nos-mini" data-cmd="وش توصية الفريق الحين">توصية الفريق</button>
+    <div class="nos-row nos-chips" aria-label="{{ os_text('أوامر سريعة', 'Quick commands') }}">
+      <button type="button" class="nos-mini" data-cmd="وش صار اليوم">{{ os_text('وش صار اليوم؟', 'What happened today?') }}</button>
+      <button type="button" class="nos-mini" data-cmd="كيف نوصل للهدف">{{ os_text('كيف نوصل للهدف؟', 'How can we meet the target?') }}</button>
+      <button type="button" class="nos-mini" data-cmd="دور لي عملاء">{{ os_text('دوّر لي عملاء', 'Find customers') }}</button>
+      <button type="button" class="nos-mini" data-cmd="وش المبيعات مقابل الهدف">{{ os_text('المبيعات مقابل الهدف', 'Sales vs. target') }}</button>
+      <button type="button" class="nos-mini" data-cmd="وش قرارات الفلوس المعلقة">{{ os_text('قرارات الفلوس', 'Financial decisions') }}</button>
+      <button type="button" class="nos-mini" data-cmd="وش وضع عروض فريلانسر">{{ os_text('عروض Freelancer', 'Freelancer bids') }}</button>
+      <button type="button" class="nos-mini" data-cmd="سوّ عرض من صفحة واحدة">{{ os_text('عرض من صفحة', 'One-page proposal') }}</button>
+      <button type="button" class="nos-mini" data-cmd="صيغلي رسالة رد على العميل">{{ os_text('رد لعميل', 'Draft a customer reply') }}</button>
+      <button type="button" class="nos-mini" data-cmd="ابي ٣ منشورات">{{ os_text('٣ منشورات', 'Draft three posts') }}</button>
+      <button type="button" class="nos-mini" data-cmd="وش وضع منصة الربط">{{ os_text('منصة الربط', 'Integration platform') }}</button>
+      <button type="button" class="nos-mini" data-cmd="وش توصية الفريق الحين">{{ os_text('توصية الفريق', 'Team recommendation') }}</button>
     </div>
     <div id="nosCmdOut" class="nos-cmd-out" role="status" aria-live="polite"></div>
-    <details class="nos-cmd-hist"><summary>آخر الطلبات</summary><div id="nosCmdHist" class="nos-list"></div></details>
+    <details class="nos-cmd-hist"><summary>{{ os_text('آخر الطلبات', 'Recent requests') }}</summary><div id="nosCmdHist" class="nos-list"></div></details>
     <p class="nos-mut" id="nosPlatform"></p>
   </section>
 
   <section class="nos-card nos-wide" aria-labelledby="targetT">
-    <p class="nos-kicker">الهدف</p>
-    <h2 class="nos-h2" id="targetT">التقدم نحو هدف المبيعات</h2>
-    <p id="nosRevenue" role="status">جارٍ قراءة سجل الفوترة…</p>
+    <p class="nos-kicker">{{ os_text('الهدف', 'Target') }}</p>
+    <h2 class="nos-h2" id="targetT">{{ os_text('التقدم نحو هدف المبيعات', 'Progress toward the sales target') }}</h2>
+    <p id="nosRevenue" role="status">{{ os_text('جارٍ قراءة سجل الفوترة…', 'Loading billing records…') }}</p>
     <div class="nos-meter" id="nosMeter" hidden><span id="nosMeterBar"></span></div>
-    <p class="nos-mut">صافي الفواتير الصادرة للمدفوعات بالريال قبل الضريبة، بعد خصم الإشعارات الدائنة، خلال آخر 24 ساعة. الهدف من إعداد REVENUE_TARGET.</p>
+    <p class="nos-mut">{{ os_text('صافي الفواتير الصادرة للمدفوعات بالريال قبل الضريبة، بعد خصم الإشعارات الدائنة، خلال آخر 24 ساعة. الهدف من إعداد REVENUE_TARGET.', 'Invoiced payments in SAR over the last 24 hours, excluding tax and subtracting credit notes. REVENUE_TARGET sets the goal.') }}</p>
     <div id="nosTarget" class="nos-list"></div>
     <p class="nos-mut" id="nosCycle" role="status"></p>
   </section>
 
   <section class="nos-card nos-wide" aria-labelledby="todayT">
-    <p class="nos-kicker">خط اليوم</p>
-    <h2 class="nos-h2" id="todayT">اللي سوّاه الفريق لحاله اليوم</h2>
+    <p class="nos-kicker">{{ os_text('خط اليوم', 'Today') }}</p>
+    <h2 class="nos-h2" id="todayT">{{ os_text('اللي سوّاه الفريق لحاله اليوم', 'What the team did automatically today') }}</h2>
     <p class="nos-mut" id="nosSendStatus"></p>
     <div class="nos-counts" id="nosCounts"></div>
-    <h3 class="nos-h3">الصيد حسب المصدر: صُيد، مؤهّل، عروض قُدّمت، طابور، تُخطّي</h3>
+    <h3 class="nos-h3">{{ os_text('الصيد حسب المصدر: صُيد، مؤهّل، عروض قُدّمت، طابور، تُخطّي', 'Lead search and bid results by source') }}</h3>
     <div class="nos-scroll" tabindex="0"><table class="nos-t">
       <thead><tr>
-        <th scope="col">المصدر</th><th scope="col">صُيد</th><th scope="col">مؤهّل</th>
-        <th scope="col">قُدّم</th><th scope="col">طابور</th><th scope="col">تُخطّي</th><th scope="col">الحالة</th>
+        <th scope="col">{{ os_text('المصدر', 'Source') }}</th><th scope="col">{{ os_text('صُيد', 'Found') }}</th><th scope="col">{{ os_text('مؤهّل', 'Qualified') }}</th>
+        <th scope="col">{{ os_text('قُدّم', 'Submitted') }}</th><th scope="col">{{ os_text('طابور', 'Queued') }}</th><th scope="col">{{ os_text('تُخطّي', 'Skipped') }}</th><th scope="col">{{ os_text('الحالة', 'Status') }}</th>
       </tr></thead>
       <tbody id="nosSourceCounts"></tbody>
     </table></div>
     <p class="nos-mut" id="nosBidSummary"></p>
-    <h3 class="nos-h3">عروض Freelancer المقدّمة <b id="nosBidCount"></b></h3>
+    <h3 class="nos-h3">{{ os_text('عروض Freelancer المقدّمة', 'Submitted Freelancer bids') }} <b id="nosBidCount"></b></h3>
     <p class="nos-mut" id="nosBidStatus"></p>
     <div id="nosBids" class="nos-list"></div>
-    <h3 class="nos-h3">مشاريع Freelancer بالطابور <b id="nosQueueCount"></b></h3>
+    <h3 class="nos-h3">{{ os_text('مشاريع Freelancer بالطابور', 'Queued Freelancer projects') }} <b id="nosQueueCount"></b></h3>
     <div id="nosQueue" class="nos-list"></div>
-    <details><summary>مشاريع تخطّاها الفريق</summary><div id="nosBidSkipped" class="nos-list"></div></details>
+    <details><summary>{{ os_text('مشاريع تخطّاها الفريق', 'Projects the team skipped') }}</summary><div id="nosBidSkipped" class="nos-list"></div></details>
   </section>
 
   <section class="nos-card nos-wide" aria-labelledby="readyT">
-    <p class="nos-kicker">الإرسال والاعتماد</p>
-    <h2 class="nos-h2" id="readyT">جاهز للإرسال <b id="nosReadyCount"></b></h2>
-    <p class="nos-mut">مسودة واحدة لكل جهة، ومعها ديمو العميل إن وُجد. الإرسال يبقى على المسار الحالي.</p>
+    <p class="nos-kicker">{{ os_text('الإرسال والاعتماد', 'Sending and approvals') }}</p>
+    <h2 class="nos-h2" id="readyT">{{ os_text('جاهز للإرسال', 'Ready to send') }} <b id="nosReadyCount"></b></h2>
+    <p class="nos-mut">{{ os_text('مسودة واحدة لكل جهة، ومعها ديمو العميل إن وُجد. الإرسال يبقى على المسار الحالي.', 'Each contact has one draft with a customer demo when available. Your current sending settings still apply.') }}</p>
     <div id="nosReady" class="nos-list"></div>
-    <h3 class="nos-h3">أُرسل اليوم</h3>
+    <h3 class="nos-h3">{{ os_text('أُرسل اليوم', 'Sent today') }}</h3>
     <div id="nosSent" class="nos-list"></div>
-    <h2 class="nos-h2" id="apprT">قرارات مالية بانتظارك <b id="nosApprCount"></b></h2>
-    <p class="nos-mut">الفريق يوقف هنا بس: فاتورة، خصم، سعر خارج الباقات، أداة مدفوعة، أو عقد مالي.</p>
+    <h2 class="nos-h2" id="apprT">{{ os_text('قرارات مالية بانتظارك', 'Financial decisions awaiting your approval') }} <b id="nosApprCount"></b></h2>
+    <p class="nos-mut">{{ os_text('الفريق يوقف هنا بس: فاتورة، خصم، سعر خارج الباقات، أداة مدفوعة، أو عقد مالي.', 'The team waits for your approval on invoices, discounts, custom prices, paid tools and financial contracts.') }}</p>
     <p class="nos-mut" id="nosApprMsg" role="status" aria-live="polite"></p>
     <div id="nosApprovals" class="nos-list"></div>
   </section>
 
   <section class="nos-card nos-wide" aria-labelledby="huntT">
-    <p class="nos-kicker">الطلبات</p>
-    <h2 class="nos-h2" id="huntT">الطلبات وديمو كل عميل</h2>
+    <p class="nos-kicker">{{ os_text('الطلبات', 'Requests') }}</p>
+    <h2 class="nos-h2" id="huntT">{{ os_text('الطلبات وديمو كل عميل', 'Customer requests and demos') }}</h2>
     <p class="nos-mut" id="nosHuntSources"></p>
-    <h3 class="nos-h3">طلبات جديدة اليوم</h3>
+    <h3 class="nos-h3">{{ os_text('طلبات جديدة اليوم', 'New requests today') }}</h3>
     <div id="nosTodayLeads" class="nos-list"></div>
-    <h3 class="nos-h3">عروض وبوتات اليوم</h3>
+    <h3 class="nos-h3">{{ os_text('عروض وبوتات اليوم', 'Proposals and bots created today') }}</h3>
     <div id="nosTodayWork" class="nos-list"></div>
-    <h3 class="nos-h3" id="demoT">بوتات تجريبية جاهزة</h3>
+    <h3 class="nos-h3" id="demoT">{{ os_text('بوتات تجريبية جاهزة', 'Demo bots ready') }}</h3>
     <div id="nosDemos" class="nos-list"></div>
     <div class="nos-scroll" tabindex="0"><table class="nos-t">
-      <thead><tr><th scope="col">الفرصة</th><th scope="col">المصدر</th><th scope="col">الملاءمة</th><th scope="col">الحالة</th><th scope="col"></th></tr></thead>
+      <thead><tr><th scope="col">{{ os_text('الفرصة', 'Opportunity') }}</th><th scope="col">{{ os_text('المصدر', 'Source') }}</th><th scope="col">{{ os_text('الملاءمة', 'Fit') }}</th><th scope="col">{{ os_text('الحالة', 'Status') }}</th><th scope="col"></th></tr></thead>
       <tbody id="nosLeads"></tbody>
     </table></div>
     <details>
-      <summary>إدخال فرص جاء بها المساعد من خارج المنصة</summary>
+      <summary>{{ os_text('إدخال فرص جاء بها المساعد من خارج المنصة', 'Add an opportunity the assistant found elsewhere') }}</summary>
       <form id="nosIngestForm" class="nos-form">
-        <label>المصدر
+        <label>{{ os_text('المصدر', 'Source') }}
           <select id="nosIngestSource" name="source">
-            <option value="x">إكس</option>
-            <option value="linkedin">لينكدإن</option>
-            <option value="rss">آر إس إس</option>
-            <option value="mastodon">ماستودون</option>
+            <option value="x">{{ os_text('إكس', 'X') }}</option>
+            <option value="linkedin">{{ os_text('لينكدإن', 'LinkedIn') }}</option>
+            <option value="rss">{{ os_text('آر إس إس', 'RSS') }}</option>
+            <option value="mastodon">{{ os_text('ماستودون', 'Mastodon') }}</option>
           </select>
         </label>
-        <label>معرّف المصدر<input id="nosIngestId" name="id" required maxlength="80" dir="ltr"></label>
-        <label>الرابط<input id="nosIngestUrl" name="url" type="url" required maxlength="500" placeholder="https://example.com/post" dir="ltr"></label>
-        <label>العنوان<input id="nosIngestTitle" name="title" maxlength="300"></label>
-        <label>النص<textarea id="nosIngestText" name="text" rows="3" maxlength="4000"></textarea></label>
-        <button type="submit" class="nos-btn" id="nosIngestBtn">سجّل الفرصة</button>
+        <label>{{ os_text('معرّف المصدر', 'Source ID') }}<input id="nosIngestId" name="id" required maxlength="80" dir="ltr"></label>
+        <label>{{ os_text('الرابط', 'URL') }}<input id="nosIngestUrl" name="url" type="url" required maxlength="500" placeholder="https://example.com/post" dir="ltr"></label>
+        <label>{{ os_text('العنوان', 'Title') }}<input id="nosIngestTitle" name="title" maxlength="300"></label>
+        <label>{{ os_text('النص', 'Text') }}<textarea id="nosIngestText" name="text" rows="3" maxlength="4000"></textarea></label>
+        <button type="submit" class="nos-btn" id="nosIngestBtn">{{ os_text('سجّل الفرصة', 'Save opportunity') }}</button>
         <p class="nos-mut" id="nosIngestMsg" role="status"></p>
       </form>
     </details>
@@ -178,147 +185,147 @@
 
   <div class="nos-grid">
     <section class="nos-card nos-wide" aria-labelledby="pipeT">
-      <p class="nos-kicker">المهام</p>
-      <h2 class="nos-h2" id="pipeT">مهام الفريق</h2>
+      <p class="nos-kicker">{{ os_text('المهام', 'Tasks') }}</p>
+      <h2 class="nos-h2" id="pipeT">{{ os_text('مهام الفريق', 'Team tasks') }}</h2>
       <div class="nos-scroll" tabindex="0"><table class="nos-t">
-        <thead><tr><th scope="col">العميل</th><th scope="col">الحالة</th><th scope="col">الخطوة</th><th scope="col">الجودة</th><th scope="col">الباقة</th><th scope="col">الروابط</th></tr></thead>
-        <tbody id="nosRuns"><tr><td colspan="6" class="nos-empty">جارٍ التحميل…</td></tr></tbody>
+        <thead><tr><th scope="col">{{ os_text('العميل', 'Customer') }}</th><th scope="col">{{ os_text('الحالة', 'Status') }}</th><th scope="col">{{ os_text('الخطوة', 'Step') }}</th><th scope="col">{{ os_text('الجودة', 'Quality') }}</th><th scope="col">{{ os_text('الباقة', 'Plan') }}</th><th scope="col">{{ os_text('الروابط', 'Links') }}</th></tr></thead>
+        <tbody id="nosRuns"><tr><td colspan="6" class="nos-empty">{{ os_text('جارٍ التحميل…', 'Loading…') }}</td></tr></tbody>
       </table></div>
       <div id="nosRunDetail" class="nos-detail" hidden></div>
     </section>
 
     <section class="nos-card" aria-labelledby="runT">
-      <h2 class="nos-h2" id="runT">مهمة يدوية</h2>
+      <h2 class="nos-h2" id="runT">{{ os_text('مهمة يدوية', 'Start a task manually') }}</h2>
       <form id="nosRun" class="nos-form">
-        <label>رابط موقع العميل<input name="url" type="text" required maxlength="300" placeholder="example.com" dir="ltr"></label>
-        <label>اسم العميل (اختياري)<input name="company_name" type="text" maxlength="80"></label>
-        <label>وش يحتاج العميل؟ (اختياري)<textarea name="need" rows="2" maxlength="600" placeholder="مثال: يتأخرون في الرد"></textarea></label>
+        <label>{{ os_text('رابط موقع العميل', 'Customer website') }}<input name="url" type="text" required maxlength="300" placeholder="example.com" dir="ltr"></label>
+        <label>{{ os_text('اسم العميل (اختياري)', 'Customer name (optional)') }}<input name="company_name" type="text" maxlength="80"></label>
+        <label>{{ os_text('وش يحتاج العميل؟ (اختياري)', 'What does the customer need? (optional)') }}<textarea name="need" rows="2" maxlength="600" placeholder="{{ os_text('مثال: يتأخرون في الرد', 'Example – Customers wait too long for a reply') }}"></textarea></label>
         <details class="nos-roi">
-          <summary>أرقام العائد (اختياري — بدونها ما نحسب عائد)</summary>
+          <summary>{{ os_text('أرقام العائد (اختياري — بدونها ما نحسب عائد)', 'Optional return estimate (requires the figures below)') }}</summary>
           <div class="nos-roi-grid">
-            <label>استفسارات شهرياً<input name="monthly_inquiries" type="number" min="0" step="1"></label>
-            <label>دقائق لكل استفسار<input name="minutes_per_inquiry" type="number" min="0" step="0.5"></label>
-            <label>نسبة الأسئلة المتكررة %<input name="automatable_percent" type="number" min="0" max="100"></label>
-            <label>تكلفة ساعة الموظف<input name="hourly_cost" type="number" min="0" step="0.5"></label>
-            <label>العملة<input name="currency" type="text" maxlength="3" placeholder="SAR" dir="ltr"></label>
+            <label>{{ os_text('استفسارات شهرياً', 'Monthly inquiries') }}<input name="monthly_inquiries" type="number" min="0" step="1"></label>
+            <label>{{ os_text('دقائق لكل استفسار', 'Minutes per inquiry') }}<input name="minutes_per_inquiry" type="number" min="0" step="0.5"></label>
+            <label>{{ os_text('نسبة الأسئلة المتكررة %', 'Repetitive questions (%)') }}<input name="automatable_percent" type="number" min="0" max="100"></label>
+            <label>{{ os_text('تكلفة ساعة الموظف', 'Hourly staff cost') }}<input name="hourly_cost" type="number" min="0" step="0.5"></label>
+            <label>{{ os_text('العملة', 'Currency') }}<input name="currency" type="text" maxlength="3" placeholder="SAR" dir="ltr"></label>
           </div>
         </details>
-        <label>خصم % (أي خصم يحتاج اعتمادك)<input name="discount_percent" type="number" min="0" max="100" value="0"></label>
-        <button type="submit" class="nos-btn" id="nosRunBtn">شغّل الفريق</button>
+        <label>{{ os_text('خصم % (أي خصم يحتاج اعتمادك)', 'Discount (%) – all discounts require your approval') }}<input name="discount_percent" type="number" min="0" max="100" value="0"></label>
+        <button type="submit" class="nos-btn" id="nosRunBtn">{{ os_text('شغّل الفريق', 'Run the team') }}</button>
         <p class="nos-mut" id="nosRunMsg" role="status" aria-live="polite"></p>
       </form>
     </section>
   </div>
 
   <section class="nos-card nos-wide" aria-labelledby="teamT">
-    <p class="nos-kicker">الفريق</p>
-    <h2 class="nos-h2" id="teamT">الفريق والتسليم بينهم</h2>
+    <p class="nos-kicker">{{ os_text('الفريق', 'Team') }}</p>
+    <h2 class="nos-h2" id="teamT">{{ os_text('الفريق والتسليم بينهم', 'Team roles and handoffs') }}</h2>
     {% set by_key = {} %}{% for r in team %}{% set _ = by_key.update({r.key: r}) %}{% endfor %}
     {% for tm in teams %}
-    <h3 class="nos-mut" data-team="{{ tm.key }}">{{ tm.name_ar }} · {{ tm.every }}</h3>
+    <h3 class="nos-mut" data-team="{{ tm.key }}">{{ role_text(tm.name_ar, tm.name_en) }} · {{ role_text(tm.every, tm.every_en) }}</h3>
     <ol class="nos-team">
       {% for k in tm.members %}{% set r = by_key[k] %}
       <li class="nos-role" data-role="{{ r.key }}">
-        <b>{{ r.name_ar }}</b>
-        <span class="nos-mut">{{ r.title_ar }}</span>
-        <ul>{% for s in r.skills_ar %}<li>{{ s }}</li>{% endfor %}</ul>
-        {% if r.playbook %}<details class="nos-playbook"><summary>طريقة العمل ({{ r.playbook|length }})</summary><ul>{% for m in r.playbook %}<li><b>{{ m.area }}:</b> {{ m.behavior }} <a href="{{ m.source }}" target="_blank" rel="noopener noreferrer">المصدر</a></li>{% endfor %}</ul></details>{% endif %}
-        <span class="nos-mut">يسلّم: {{ r.output_ar }} · القبول: {{ r.acceptance_ar }}</span>
+        <b>{{ role_text(r.name_ar, r.name_en) }}</b>
+        <span class="nos-mut">{{ role_text(r.title_ar, r.title_en) }}</span>
+        <ul>{% for s in r.skills_ar %}<li>{{ role_text(s, r.skills_en[loop.index0] if r.skills_en else none) }}</li>{% endfor %}</ul>
+        {% if r.playbook %}<details class="nos-playbook"><summary>{{ os_text('طريقة العمل', 'Playbook') }} ({{ r.playbook|length }})</summary><ul>{% for m in r.playbook %}<li><b>{{ role_text(m.area, m.area_en) }}:</b> {{ role_text(m.behavior, m.behavior_en) }} <a href="{{ m.source }}" target="_blank" rel="noopener noreferrer">{{ os_text('المصدر', 'Source') }}</a></li>{% endfor %}</ul></details>{% endif %}
+        <span class="nos-mut">{{ os_text('يسلّم:', 'Delivers') }} {{ role_text(r.output_ar, r.output_en) }} · {{ os_text('القبول:', 'Acceptance criteria') }} {{ role_text(r.acceptance_ar, r.acceptance_en) }}</span>
       </li>
       {% endfor %}
     </ol>
     {% endfor %}
-    <p class="nos-mut">المدير ← الصيّاد ← المحلل (ورقة تسليم بالدليل) ← مهندس البوتات (اختبار 20 سؤال) ← مصمم العروض ⇄ الناقد (حتى 3 جولات، النجاح من 90/100) ← مسؤول التواصل ← البوابة المالية.</p>
-    <h3 class="nos-mut">دروس الفريق (ذاكرة مشتركة)</h3>
-    <ul class="nos-list" id="nosLessons">{% for l in lessons %}<li>{{ l.lesson }}</li>{% else %}<li class="nos-mut">لا دروس بعد.</li>{% endfor %}</ul>
+    <p class="nos-mut">{{ os_text('المدير ← الصيّاد ← المحلل (ورقة تسليم بالدليل) ← مهندس البوتات (اختبار 20 سؤال) ← مصمم العروض ⇄ الناقد (حتى 3 جولات، النجاح من 90/100) ← مسؤول التواصل ← البوابة المالية.', 'Manager → Lead finder → Analyst (evidence brief) → Bot engineer (20 questions) → Proposal designer ⇄ Reviewer (up to three rounds, 90/100 to pass) → Outreach specialist → Financial review.') }}</p>
+    <h3 class="nos-mut">{{ os_text('دروس الفريق (ذاكرة مشتركة)', 'Team lessons in shared memory') }}</h3>
+    <ul class="nos-list" id="nosLessons">{% for l in lessons %}<li dir="auto">{{ l.lesson }}</li>{% else %}<li class="nos-mut">{{ os_text('لا دروس بعد.', 'No lessons yet.') }}</li>{% endfor %}</ul>
     <form id="nosMemoryForm" class="nos-form">
-      <label>درس يبقّيه الفريق<input id="nosMemoryText" name="lesson" required minlength="3" maxlength="240"></label>
-      <button type="submit" class="nos-btn">احفظ الدرس</button>
+      <label>{{ os_text('درس يبقّيه الفريق', 'Lesson for the team to remember') }}<input id="nosMemoryText" name="lesson" required minlength="3" maxlength="240"></label>
+      <button type="submit" class="nos-btn">{{ os_text('احفظ الدرس', 'Save lesson') }}</button>
       <p class="nos-mut" id="nosMemoryMsg" role="status"></p>
     </form>
     <p class="nos-mut" id="nosModel"></p>
   </section>
 
   <section class="nos-card nos-wide" aria-labelledby="salesT">
-    <p class="nos-kicker">المبيعات</p>
-    <h2 class="nos-h2" id="salesT">مبيعات الشركات</h2>
+    <p class="nos-kicker">{{ os_text('المبيعات', 'Sales') }}</p>
+    <h2 class="nos-h2" id="salesT">{{ os_text('مبيعات الشركات', 'Business sales') }}</h2>
     <p class="nos-mut" id="nosSalesOffer"></p>
     <div class="nos-counts" id="nosSalesCounts"></div>
     <p class="nos-mut" id="nosSalesNote"></p>
-    <h3 class="nos-h3">أي صيغة تجيب ردود أكثر</h3>
+    <h3 class="nos-h3">{{ os_text('أي صيغة تجيب ردود أكثر', 'Reply rates by message style') }}</h3>
     <div class="nos-scroll" tabindex="0"><table class="nos-t">
-      <thead><tr><th scope="col">الصيغة</th><th scope="col">شركات</th><th scope="col">ردود</th><th scope="col">نسبة الرد</th></tr></thead>
+      <thead><tr><th scope="col">{{ os_text('الصيغة', 'Message style') }}</th><th scope="col">{{ os_text('شركات', 'Companies') }}</th><th scope="col">{{ os_text('ردود', 'Replies') }}</th><th scope="col">{{ os_text('نسبة الرد', 'Reply rate') }}</th></tr></thead>
       <tbody id="nosSalesVariants"></tbody>
     </table></div>
-    <h3 class="nos-h3">الباقات والعرض</h3>
+    <h3 class="nos-h3">{{ os_text('الباقات والعرض', 'Plans and offer') }}</h3>
     <div class="nos-scroll" tabindex="0"><table class="nos-t">
-      <thead><tr><th scope="col">الباقة</th><th scope="col">قبل (شهرياً)</th><th scope="col">الآن (شهرياً)</th><th scope="col">رسوم الإعداد</th><th scope="col">السنوي</th></tr></thead>
+      <thead><tr><th scope="col">{{ os_text('الباقة', 'Plan') }}</th><th scope="col">{{ os_text('قبل (شهرياً)', 'Previous monthly price') }}</th><th scope="col">{{ os_text('الآن (شهرياً)', 'Current monthly price') }}</th><th scope="col">{{ os_text('رسوم الإعداد', 'Setup fee') }}</th><th scope="col">{{ os_text('السنوي', 'Annual price') }}</th></tr></thead>
       <tbody id="nosSalesPlans"></tbody>
     </table></div>
     <details>
-      <summary>تسجيل حدث حقيقي (رد، موعد، عقد، إيقاف)</summary>
+      <summary>{{ os_text('تسجيل حدث حقيقي (رد، موعد، عقد، إيقاف)', 'Record a reply, meeting, contract or opt-out') }}</summary>
       <form id="nosEventForm" class="nos-form">
-        <label>البريد<input id="nosEventEmail" type="email" required maxlength="160" dir="ltr"></label>
-        <label>النوع
+        <label>{{ os_text('البريد', 'Email') }}<input id="nosEventEmail" type="email" required maxlength="160" dir="ltr"></label>
+        <label>{{ os_text('النوع', 'Event type') }}
           <select id="nosEventKind">
-            <option value="reply">رد</option>
-            <option value="meeting">موعد</option>
-            <option value="signed">عقد موقّع</option>
-            <option value="unsubscribe">إيقاف</option>
-            <option value="closed">مغلق</option>
+            <option value="reply">{{ os_text('رد', 'Reply') }}</option>
+            <option value="meeting">{{ os_text('موعد', 'Meeting') }}</option>
+            <option value="signed">{{ os_text('عقد موقّع', 'Signed contract') }}</option>
+            <option value="unsubscribe">{{ os_text('إيقاف', 'Opt-out') }}</option>
+            <option value="closed">{{ os_text('مغلق', 'Closed') }}</option>
           </select>
         </label>
-        <label>قيمة العقد بالريال (للعقد الموقّع فقط)<input id="nosEventAmount" type="number" min="0" step="1"></label>
-        <label>ملاحظة<input id="nosEventNote" maxlength="200"></label>
-        <button type="submit" class="nos-btn">سجّل الحدث</button>
+        <label>{{ os_text('قيمة العقد بالريال (للعقد الموقّع فقط)', 'Contract value in SAR (signed contracts only)') }}<input id="nosEventAmount" type="number" min="0" step="1"></label>
+        <label>{{ os_text('ملاحظة', 'Note') }}<input id="nosEventNote" maxlength="200"></label>
+        <button type="submit" class="nos-btn">{{ os_text('سجّل الحدث', 'Save event') }}</button>
         <p class="nos-mut" id="nosEventMsg" role="status"></p>
       </form>
     </details>
     <details>
-      <summary>تسجيل رسالة أُرسلت خارج المنصة</summary>
+      <summary>{{ os_text('تسجيل رسالة أُرسلت خارج المنصة', 'Log a message sent outside the platform') }}</summary>
       <form id="nosLeadForm" class="nos-form">
-        <label>البريد<input id="nosLeadEmail" type="email" required maxlength="160" dir="ltr"></label>
-        <label>الشركة<input id="nosLeadCompany" required minlength="2" maxlength="160"></label>
-        <label>القطاع
+        <label>{{ os_text('البريد', 'Email') }}<input id="nosLeadEmail" type="email" required maxlength="160" dir="ltr"></label>
+        <label>{{ os_text('الشركة', 'Company') }}<input id="nosLeadCompany" required minlength="2" maxlength="160"></label>
+        <label>{{ os_text('القطاع', 'Sector') }}
           <select id="nosLeadSector">
-            <option value="estore">متجر</option>
-            <option value="clinic">عيادة</option>
-            <option value="accounting">محاسبة</option>
-            <option value="realestate">عقار</option>
-            <option value="restaurants">مطاعم</option>
+            <option value="estore">{{ os_text('متجر', 'Online store') }}</option>
+            <option value="clinic">{{ os_text('عيادة', 'Clinic') }}</option>
+            <option value="accounting">{{ os_text('محاسبة', 'Accounting') }}</option>
+            <option value="realestate">{{ os_text('عقار', 'Real estate') }}</option>
+            <option value="restaurants">{{ os_text('مطاعم', 'Restaurants') }}</option>
           </select>
         </label>
-        <label>الصيغة
+        <label>{{ os_text('الصيغة', 'Message style') }}
           <select id="nosLeadVariant">
-            <option value="formal">رسمية</option>
-            <option value="dialect">لهجة</option>
-            <option value="value">قيمة</option>
+            <option value="formal">{{ os_text('رسمية', 'Formal') }}</option>
+            <option value="dialect">{{ os_text('لهجة', 'Saudi dialect') }}</option>
+            <option value="value">{{ os_text('قيمة', 'Results and value') }}</option>
           </select>
         </label>
-        <button type="submit" class="nos-btn">سجّل الإرسال</button>
+        <button type="submit" class="nos-btn">{{ os_text('سجّل الإرسال', 'Log sent message') }}</button>
         <p class="nos-mut" id="nosLeadMsg" role="status"></p>
       </form>
     </details>
   </section>
 
   <section class="nos-card nos-wide" aria-labelledby="keysT">
-    <p class="nos-kicker">الربط</p>
-    <h2 class="nos-h2" id="keysT">المفاتيح والربط</h2>
-    <p class="nos-mut">نعرض هنا هل المفتاح موجود أو ناقص فقط، وما نعرض أي قيمة أبداً. المفاتيح تنحط في إعدادات Render.</p>
+    <p class="nos-kicker">{{ os_text('الربط', 'Integrations') }}</p>
+    <h2 class="nos-h2" id="keysT">{{ os_text('المفاتيح والربط', 'Keys and integrations') }}</h2>
+    <p class="nos-mut">{{ os_text('نعرض هنا هل المفتاح موجود أو ناقص فقط، وما نعرض أي قيمة أبداً. المفاتيح تنحط في إعدادات Render.', 'Only the presence or absence of keys appears here. Values stay private. Configure keys in Render settings.') }}</p>
     <p class="nos-mut" id="nosKeysSum" role="status"></p>
     <div class="nos-scroll" tabindex="0"><table class="nos-t">
-      <thead><tr><th scope="col">الربط</th><th scope="col">الحالة</th><th scope="col">الناقص</th></tr></thead>
-      <tbody id="nosKeys"><tr><td colspan="3" class="nos-empty">جارٍ التحميل…</td></tr></tbody>
+      <thead><tr><th scope="col">{{ os_text('الربط', 'Integrations') }}</th><th scope="col">{{ os_text('الحالة', 'Status') }}</th><th scope="col">{{ os_text('الناقص', 'Missing') }}</th></tr></thead>
+      <tbody id="nosKeys"><tr><td colspan="3" class="nos-empty">{{ os_text('جارٍ التحميل…', 'Loading…') }}</td></tr></tbody>
     </table></div>
   </section>
 
   <section class="nos-card nos-wide" aria-labelledby="auditT">
-    <p class="nos-kicker">السجل</p>
-    <h2 class="nos-h2" id="auditT">سجل قرارات الفريق</h2>
+    <p class="nos-kicker">{{ os_text('السجل', 'History') }}</p>
+    <h2 class="nos-h2" id="auditT">{{ os_text('سجل قرارات الفريق', 'Team decision log') }}</h2>
     <div id="nosAudit" class="nos-audit"></div>
   </section>
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="/static/js/narjis-os.js?v=20261210a" defer></script>
+<script src="/static/js/narjis-os.js?v=20261214b" defer></script>
 {% endblock %}

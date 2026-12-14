@@ -553,8 +553,11 @@ async def today(session, now: Optional[datetime] = None) -> dict:
                    if (c.evidence or {}).get("outreach") == "skipped" and str((c.evidence or {}).get("hold") or "").startswith("bid_fit")][:12]
     runs = [r for r in await orchestrator.runs(session, limit=60) if leads.is_today(r.get("created_at"), now)]
     demos = [d for d in await bot_factory.list_demos(session, limit=60) if leads.is_today(d.get("created_at"), now)]
-    cycles = (await session.execute(select(Decision).where(Decision.actor == CYCLE_ACTOR, Decision.created_at >= start)
-                                    .order_by(Decision.created_at.desc()).limit(48))).scalars().all()
+    # Three scheduled cycles per hour, plus manual runs. Count the whole Riyadh day.
+    cycles = (await session.execute(select(Decision).where(
+        Decision.actor == CYCLE_ACTOR, Decision.created_at >= start,
+        Decision.created_at <= (now or datetime.now(UTC))
+    ).order_by(Decision.created_at.desc()))).scalars().all()
     last = await last_cycle(session)
     hunt_today = _hunt_today(cycles)
     from src.services.narjis_os import command, marketplace_services
@@ -608,5 +611,5 @@ def _hunt_today(cycles) -> dict:
     return {"sources": sources, "bids": {
         "placed": placed,
         "queued": _n(latest.get("bids_queued")),
-        "skipped": _n(latest.get("bids_skipped")),
+        "skipped": sum(_n(row.evidence.get("bids_skipped")) for row in cycles if row.evidence),
     }}

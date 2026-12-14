@@ -31,6 +31,8 @@
 </ul>
 {% endif %}
 <p style="display:flex;flex-wrap:wrap;gap:12px;margin-top:22px">
-    <a class="btn btn-gold" href="mailto:AlNarjisai@gmail.com">{% if ar %}راسلنا بالبريد{% else %}Email us{% endif %}</a>
-    </p>
+    <a class="btn btn-gold" href="/{{ _lang }}/pricing">{% if ar %}عرض الباقات والأسعار{% else %}View plans and pricing{% endif %}</a>
+    <a class="btn btn-ghost" href="mailto:AlNarjisai@gmail.com">{% if ar %}راسلنا بالبريد{% else %}Email us{% endif %}</a>
+</p>
+{% include "partials/_funnel_beacon.html" %}
 {% endblock %}

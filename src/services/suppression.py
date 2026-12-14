@@ -10,6 +10,7 @@ import re
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.models.crm import AcquisitionLead
 from src.models.orchestration import SuppressionEntry
 
 
@@ -60,6 +61,17 @@ async def is_suppressed(session: AsyncSession, recipient: str) -> bool:
     ]
     row = await session.scalar(select(SuppressionEntry.id).where(or_(*clauses)).limit(1))
     return row is not None
+
+
+async def contact_block_reason(
+    session: AsyncSession, lead: AcquisitionLead | None, recipient: str | None
+) -> str | None:
+    """Check the whole lead and the specific address or number being used."""
+    if lead is not None and (lead.opt_out or lead.lead_status == "DO_NOT_CONTACT"):
+        return "Lead has opted out"
+    if recipient and await is_suppressed(session, recipient):
+        return "Recipient suppressed"
+    return None
 
 
 def parse_suppression_csv(text: str) -> list[tuple[str, str]]:

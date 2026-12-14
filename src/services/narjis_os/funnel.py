@@ -116,14 +116,19 @@ async def record_event(session, email: str, kind: str, *, amount_sar: Optional[i
 async def funnel(session, now: Optional[datetime] = None) -> dict:
     """The owner-page numbers. Real data only; zeros when there is nothing."""
     from src.config.settings import settings
+    from src.models import Decision
 
-    rows = await _rows(session)
-    sends = [s for r in rows for s in ((r.evidence or {}).get("sent_log") or [])]
+    # Board previews are capped. The displayed totals must include older sends.
+    evs = [ev or {} for ev in await session.scalars(select(Decision.evidence).where(Decision.actor == ACTOR))]
+    sends = [s for ev in evs for s in (ev.get("sent_log") or [])]
     b2b_today = sum(1 for s in sends if leads.is_today(s.get("at"), now))
-    cards = await leads.all_cards(session, 500)
-    card_sent = [(c.evidence or {}) for c in cards if (c.evidence or {}).get("outreach") in leads.SENT_STATES]
-    card_today = sum(1 for ev in card_sent if leads.is_today(ev.get("sent_at"), now))
-    evs = [r.evidence or {} for r in rows]
+    card_sent = (await session.scalars(
+        select(Decision.evidence["sent_at"].as_string()).where(
+            Decision.actor == leads.ACTOR,
+            Decision.evidence["outreach"].as_string().in_((*leads.SENT_STATES, "sent_manual")),
+        )
+    )).all()
+    card_today = sum(1 for at in card_sent if leads.is_today(at, now))
     replies = sum(1 for e in evs if e.get("replied_at"))
     meetings = sum(1 for e in evs if e.get("meeting_at"))
     signed = [e for e in evs if e.get("signed_at")]
@@ -135,10 +140,11 @@ async def funnel(session, now: Optional[datetime] = None) -> dict:
         got = sum(1 for e in firsts if e.get("replied_at"))
         by_variant.append({"variant": v, "label_ar": sequence.VARIANT_LABEL_AR[v], "companies": len(firsts), "replies": got,
                            "reply_rate_pct": round(100 * got / len(firsts), 1) if firsts else None})
-    waiting = sum(1 for e in evs if e.get("hold") == "reply_check_unavailable")
+    waiting = sum(1 for e in evs if e.get("hold") == "reply_check_unavailable"
+                  and e.get("status") not in sequence.STOP_STATES)
     return {
         "sent_today": b2b_today + card_today, "sent_total": len(sends) + len(card_sent),
-        "b2b": {"companies": len(rows), "sent_today": b2b_today, "sent_total": len(sends),
+        "b2b": {"companies": len(evs), "sent_today": b2b_today, "sent_total": len(sends),
                 "active": sum(1 for e in evs if (e.get("status") or "active") not in sequence.STOP_STATES),
                 "unsubscribed": sum(1 for e in evs if e.get("status") == "unsubscribed"),
                 "followups_waiting_reply_check": waiting},

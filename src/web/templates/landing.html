@@ -640,6 +640,7 @@
   </div>
 </footer>
 </div>
+{% include "partials/_funnel_beacon.html" %}
 <script>
 (function () {
     var AR = document.body.dataset.lang === 'ar';
@@ -649,22 +650,6 @@
             window.requestAnimationFrame(function () { var t = document.getElementById('ngHeroProblem'); if (t) t.focus({ preventScroll: true }); });
         });
     });
-    // First-party anonymous funnel beacon: event name + lang/page only, never text.
-    // Skipped under Do-Not-Track/GPC or a refused measurement preference; failures are ignored.
-    function narjsBeacon(name) {
-        {% if not is_render_preview %}
-        try {
-            if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl) return;
-            if (/(?:^|; )narjs_consent=denied/.test(document.cookie)) return;
-            var body = JSON.stringify({ event: name, props: { lang: AR ? 'ar' : 'en', page: location.pathname.slice(0, 80) } });
-            if (navigator.sendBeacon) navigator.sendBeacon('/api/events', new Blob([body], { type: 'application/json' }));
-            else fetch('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }).catch(function () {});
-        } catch (e) {}
-        {% endif %}
-    }
-    narjsBeacon('landing_view');
-    var box = document.getElementById('ngHeroProblem'), opened = false;
-    if (box) box.addEventListener('focus', function () { if (!opened) { opened = true; narjsBeacon('ceo_consult_open'); } });
     // The concierge calls this with every real /api/ceo/consult result.
     function render(r, opts) {
         var offer = r && r.offer !== false;

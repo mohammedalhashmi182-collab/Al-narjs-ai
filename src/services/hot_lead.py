@@ -24,8 +24,15 @@ log = get_logger(__name__)
 
 HOT_SCORE = 90
 REPEAT_SECONDS = 15 * 60
+# No customer identifiers are passed to WhatsApp. These are the two messages
+# a visitor can choose to send after requesting a demo on the website.
+DEMO_REQUESTS = {
+    "ar": "مرحبًا، طلبت عرضًا تجريبيًا مجانيًا من موقع النرجس. هل يمكنكم عرض المثال ومساعدتي في اختيار الباقة المناسبة؟",
+    "en": "Hi, I requested a free demo on the Al-Narjis website. Could you show me the demo and help me choose a plan?",
+}
 _REASON = {
     "trial": "ساخن: طلب تجربة ١٥ دقيقة",
+    "free_demo": "ساخن: طلب عرض تجريبي مجاني عبر واتساب",
     "reply": "ساخن: ردّ",
     "whatsapp_click": "ساخن: ضغط واتساب للاستشارة",
 }
@@ -96,7 +103,7 @@ def stamp_hot(lead, kind: str, *, excerpt: str = "") -> str | None:
     lead.priority_reason = reasons
     lead.priority = "HIGH"
     lead.priority_score = max(int(getattr(lead, "priority_score", 0) or 0), HOT_SCORE)
-    if kind in {"trial", "whatsapp_click"}:
+    if kind in {"trial", "free_demo", "whatsapp_click"}:
         lead.buying_signal = True
     key = f"{getattr(lead, 'id', None) or id(lead)}:{kind}"
     if not _due(key, newly=newly):

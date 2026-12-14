@@ -58,7 +58,7 @@
 <div class="wrap">
     <div class="topbar">
         <a class="brand" href="/{{ _lang }}/home">النرجس <span style="color:#111">للذكاء الاصطناعي</span></a>
-        <a class="back" href="/{{ _lang }}/home#team">&larr; {% if _lang == 'ar' %}كل الوكلاء{% else %}All agents{% endif %}</a>
+        <a class="back" href="/{{ _lang }}/home#agents">&larr; {% if _lang == 'ar' %}كل الوكلاء{% else %}All agents{% endif %}</a>
     </div>
 
     <div class="card">
@@ -147,5 +147,6 @@
     </footer>
 </div>
 {% include "partials/_voice_launcher.html" %}
+{% include "partials/_funnel_beacon.html" %}
 </body>
 </html>

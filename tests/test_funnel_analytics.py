@@ -190,6 +190,9 @@ def test_payment_events_stay_wired_in_code():
 def test_landing_has_beacon_without_text():
     from pathlib import Path
 
-    html = Path("src/web/templates/landing.html").read_text(encoding="utf-8")
+    templates = Path("src/web/templates")
+    for page in ("landing.html", "pricing.html", "agent_public.html", "service.html"):
+        assert (templates / page).read_text(encoding="utf-8").count('include "partials/_funnel_beacon.html"') == 1
+    html = (templates / "partials/_funnel_beacon.html").read_text(encoding="utf-8")
     assert "narjsBeacon('landing_view')" in html and "narjsBeacon('ceo_consult_open')" in html
     assert "doNotTrack" in html and "narjs_consent=denied" in html

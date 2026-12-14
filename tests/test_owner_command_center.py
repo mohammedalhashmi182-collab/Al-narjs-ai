@@ -210,3 +210,89 @@ async def test_usage_rows_flag_at_80_and_100_percent(monkeypatch):
     flags = {c["client_name"]: c["flag"] for c in out["customers"]}
     assert flags == {"a": "ok", "b": "warn", "c": "over", "d": "over"}
     assert out["warn_count"] == 1 and out["over_count"] == 2
+
+
+async def test_owner_reports_exclude_test_charges_and_other_currencies(maker):
+    from src.main import app
+
+    app.state.session_factory = maker
+    async with maker() as s:
+        lead = AcquisitionLead(company_name="Importer", source="excel_import")
+        s.add(lead)
+        await s.flush()
+        for fields in (
+            {"package": "moyasar_live_test"},
+            {"pricing_snapshot": {"kind": "moyasar_live_test"}},
+            {"gateway": "sandbox"},
+            {"currency": "USD"},
+        ):
+            for state in ("pending", "paid"):
+                s.add(Payment(amount=100, status=state, lead_id=lead.id, **fields))
+        # Do not exclude genuine small orders or rows with no snapshot.
+        s.add(Payment(amount=100, gateway="moyasar", status="paid"))
+        s.add(Payment(amount=200, gateway="invoice", status="pending"))
+        await s.commit()
+
+    async with _client() as public:
+        assert (await public.get("/api/owner/visits")).status_code == 401
+    async with _client({"narjis_owner": make_session_token()}) as owner:
+        assert (await owner.get("/api/owner/visits?period=bad")).status_code == 422
+        r = await owner.get("/api/owner/visits")
+        assert r.status_code == 200 and "no-store" in r.headers["cache-control"]
+        assert r.json()["paid_orders"] == 1 and r.json()["paid_sar"] == 1
+        summary = (await owner.get("/api/owner/summary")).json()
+        assert summary["revenue"]["all_time_sar"] == 1
+        assert summary["leads"]["paid_leads"] == 0
+        assert summary["orders"]["unpaid_count"] == 1
+        assert summary["orders"]["unpaid_sar"] == 2
+        overview = (await owner.get("/api/owner/overview")).json()
+        assert overview["payments"]["by_status"] == {"paid": 1, "pending": 1}
+        assert overview["payments"]["revenue_sar"] == 1
+        assert len(overview["recent_payments"]) == 2
+        assert overview["leads"]["site_requests"] == 0 and overview["recent_leads"] == []
+        for path in ("/", "/owner/os", "/en/owner/command"):
+            page = await owner.get(path)
+            assert page.status_code == 200
+            assert page.text.count('id="ownerVisits"') == 1
+
+
+async def test_visits_respect_riyadh_midnight_and_separate_guests_from_sales(maker):
+    from src.models.billing import TaxInvoice
+    from src.models.ops import FunnelEvent
+
+    now = datetime(2026, 12, 14, 1, tzinfo=timezone.utc)
+    start = now - timedelta(hours=4)
+    earlier = start - timedelta(minutes=1)
+    async with maker() as s:
+        for at, sid, page in (
+            (earlier, "old", "/ar/home"),
+            (start, "one", "/ar/services/automation"),
+            (start, "one", "/ar/ai-agent/support"),
+            (now, None, "/en/home"),
+            (now + timedelta(hours=1), "later", "/ar/home"),
+        ):
+            s.add(FunnelEvent(event="landing_view", session_hash=sid, props={"page": page}, created_at=at))
+        s.add_all([
+            FunnelEvent(event="checkout_started", created_at=start),
+            FunnelEvent(event="payment_succeeded", created_at=start),
+            AcquisitionLead(company_name="Imported", source="excel_import", created_at=start),
+            AcquisitionLead(company_name="Private", source="website", created_at=start),
+            AcquisitionLead(company_name="Private", source="consult_assistant", created_at=start),
+            ClientProject(client_name="Private", phone="123", package="bidaya", status="demo", created_at=start),
+            ClientProject(client_name="Private", phone="123", package="bidaya", status="pending", created_at=start),
+        ])
+        payment = Payment(amount=12345, status="paid", updated_at=now)
+        s.add(payment)
+        await s.flush()
+        s.add(TaxInvoice(invoice_number="N", payment_id=payment.id, issued_at=earlier,
+                         seller={}, lines=[], subtotal=12345, vat_total=0, total=12345, qr_tlv=""))
+        await s.commit()
+        report = await owner_summary.visit_summary(s, "today", now)
+        assert report == {
+            "from": start.isoformat(), "through": now.isoformat(), "views": 3,
+            "sessions": 1, "agent_views": 1, "service_views": 1, "checkouts": 1,
+            "inquiries": 2, "pending_requests": 1, "paid_orders": 0, "paid_sar": 0,
+        }
+        last_day = await owner_summary.visit_summary(s, "24h", now)
+        assert last_day["views"] == 4 and last_day["sessions"] == 2
+        assert last_day["paid_sar"] == 123.45 and last_day["paid_orders"] == 1

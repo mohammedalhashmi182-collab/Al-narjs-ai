@@ -22,6 +22,76 @@ RENEWAL_WINDOW_DAYS = 7
 USAGE_WARN_PCT = 80.0
 USAGE_LIMIT_PCT = 100.0
 UNPAID_STATUSES = ("pending", "initiated", "authorized")
+SITE_SOURCES = ("website", "consult_assistant", "ceo_brief")
+
+
+def customer_sar():
+    """Keep test charges out of sales even when the provider marked them paid."""
+    from src.models import Payment
+    from src.services.payments import MOYASAR_LIVE_TEST_PACKAGE
+
+    # Match is_moyasar_live_test, including legacy rows missing one marker.
+    # A NULL gateway alone is not sufficient to discard a legacy order.
+    return (
+        (Payment.currency == "SAR")
+        & (func.lower(func.trim(func.coalesce(Payment.gateway, ""))) != "sandbox")
+        & (func.coalesce(Payment.package, "") != MOYASAR_LIVE_TEST_PACKAGE)
+        & (func.coalesce(Payment.pricing_snapshot["kind"].as_string(), "") != "moyasar_live_test")
+    )
+
+
+def _payment_date():
+    """Prefer the immutable invoice date. Legacy payments only have row timestamps."""
+    from src.models import Payment
+    from src.models.billing import TaxInvoice
+
+    issued = select(func.min(TaxInvoice.issued_at)).where(
+        TaxInvoice.payment_id == Payment.id, TaxInvoice.kind == "invoice"
+    ).scalar_subquery()
+    return func.coalesce(issued, Payment.updated_at, Payment.created_at)
+
+
+async def visit_summary(session, period: str, now: Optional[datetime] = None) -> dict:
+    """Anonymous traffic and separate business records, never inferred purchases."""
+    from src.models import AcquisitionLead, ClientProject, Payment
+    from src.models.ops import FunnelEvent
+
+    now = _utc(now) or datetime.now(timezone.utc)
+    start = {
+        "today": now.astimezone(RIYADH).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc),
+        "24h": now - timedelta(hours=24),
+        "7d": now - timedelta(days=7),
+    }[period]
+
+    def within(column):
+        return column.between(start, now)
+
+    view = FunnelEvent.event == "landing_view"
+    page = FunnelEvent.props["page"].as_string()
+    events = (await session.execute(
+        select(
+            func.count(func.distinct(FunnelEvent.session_hash)).filter(view).label("sessions"),
+            func.count().filter(view).label("views"),
+            func.count().filter(view & page.contains("/ai-agent/")).label("agent_views"),
+            func.count().filter(view & page.contains("/services/")).label("service_views"),
+            func.count().filter(FunnelEvent.event == "checkout_started").label("checkouts"),
+        ).where(within(FunnelEvent.created_at))
+    )).mappings().one()
+    inquiries = await session.scalar(select(func.count()).select_from(AcquisitionLead).where(
+        within(AcquisitionLead.created_at), AcquisitionLead.source.in_(SITE_SOURCES)
+    ))
+    pending = await session.scalar(select(func.count()).select_from(ClientProject).where(
+        within(ClientProject.created_at), ClientProject.status == "pending"
+    ))
+    count, total = (await session.execute(
+        select(func.count(), func.coalesce(func.sum(Payment.amount), 0))
+        .where(customer_sar(), Payment.status == "paid", within(_payment_date()))
+    )).one()
+    return {
+        "from": start.isoformat(), "through": now.isoformat(), **events,
+        "inquiries": inquiries, "pending_requests": pending,
+        "paid_orders": count, "paid_sar": _sar(total),
+    }
 
 
 def _utc(dt: Optional[datetime]) -> Optional[datetime]:
@@ -75,14 +145,14 @@ async def _revenue(session, now) -> dict:
     from src.models import Payment
 
     start = month_start(now)
-    recorded = func.coalesce(Payment.updated_at, Payment.created_at)
+    recorded = _payment_date()
     month = (recorded >= start) & (recorded <= now)
     count, total, all_time = (await session.execute(
         select(
             func.count().filter(month),
             func.coalesce(func.sum(Payment.amount).filter(month), 0),
             func.coalesce(func.sum(Payment.amount), 0),
-        ).where(Payment.status == "paid")
+        ).where(customer_sar(), Payment.status == "paid")
     )).one()
     return {"month_start": start.isoformat(), "paid_count": count,
             "revenue_halalas": total, "revenue_sar": _sar(total),
@@ -128,7 +198,7 @@ async def _subscriptions(session, now) -> tuple[dict, list[dict]]:
 async def _orders(session) -> dict:
     from src.models import Payment
 
-    unpaid = Payment.status.in_(UNPAID_STATUSES)
+    unpaid = customer_sar() & Payment.status.in_(UNPAID_STATUSES)
     # Match the legacy Moyasar inference in the payment service. Older card
     # orders can have a provider reference with no explicit gateway name.
     gateway = func.lower(func.trim(func.coalesce(Payment.gateway, "")))
@@ -225,7 +295,7 @@ async def _leads(session) -> dict:
         select(func.count(func.distinct(Payment.lead_id)))
         .select_from(Payment)
         .join(AcquisitionLead, Payment.lead_id == AcquisitionLead.id)
-        .where(Payment.status == "paid")
+        .where(customer_sar(), Payment.status == "paid")
     )
     from src.models.engagement import CustomerEngagement
 
