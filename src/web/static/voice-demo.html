@@ -100,11 +100,11 @@ KAFD_4_jpg.jpg | File:KAFD 4.jpg | Kolaiel | CC0 | https://commons.wikimedia.org
 <p class="cap">تصور تجريبي — الصوت مولّد بصوت صاحب النرجس (HeyGen)</p>
 <audio id="au" preload="auto" playsinline></audio>
 <script>
-const A={"greeting": "/static/voice-demo/greeting.mp3", "about": "/static/voice-demo/about.mp3", "start": "/static/voice-demo/start.mp3", "prices": "/static/voice-demo/prices.mp3", "pay": "/static/voice-demo/pay.mp3", "contact": "/static/voice-demo/contact.mp3", "channels": "/static/voice-demo/contact.mp3", "delivery": "/static/voice-demo/delivery.mp3", "fallback": "/static/voice-demo/fallback.mp3"};
+const A={"greeting": "/static/voice-demo/greeting.mp3", "about": "/static/voice-demo/about.mp3", "start": "/static/voice-demo/start.mp3", "pay": "/static/voice-demo/pay.mp3", "contact": "/static/voice-demo/contact.mp3", "channels": "/static/voice-demo/contact.mp3", "delivery": "/static/voice-demo/delivery.mp3", "fallback": "/static/voice-demo/fallback.mp3"};
 const Q=[
  {id:'about',chip:'وش هي النرجس؟',t:'النرجس شركة سعودية في الرياض تقدم خدمات الذكاء الاصطناعي: بوتات، أتمتة، وكلاء ذكيين، تصميم، ومحتوى.',k:['النرجس','نرجس','شركه','مين انتم','من انتم','وش انتم','تعريف','عنكم']},
  {id:'start',chip:'كيف أبدأ؟',t:'سهلة، اكتب للمساعد الذكي في الموقع وش تحتاج، ونرسل لك الشغل على إيميلك.',k:['ابدا','بدايه','اطلب','طلب خدمه','خدمات','خدمه','وش تقدمون','تسوون','كيف اشتغل']},
- {id:'prices',chip:'كم الأسعار؟',t:'عندنا ثلاث باقات: 790 ريال، و1,490 ريال، و2,990 ريال.',k:['سعر','اسعار','كم','باقه','باقات','تكلفه','ريال','خطه','خطط']},
+ {id:'prices',chip:'كم الأسعار؟',t:'تلقى الأسعار الحالية وتفاصيل كل باقة في صفحة الأسعار.',link:'/ar/pricing',linkText:'عرض الأسعار',k:['سعر','اسعار','كم','باقه','باقات','تكلفه','ريال','خطه','خطط']},
  {id:'pay',chip:'كيف أدفع؟',t:'الدفع بالبطاقة (مدى أو فيزا أو ماستركارد) من صفحة الدفع في الموقع. لا نطلب رقم البطاقة في المكالمة، ولا يوجد تحويل بنكي.',k:['دفع','ادفع','الدفع','فيزا','مدى','بطاقه','تحويل','سداد']},
  {id:'contact',chip:'كيف أتواصل معكم؟',t:'تقدر تتواصل معنا عن طريق المساعد الذكي في الموقع، أو على الإيميل: AlNarjisai@gmail.com',k:['تواصل','اتواصل','ايميل','بريد','رقم','جوال','واتس','اكلمكم','اتصل']},
  {id:'channels',chip:'وش القنوات المتاحة؟',t:'المتاح الآن: واتساب، بوت المحادثة في الموقع، والدفع بالبطاقة عبر ميسر.',k:['واتس','واتساب','موقع','بوت','دفع','بطاقه','مدى','فيزا','ميسر']},
@@ -118,8 +118,31 @@ const $=i=>document.getElementById(i),p=$('p'),s=$('s'),log=$('log'),au=$('au'),
 const wv=$('wave');for(let k=0;k<44;k++){const i=document.createElement('i');i.style.setProperty('--h',(8+Math.abs(Math.sin(k*.7))*36*(1-Math.abs(k-15)/30))+'px');i.style.animationDelay=(k%7)*.1+'s';wv.append(i)}
 const ST={idle:'جاهز',listening:'يسمعك…',speaking:'يتحدث',ready:'اسأل سؤالك',muted:'المايك مكتوم',ended:'انتهت المكالمة'};
 function set(n){p.classList.remove('idle','listening','speaking','ready','ended');p.classList.add(n);s.textContent=(n=='ready'&&mute.getAttribute('aria-pressed')=='true')?ST.muted:ST[n]}
-function add(t,cls){const r=document.createElement('div');r.className='row'+(cls?' '+cls:'');r.innerHTML='<div class="av" aria-hidden="true">'+(cls=='u'?'👤':'')+'</div><div class="m"></div>';r.lastChild.textContent=t;log.append(r);log.scrollTop=1e5}
-function say(q){add(q.t);au.pause();au.src=A[q.id];au.currentTime=0;const pr=au.play();if(pr&&pr.catch)pr.catch(e=>{console.warn('play blocked',e);set('ready')})}
+function add(t,cls,answer){
+ const row=document.createElement('div');
+ row.className='row'+(cls?' '+cls:'');
+ row.innerHTML='<div class="av" aria-hidden="true">'+(cls=='u'?'👤':'')+'</div><div class="m"></div>';
+ const message=row.lastChild;
+ message.textContent=t;
+ if(answer?.link){
+  const link=document.createElement('a');
+  link.href=answer.link;
+  link.textContent=answer.linkText;
+  message.append(' ',link);
+ }
+ log.append(row);
+ log.scrollTop=1e5;
+}
+function say(q){
+ add(q.t,'',q);
+ au.pause();
+ const source=A[q.id];
+ if(!source){set('ready');return}
+ au.src=source;
+ au.currentTime=0;
+ const playback=au.play();
+ if(playback&&playback.catch)playback.catch(e=>{console.warn('play blocked',e);set('ready')});
+}
 au.addEventListener('play',()=>{set('speaking');vid.classList.add('talk')});
 ['pause','ended','error'].forEach(e=>au.addEventListener(e,()=>{vid.classList.remove('talk');if(!p.classList.contains('ended')&&!p.classList.contains('idle'))set('ready')}));
 const chips=$('chips');Q.forEach(q=>{const b=document.createElement('button');b.className='chip';b.textContent=q.chip;b.dataset.id=q.id;b.onclick=()=>{stopRec();add(q.chip,'u');say(q)};chips.append(b)});
