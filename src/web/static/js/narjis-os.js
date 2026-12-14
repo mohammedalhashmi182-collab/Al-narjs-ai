@@ -336,7 +336,7 @@
         unavailable: tx("نتيجة الإرسال غير متاحة", "Sending status unavailable")
       };
       $("nosSendStatus").textContent += tx(" في آخر دورة، عدد السجلات المفحوصة ", " Last run · Records checked ") + crm.checked
-        + tx("، وعناوين البريد المكتشفة ", " · Addresses found ") + crm.found + tx("، والرسائل المرسلة ", " · Emails sent ")
+        + tx("، وعناوين البريد المكتشفة ", " · Addresses found ") + crm.found + tx("، والرسائل التي قبلها المزوّد ", " · Emails accepted by provider ")
         + crm.sent + "."
         + (crm.failed ? tx(" محاولات الإرسال الفاشلة · ", " Failed attempts · ") + crm.failed + "." : "")
         + (holds[crm.hold] ? " " + holds[crm.hold] + "." : "");
