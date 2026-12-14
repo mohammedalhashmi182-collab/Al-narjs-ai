@@ -38,7 +38,7 @@ NOMINATIM = "https://nominatim.openstreetmap.org/search"
 OSM_UA = "AlNarjisBot/1.0 (+https://alnarjisai.com; AlNarjisai@gmail.com)"
 OSM_GAP_S = 1.1
 RECHECK_DAYS = 30
-ELIGIBLE_STATUSES = ("NEW", "READY", "FOLLOW_UP", "REPLIED", "INTERESTED")
+ELIGIBLE_STATUSES = ("NEW", "READY")
 SUBJECT = "تعريف بفريق النرجس للذكاء الاصطناعي"
 OPT_OUT_AR = "إذا ما يناسبكم الموضوع، يكفي أن تردوا بكلمة «إيقاف» ولن نراسلكم مرة أخرى."
 # Never treated as the lead's own website (social profiles, directories, marketplaces, search engines).
@@ -65,6 +65,44 @@ def _tokens(text: str) -> set[str]:
     from src.services.lead_normalize import company_name_key
 
     return {t for t in _TOKEN.findall(company_name_key(text or "")) if len(t) > 1}
+
+
+def _new_prospects():
+    """Only first contacts. A callback may have matched an existing imported lead by phone."""
+    from sqlalchemy import select
+
+    from src.models.automation import ReplyDraft
+    from src.models.crm import AcquisitionLead as Lead
+    from src.models.funnel import FunnelCallback, LeadConsent
+
+    return select(Lead).where(
+        Lead.opt_out.is_(False), Lead.historical_customer.is_(False), Lead.invoice_count == 0,
+        Lead.lead_status.in_(ELIGIBLE_STATUSES), Lead.outreach_status.in_(("NOT_STARTED", "READY")),
+        Lead.last_contacted_at.is_(None), Lead.last_reply_at.is_(None), Lead.followup_count == 0,
+        Lead.next_followup_at.is_(None),
+        ~select(FunnelCallback.id).where(FunnelCallback.lead_id == Lead.id).exists(),
+        ~select(LeadConsent.id).where(LeadConsent.lead_id == Lead.id,
+                                     LeadConsent.status == "opt_out").exists(),
+        ~select(ReplyDraft.id).where(ReplyDraft.lead_id == Lead.id, ReplyDraft.project_id.is_(None),
+                                    ReplyDraft.status.in_(("pending", "approved", "sent", "rejected"))).exists(),
+    ).order_by(Lead.priority_score.desc().nullslast(), Lead.id)
+
+
+def _business_lookup_name(lead: Any) -> str:
+    """Do not submit personal names, phone numbers or callback data to public directories."""
+    from src.services.lead_segmentation import SEGMENT_KEYWORDS
+    from src.services.outreach_quality import LEGAL_WORDS, clean_company_name
+
+    raw = (lead.company_name or "").strip()
+    person = (getattr(lead, "contact_name", None) or "").strip()
+    if not raw or re.search(r"@|\d{5}", raw) or (person and person.casefold() in raw.casefold()):
+        return ""
+    words = set(raw.casefold().split())
+    if not words.intersection(LEGAL_WORDS | {"llc", "ltd", "company", "inc"}) and not any(
+        words.intersection(keywords) for keywords in SEGMENT_KEYWORDS.values()
+    ):
+        return ""
+    return clean_company_name(raw)["name"]
 
 
 def names_match(lead_name: str, candidates: list[str]) -> bool:
@@ -153,8 +191,7 @@ async def _search_site(name: str, city: str) -> str:
         site = clean_site(item.get("url") or "")
         if not site:
             continue
-        host = (urlsplit(site).hostname or "").removeprefix("www.")
-        if names_match(name, [item.get("title") or ""]) or any(t in host for t in _tokens(name) if t.isascii() and len(t) >= 4):
+        if names_match(name, [item.get("title") or ""]):
             return f"{urlsplit(site).scheme}://{urlsplit(site).hostname}"
     return ""
 
@@ -172,10 +209,11 @@ async def enrich_lead(lead: Any, *, osm_client: httpx.AsyncClient, discover=None
     returns {"email": bool, "form": bool, "source": str}."""
     from src.services.lead_normalize import is_valid_email, normalize_email
     from src.services.narjis_os import contacts
-    from src.services.outreach_quality import clean_company_name
 
     discover = discover or contacts.discover
-    name = clean_company_name(lead.company_name or "")["name"] or (lead.company_name or "")
+    name = _business_lookup_name(lead)
+    if not name:
+        return {"email": False, "form": False, "source": ""}
     info: dict[str, Any] = {"checked_at": datetime.now(UTC).isoformat(), "email_source": "", "site": "", "has_form": False}
     email, site, form = "", "", None
 
@@ -197,7 +235,9 @@ async def enrich_lead(lead: Any, *, osm_client: httpx.AsyncClient, discover=None
         except Exception:  # noqa: BLE001
             found = {}
         e = normalize_email(found.get("email") or "")
-        if e and is_valid_email(e):
+        host = (urlsplit(site).hostname or "").removeprefix("www.")
+        domain = (e or "").partition("@")[2]
+        if e and is_valid_email(e) and (domain == host or domain.endswith("." + host) or host.endswith("." + domain)):
             email = e
             info["email_source"] = info["email_source"] or "site"
         if found.get("form"):
@@ -230,7 +270,7 @@ def _recently_checked(lead: Any) -> bool:
 async def enrich_batch(session_factory: Any, *, limit: Optional[int] = None, budget_s: float = 40.0,
                        osm_client: Optional[httpx.AsyncClient] = None, discover=None, pace: bool = True) -> dict:
     """Enrich up to ``limit`` leads that have no email. Counts only."""
-    from sqlalchemy import or_, select
+    from sqlalchemy import or_
 
     from src.models.crm import AcquisitionLead, LeadEvent
 
@@ -243,14 +283,22 @@ async def enrich_batch(session_factory: Any, *, limit: Optional[int] = None, bud
     osm_client = osm_client or httpx.AsyncClient()
     try:
         async with session_factory() as s:
-            rows = (await s.execute(
-                select(AcquisitionLead)
-                .where(AcquisitionLead.opt_out.is_(False), AcquisitionLead.lead_status.in_(ELIGIBLE_STATUSES),
-                       or_(AcquisitionLead.email.is_(None), AcquisitionLead.email == ""))
-                .order_by(AcquisitionLead.priority_score.desc().nullslast()).limit(800))).scalars().all()
-            todo = [r for r in rows if not _recently_checked(r)]
-            out["enrich_pending"] = max(0, len(todo) - limit)
-            for lead in todo[:limit]:
+            # Apply the batch limit *after* skipping recent checks, otherwise the
+            # first 800 checked businesses can starve every business behind them.
+            query = _new_prospects().where(or_(AcquisitionLead.email.is_(None), AcquisitionLead.email == ""))
+            rows = await s.stream_scalars(query.execution_options(yield_per=100))
+            todo = []
+            try:
+                async for lead in rows:
+                    if _recently_checked(lead) or not _business_lookup_name(lead):
+                        continue
+                    if len(todo) < limit:
+                        todo.append(lead)
+                    else:
+                        out["enrich_pending"] += 1
+            finally:
+                await rows.close()
+            for lead in todo:
                 if time.monotonic() - started > budget_s:
                     break
                 try:
@@ -283,7 +331,7 @@ def compose_email(message: str) -> str:
     out = f"{body}\n\n{OPT_OUT_AR}"
     if sig:
         out += f"\n\n{sig}"
-    return out + "\nalnarjisai.com"
+    return out + "\n— alnarjisai.com"
 
 
 def _recent(iso: Any, hours: int) -> bool:
@@ -310,7 +358,8 @@ async def sent_today(session: Any, now: Optional[datetime] = None) -> int:
     today = now.astimezone(_RIYADH).date()
     rows = (await session.execute(
         select(ReplyDraft).where(ReplyDraft.kind == "outreach", ReplyDraft.status == "sent",
-                                 ReplyDraft.decided_at >= now - timedelta(hours=40)))).scalars().all()
+                                 ReplyDraft.channel == "email", ReplyDraft.project_id.is_(None),
+                                 ReplyDraft.decided_at.between(now - timedelta(hours=40), now)))).scalars().all()
     return sum(1 for d in rows if (d.meta or {}).get("auto") and _aware(d.decided_at)
                and _aware(d.decided_at).astimezone(_RIYADH).date() == today)
 
@@ -318,16 +367,16 @@ async def sent_today(session: Any, now: Optional[datetime] = None) -> int:
 async def send_ready(session_factory: Any, provider: Any = None, *, now: Optional[datetime] = None,
                      limit: Optional[int] = None) -> dict:
     """First outreach email for leads that have a public email: draft -> gate -> send, under the cap."""
-    from sqlalchemy import select
+    from sqlalchemy import func, select
 
-    from src.models.automation import ReplyDraft
+    from src.models.automation import ChannelSetting, ReplyDraft
     from src.models.crm import AcquisitionLead, LeadEvent
     from src.services import email_service, smart_reply, suppression
     from src.services import outreach_quality as oq
     from src.services.lead_normalize import is_valid_email, normalize_email
     from src.services.lead_outreach import determine_variant, generate_message
+    from src.services.narjis_os import funnel, outreach
     from src.services.narjis_os import leads as cards
-    from src.services.narjis_os import outreach
 
     out: dict[str, Any] = {"crm_sent": 0, "crm_held": 0, "crm_failed": 0, "crm_ready": 0, "crm_hold_reason": "",
                            "crm_issue_codes": {}}
@@ -344,36 +393,37 @@ async def send_ready(session_factory: Any, provider: Any = None, *, now: Optiona
         out["crm_hold_reason"] = "provider_rate_limited"
         return out
     async with session_factory() as s:
+        mode = await s.get(ChannelSetting, "email")
+        if mode is not None and mode.mode != "auto":
+            out["crm_hold_reason"] = "email_not_auto"
+            return out
         room = outreach.daily_cap(now) - await cards.sent_today(s, now)  # includes this module's sends
         if room <= 0:
             out["crm_hold_reason"] = "cap"
             return out
-        rows = (await s.execute(
-            select(AcquisitionLead)
-            .where(AcquisitionLead.opt_out.is_(False), AcquisitionLead.lead_status.in_(ELIGIBLE_STATUSES),
-                   AcquisitionLead.email.is_not(None), AcquisitionLead.email != "")
-            .order_by(AcquisitionLead.priority_score.desc().nullslast()).limit(300))).scalars().all()
-        drafts = (await s.execute(
-            select(ReplyDraft.lead_id, ReplyDraft.recipient, ReplyDraft.status)
-            .where(ReplyDraft.kind == "outreach", ReplyDraft.channel == "email"))).all()
-        busy = {d[0] for d in drafts if d[2] in ("pending", "sent", "approved")}
-        used = {(d[1] or "").lower() for d in drafts if d[2] == "sent"}
+        candidates = _new_prospects().where(AcquisitionLead.email.is_not(None), AcquisitionLead.email != "")
+        rows = (await s.scalars(candidates.limit(300))).all()
+        used = set(await s.scalars(
+            select(func.lower(func.trim(ReplyDraft.recipient))).where(
+                ReplyDraft.channel == "email", ReplyDraft.project_id.is_(None),
+                ReplyDraft.status.in_(("pending", "sent", "approved", "rejected")))))
         todo = []
         for lead in rows:
             email = normalize_email(lead.email)
-            if lead.id in busy or not email or not is_valid_email(email) or email in used:
+            if not email or len(email) > 64 or not is_valid_email(email) or email in used:
                 continue
-            if (lead.outreach_status or "") in ("CONTACTED", "WON", "DO_NOT_CONTACT"):
+            if await funnel.get(s, email) is not None or await cards.email_already_used(s, email):
                 continue
             held = (lead.raw_data or {}).get("autosend") or {}
-            if held.get("hold") == "failed":
+            if held.get("sent_at") or held.get("hold") == "failed":
                 continue
             if held.get("hold") == "quality" and held.get("gate") == oq.GATE_VERSION and _recent(held.get("at"), 6):
                 continue  # held for quality: look again after 6 hours, or at once when the gate changes
             todo.append((lead, email))
+            used.add(email)
         out["crm_ready"] = len(todo)
         for lead, email in todo:
-            if per_cycle > 0 and out["crm_sent"] >= per_cycle:
+            if out["crm_sent"] >= room or (per_cycle > 0 and out["crm_sent"] >= per_cycle):
                 break
             if email_service.rate_limited():
                 out["crm_hold_reason"] = "provider_rate_limited"
@@ -425,11 +475,24 @@ async def send_ready(session_factory: Any, provider: Any = None, *, now: Optiona
             body = compose_email(lead_demo.with_demo_line(verdict.text, demo_url))
             if not lead_demo.demo_slug_in(body):
                 continue
-            draft = ReplyDraft(channel="email", recipient=email[:64], lead_id=lead.id, kind="outreach",
+            # Consent and contact details can change during the demo build.
+            current = await s.scalar(candidates.where(AcquisitionLead.id == lead.id)
+                                     .with_only_columns(AcquisitionLead.email))
+            if normalize_email(current) != email or await suppression.is_suppressed(s, email):
+                continue
+            draft = ReplyDraft(channel="email", recipient=email, lead_id=lead.id, kind="outreach",
                                draft_text=body[:4000], plan_key=lead.suggested_package, status="pending",
                                meta={"source": oq.CRM_SOURCE, "variant": variant, "gate": oq.GATE_VERSION, "gate_ok": True,
                                      "proofread": verdict.proofread, "subject": SUBJECT, "auto": True})
-            await smart_reply.queue_or_send(s, draft)
+            # Email is controlled by NARJIS_AUTOSEND. The generic auto-reply
+            # default must not deliver here and then deliver the same draft again.
+            try:
+                await smart_reply._outreach_gate_or_raise(s, draft)
+            except ValueError:
+                out["crm_held"] += 1
+                out["crm_issue_codes"]["final_quality"] = out["crm_issue_codes"].get("final_quality", 0) + 1
+                continue
+            await smart_reply.queue_or_send(s, draft, force_pending=True)
             await smart_reply._send_draft(s, draft)
             if draft.status == "sent":
                 lead.outreach_status = "CONTACTED"

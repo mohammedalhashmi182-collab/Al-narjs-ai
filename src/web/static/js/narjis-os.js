@@ -323,14 +323,29 @@
       (last ? fmtTime(last.at) + tx(" — فرص جديدة ", " — new opportunities ") + (last.new || 0) + tx("، مهام ", ", tasks ") + (last.runs || 0) + tx("، أُرسل ", ", sent ") + (last.sent || 0) : tx("ما اشتغلت للحين", "No runs yet")) +
       tx(". الدورة الجاية: ", ". Next run · ") + fmtTime(t.next_run) + tx(". دورات اليوم: ", ". Runs today · ") + (t.cycles_today || 0) + ".";
     $("nosSendStatus").textContent = o.will_send
-      ? tx("الإرسال: شغّال بالبريد ونماذج التواصل العامة وعروض Freelancer، رسالة واحدة لكل جهة ومعها بوت تجريبي خاص فيها، وبدون حد يومي. واتساب لمن لم يطلبه ما يُستخدم أبداً.", "Email, public contact forms and Freelancer bids are active. The team sends each contact one message with a personal bot demo, with no daily limit. WhatsApp is used only on request.")
-      : tx("الإرسال: ", "Sending · ") + (o.enabled === false ? tx("موقوف بإعداد NARJIS_AUTOSEND", "Disabled by NARJIS_AUTOSEND") : tx("ما فيه قناة بريد مفعّلة", "No email channel is enabled")) +
-        tx(" — الرسائل تنتظر في «جاهز للإرسال».", " — messages are waiting under Ready to send.");
+      ? tx("البريد جاهز للتواصل الأول مع الجهات المؤهلة. واتساب لمن يطلبه فقط.", "Email is configured for eligible first contacts. WhatsApp is used only on request.")
+      : (o.enabled === false ? tx("الإرسال التلقائي للبريد موقوف.", "Automatic email is off.") : tx("قناة البريد غير مهيأة.", "Email is not configured."));
+    if (last && last.crm) {
+      var crm = last.crm;
+      var holds = {
+        autosend_off: tx("الإرسال التلقائي موقوف", "Automatic sending is off"),
+        email_unconfigured: tx("قناة البريد غير مهيأة", "Email is not configured"),
+        email_not_auto: tx("قناة البريد تتطلب المراجعة", "Email requires review"),
+        provider_rate_limited: tx("بلغ البريد حدّ المزوّد", "Provider rate limit reached"),
+        cap: tx("اكتمل حدّ الإرسال", "Send limit reached"),
+        unavailable: tx("نتيجة الإرسال غير متاحة", "Sending status unavailable")
+      };
+      $("nosSendStatus").textContent += tx(" في آخر دورة، عدد السجلات المفحوصة ", " Last run · Records checked ") + crm.checked
+        + tx("، وعناوين البريد المكتشفة ", " · Addresses found ") + crm.found + tx("، والرسائل المرسلة ", " · Emails sent ")
+        + crm.sent + "."
+        + (crm.failed ? tx(" محاولات الإرسال الفاشلة · ", " Failed attempts · ") + crm.failed + "." : "")
+        + (holds[crm.hold] ? " " + holds[crm.hold] + "." : "");
+    }
     var box = $("nosCounts"); box.textContent = "";
     var tl = o.tools || {};
     $("nosSendStatus").textContent += tx(" الأدوات: البريد ", " Tools · Email ") + (tl.email ? tx("متصل", "connected") : tx("غير متصل (ينقصه SMTP على Render)", "disconnected (SMTP missing on Render)")) + tx(" · تنبيهات قوقل ", " · Google Alerts ") + (tl.rss_feeds || 0)
       + tx(" · نشر عضوي: ", " · Organic posts · ") + ((tl.social_channels || []).join(tx("، ", ", ")) || tx("لا قناة متصلة", "No channel connected")) + ".";
-    [["leads", tx("طلبات جديدة", "New requests")], ["demos", tx("بوتات", "Bots")], ["proposals", tx("عروض", "Proposals")], ["sent", tx("أُرسل", "Sent")], ["bids_placed", tx("عروض Freelancer", "Freelancer bids")], ["bids_waiting", tx("بالطابور", "Queued")], ["ready_to_send", tx("جاهز للإرسال", "Ready to send")]].forEach(function (k) {
+    [["leads", tx("طلبات جديدة", "New requests")], ["demos", tx("بوتات", "Bots")], ["proposals", tx("عروض", "Proposals")], ["sent", tx("تواصل مباشر مع الفرص", "Opportunity messages")], ["crm_sent", tx("بريد العملاء الجدد", "First-contact emails")], ["bids_placed", tx("عروض Freelancer", "Freelancer bids")], ["bids_waiting", tx("بالطابور", "Queued")], ["ready_to_send", tx("جاهز للإرسال", "Ready to send")]].forEach(function (k) {
       var d = el("div", "nos-count"); d.appendChild(el("b", "", String(c[k[0]] || 0))); d.appendChild(el("span", "", k[1])); box.appendChild(d);
     });
     var ready = t.ready_to_send || [];
@@ -364,7 +379,9 @@
     renderHuntToday(t.hunt_today);
     renderFreelancer(t.freelancer || {});
     var sb = $("nosSent"); sb.textContent = "";
-    if (!(t.sent || []).length) sb.appendChild(el("p", "nos-mut", tx("ما أُرسل شي اليوم.", "Nothing sent today.")));
+    if (c.crm_sent) sb.appendChild(el("p", "nos-mut", tx("رسائل العملاء الجدد التي قبلها مزوّد البريد · ", "First-contact emails accepted by the provider · ") + c.crm_sent));
+    if (c.bids_placed) sb.appendChild(el("p", "nos-mut", tx("عروض Freelancer المقدّمة اليوم · ", "Freelancer bids submitted today · ") + c.bids_placed));
+    if (!(t.sent || []).length && !c.crm_sent && !c.bids_placed) sb.appendChild(el("p", "nos-mut", tx("ما أُرسل شي اليوم.", "Nothing sent today.")));
     (t.sent || []).forEach(function (r) {
       var it = el("div", "nos-item"); it.appendChild(link(r.url || "#", r.title));
       it.appendChild(el("small", "nos-mut", tx(" · إلى ", " · To ") + r.to + " · " + fmtTime(r.sent_at))); sb.appendChild(it);

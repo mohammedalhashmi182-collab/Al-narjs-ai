@@ -743,3 +743,28 @@ async def test_rolling_goal_counts_real_documents_and_credits_only(maker, monkey
         measured = await revenue_radar.revenue_progress(s, now)
         assert measured["net_halalas"] == 80010 and measured["document_count"] == 2
         assert measured["remaining_halalas"] == 5_000_000 - 80010
+
+
+async def test_last_cycle_keeps_only_safe_crm_status_and_separates_first_contacts(maker):
+    from src.models.automation import ReplyDraft
+
+    now = datetime(2026, 12, 14, 4, 12, tzinfo=UTC)
+    async with maker() as session:
+        report = {f"field{i}": i for i in range(25)}
+        report.update(enrich_checked=10, enrich_email=2, crm_ready=2, crm_sent=1, crm_failed=0,
+                      crm_hold_reason="provider_rate_limited", recipient="private@example.test")
+        await autopilot._record_cycle(session, report)
+        for status, channel, delta in (("sent", "email", 0), ("failed", "email", 0),
+                                       ("sent", "whatsapp", 0), ("sent", "email", 1)):
+            session.add(ReplyDraft(channel=channel, kind="outreach", draft_text="example", status=status,
+                                   recipient="private@example.test", meta={"auto": True},
+                                   decided_at=now + timedelta(hours=delta)))
+        await session.commit()
+        summary = await autopilot.today(session, now)
+    assert summary["last_cycle"]["crm"] == {"checked": 10, "found": 2, "ready": 2, "sent": 1,
+                                             "failed": 0, "hold": "provider_rate_limited"}
+    assert summary["counts"]["crm_sent"] == 1 and summary["counts"]["sent"] == 0
+    assert "crm_hold=provider_rate_limited" in autopilot.cycle_summary(report)
+    report["crm_hold_reason"] = "private@example.test"
+    assert "private" not in autopilot.cycle_summary(report)
+    assert "private" not in str(autopilot._crm_summary(report))

@@ -39,6 +39,19 @@ _SAFE_REASON = re.compile(r"[a-z0-9_:-]{1,40}")
 _SAFE_CLASS = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,40}")
 _SAFE_STATUS = re.compile(r"[a-z_]{2,16}")
 _SAFE_BID_ERROR = re.compile(r"[a-z0-9_]{1,24}")
+_CRM_HOLDS = ("autosend_off", "email_unconfigured", "email_not_auto", "provider_rate_limited", "cap")
+
+
+def _crm_summary(report: dict) -> dict:
+    """Keep a bounded, recipient-free summary even when the cycle has over 20 fields."""
+    reason = report.get("crm_hold_reason")
+    if report.get("crm_error") or "crm_ready" not in report:
+        reason = "unavailable"
+    elif reason not in _CRM_HOLDS:
+        reason = ""
+    return {"checked": _n(report.get("enrich_checked")), "found": _n(report.get("enrich_email")),
+            "ready": _n(report.get("crm_ready")), "sent": _n(report.get("crm_sent")),
+            "failed": _n(report.get("crm_failed")), "hold": reason}
 
 
 def _n(value: Any) -> int:
@@ -99,6 +112,8 @@ def cycle_summary(report: dict) -> str:
         f"crm_sent={_n(report.get('crm_sent'))}",
         f"crm_held={_n(report.get('crm_held'))}",
         f"crm_ready={_n(report.get('crm_ready'))}",
+        f"crm_hold={_crm_summary(report)['hold'] or '-'}",
+        f"crm_failed={_n(report.get('crm_failed'))}",
         f"crm_issues={','.join(crm_bits) if crm_bits else '-'}",
     ]
     return " ".join(fields)
@@ -162,7 +177,9 @@ async def last_cycle(session) -> Optional[dict]:
 async def _record_cycle(session, report: dict) -> None:
     from src.models import Decision
 
-    session.add(Decision(id=uuid4(), decision="cycle", evidence=audit.scrub(report), actor=CYCLE_ACTOR, status="done"))
+    evidence = audit.scrub(report)
+    evidence["crm"] = _crm_summary(report)
+    session.add(Decision(id=uuid4(), decision="cycle", evidence=evidence, actor=CYCLE_ACTOR, status="done"))
     await session.flush()
 
 
@@ -498,6 +515,7 @@ async def today(session, now: Optional[datetime] = None) -> dict:
     """What the team did on its own today (Riyadh day). Numbers come only from stored rows."""
     from src.models import Decision
     from src.models.orchestration import MarketOpportunity
+    from src.services import crm_autopilot
     from src.services.narjis_os import bot_factory
     from src.services.revenue_radar import revenue_progress
 
@@ -576,7 +594,8 @@ async def today(session, now: Optional[datetime] = None) -> dict:
                        "token": bool(freelancer_bid.token()), "max_per_day": freelancer_bid.max_per_day(),
                        "placed_today": len([b for b in bids if leads.is_today(b.get("sent_at"), now)])},
         "counts": {"leads": len(new_leads), "demos": len(demos), "proposals": len([r for r in runs if r.get("proposal_path")]),
-                   "sent": len(sent), "ready_to_send": len(ready), "daily_cap": outreach.daily_cap(),
+                   "sent": len(sent), "crm_sent": await crm_autopilot.sent_today(session, now),
+                   "ready_to_send": len(ready), "daily_cap": outreach.daily_cap(),
                    "bids_placed": len([b for b in bids if leads.is_today(b.get("sent_at"), now)]),
                    "bids_waiting": len(queue), "sent_total": await leads.sent_today(session, now)},
         "hunt_today": hunt_today,
