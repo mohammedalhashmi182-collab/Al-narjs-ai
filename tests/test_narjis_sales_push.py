@@ -103,6 +103,13 @@ def test_objection_replies_have_no_extra_discount():
     for o in sequence.OBJECTIONS.values():
         assert ("karma" + "ai") not in o["reply_ar"] and "%" not in o["reply_ar"]
         assert not critic.review("outreach", o["reply_ar"])
+    growth = catalog.PACKAGES["numuw"]
+    conversations = growth["limits"]["conversations"]
+    per_conversation = round(growth["amount"] / conversations)
+    reply = sequence.OBJECTIONS["expensive"]["reply_ar"]
+    assert f"{conversations:,} محادثة" in reply
+    assert f"{catalog.tier_price_sar('numuw'):,} ر.س شهرياً" in reply
+    assert f"{per_conversation} هللة للمحادثة" in reply
 
 
 def test_unsubscribe_token_roundtrip_and_malformed():
