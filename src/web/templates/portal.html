@@ -24,27 +24,26 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/narjis-luxury.css">
-    <link rel="stylesheet" href="/static/css/narjis-refresh.css">
-    <link rel="stylesheet" href="/static/css/portal.css">
+    <link rel="stylesheet" href="/static/css/portal.css?v=20261214e">
     {% include "partials/_analytics.html" %}
 </head>
 <body data-lang="{{ _lang }}" class="luxury bg-sand portal-page min-h-screen">
     <!-- Top nav -->
     <nav class="n-nav portal-nav">
         <div class="portal-shell portal-nav-inner">
-            <a href="/home" class="portal-brand">
-                <img src="/static/logo.svg?v=20261204" alt="Al Narjis AI" class="portal-brand-logo">
+            <a href="/{{ _lang }}/home" class="portal-brand">
+                <img src="/static/logo.svg?v=20261204" alt="" class="portal-brand-logo">
                 <div>
-                    <div class="n-title portal-brand-name">النرجس <span class="gold">للذكاء الاصطناعي</span></div>
+                    <div class="n-title portal-brand-name">{% if _lang == 'ar' %}النرجس <span class="gold">للذكاء الاصطناعي</span>{% else %}Al Narjis <span class="gold">AI</span>{% endif %}</div>
                     {{ badge("بوابة العميل" if _lang == "ar" else "Client Portal", class_name="portal-brand-caption") }}
                 </div>
             </a>
             <div class="portal-nav-actions">
-                <div class="lang-pill portal-language" id="langToggle">
-                    <button type="button" data-lang-btn="ar" class="arabic {{ 'active' if _lang == 'ar' else '' }}">عربي</button>
-                    <button type="button" data-lang-btn="en" class="english {{ 'active' if _lang == 'en' else '' }}">EN</button>
+                <div class="lang-pill portal-language" id="langToggle" role="group" aria-label="{{ 'اللغة' if _lang == 'ar' else 'Language' }}">
+                    <button type="button" data-lang-btn="ar" lang="ar" aria-label="العربية" aria-pressed="{{ 'true' if _lang == 'ar' else 'false' }}" class="arabic {{ 'active' if _lang == 'ar' else '' }}">عربي</button>
+                    <button type="button" data-lang-btn="en" lang="en" aria-label="English" aria-pressed="{{ 'true' if _lang == 'en' else 'false' }}" class="english {{ 'active' if _lang == 'en' else '' }}">EN</button>
                 </div>
-                {% call button(href='/home', variant='outline') %}
+                {% call button(href='/' ~ _lang ~ '/home', variant='outline') %}
                     {{ icon('home') }}
                     {% if _lang == 'ar' %}<span>الرئيسية</span>{% else %}<span data-inline>Home</span>{% endif %}
                 {% endcall %}
@@ -74,8 +73,8 @@
         <div class="portal-shell">
             <div class="portal-heading">
                 <div class="n-divider mb-4 portal-heading-icon" aria-hidden="true">✺</div>
-                <h1 class="n-title portal-title">{% if _lang == 'ar' %}<span>فعّل فريقك <span class="gold">الذكي</span></span>{% else %}<span data-inline>Wake Up Your <span class="gold">Smart</span> Team</span>{% endif %}</h1>
-                {% if not payments_open() %}{% if _lang == 'ar' %}<p class="n-sub portal-description mt-3">اختر باقتك وأرسل طلبك، ويتواصل معك فريقنا لإكمال اشتراكك وتفعيل فريقك.</p>{% else %}<p class="n-sub portal-description mt-3" data-inline>Choose your plan and send your request; our team will contact you to complete your subscription and activate your team.</p>{% endif %}{% else %}{% if _lang == 'ar' %}<p class="n-sub portal-description mt-3">اختر باقتك، وستستيقظ فرقة من الموظفين الخبراء (نائمون الآن) ليبدؤوا خدمتك بعد تفعيل باقتك.</p>{% else %}<p class="n-sub portal-description mt-3" data-inline>Choose your plan, and a crew of expert employees (currently asleep) will wake up to serve you once your plan is activated.</p>{% endif %}{% endif %}
+                <h1 class="n-title portal-title">{% if _lang == 'ar' %}<span>فعّل فريقك <span class="gold">الذكي</span></span>{% else %}<span data-inline>Activate your <span class="gold">AI team</span></span>{% endif %}</h1>
+                {% if not payments_open() %}{% if _lang == 'ar' %}<p class="n-sub portal-description mt-3">اختر باقتك وأرسل طلبك، ويتواصل معك فريقنا لإكمال اشتراكك وتفعيل فريقك.</p>{% else %}<p class="n-sub portal-description mt-3" data-inline>Choose a plan and submit your request. We’ll contact you to complete your subscription.</p>{% endif %}{% else %}{% if _lang == 'ar' %}<p class="n-sub portal-description mt-3">اختر الباقة المناسبة لنشاطك، ثم أدخل بياناتك لإكمال الاشتراك.</p>{% else %}<p class="n-sub portal-description mt-3" data-inline>Choose a plan for your business, then enter your details to continue.</p>{% endif %}{% endif %}
             </div>
 
             {% call alert(class_name='mb-4', attrs={'id': 'pkg-status'}) %}{% if _lang == 'ar' %}<span>جارٍ تحميل الباقات…</span>{% else %}<span data-inline>Loading plans…</span>{% endif %}{% endcall %}
@@ -84,24 +83,24 @@
             </div>
             <noscript><p>{% if _lang == 'ar' %}فعّل JavaScript لاختيار الباقة.{% else %}Enable JavaScript to choose a plan.{% endif %}</p></noscript>
 
-            <form id="regForm" class="n-form n-card ui-card portal-register max-w-2xl mx-auto gap-5 hidden">
+            <form id="regForm" aria-labelledby="pkgSummary" class="n-form n-card ui-card portal-register max-w-2xl mx-auto gap-5 hidden">
                 <div class="grid sm:grid-cols-2 gap-5 portal-form-grid">
                     <div>
                         {% if _lang == 'ar' %}<label for="cname">الاسم الكامل</label>{% else %}<label for="cname" data-inline>Full name</label>{% endif %}
-                        {{ input('cname', attrs={'required': True}) }}
+                        {{ input('cname', attrs={'required': True, 'autocomplete': 'name'}) }}
                     </div>
                     <div>
                         {% if _lang == 'ar' %}<label for="cphone">رقم الجوال</label>{% else %}<label for="cphone" data-inline>Phone number</label>{% endif %}
-                        {{ input('cphone', type='tel', attrs={'dir': 'ltr', 'required': True}) }}
+                        {{ input('cphone', type='tel', attrs={'dir': 'ltr', 'required': True, 'autocomplete': 'tel'}) }}
                     </div>
                 </div>
                 <div class="grid sm:grid-cols-2 gap-5 items-end portal-form-grid">
                     <div>
                         {% if _lang == 'ar' %}<label for="cemail">البريد الإلكتروني</label>{% else %}<label for="cemail" data-inline>Email</label>{% endif %}
-                        {{ input('cemail', type='email', attrs={'dir': 'ltr'}) }}
+                        {{ input('cemail', type='email', attrs={'dir': 'ltr', 'autocomplete': 'email'}) }}
                     </div>
                     <div>
-                        <div id="pkgSummary" class="portal-summary text-sm font-bold"></div>
+                        <div id="pkgSummary" class="portal-summary text-sm font-bold" role="status"></div>
                     </div>
                 </div>
                 <div class="flex justify-center pt-2">
@@ -207,7 +206,7 @@
                 <p id="coCardNote" hidden class="mt-4 text-sm portal-description" role="status"></p>
                 {{ alert(class_name='text-center mt-4', attrs={'id': 'coMsg', 'style': 'display:none;'}) }}
                 {% call button(variant='outline', class_name='mt-6', attrs={'id': 'coBack'}) %}
-                    {{ icon('back') }} {% if _lang == 'ar' %}<span>رجوع للفريق</span>{% else %}<span data-inline>Back to Team</span>{% endif %}
+                    {{ icon('back') }} {% if _lang == 'ar' %}<span id="coBackLabel">العودة إلى الباقات</span>{% else %}<span id="coBackLabel" data-inline>Back to plans</span>{% endif %}
                 {% endcall %}
             {% endcall %}
         </div>
@@ -271,7 +270,13 @@
             function goLang(lang) {
                 const p = location.pathname;
                 const base = (p.indexOf('/en/') === 0 || p.indexOf('/ar/') === 0) ? p.slice(3) : p;
-                location.href = '/' + lang + (base === '/' ? '/' : base) + location.search + location.hash;
+                const params = new URLSearchParams(location.search);
+                if (state.pkg && !$('step-register').classList.contains('hidden')) {
+                    params.set('pkg', state.pkg);
+                    params.delete('checkout');
+                }
+                const query = params.toString();
+                location.href = '/' + lang + base + (query ? '?' + query : '') + location.hash;
             }
             const lt = document.getElementById('langToggle');
             if (lt) lt.addEventListener('click', e => { const b = e.target.closest('[data-lang-btn]'); if (b) goLang(b.dataset.langBtn); });
@@ -292,7 +297,8 @@
             // ---- Load packages ----
             const packageController = new AbortController();
             const packageTimeout = setTimeout(() => packageController.abort(), 5000);
-            fetch('/api/portal/packages' + (/^ss_/.test(new URLSearchParams(window.location.search).get('pkg') || '') ? '?line=self' : ''), { signal: packageController.signal }).then(r => {
+            const packagesUrl = key => '/api/portal/packages' + (/^ss_/.test(key || '') ? '?line=self' : '');
+            fetch(packagesUrl(coQs.get('pkg')), { signal: packageController.signal }).then(r => {
                 if (!r.ok) throw new Error('packages');
                 return r.json();
             }).then(data => {
@@ -300,24 +306,28 @@
                 $('pkg-status').textContent = '';
                 $('pkg-grid').innerHTML = data.packages.map(p => `
                     {% call card(class_name='pkg cursor-pointer selectable', attrs={'data-pkg': '${p.key}'}) %}
-                        <div class="portal-plan-icon mb-2" data-icon="${p.icon}" style="color:var(--accent-foreground);"><i class="${p.icon}"></i></div>
+                        <div class="plan-header">
+                            <div class="portal-plan-icon" data-icon="${p.icon}" aria-hidden="true"><i class="fas ${p.icon}"></i></div>
+                        ${p.recommended ? '{% call badge(class_name="plan-recommended") %}{% if _lang == 'ar' %}<span>ننصح بها</span>{% else %}<span data-inline>Recommended</span>{% endif %}{% endcall %}' : ''}
+                        </div>
                         <h3 class="n-title text-lg">
                             {% if _lang == 'ar' %}<span>${p.name}</span>{% else %}<span data-inline>${p.name_en}</span>{% endif %}
                         </h3>
                         <div class="price mt-1">${planPrice(p)} <small>${priceUnit}</small></div>
-                        <div class="text-xs mt-2" style="color:var(--n-brown-2);">
+                        ${!(p.features||[]).length ? `<div class="text-xs mt-2">
                             {% if _lang == 'ar' %}<span>${p.tagline}</span>{% else %}<span data-inline>${p.tagline_en}</span>{% endif %}
-                        </div>
-                        ${p.limits ? `<div class="text-xs mt-2" style="color:var(--n-brown-2);">
-                            {% if _lang == 'ar' %}<span>${p.limits.conversations.toLocaleString('en')} محادثة • ميتا مشمولة حتى ${p.limits.meta_cap / 100} ر.س</span>{% else %}<span data-inline>${p.limits.conversations.toLocaleString('en')} conversations • Meta fees covered up to SAR ${p.limits.meta_cap / 100}</span>{% endif %}
                         </div>` : ''}
                         ${(p.features||[]).length ? `<div class="pkg-feat text-xs mt-3" style="text-align:start">
                             <div>{% if _lang == 'ar' %}<b>متاح الآن</b><ul>${p.features.map(f=>`<li>✓ ${f}</li>`).join('')}</ul>{% else %}<b>Available now</b><ul>${p.features_en.map(f=>`<li>✓ ${f}</li>`).join('')}</ul>{% endif %}</div>
                         </div>` : ''}
-                        ${(p.coming||[]).length ? `<div class="pkg-coming text-xs mt-2" style="text-align:start;opacity:.6">
+                        ${(p.coming||[]).length ? `<div class="pkg-coming text-xs mt-2">
                             <div>{% if _lang == 'ar' %}<b>قادم قريباً (غير مشمول حالياً)</b><ul>${p.coming.map(f=>`<li>◦ ${f}</li>`).join('')}</ul>{% else %}<b>Coming soon (not included yet)</b><ul>${p.coming_en.map(f=>`<li>◦ ${f}</li>`).join('')}</ul>{% endif %}</div>
                         </div>` : ''}
-                        ${p.recommended ? '{% call badge(class_name="mt-3") %}{% if _lang == 'ar' %}<span>ننصح بها</span>{% else %}<span data-inline>Recommended</span>{% endif %}{% endcall %}' : ''}
+                        <button type="button" class="plan-choice" aria-controls="regForm" aria-pressed="false"
+                                aria-label="{% if _lang == 'ar' %}اختيار باقة ${p.name}{% else %}Choose ${p.name_en}{% endif %}">
+                            <span class="choice-label">{% if _lang == 'ar' %}اختر الباقة{% else %}Choose plan{% endif %}</span>
+                            <span class="chosen-label">{% if _lang == 'ar' %}✓ تم اختيار الباقة{% else %}✓ Plan selected{% endif %}</span>
+                        </button>
                     {% endcall %}
                 `).join('') + (data.enterprise ? `
                     <a class="n-card text-center" href="/consult" style="display:block;">
@@ -326,14 +336,20 @@
                         <div class="text-xs mt-2" style="color:var(--n-brown-2);">{% if _lang == 'ar' %}<span>${data.enterprise.tagline}</span>{% else %}<span data-inline>${data.enterprise.tagline_en}</span>{% endif %}</div>
                     </a>` : '');
                 document.querySelectorAll('.pkg').forEach(c => {
-                    c.addEventListener('click', () => {
-                        document.querySelectorAll('.pkg').forEach(x => x.classList.remove('selected'));
-                        c.classList.add('selected');
+                    c.addEventListener('click', event => {
+                        document.querySelectorAll('.pkg').forEach(x => {
+                            x.classList.toggle('selected', x === c);
+                            x.querySelector('.plan-choice').setAttribute('aria-pressed', String(x === c));
+                        });
                         state.pkg = c.dataset.pkg;
                         const p = data.packages.find(x => x.key === state.pkg);
                         $('pkgSummary').textContent = txt('تم اختيار: ' + p.name, 'Selected: ' + p.name_en)
                             + ' — ' + planPrice(p) + ' ' + priceUnit;
                         $('regForm').classList.remove('hidden');
+                        if (event.target.closest('.plan-choice')) {
+                            $('cname').focus({preventScroll: true});
+                            $('regForm').scrollIntoView({block: 'start'});
+                        }
                     });
                 });
 
@@ -674,24 +690,27 @@
                     : txt('المبلغ الشهري النهائي: ', 'Final monthly amount: ');
                 $('coSummary').innerHTML =
                     '<div class="mb-1">' + txt('الباقة: ', 'Package: ') + '<b>' + (ar ? p.name : p.name_en) + '</b></div>' +
-                    (pct ? '<div class="mb-1">' + txt('كود الإطلاق ', 'Launch code ') + '<b style="color:#ff5a36;">%' + pct + '</b> ' + txt('خصم', 'off') + ' <span style="text-decoration:line-through;opacity:.6;">' + base.toLocaleString() + '</span> → <b>' + (base - disc).toLocaleString() + ' ' + cur + '</b></div>' : '<div>' + amountLabel + base.toLocaleString() + ' ' + cur + '</div>') +
-                    (setup ? '<div style="font-size:.85rem;opacity:.7;">' + txt('رسوم إعداد لمرة واحدة: ', 'One-time setup fee: ') + setup.toLocaleString() + ' ' + cur + '</div>' : '') +
-                    (coAddons ? '<div style="font-size:.85rem;opacity:.7;">' + txt('وكلاء إضافيون: ', 'Extra agents: ') + coAddons + ' × ' + addonPrice + ' ' + cur + '</div>' : '') +
+                    (pct ? '<div class="mb-1">' + txt('كود الإطلاق ', 'Launch code ') + '<b style="color:var(--accent-foreground);">%' + pct + '</b> ' + txt('خصم', 'off') + ' <span style="text-decoration:line-through;color:var(--muted-foreground);">' + base.toLocaleString() + '</span> → <b>' + (base - disc).toLocaleString() + ' ' + cur + '</b></div>' : '<div>' + amountLabel + base.toLocaleString() + ' ' + cur + '</div>') +
+                    (setup ? '<div style="font-size:.9rem;color:var(--muted-foreground);">' + txt('رسوم إعداد لمرة واحدة: ', 'One-time setup fee: ') + setup.toLocaleString() + ' ' + cur + '</div>' : '') +
+                    (coAddons ? '<div style="font-size:.9rem;color:var(--muted-foreground);">' + txt('وكلاء إضافيون: ', 'Extra agents: ') + coAddons + ' × ' + addonPrice + ' ' + cur + '</div>' : '') +
                     '' +
-                    (coBilling === 'annual' ? '<div style="font-size:.85rem;color:#ff5a36;">' + txt('اشتراك سنوي', 'Annual subscription') + '</div>' : '') +
+                    (coBilling === 'annual' ? '<div style="font-size:.85rem;color:var(--accent-foreground);">' + txt('اشتراك سنوي', 'Annual subscription') + '</div>' : '') +
                     (setup
                         // A one-time fee is not monthly: show what is due today, then the recurring amount.
-                        ? '<div class="mt-1 text-lg" style="color:#ff5a36;">' + txt('المستحق اليوم: ', 'Due today: ') + total.toLocaleString() + ' ' + cur + '</div>' +
-                          '<div style="font-size:.85rem;opacity:.8;">' + txt('ثم ', 'then ') + (base - disc).toLocaleString() + ' ' + cur + '/' + txt('شهر', 'mo') + '</div>'
-                        : '<div class="mt-1 text-lg" style="color:#ff5a36;">' + txt('الإجمالي: ', 'Total: ') + total.toLocaleString() + ' ' + cur + '/' + (coBilling === 'annual' ? txt('سنة', 'yr') : txt('شهر', 'mo')) + '</div>');
+                        ? '<div class="mt-1 text-lg" style="color:var(--accent-foreground);">' + txt('المستحق اليوم: ', 'Due today: ') + total.toLocaleString() + ' ' + cur + '</div>' +
+                          '<div style="font-size:.9rem;color:var(--muted-foreground);">' + txt('ثم ', 'then ') + (base - disc).toLocaleString() + ' ' + cur + '/' + txt('شهر', 'mo') + '</div>'
+                        : '<div class="mt-1 text-lg" style="color:var(--accent-foreground);">' + txt('الإجمالي: ', 'Total: ') + total.toLocaleString() + ' ' + cur + '/' + (coBilling === 'annual' ? txt('سنة', 'yr') : txt('شهر', 'mo')) + '</div>');
                 window.NARJIS_CO = { base: base, disc: disc, after: after, vat: vat, total: total };
             }
             function openCheckout() {
-                fetch('/api/portal/packages').then(r => r.json()).then(d => {
+                $('coBackLabel').textContent = state.projectId
+                    ? txt('العودة إلى الفريق', 'Back to team')
+                    : txt('العودة إلى الباقات', 'Back to plans');
+                fetch(packagesUrl(state.pkg)).then(r => r.json()).then(d => {
                     window.NARJIS_ADDON = d.addon || null;
                     window.NARJIS_USAGE = d.usage_addons || null;
                     coPkg = d.packages.find(x => x.key === state.pkg);
-                    if (!coPkg) return;
+                    if (!coPkg) throw new Error('Plan unavailable');
                     showCoSummary();
                     const ar = isAr();
                     const allowPaypal = {{ 'true' if paypal_customer_enabled else 'false' }};
@@ -752,7 +771,10 @@
                         $('step-checkout').classList.remove('hidden');
                         syncCheckoutIdentity();
                     });
-                }).catch(() => alert(txt('تعذر تحميل بيانات الدفع', 'Failed to load payment data')));
+                }).catch(() => {
+                    if (!state.projectId) $('step-register').classList.remove('hidden');
+                    alert(txt('تعذر تحميل بيانات الدفع', 'Failed to load payment data'));
+                });
             }
             $('subscribeBtn').addEventListener('click', openCheckout);
 
@@ -870,7 +892,7 @@
                     }
                     throw new Error(txt('تعذر إتمام الدفع', 'Payment failed'));
                 } catch (err) {
-                    msg.innerHTML = '<span style="color:#b91c1c;">' + txt('✕ خطأ: ', '✕ Error: ') + err.message + '</span>';
+                    msg.innerHTML = '<span style="color:var(--danger);">' + txt('✕ خطأ: ', '✕ Error: ') + err.message + '</span>';
                     release();
                 }
             }

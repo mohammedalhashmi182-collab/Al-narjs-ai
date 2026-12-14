@@ -196,6 +196,116 @@ def test_mobile_pages_and_language_switch(context, width, path):
     assert not errors
 
 
+def _portal_contrast_issues(page, stage):
+    """WCAG AA for actual text runs, compositing translucent CSS colours over their ancestors."""
+    return page.evaluate("""stage => {
+        const ctx = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+        function paint(color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(0, 0, 1, 1);
+        }
+        function luminance() {
+            const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data, value => {
+                const c = value / 255;
+                return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        }
+        const issues = [];
+        const selectors = ['.portal-nav a', '.portal-nav [data-lang-btn]', '.portal-footer'];
+        if (stage === 'checkout') {
+            selectors.push('#coSummary', '#coIdentity label', '#refundConsentRow', '#coBack', '#coMethods button');
+        } else {
+            selectors.push('#step-register .portal-heading h1', '#step-register .portal-description',
+                           '#pkg-grid .pkg h3', '#pkg-grid .pkg .price', '#pkg-grid .pkg .text-xs',
+                           '#pkg-grid .plan-choice', '#pkg-grid .plan-recommended');
+            if (stage === 'selected') selectors.push('#regForm label', '#pkgSummary', '#regForm button[type=submit]');
+        }
+        for (const selector of selectors) {
+            const roots = document.querySelectorAll(selector);
+            if (!roots.length) issues.push('Missing ' + selector);
+            for (const root of roots) {
+                if (!root.getClientRects().length || !root.innerText.trim()) issues.push('Hidden ' + selector);
+                const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+                while (walker.nextNode()) {
+                    const el = walker.currentNode.parentElement;
+                    const text = walker.currentNode.textContent.trim();
+                    if (!text || !el.getClientRects().length) continue;
+                    const styles = [];
+                    for (let n = el; n; n = n.parentElement) styles.push(getComputedStyle(n));
+                    const style = styles[0];
+                    ctx.globalAlpha = 1;
+                    paint('white');
+                    for (const s of styles.reverse()) {
+                        ctx.globalAlpha *= Number(s.opacity);
+                        paint(s.backgroundColor);
+                    }
+                    const bg = luminance();
+                    paint(style.webkitTextFillColor || style.color);
+                    const fg = luminance();
+                    const ratio = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+                    const size = parseFloat(style.fontSize);
+                    const minimum = size >= 24 || (size >= 18.667 && Number(style.fontWeight) >= 700) ? 3 : 4.5;
+                    if (ratio < minimum) issues.push([selector, text.slice(0, 32), ratio.toFixed(2), minimum]);
+                }
+            }
+        }
+        return issues;
+    }""", stage)
+
+
+@pytest.mark.parametrize('lang', ['ar', 'en'])
+def test_portal_plan_contrast_and_navigation(context, lang):
+    from playwright.sync_api import expect
+
+    page = context.new_page()
+    page.goto(f'http://testserver/{lang}/portal')
+    plans = page.locator('#pkg-grid .pkg')
+    expect(plans.first).to_be_visible()
+    expect(plans.locator('h3')).to_have_count(plans.count())
+    for stage in ('initial', 'selected'):
+        if stage == 'selected':
+            choice = plans.first.locator('.plan-choice')
+            choice.press('Enter')
+            expect(choice).to_have_attribute('aria-pressed', 'true')
+            expect(page.locator('#cname')).to_be_focused()
+            expect(page.locator('.pkg.selected h3')).to_be_visible()
+            expect(page.locator('#pkgSummary')).to_be_visible()
+        for width in (320, 1147):
+            page.set_viewport_size({'width': width, 'height': 844})
+            for scheme in ('light', 'dark'):
+                page.emulate_media(color_scheme=scheme)
+                assert page.locator('.portal-nav a, .portal-nav [data-lang-btn]').evaluate_all(
+                    '(items) => items.every(el => el.getBoundingClientRect().left >= -1 && '
+                    'el.getBoundingClientRect().right <= innerWidth + 1)'
+                )
+                assert page.locator('body').evaluate('(el) => getComputedStyle(el).colorScheme') == scheme
+                issues = _portal_contrast_issues(page, stage)
+                assert not issues, (lang, width, scheme, stage, issues)
+    other = 'en' if lang == 'ar' else 'ar'
+    page.locator(f'#langToggle [data-lang-btn="{other}"]').click()
+    expect(page.locator('html')).to_have_attribute('lang', other)
+    expect(page.locator('.pkg.selected')).to_have_attribute('data-pkg', 'bidaya')
+
+
+@pytest.mark.parametrize('lang,plan,billing', [('ar', 'bidaya', 'monthly'), ('en', 'ss_starter', 'annual')])
+def test_portal_checkout_summary_and_contrast(context, lang, plan, billing):
+    from playwright.sync_api import expect
+    from src.services.catalog import plan_amount
+
+    page = context.new_page()
+    page.route('**/api/payments/capabilities', lambda route: route.fulfill(json={'methods': {'mada': True}}))
+    page.goto(f'http://testserver/{lang}/portal?pkg={plan}&checkout=1&billing={billing}')
+    expect(page.locator('#coSummary')).to_be_visible()
+    assert page.evaluate('window.NARJIS_CO.base') == plan_amount(plan, billing) / 100
+    for scheme in ('light', 'dark'):
+        page.emulate_media(color_scheme=scheme)
+        issues = _portal_contrast_issues(page, 'checkout')
+        assert not issues, (lang, plan, scheme, issues)
+    page.locator('#coBack').click()
+    expect(page.locator('.pkg.selected')).to_have_attribute('data-pkg', plan)
+
+
 def test_portal_timeout_and_retry_preserve_plan(context):
     page = context.new_page()
     page.route('**/api/portal/packages', lambda route: None)
