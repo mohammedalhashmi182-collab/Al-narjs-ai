@@ -7,8 +7,8 @@ A bid is placed only when ALL of these hold, checked live against the public pro
   invite-only (``hireme``), local, NDA / IP-contract / non-compete / qualified-only, or hourly
   (the catalogue has no hourly rate);
 * it is inside what we actually sell (see ``out_of_scope``);
-* the client's maximum budget is at or above our real price, converted at the rate Freelancer
-  shows for the project currency. The bid is never below that price, never discounted;
+* the approved price, converted at the project's exchange rate, fits the posted budget.
+  Never raise a quote to the project minimum or discount it to meet the maximum;
 * the text passes the critic;
 * the day's bid allowance (``NARJIS_MAX_BIDS_PER_DAY``, default 3, also counted in the outreach
   cap) is not used up. Only the best-fit projects are bid on.
@@ -162,6 +162,18 @@ def assess(project: dict) -> dict[str, Any]:
     bmax, bmin = budget.get("maximum"), budget.get("minimum")
     if project.get("type") != "hourly" and bmax is not None and float(bmax) < amount:
         reasons.append("under_price")
+    # A missing service price must still go to the owner. The fallback
+    # chatbot amount is not a quote for that project.
+    if bmin is not None and not reasons:
+        try:
+            minimum = float(bmin)
+        except (TypeError, ValueError):
+            reasons.append("invalid_project_minimum")
+        else:
+            if not math.isfinite(minimum):
+                reasons.append("invalid_project_minimum")
+            elif amount < minimum:
+                reasons.append("below_project_minimum")
     in_scope = chatbot or bool(line)
     bids = int(((project.get("bid_stats") or {}).get("bid_count")) or 0)
     fit = 0
