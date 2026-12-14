@@ -202,6 +202,81 @@ async def test_console_page_renders_for_owner(api):
 
 # --------------------------------------------------------------------------- review flow
 
+@pytest.mark.parametrize("lang,mode", [("ar", "auto"), ("en", "review"), ("ar", "off")])
+async def test_website_demo_request_to_whatsapp(maker, api, wa_sent, monkeypatch, lang, mode):
+    from src.services import hot_lead, outreach_quality
+    from src.services.funnel_callback import latest_consent
+
+    monkeypatch.setenv("HOT_LEAD_ALERTS", "0")
+    async with maker() as s:
+        await smart_reply.set_mode(s, "whatsapp", mode)
+        await s.commit()
+    form = {
+        "request_type": "free_demo", "name": "Example", "phone": WA_SENDER,
+        "message": "طلب عرض تجريبي مجاني — القطاع: عيادة",
+    }
+    for invalid in (form, dict(form, consent=True, phone="")):
+        assert (await api.post("/api/leads", json=invalid)).status_code == 400
+    async with maker() as s:
+        assert await s.scalar(select(AcquisitionLead)) is None
+    with _wa_creds():
+        result = (await api.post("/api/leads", json=dict(form, consent=True))).json()
+        assert result["hot"] and not result["email_queued"] and not result["deduped"]
+        repeated = (await api.post("/api/leads", json=dict(form, consent=True))).json()
+        assert repeated["deduped"] and not repeated["hot"]
+        async with maker() as s:
+            lead = (await s.scalars(select(AcquisitionLead))).one()
+            assert str(lead.id) == result["lead_id"] and lead.priority == "HIGH"
+            assert lead.buying_signal and outreach_quality.whatsapp_allowed(lead)
+            assert await latest_consent(s, lead.id, "email") is None
+            assert await latest_consent(s, lead.id, "inquiry") == "granted"
+            assert await s.scalar(select(ReplyDraft)) is None
+        assert wa_sent == []
+        payload = _wa_payload("wamid.website", hot_lead.DEMO_REQUESTS[lang])
+        for _ in range(2):
+            assert (await _wa_post(api, payload)).status_code == 200
+    assert len(wa_sent) == (1 if mode == "auto" else 0)
+    async with maker() as s:
+        assert await s.scalar(select(Payment)) is None
+        drafts = (await s.scalars(select(ReplyDraft))).all()
+        if mode == "off":
+            assert not drafts
+            return
+        draft, = drafts
+        assert draft.lead_id == lead.id and draft.plan_key is None
+        assert draft.status == ("sent" if mode == "auto" else "pending")
+        assert draft.meta["source"] == "website_demo"
+        assert f"https://alnarjisai.com/{lang}/samples" in draft.draft_text
+        assert f"https://alnarjisai.com/{lang}/pricing" in draft.draft_text
+
+
+@pytest.mark.parametrize("blocked", ["DO_NOT_CONTACT", "suppressed"])
+async def test_web_demo_never_overrides_contact_blocks(maker, api, wa_sent, monkeypatch, blocked):
+    from src.services import hot_lead, suppression
+
+    monkeypatch.setenv("HOT_LEAD_ALERTS", "0")
+    async with maker() as s:
+        lead = AcquisitionLead(company_name="Example", phone="+" + WA_SENDER, source="website")
+        if blocked == "suppressed":
+            await suppression.store_fingerprints(s, suppression.fingerprints_for(WA_SENDER))
+        else:
+            lead.lead_status = blocked
+        s.add(lead)
+        await smart_reply.set_mode(s, "whatsapp", "auto")
+        await s.commit()
+    with _wa_creds():
+        result = await api.post("/api/leads", json={
+            "name": "Example", "phone": WA_SENDER, "request_type": "free_demo", "consent": True,
+        })
+        assert result.json()["hot"] is False
+        await _wa_post(api, _wa_payload("wamid.blocked", hot_lead.DEMO_REQUESTS["en"]))
+    assert wa_sent == []
+    async with maker() as s:
+        assert await s.scalar(select(ReplyDraft)) is None
+        if blocked == "DO_NOT_CONTACT":
+            assert (await s.get(AcquisitionLead, lead.id)).lead_status == blocked
+
+
 async def test_whatsapp_inbound_in_review_mode_only_drafts(maker, api, wa_sent):
     with _wa_creds():
         r = await _wa_post(api, _wa_payload("wamid.in1", PROBLEM))

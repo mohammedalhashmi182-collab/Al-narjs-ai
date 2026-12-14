@@ -175,6 +175,9 @@ def promote_lead(lead: AcquisitionLead, intent: str, buying: bool, objection: Op
     lead.last_reply_at = now_utc
     lead.intent = intent
 
+    if before == "DO_NOT_CONTACT" or lead.opt_out:
+        return before, before
+
     if buying:
         lead.buying_signal = True
         lead.priority_score = min(100, (lead.priority_score or 0) + 40)

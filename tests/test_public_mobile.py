@@ -5,7 +5,7 @@ All first-party requests are served by TestClient; no production writes occur.
 """
 import os
 from http import HTTPStatus
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -202,6 +202,67 @@ def test_portal_timeout_and_retry_preserve_plan(context):
     page.locator('#retry-packages').click()
     page.locator('.pkg.selected').wait_for()
     assert page.locator('.pkg.selected').get_attribute('data-pkg') == 'bidaya'
+
+
+@pytest.mark.parametrize('lang', ['ar', 'en'])
+def test_free_demo_uses_consent_and_offers_an_optional_next_step(context, lang):
+    from playwright.sync_api import expect
+
+    requests = []
+
+    def capture(route):
+        requests.append(route.request.post_data_json)
+        if len(requests) == 1:
+            # Neither an HTTP failure nor an unconfirmed 200 should hide the form.
+            route.fulfill(status=503 if lang == 'ar' else 200, json={'success': False})
+        else:
+            route.fulfill(json={'success': True, 'lead_id': 'private-lead', 'email_queued': False,
+                                'deduped': False, 'hot': True})
+
+    page = context.new_page()
+    page.set_viewport_size({'width': 320, 'height': 820})
+    page.route('**/api/leads', capture)
+    page.goto(f'http://testserver/{lang}/home#free-demo')
+    wait_for_preloader(page)
+    form = page.locator('#freeDemoForm')
+    actions = page.locator('#freeDemoNext')
+    button = page.locator('#freeDemoSubmit')
+    page.locator('#freeDemoName').fill('Private Shop')
+    page.locator('#freeDemoPhone').fill('0553078711')
+    page.locator('#freeDemoSector').select_option(value='عيادة')
+    button.click()
+    expect(actions).to_be_hidden()
+    assert not requests
+
+    page.locator('#freeDemoConsent').check()
+    button.click()
+    expect(page.locator('#freeDemoMsg')).to_contain_text('تعذّر' if lang == 'ar' else 'could not confirm')
+    expect(form).to_be_visible()
+    expect(actions).to_be_hidden()
+    expect(button).to_be_enabled()
+    page.evaluate("() => { window.fbq = () => { throw new Error('analytics unavailable'); }; }")
+    form.evaluate('f => { f.requestSubmit(); f.requestSubmit(); }')
+    expect(actions).to_be_visible()
+    expect(form).to_be_hidden()
+    expect(page.locator('#freeDemoMsg')).to_be_focused()
+    assert requests == 2 * [{
+        'name': 'Private Shop', 'phone': '0553078711', 'consent': True, 'request_type': 'free_demo',
+        'message': 'طلب عرض تجريبي مجاني — القطاع: عيادة',
+    }]
+    assert actions.evaluate('(el) => el.scrollWidth <= el.clientWidth + 1')
+    expect(actions.locator(f'a[href="/{lang}/samples"]')).to_be_visible()
+    whatsapp = actions.locator('a[target="_blank"]')
+    target = urlsplit(whatsapp.get_attribute('href'))
+    assert (target.scheme, target.hostname, target.path) == ('https', 'wa.me', '/966552978753')
+    query = parse_qs(target.query)
+    assert set(query) == {'text'}
+    message, = query['text']
+    assert ('عرضًا تجريبيًا' if lang == 'ar' else 'free demo') in message
+    assert ('الباقة' if lang == 'ar' else 'plan') in message
+    assert not any(value in message for value in ('Private Shop', '0553078711', 'عيادة', 'private-lead'))
+    actions.locator('a[href="#start-ceo"]').click()
+    expect(page.locator('#ngHeroProblem')).to_be_focused()
+    assert len(requests) == 2
 
 
 def test_portal_http_failure(context):

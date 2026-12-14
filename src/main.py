@@ -1362,6 +1362,7 @@ async def _pricing_context() -> dict:
 @app.get("/home", response_class=HTMLResponse)
 async def landing_page(request: Request):
     from src.services import catalog, transfer
+    from src.services.hot_lead import DEMO_REQUESTS
     from src.services import public_services
     from src.services import testimonials as _testimonials
     from src.services import payments as _pm
@@ -1373,6 +1374,7 @@ async def landing_page(request: Request):
         request,
         "landing.html",
         {
+            "demo_requests": DEMO_REQUESTS,
             "agent_count": agent_count,
             "agents_preview": employees[:3],
             # divisions first: the public site never advertises a raw roster size
@@ -3825,6 +3827,13 @@ async def create_lead(request: Request, background_tasks: BackgroundTasks):
     message = (body.get("message") or "").strip() or None
     package = (body.get("package") or "").strip() or None
 
+    demo_request = body.get("request_type") == "free_demo"
+    if demo_request:
+        # This checkbox covers the requested WhatsApp demo only.
+        if body.get("consent") is not True or not normalize_phone(raw_phone) or not name:
+            raise HTTPException(400, "A business name, phone and consent are required for a demo")
+        email = None
+
     if raw_phone and not is_valid_phone(raw_phone):
         raise HTTPException(400, PHONE_INVALID_MESSAGE)
     if package == "early_access" and not is_reachable_mobile(raw_phone):
@@ -3850,18 +3859,23 @@ async def create_lead(request: Request, background_tasks: BackgroundTasks):
             priority=priority.priority,
             priority_score=priority.score,
             priority_reason=priority.reasons,
-            consent_marketing=body.get("consent") is True,
+            consent_marketing=not demo_request and body.get("consent") is True,
             attribution=attribution,
         )
         lead = opened["lead"]
         if lead is None:
             raise HTTPException(400, "أدخل الاسم أو الجوال أو البريد")
         hot_text = None
-        if trial_requested(" ".join(part for part in (message, package) if part)):
+        if demo_request:
+            from src.services.suppression import contact_block_reason
+
+            if not opened["conflict"] and not await contact_block_reason(session, lead, phone):
+                hot_text = stamp_hot(lead, "free_demo", excerpt=message or "")
+        elif trial_requested(" ".join(part for part in (message, package) if part)):
             hot_text = stamp_hot(lead, "trial", excerpt=message or package or "")
         await session.commit()
         lead_id = lead.id
-        lead_email = lead.email
+        lead_email = None if demo_request else lead.email
         lead_name = lead.contact_name or lead.company_name
         created = bool(opened["created"])
 
@@ -3882,7 +3896,10 @@ async def create_lead(request: Request, background_tasks: BackgroundTasks):
     # SMTP or Telegram call can never stall the public form.
     if hot_text:
         alert_text = hot_text
-    if created:
+    if demo_request:
+        if hot_text:
+            background_tasks.add_task(deliver_alert, hot_text)
+    elif created:
         background_tasks.add_task(
             _lead_side_effects, lead_id, lead_email, lead_name, alert_text
         )

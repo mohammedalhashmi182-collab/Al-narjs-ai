@@ -137,6 +137,28 @@ def compose_greeting() -> str:
     ])
 
 
+def website_demo_reply(text: str) -> str | None:
+    """Answer a visitor who sent the site's WhatsApp prompt, in its original language."""
+    from src.services.hot_lead import DEMO_REQUESTS
+
+    if text == DEMO_REQUESTS["ar"]:
+        return (
+            "أهلًا بك في النرجس! جرّب أمثلة من أعمالنا هنا https://alnarjisai.com/ar/samples\n\n"
+            "وش نشاطك، وأي مهمة تبي نجرّبها لك أولًا؟ مثلًا، الرد على العملاء أو متابعة الطلبات. "
+            "نقدر نرشّح لك الباقة المناسبة بناءً على احتياجك.\n"
+            "قارن الباقات هنا https://alnarjisai.com/ar/pricing"
+        )
+    if text == DEMO_REQUESTS["en"]:
+        return (
+            "Welcome to Al-Narjis! Try our interactive examples at https://alnarjisai.com/en/samples\n\n"
+            "What does your business do, and which task would you like to try first? "
+            "For example, we could start with customer questions or order follow-ups. "
+            "That will help us recommend a plan.\n"
+            "Compare plans at https://alnarjisai.com/en/pricing"
+        )
+    return None
+
+
 def compose_closing() -> str:
     return "تمام، نحترم قرارك 🌷 لو احتجتنا مستقبلاً نحن موجودين. يومك سعيد!"
 
@@ -321,7 +343,7 @@ async def handle_inbound(
     lead = await _lead_for(session, channel, recipient, lead_id)
     pipe = await lead_pipeline.ensure(session, lead, channel=channel, recipient=recipient)
     lead_pipeline.on_inbound(pipe)
-    if lead.opt_out:
+    if lead.opt_out or lead.lead_status == "DO_NOT_CONTACT":
         return None
 
     intent, _objection = classify_intent(text)
@@ -335,9 +357,19 @@ async def handle_inbound(
         lead.opt_out = True
         lead_pipeline.set_stage(pipe, "lost", "opt_out")
         return None
+    if channel == "whatsapp":
+        from src.services.suppression import is_suppressed
+
+        if await is_suppressed(session, recipient):
+            return None
     if not _is_owner_chat(recipient):
         await _flag_hot_reply(lead, text, channel=channel)
-    if intent == "NOT_INTERESTED":
+    demo = website_demo_reply(text) if channel == "whatsapp" and not override_text else None
+    if demo:
+        # A request for examples is not a plan selection or a payment instruction.
+        body, plan_key = demo, None
+        meta.update(intent="DEMO", source="website_demo")
+    elif intent == "NOT_INTERESTED":
         lead_pipeline.set_stage(pipe, "lost", "not_interested")
         body = compose_closing()
     elif intent == "READY_TO_BUY" and pipe.plan_key:
