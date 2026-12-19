@@ -144,7 +144,16 @@
     else state.answers.vol = value;
     state.step += 1;
     save();
-    if (state.step === 1) { bubble('ceo', T.q2); setQuick(STEPS[1]); }
+    if (state.step === 1) {
+      // Give store visitors a concrete sample locally. It is not a live reply.
+      if (AR ? value === 'متجر' : value.toLowerCase() === 'store') {
+        bubble('ceo', AR
+          ? 'لو سألك عميل «بكم؟»، هذا مثال لأول ردّ من متجرك 👋 «حيّاك الله، أي منتج تقصد؟ أرسل صورته أو اسمه عشان نعطيك السعر الصحيح.»'
+          : 'If a customer asks “How much?”, here’s a sample reply for your store. “Welcome! Can you send the product name or a photo so we can give you the right price?”');
+      }
+      bubble('ceo', T.q2);
+      setQuick(STEPS[1]);
+    }
     else if (state.step === 2) { bubble('ceo', T.q3); setQuick(STEPS[2]); }
     else consult(T.compose(state.answers));
   }
@@ -223,6 +232,16 @@
       if (p.total_sar) rgt.appendChild(el('small', null, T.total + p.total_sar));
       plan.appendChild(l); plan.appendChild(rgt);
       card.appendChild(plan);
+      // Use only the breakdown returned by the advisor. Never recalculate checkout.
+      if (Number(p.addons) > 0 && p.price != null && p.addon_price != null) {
+        var parts = el('p', 'ngc-offer-note');
+        parts.appendChild(el('span', null, AR ? 'سعر الباقة ' + num(p.price) + ' ر.س' : 'Base plan SAR ' + num(p.price)));
+        parts.appendChild(el('br'));
+        parts.appendChild(el('span', null, AR
+          ? 'عدد الوكلاء الإضافيين ' + num(p.addons) + '، بسعر ' + num(p.addon_price) + ' ر.س لكل وكيل شهريًا.'
+          : 'Extra agents: ' + num(p.addons) + ' at SAR ' + num(p.addon_price) + ' each per month.'));
+        card.appendChild(parts);
+      }
     }
     card.appendChild(el('p', 'ngc-offer-note', T.note));
 
