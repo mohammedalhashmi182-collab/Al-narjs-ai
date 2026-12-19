@@ -60,7 +60,7 @@ def test_public_pages_link_the_voice_agent_and_not_a_text_widget(client: TestCli
         assert 'id="voiceLauncher"' not in page.text
         assert 'id="homeWhatsapp"' not in page.text
         for button in ("heroWhatsapp", "mbarWhatsapp"):
-            assert re.search(r'<a\b[^>]*id="' + button + r'"[^>]*href="https://wa.me/966552978753"', page.text)
+            assert re.search(r'<a\b[^>]*id="' + button + r'"[^>]*href="https://wa.me/966540799266"', page.text)
     assert "تواصل معنا عبر واتساب" in ar.text
     assert "Chat with us on WhatsApp" in en.text
     assert 'href="/ar/voice"' in client.get('/ar/consult').text
@@ -116,7 +116,7 @@ def test_voice_page_is_public_in_both_languages(client: TestClient):
     assert "Al Narjis AI advisor" in _visible(en.text)
     assert "تحدّث مع" not in _visible(en.text)
     assert f"mailto:{SUPPORT_EMAIL}" not in ar.text
-    assert "https://wa.me/966552978753" in ar.text
+    assert "https://wa.me/966540799266" in ar.text
     assert "tel:" not in ar.text
     assert "elevenlabs" not in ar.text.lower()
     assert "XAI_API_KEY" not in ar.text

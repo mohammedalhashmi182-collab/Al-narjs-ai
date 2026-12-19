@@ -19,7 +19,7 @@ from dataclasses import dataclass
 
 DEMO_TIMEOUT_SECONDS = 10.0
 MAX_FIELD = 240
-PUBLIC_WHATSAPP = "https://wa.me/966552978753"
+PUBLIC_WHATSAPP = "https://wa.me/966540799266"
 SAR_PER_USD = 3.75  # the riyal's fixed peg; PayPal converts at the same rate
 
 

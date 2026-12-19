@@ -28,7 +28,7 @@ def test_hero_renders_the_concierge(url, greeting):
         html = client.get(url).text
     assert 'id="ngConcierge"' in html and 'id="ngcThread"' in html and 'id="ngcQuick"' in html
     assert greeting in html
-    assert 'data-wa-href="https://wa.me/966552978753"' in html
+    assert 'data-wa-href="https://wa.me/966540799266"' in html
     assert "/static/js/narjis-ceo-concierge.js" in html
     assert "/static/css/agentic.css" in html
     assert 'id="openAssistant"' not in html and 'id="siteAssistant"' not in html

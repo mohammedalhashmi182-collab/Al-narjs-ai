@@ -12,7 +12,7 @@ from src.main import app
 from src.services import email_service, payments
 
 # Retired phone digits, split so the old number is not stored contiguously.
-RETIRED_PHONE_DIGITS = "540" + "799266"  # retired 30 Nov 2026; 0552978753 is the live business number
+RETIRED_PHONE_DIGITS = "552" + "978753"  # retired 19 Dec 2026 by owner decision; 0540799266 is the live business number
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "src" / "web" / "templates"
@@ -93,16 +93,16 @@ def test_old_contact_channels_are_gone_from_code():
         assert banned not in path.read_text(encoding="utf-8"), path.name
     from src.config.settings import Settings
 
-    assert Settings.model_fields["whatsapp_business_number"].default == "0552978753"
+    assert Settings.model_fields["whatsapp_business_number"].default == "0540799266"
 
 
 def test_sales_surfaces_use_the_current_contacts():
     lead = (TEMPLATES / "sales_lead.html").read_text(encoding="utf-8")
     dash = (TEMPLATES / "sales_dashboard.html").read_text(encoding="utf-8")
     assert "btn-tg" not in lead
-    assert "AlNarjisai@gmail.com" in lead and "0552978753" in lead
+    assert "AlNarjisai@gmail.com" in lead and "0540799266" in lead
     assert "mailto:AlNarjisai@gmail.com" in dash
-    assert "0552978753" in dash
+    assert "0540799266" in dash
 
 
 def _set_promo(monkeypatch, *, code="LAUNCH", percent=50, expires="2099-01-01"):
@@ -205,9 +205,9 @@ def test_current_public_contact_does_not_publish_former_company_phone():
     with TestClient(app) as client:
         for path in ("/ar/home", "/ar/contact", "/ar/voice"):
             text = client.get(path, follow_redirects=True).text
-            assert "0540799266" not in text
-            assert "+966540799266" not in text
-            assert "https://wa.me/966552978753" in text
+            assert "0552978753" not in text
+            assert "552978753" not in text
+            assert "https://wa.me/966540799266" in text
 
 
 _SCAN_ROOTS = ("src", "marketing", "campaigns", "content")
@@ -281,7 +281,7 @@ def test_retired_offer_prices_and_contact_links_stay_out_of_customer_trees():
                 "src/services/voice_live.py",
                 "src/services/saas_offer.py",
             }
-            checked_text = text.replace("https://wa.me/966552978753", "") if rel in allowed_wa_pages else text
+            checked_text = text.replace("https://wa.me/966540799266", "") if rel in allowed_wa_pages else text
             if _HOST.search(checked_text):
                 reasons.append("contact-link")
             if rel != OWNER_APPROVED_OFFER_MODULE and any(p.search(text) for p in _DISCOUNT):

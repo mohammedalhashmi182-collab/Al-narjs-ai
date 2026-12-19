@@ -462,8 +462,8 @@ def render_page(lang: str) -> str:
     # in the preserved static voice page before rendering it to visitors.
     old_contact = '<a href="tel:+966540799266" dir="ltr">0540799266</a>'
     whatsapp_contact = (
-        '<a href="https://wa.me/966552978753" target="_blank" '
-        'rel="noopener noreferrer" dir="ltr">WhatsApp: 0552978753</a>'
+        '<a href="https://wa.me/966540799266" target="_blank" '
+        'rel="noopener noreferrer" dir="ltr">WhatsApp: 0540799266</a>'
     )
     html = html.replace(old_contact, whatsapp_contact)
     html = html.replace("راسلنا أو اتصل:", "راسلنا بالبريد أو واتساب:")

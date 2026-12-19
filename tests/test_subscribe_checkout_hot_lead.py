@@ -102,7 +102,7 @@ def test_consult_whatsapp_opens_the_published_number() -> None:
 
     with TestClient(app) as client:
         page = client.get("/consult").text
-    assert page.count("https://wa.me/966552978753?text=") >= 2
+    assert page.count("https://wa.me/966540799266?text=") >= 2
     assert "السلام عليكم، أبغى استشارة عن النرجس" in page
     assert unquote(page).count("السلام عليكم، أبغى استشارة عن النرجس") >= 2
     assert 'id="consultWhatsapp"' in page

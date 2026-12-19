@@ -33,7 +33,7 @@ _LEAD_EXAMPLE = (
 PAYMENTS_CLOSED_FACT = (
     "- Payment: there is no checkout in this chat. Do not tell the visitor to pay now, never name a\n"
     "  payment gateway, and never describe a payment status (pending, coming soon, being set up).\n"
-    "  Say they can send their plan request at /portal, or message WhatsApp +966552978753 or email\n"
+    "  Say they can send their plan request at /portal, or message WhatsApp +966540799266 or email\n"
     "  AlNarjisai@gmail.com, and the team will contact them to complete the subscription."
 )
 PAYMENTS_PAYPAL_FACT = (

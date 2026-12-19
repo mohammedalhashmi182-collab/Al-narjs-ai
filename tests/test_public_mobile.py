@@ -371,7 +371,7 @@ def test_free_demo_uses_consent_and_offers_an_optional_next_step(context, lang):
     expect(actions.locator(f'a[href="/{lang}/samples"]')).to_be_visible()
     whatsapp = actions.locator('a[target="_blank"]')
     target = urlsplit(whatsapp.get_attribute('href'))
-    assert (target.scheme, target.hostname, target.path) == ('https', 'wa.me', '/966552978753')
+    assert (target.scheme, target.hostname, target.path) == ('https', 'wa.me', '/966540799266')
     query = parse_qs(target.query)
     assert set(query) == {'text'}
     message, = query['text']
@@ -443,7 +443,7 @@ def test_home_whatsapp_replaces_advisor_button_and_consult_keeps_voice(context, 
     wait_for_preloader(page)
     visible_button = page.locator('#mbarWhatsapp' if width <= 980 else '#heroWhatsapp')
     expect(visible_button).to_be_visible()
-    expect(visible_button).to_have_attribute('href', 'https://wa.me/966552978753')
+    expect(visible_button).to_have_attribute('href', 'https://wa.me/966540799266')
     expect(page.locator('#voiceLauncher')).to_have_count(0)
     expect(page.locator('#homeWhatsapp')).to_have_count(0)
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')

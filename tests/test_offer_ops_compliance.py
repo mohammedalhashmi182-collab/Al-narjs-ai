@@ -398,7 +398,7 @@ async def test_public_compliance_pages_render(maker, path, needle):
     # WhatsApp is published only on the contact page; Telegram remains absent.
     assert "t.me/" not in r.text
     if path == "/contact":
-        assert "https://wa.me/966552978753" in r.text
+        assert "https://wa.me/966540799266" in r.text
     else:
         assert "wa.me/" not in r.text
     assert 'id="siteAssistant"' not in r.text

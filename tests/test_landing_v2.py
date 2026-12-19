@@ -81,7 +81,7 @@ def test_no_invented_social_proof(page: str) -> None:
 def test_contact_links_are_real_or_absent(page: str) -> None:
     # The floating assistant is gone. The CEO call to action stays on this
     # page, and the published contact is the company email.
-    assert "https://wa.me/966552978753" in page
+    assert "https://wa.me/966540799266" in page
     assert "0540799266" not in page
     assert "t.me/" not in page
     assert "m.me/" not in page

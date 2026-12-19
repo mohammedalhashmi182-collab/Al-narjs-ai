@@ -304,7 +304,7 @@ def payments_open() -> bool:
 # Returned when checkout has no live gateway. Neutral next step, no payment-status wording.
 # Bank transfer is not offered.
 CHECKOUT_UNAVAILABLE_AR = (
-    "أكمل طلبك عبر واتساب 966552978753+ أو البريد AlNarjisai@gmail.com، ويتواصل معك فريقنا."
+    "أكمل طلبك عبر واتساب 966540799266+ أو البريد AlNarjisai@gmail.com، ويتواصل معك فريقنا."
 )
 
 
