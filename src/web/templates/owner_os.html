@@ -37,6 +37,10 @@
  #nos .nos-counts { grid-template-columns:repeat(2,minmax(0,1fr)); }
  #nos .nos-nav a { flex-basis:calc(50% - 8px); }
 }
+#nos .nos-links-h { font-size:14px; font-weight:600; margin:14px 0 8px; color:var(--txt); }
+#nos .nos-links-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr)); gap:10px; }
+#nos .nos-link { color:#155dfc; border-color:rgba(21,93,252,.28); }
+#nos .nos-link:hover { background:#f2f3f5; border-color:#155dfc; }
 </style>
 <div class="nos" id="nos" dir="{{ 'rtl' if os_ar else 'ltr' }}">
   <section class="nos-hero">
@@ -49,6 +53,7 @@
 
 {% include "partials/_owner_visits.html" %}
   <nav class="nos-nav" aria-label="{{ os_text('أقسام لوحة المالك', 'Owner dashboard sections') }}">
+    <a class="nos-qa" href="#linksT">{{ os_text('روابط حساباتي', 'My account links') }}</a>
     <a class="nos-qa" href="#cmdT">{{ os_text('الأوامر', 'Commands') }}</a>
     <a class="nos-qa" href="#targetT">{{ os_text('هدف المبيعات', 'Sales target') }}</a>
     <a class="nos-qa" href="#todayT">{{ os_text('خط اليوم', 'Today') }}</a>
@@ -62,6 +67,41 @@
     <a class="nos-qa" href="#keysT">{{ os_text('المفاتيح', 'Keys') }}</a>
     <a class="nos-qa" href="#auditT">{{ os_text('السجل', 'History') }}</a>
   </nav>
+
+  <section class="nos-card nos-wide nos-links" aria-labelledby="linksT">
+    <p class="nos-kicker">{{ os_text('حساباتي', 'My accounts') }}</p>
+    <h2 class="nos-h2" id="linksT">{{ os_text('روابط حساباتي', 'My account links') }}</h2>
+    <p class="nos-mut">{{ os_text('اضغط على أي زر عشان يفتح لك الحساب في صفحة جديدة.', 'Tap any button to open that account in a new tab.') }}</p>
+    <h3 class="nos-links-h">{{ os_text('التواصل والسوشال ميديا', 'Contact and social media') }}</h3>
+    <div class="nos-links-grid">
+      <a class="nos-qa nos-link" href="https://web.whatsapp.com/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('واتساب', 'WhatsApp') }}</span></a>
+      <a class="nos-qa nos-link" href="https://www.messenger.com/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('مسنجر', 'Messenger') }}</span></a>
+      <a class="nos-qa nos-link" href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('فيسبوك', 'Facebook') }}</span></a>
+      <a class="nos-qa nos-link" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('إنستقرام', 'Instagram') }}</span></a>
+      <a class="nos-qa nos-link" href="https://www.tiktok.com/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('تيك توك', 'TikTok') }}</span></a>
+      <a class="nos-qa nos-link" href="https://x.com/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('إكس', 'X') }}</span></a>
+      <a class="nos-qa nos-link" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('يوتيوب', 'YouTube') }}</span></a>
+      <a class="nos-qa nos-link" href="https://web.telegram.org/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('تيليجرام', 'Telegram') }}</span></a>
+      <a class="nos-qa nos-link" href="https://mail.google.com/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('جيميل', 'Gmail') }}</span></a>
+    </div>
+    <h3 class="nos-links-h">{{ os_text('منصات العمل', 'Work platforms') }}</h3>
+    <div class="nos-links-grid">
+      <a class="nos-qa nos-link" href="https://www.freelancer.com/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('فريلانسر', 'Freelancer') }}</span></a>
+      <a class="nos-qa nos-link" href="https://alnarjisai.com/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('موقع النرجس', 'Al-Narjis website') }}</span></a>
+    </div>
+    <h3 class="nos-links-h">{{ os_text('المتاجر والحسابات الثانية', 'Stores and other accounts') }}</h3>
+    <div class="nos-links-grid">
+      <a class="nos-qa nos-link" href="https://s.salla.sa/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('سلة', 'Salla') }}</span></a>
+      <a class="nos-qa nos-link" href="https://partners.zid.sa/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('زد', 'Zid') }}</span></a>
+      <a class="nos-qa nos-link" href="https://accounts.shopify.com/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('شوبيفاي', 'Shopify') }}</span></a>
+      <a class="nos-qa nos-link" href="https://elevenlabs.io/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('ElevenLabs', 'ElevenLabs') }}</span></a>
+      <a class="nos-qa nos-link" href="https://www.spaceship.com/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('Spaceship', 'Spaceship') }}</span></a>
+      <a class="nos-qa nos-link" href="https://dashboard.render.com/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('Render', 'Render') }}</span></a>
+      <a class="nos-qa nos-link" href="https://github.com/mohammedalhashmi182-collab/Al-narjs-ai" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('GitHub', 'GitHub') }}</span></a>
+      <a class="nos-qa nos-link" href="https://drive.google.com/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('Google Drive', 'Google Drive') }}</span></a>
+      <a class="nos-qa nos-link" href="https://auth.node.humain.com/" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>{{ os_text('HUMAIN', 'HUMAIN') }}</span></a>
+    </div>
+  </section>
 
   <section class="nos-card nos-wide nos-cmd" aria-labelledby="cmdT">
     <p class="nos-kicker">{{ os_text('شريط الأوامر', 'Shortcuts') }}</p>
