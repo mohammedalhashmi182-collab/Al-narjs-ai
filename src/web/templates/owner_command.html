@@ -17,12 +17,18 @@
             <button type="button" class="cc-qa" id="ccRefresh">{{ tr('تحديث', 'Refresh') }}</button>
             <button type="button" class="cc-qa" id="ccRenewals">{{ tr('تشغيل دورة التجديد', 'Run billing renewals') }}</button>
             <a class="cc-qa" href="/owner/automation">{{ tr('طابور المراجعة', 'Review queue') }}</a>
-            <a class="cc-qa" href="/">{{ tr('لوحة التشغيل', 'Operations dashboard') }}</a>
+            <a class="cc-qa" href="/owner/os">{{ tr('لوحة التشغيل', 'Operations dashboard') }}</a>
             <a class="cc-qa" href="/api/owner/summary" target="_blank" rel="noopener">JSON</a>
         </div>
     </section>
 
-{% include "partials/_owner_visits.html" %}
+    <nav class="cc-sales-nav" aria-label="{{ tr('متابعة المبيعات', 'Sales desk') }}">
+        <a class="cc-qa" href="#ownerContact">{{ tr('متابعة العملاء', 'Customer follow-up') }}</a>
+        <a class="cc-qa" href="#reviewHeading">{{ tr('ردود للمراجعة', 'Review replies') }}</a>
+        <a class="cc-qa" href="/owner/os#readyT">{{ tr('مسودات العملاء والديمو', 'Customer drafts and demos') }}</a>
+        <a class="cc-qa" href="/owner/os#salesT">{{ tr('سجل المبيعات', 'Sales log') }}</a>
+        <a class="cc-qa" href="#ordersHeading">{{ tr('طلبات بانتظار الدفع', 'Pending payments') }}</a>
+    </nav>
     <section class="cc-kpis">
         <div class="cc-kpi"><span class="cc-v" id="kMrr">—</span><span class="cc-l">{{ tr('الإيراد الشهري المتكرر المقدّر', 'Estimated monthly recurring revenue') }}</span></div>
         <div class="cc-kpi"><span class="cc-v" id="kRev">—</span><span class="cc-l">{{ tr('مدفوعات هذا الشهر قبل الضريبة', 'Payments this month before tax') }}</span></div>
@@ -34,6 +40,22 @@
     </section>
 
     <div class="cc-grid">
+        <section class="cc-card">
+            <h2 class="cc-h2" id="reviewHeading">{{ tr('طابور مراجعة الوكلاء', 'Agent review queue') }}</h2>
+            <ul class="cc-list" id="review"></ul>
+            <a class="cc-qa" href="/owner/automation">{{ tr('فتح طابور المراجعة', 'Open review queue') }}</a>
+        </section>
+        <section class="cc-card">
+            <h2 class="cc-h2">{{ tr('مسار العملاء المحتملين', 'Sales pipeline') }}</h2>
+            <div class="cc-funnel" id="leads"></div>
+            <p class="cc-mut" id="leadTotals"></p>
+            <h3 class="cc-h2">{{ tr('مصادر الفرص المسجّلة', 'Recorded lead sources') }}</h3>
+            <ul class="cc-list" id="leadSources"></ul>
+            <h3 class="cc-h2 cc-campaign-title">{{ tr('مصادر الحملات بموافقة الزائر', 'Campaign sources with visitor consent') }}</h3>
+            <ul class="cc-list" id="campaignSources"></ul>
+            <h3 class="cc-h2">{{ tr('موجزات الرئيس التنفيذي', 'CEO briefs') }}</h3>
+            <ul class="cc-list" id="engagementStages"></ul>
+        </section>
         <section class="cc-card cc-wide">
             <h2 class="cc-h2" id="ordersHeading">{{ tr('تحويلات بنكية وطلبات غير مدفوعة', 'Bank transfers and unpaid orders') }}</h2>
             <p class="cc-mut" id="ordersNote"></p>
@@ -67,17 +89,6 @@
             <ul class="cc-list" id="fList"></ul>
         </section>
 
-        <section class="cc-card">
-            <h2 class="cc-h2">{{ tr('مسار العملاء المحتملين', 'Sales pipeline') }}</h2>
-            <div class="cc-funnel" id="leads"></div>
-            <p class="cc-mut" id="leadTotals"></p>
-            <h3 class="cc-h2">{{ tr('مصادر الفرص المسجّلة', 'Recorded lead sources') }}</h3>
-            <ul class="cc-list" id="leadSources"></ul>
-            <h3 class="cc-h2 cc-campaign-title">{{ tr('مصادر الحملات بموافقة الزائر', 'Campaign sources with visitor consent') }}</h3>
-            <ul class="cc-list" id="campaignSources"></ul>
-            <h3 class="cc-h2">{{ tr('موجزات الرئيس التنفيذي', 'CEO briefs') }}</h3>
-            <ul class="cc-list" id="engagementStages"></ul>
-        </section>
 
         <section class="cc-card cc-wide">
             <h2 class="cc-h2" id="usageHeading">{{ tr('الاستهلاك لكل عميل', 'Usage by customer') }}</h2>
@@ -88,10 +99,6 @@
             </table></div>
         </section>
 
-        <section class="cc-card">
-            <h2 class="cc-h2">{{ tr('طابور مراجعة الوكلاء', 'Agent review queue') }}</h2>
-            <ul class="cc-list" id="review"></ul>
-        </section>
 
         <section class="cc-card cc-wide" id="ticketsCard">
             <h2 class="cc-h2" id="ticketsHeading">{{ tr('تذاكر الدعم من مساعد الموقع', 'Website assistant support tickets') }}</h2>
@@ -107,9 +114,15 @@
             <ul class="cc-list" id="errors"></ul>
         </section>
     </div>
+{% include "partials/_owner_visits.html" %}
 </div>
 
 <style>
+#cc .cc-sales-nav { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:8px; margin-block:12px; }
+#cc .cc-sales-nav a { justify-content:center; min-height:44px; text-align:center; white-space:normal; }
+#cc .cc-sales-nav a:first-child { background:var(--ad-text,#111111); color:var(--ad-sand,#F5F4F0); }
+#cc .cc-h2 { scroll-margin-top:90px; }
+#cc #ownerVisits { margin-top:16px; }
 body,main.bg-sand{background:var(--ad-sand,#F5F4F0);color:var(--ad-text,#111111)}
 .cc{--ok:#16a34a;--warn:#b45309;--bad:#b42318;--line:var(--ad-line,rgba(0,0,0,.09));
     --soft:var(--ad-sand-2,#ffffff);--txt:var(--ad-text,#111111);--mut:var(--ad-muted,rgba(0,0,0,.45));

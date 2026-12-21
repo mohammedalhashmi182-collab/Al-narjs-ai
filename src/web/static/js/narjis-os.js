@@ -119,6 +119,56 @@
     if (!running && polling) { clearInterval(polling); polling = null; }
   }
 
+  function demoLink(path) {
+    return typeof path === "string" && /^\/demo\/bot\/[a-z0-9-]{3,48}$/.test(path);
+  }
+
+  var draftRows = [];
+  function searchText(value) {
+    return String(value || "").toLowerCase().replace(/[ـً-ْ]/g, "").replace(/[أإآ]/g, "ا").trim();
+  }
+  function filterDrafts() {
+    var q = searchText($("nosDraftSearch").value);
+    var mode = $("nosDraftFilter").value;
+    var shown = 0;
+    draftRows.forEach(function (row) {
+      var matches = mode === "all" || (mode === "ready" && !row.held) || (mode === "demo" && row.linked) ||
+        (mode === "missing" && !row.linked) || (mode === "hold" && row.held);
+      row.node.hidden = !matches || row.text.indexOf(q) < 0;
+      if (!row.node.hidden) shown++;
+    });
+    $("nosDraftResult").textContent = !draftRows.length ? "" :
+      (shown ? tx("المعروض ", "Showing ") + shown + tx(" من ", " of ") + draftRows.length :
+        tx("ما فيه نتائج مطابقة. غيّر البحث أو الفلتر.", "No matches. Try another search or filter."));
+  }
+  $("nosDraftSearch").addEventListener("input", filterDrafts);
+  $("nosDraftFilter").addEventListener("change", filterDrafts);
+  $("nosDemoShortcut").addEventListener("click", function () {
+    $("nosDraftSearch").value = "";
+    $("nosDraftFilter").value = "demo";
+    filterDrafts();
+  });
+  $("nosAllShortcut").addEventListener("click", function () {
+    $("nosDraftSearch").value = "";
+    $("nosDraftFilter").value = "all";
+    filterDrafts();
+  });
+
+  function renderFocus(d) {
+    var drafts = d.today && d.today.ready_to_send;
+    var sales = d.sales || {};
+    var held = sales.b2b && sales.b2b.followups_waiting_reply_check;
+    $("nosReplyTotal").textContent = sales.replies == null ? "—" : String(sales.replies);
+    $("nosDecisionTotal").textContent = Array.isArray(d.approvals) ? d.approvals.length : "—";
+    $("nosDraftTotal").textContent = Array.isArray(drafts) ? drafts.length : "—";
+    $("nosLinkedTotal").textContent = Array.isArray(drafts) ? drafts.filter(function (r) {
+      return demoLink(r.demo_path);
+    }).length : "—";
+    $("nosFocusStatus").textContent = held > 0
+      ? tx("متابعات معلّقة بانتظار فحص الردود في Gmail · ", "Follow-ups awaiting a Gmail reply check · ") + held
+      : tx("الأرقام من سجلات المنصة. راجع الوارد قبل أي متابعة.", "Platform records. Check incoming replies before following up.");
+  }
+
   // Review the artifacts of this exact lead/run, never the external opportunity URL.
   function appendLeadReview(parent, lead) {
     var wrap = el("div", "nos-item");
@@ -126,9 +176,6 @@
     btn.type = "button";
     var detail = el("div", "nos-mut");
     detail.hidden = true;
-    function demoLink(path) {
-      return typeof path === "string" && /^\/demo\/bot\/[a-z0-9-]{3,48}$/.test(path);
-    }
     function render(d) {
       detail.textContent = "";
       var paths = [];
@@ -349,13 +396,25 @@
       var d = el("div", "nos-count"); d.appendChild(el("b", "", String(c[k[0]] || 0))); d.appendChild(el("span", "", k[1])); box.appendChild(d);
     });
     var ready = t.ready_to_send || [];
+    draftRows = [];
     $("nosReadyCount").textContent = ready.length ? "(" + ready.length + ")" : "";
     var rb = $("nosReady"); rb.textContent = "";
     if (!ready.length) rb.appendChild(el("p", "nos-mut", tx("ما فيه رسائل معلّقة.", "No messages pending.")));
     ready.forEach(function (r) {
       var it = el("div", "nos-item");
-      it.appendChild(link(r.url || "#", r.title));
-      it.appendChild(el("small", "nos-mut", " · " + (HOLD[r.hold] || tx("جاهزة", "Ready")) + tx(" · جودة ", " · Quality ") + (r.quality || "—") + "/100"));
+      draftRows.push({ node: it, held: !!r.hold, linked: demoLink(r.demo_path),
+        text: searchText([r.title, r.email, r.subject].join(" ")) });
+      it.appendChild(el("strong", "", r.title || "—"));
+      if (/^https?:\/\//i.test(r.url || "")) {
+        it.appendChild(document.createTextNode(" · "));
+        it.appendChild(link(r.url, tx("مصدر الفرصة", "Opportunity source")));
+      }
+      if (demoLink(r.demo_path)) {
+        var directDemo = link(r.demo_path, tx("فتح ديمو العميل", "Open customer demo"));
+        directDemo.className = "nos-qa nos-demo-link";
+        it.appendChild(el("div")).appendChild(directDemo);
+      }
+      it.appendChild(el("small", "nos-mut", " · " + (r.hold ? (HOLD[r.hold] || tx("معلّقة للمراجعة", "On hold")) : tx("جاهزة", "Ready")) + tx(" · جودة ", " · Quality ") + (r.quality || "—") + "/100"));
       it.appendChild(el("div", "nos-mut", r.channel === "form"
         ? tx("عبر نموذج التواصل العام في موقعه", "Via the public contact form on their site") + (r.contact_url ? " (" + r.contact_url + ")" : "")
         : tx("إلى: ", "To ") + (r.email || "") + (r.contact_source === "site" ? tx(" (بريد منشور في موقعه)", " (email published on their site)") : "")));
@@ -376,6 +435,7 @@
       no.addEventListener("click", function () { mark(r.opp, "skip", ok, no); });
       row.appendChild(cp); row.appendChild(ok); row.appendChild(no); it.appendChild(row); rb.appendChild(it);
     });
+    filterDrafts();
     renderHuntToday(t.hunt_today);
     renderFreelancer(t.freelancer || {});
     var sb = $("nosSent"); sb.textContent = "";
@@ -509,7 +569,7 @@
 
   function load() {
     return api("/api/owner/os/overview").then(function (d) {
-      renderToday(d.today); renderSales(d.sales);
+      renderToday(d.today); renderSales(d.sales); renderFocus(d);
       renderRuns(d.runs || []); renderApprovals(d.approvals || []); renderLeads(d.leads || []);
       renderDemos(d.demos || []); renderAudit(d.audit || []);
       var c = d.config || {};
@@ -521,7 +581,9 @@
       Array.prototype.forEach.call(document.querySelectorAll(".nos-role"), function (li) {
         li.classList.toggle("is-active", !!running && li.getAttribute("data-role") === "ceo");
       });
-    }).catch(function () { $("nosRevenue").textContent = tx("تعذرت قراءة البيانات. اضغط تحديث للمحاولة مجدداً.", "Could not load data. Select Refresh to try again."); });
+    }).catch(function () {
+      $("nosFocusStatus").textContent = tx("تعذّر التحديث. قد تكون البيانات المعروضة قديمة.", "Refresh failed. Displayed data may be outdated.");
+      $("nosRevenue").textContent = tx("تعذرت قراءة البيانات. اضغط تحديث للمحاولة مجدداً.", "Could not load data. Select Refresh to try again."); });
   }
 
   function startCycle(force, btn) {
