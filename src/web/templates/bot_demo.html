@@ -12,6 +12,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400&family=IBM+Plex+Sans+Arabic:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/css/narjis-os.css?v=sector2">
 <style>:root{--accent:{{ demo.brand.color }};--on-accent:{{ demo.brand.ink }}}</style>
+{% if demo.growth %}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;700&display=swap">
+<style>.nbd-body{font-family:Cairo,sans-serif}.nbd{overflow-wrap:anywhere}</style>
+{% endif %}
 </head>
 <body class="nbd-body">
 <main class="nbd" id="nbd" data-slug="{{ demo.slug }}">
@@ -64,7 +68,7 @@
       <a class="nbd-btn" href="https://wa.me/966540799266">{{ t('واتساب', 'WhatsApp') }} · <bdi>0540799266</bdi></a>
       <a class="nbd-btn" href="/{{ demo.lang }}/voice">{{ t('المستشار الصوتي', 'Voice advisor') }}</a>
       <a class="nbd-btn" href="/{{ demo.lang }}/contact">{{ t('تواصل معنا', 'Contact us') }}</a>
-      <a class="nbd-btn" href="mailto:AlNarjisai@gmail.com" dir="ltr">AlNarjisai@gmail.com</a>
+{% if demo.growth %}<a class="nbd-btn" href="/ar/pricing">اختر الباقة المناسبة</a>{% else %}      <a class="nbd-btn" href="mailto:AlNarjisai@gmail.com" dir="ltr">AlNarjisai@gmail.com</a>{% endif %}
     </p>
   </footer>
 </main>

@@ -171,10 +171,12 @@ def next_step_due(ev: dict, now: Optional[datetime] = None) -> Optional[int]:
     if (ev.get("status") or "active") in STOP_STATES:
         return None
     done = int(ev.get("step") or 0)
-    if done < 1 or done >= len(SEQUENCE_DAYS) or not ev.get("first_sent_at"):
+    growth = ev.get("cadence") == [0, 3, 7]
+    if done < 1 or done >= (3 if growth else len(SEQUENCE_DAYS)) or not ev.get("first_sent_at"):
         return None
     now = now or datetime.now(UTC)
     if now.astimezone(RIYADH).weekday() == 4:
         return None
     first = datetime.fromisoformat(str(ev["first_sent_at"]))
-    return done + 1 if now >= due_at(first, done + 1) else None
+    due = first + timedelta(days=ev["cadence"][done]) if growth else due_at(first, done + 1)
+    return done + 1 if now >= due else None

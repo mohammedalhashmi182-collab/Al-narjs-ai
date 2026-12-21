@@ -245,3 +245,28 @@ async def ensure_card_demo(session, card, *, crawl=None, alive=None) -> Optional
 
         leads.update(card, demo={"slug": demo["slug"], "site": demo.get("site", "")})
     return url
+
+
+async def build_growth_demo(session, name, activity, site="", color=None):
+    """Build a private, project-specific demo even without a public website."""
+    from src.services import client_brand, client_fit
+    from src.services.narjis_os import bot_factory, crawler
+    import asyncio
+    import httpx
+
+    segment = client_fit.sector(activity, name)
+    brand, pages = {}, []
+    if site:
+        try:
+            async with asyncio.timeout(4):
+                brand, pages = await asyncio.gather(client_brand.discover(site), crawler.crawl(site, max_pages=2))
+        except (TimeoutError, ValueError, OSError, httpx.HTTPError):
+            pass
+    if color:
+        brand["color"] = color
+    presentation = client_brand.demo_presentation(brand, name, segment)
+    presentation["growth"] = True
+    facts = crawler.Page(url=site, title=name, text=f"{activity}. {_sector_facts(name, segment)}")
+    built = await bot_factory.build(session, company_name=name, source_url=site, pages=[facts, *pages],
+                                    presentation=presentation)
+    return built["path"], segment

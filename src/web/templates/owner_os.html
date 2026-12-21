@@ -43,6 +43,7 @@
 #nos .nos-link:hover { background:#f2f3f5; border-color:#155dfc; }
 </style>
 <div class="nos" id="nos" dir="{{ 'rtl' if os_ar else 'ltr' }}">
+{% if growth %}{% include "partials/growth.html" %}{% endif %}
   <section class="nos-hero">
     <div>
       <span class="nos-eyebrow">AL-NARJIS OS</span>

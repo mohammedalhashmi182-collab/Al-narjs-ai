@@ -1,0 +1,46 @@
+<section class="nos-card" dir="rtl">
+<h2>نمو المشاريع</h2>
+<p>آخر 30 يومًا · <a href="/try-demo">شوف ديمو مشروعك</a> · التوقيت المحلي للرياض</p>
+<div style="overflow:auto"><table style="width:100%;text-align:start">
+<thead><tr><th>المصدر</th><th>الربط</th><th>النقرات</th><th>الديموهات</th><th>المهتمون الجدد</th></tr></thead>
+<tbody>{% for source,connected,clicks,demos,count in growth.metrics %}
+<tr><td>{{ source if source!='direct' else 'مباشر' }}</td><td>{{ '—' if source=='direct' else 'مهيّأ' if connected else 'غير مهيّأ' }}</td><td>{{ clicks }}</td><td>{{ demos }}</td><td>{{ count }}</td></tr>
+{% endfor %}</tbody></table></div>
+<form id="growthConfig">
+<label><input type="checkbox" name="hunt" {% if growth.config.hunt %}checked{% endif %}> البحث كل ساعة</label>
+<label><input type="checkbox" name="publish" {% if growth.config.publish %}checked{% endif %}> النشر التلقائي على الحسابات المهيّأة</label>
+<button class="nos-btn">حفظ الإعدادات</button></form>
+<details><summary>جدول النشر والنصوص</summary>
+{% set states={'scheduled':'مجدول','publishing':'قيد الإرسال','submitted':'قبلت المنصة الطلب','failed':'تعذّر النشر','duplicate':'مكرر'} %}
+{% for p in growth.posts %}
+<details><summary>{{ p.day }} · {{ p.hour }}:00 · {{ p.source }} · {{ states[p.state] }}</summary>
+<p style="white-space:pre-wrap">{{ p.text }}{% if p.reply %}
+
+{{ p.reply }}{% endif %}</p></details>
+{% else %}يظهر الجدول مع الجولة التالية.{% endfor %}</details>
+<details><summary>المشاريع والمتابعة</summary>
+{% for c in growth.cards %}{% set e=c.evidence %}
+<p><a href="{{ e.inbound_demo or e.growth_demo }}">{{ e.company }}</a> · {{ 'مهتم' if e.interested else 'مكتشف' }} · {{ e.origin }} · {{ {'held':'بانتظار بيانات التواصل أو الموافقة','ready':'جاهز','sent':'أُرسل','skipped':'تم التخطي'}.get(e.outreach,e.outreach) }}
+{% if e.hold=='consent' %}
+<button class="nos-btn" data-consent="{{ c.id }}">توثيق موافقة {{ e.email }} على أيام 0 و3 و7</button>
+{% endif %}</p>
+{% endfor %}
+<small>مصادر الاكتشاف · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://remoteok.com">Remote OK</a> · SmartRecruiters</small>
+</details><p id="growthState" role="status"></p>
+</section>
+<script>
+(()=>{
+const form=document.getElementById('growthConfig');
+async function save(path,body){
+ try{
+ const r=await fetch('/api/owner/os/growth'+path,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ if(r.ok){location.reload();return}
+ }catch{}
+ document.getElementById('growthState').textContent='تعذّر الحفظ. راجع الموافقة وحالة التواصل.';
+}
+form.onsubmit=e=>{e.preventDefault();save('',{hunt:form.elements.hunt.checked,publish:form.elements.publish.checked})};
+document.querySelectorAll('[data-consent]').forEach(b=>b.onclick=()=>{
+ if(confirm('هل لديك موافقة موثّقة من صاحب البريد على التواصل والمتابعة؟'))save('/'+b.dataset.consent+'/consent',{});
+});
+})();
+</script>

@@ -1,0 +1,61 @@
+{% import "partials/_seo.html" as seo with context %}
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+{{ seo.head('شوف ديمو مشروعك | النرجس','Project demo','جرّب محادثة بهوية مشروعك مع فريق من وكلاء النرجس.','Explore your project demo.',request.url.path) }}
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 90% 0,#d6f5ee,transparent 60%),#f4f6fc;color:#203851;font:16px/1.8 Cairo,sans-serif}
+main,header,footer{width:min(1080px,90%);margin:auto}header,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:28px 0}
+main{display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center;padding:5vh 0}
+a{color:#116865;text-underline-offset:5px}header a:first-child{font-weight:800;text-decoration:none;font-size:1.45rem}
+h1{font-size:clamp(2rem,4.6vw,4rem);line-height:1.4;letter-spacing:-.04em;margin:.35em 0}em{font-style:normal;color:#147570}
+form{background:white;padding:clamp(18px,4vw,40px);border-radius:26px;box-shadow:0 18px 65px #294f7714;border:1px solid #dce7ef}
+input,button{width:100%;font:inherit;color:inherit;border:1px solid #b9cdd6;border-radius:12px;padding:11px;margin:5px 0 15px}
+input:focus{outline:3px solid #9ce2d5}button{background:#116865;color:white;font-weight:800;cursor:pointer;min-height:54px}
+button:disabled{opacity:.7}label{font-weight:600}small{font-size:.85rem;color:#526379}summary{cursor:pointer}input[type=color]{height:55px}
+#note{color:#9a3156}footer{border-top:1px solid #d1dfe6;font-size:.9rem}
+@media(max-width:750px){main{grid-template-columns:1fr;gap:18px;padding:10px 0 30px}header{padding:16px 0}h1{margin:0}footer{justify-content:center}}
+</style>
+</head>
+<body>
+<header><a href="https://alnarjisai.com">النرجس ✳</a><a href="/ar/voice">المستشار الصوتي</a></header>
+<main>
+<section>
+<small>النرجس للذكاء الاصطناعي  /  تجربة تفاعلية</small>
+<h1>شوف ديمو مشروعك <em>خلال ثوانٍ</em></h1>
+<p>اكتب اسم مشروعك ونشاطه، ونرشّح لك فريقًا يناسبك. جرّب المحادثة واسأل الوكيل كأنك أحد عملائك.</p>
+<a href="{{ whatsapp }}">تواصل عبر واتساب · <bdi>{{ phone }}</bdi></a>
+</section>
+<form id="project">
+<label>اسم المشروع<input name="name" required minlength="2" maxlength="80" autocomplete="organization"></label>
+<label>النشاط<input name="activity" required minlength="2" maxlength="100" placeholder="مثل متجر عطور أو عيادة أسنان"></label>
+<label>الموقع الإلكتروني <small>اختياري</small><input name="site" dir="ltr" inputmode="url" maxlength="300" placeholder="https://"></label>
+<details><summary>اختيار لون الهوية يدويًا</summary><input aria-label="لون الهوية" type="color" value="#147570"></details>
+<p><small>سنحفظ بيانات مشروعك في لوحة النرجس لتسجيل اهتمامك ونستخدم محتوى موقعك العام لتخصيص الديمو. لا تُدخل بيانات شخصية.</small></p>
+<button>أنشئ الديمو ←</button><div role="status" id="note"></div>
+<small>لا يتم تنفيذ أي حجز أو دفع أثناء المحادثة.</small>
+</form>
+</main>
+<footer><a href="/ar/pricing">اختر الباقة المناسبة</a><a href="/ar/privacy">الخصوصية</a><a href="/ar/data-deletion">حذف البيانات</a></footer>
+<script>
+const form=document.querySelector('form'),button=form.querySelector('button'),note=document.querySelector('#note');
+const tracking={src:{{source|tojson}},idea:{{idea|tojson}}};
+const query=new URLSearchParams(tracking);
+try{if(!sessionStorage.getItem('visit'+query)){
+ fetch('/api/try-demo/click?'+query,{method:'POST'}).then(r=>{if(r.ok)sessionStorage.setItem('visit'+query,'1')}).catch(()=>{});
+}}catch{}
+form.onsubmit=async e=>{
+ e.preventDefault();button.disabled=true;note.textContent='نجهّز فريق مشروعك…';
+ const data={...Object.fromEntries(new FormData(form)),...tracking};
+ if(form.querySelector('details').open)data.color=form.querySelector('[type=color]').value;
+ try{
+ const r=await fetch('/api/try-demo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ if(r.ok){location.assign((await r.json()).path);return}
+ note.textContent=r.status===422?'تحقّق من اسم المشروع والنشاط والرابط.':'تعذّر إنشاء الديمو الآن. حاول بعد قليل.';
+ }catch{note.textContent='تحقّق من اتصالك وحاول مرة أخرى.'}
+ button.disabled=false;
+};
+</script>
+</body></html>

@@ -1092,6 +1092,8 @@ app.include_router(pipeline_router)
 from src.interfaces.narjis_os_routes import router as narjis_os_router  # noqa: E402
 
 app.include_router(narjis_os_router)
+from src.interfaces.growth_routes import router as growth_router  # noqa: E402
+app.include_router(growth_router)
 
 
 async def get_session() -> AsyncSession:

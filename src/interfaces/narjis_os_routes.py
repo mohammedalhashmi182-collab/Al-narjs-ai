@@ -45,14 +45,17 @@ async def owner_os_page(request: Request):
         return RedirectResponse("/login", headers={"Cache-Control": "no-store"})
     from src.services.narjis_os import memory, team
 
+    growth = None
     lessons: list = []
     try:
         async with _factory(request)() as session:
             lessons = await memory.recall(session, limit=6)
+            from src.interfaces.growth_routes import dashboard
+            growth = await dashboard(session)
     except Exception:  # noqa: BLE001 - the page still opens
         lessons = []
     return _templates().TemplateResponse(request, "owner_os.html",
-                                         {"team": team.team(), "teams": team.teams(), "lessons": lessons},
+                                         {"team": team.team(), "teams": team.teams(), "lessons": lessons, "growth": growth},
                                          headers=NO_STORE)
 
 
@@ -452,6 +455,7 @@ async def bot_demo_page(slug: str, request: Request):
         segment = slug.removeprefix("sector-").replace("-", "_")
     fit = client_fit.FITS[client_fit.sector(segment, demo["company"])]
     demo["brand"] = client_brand.brand_view(presentation, demo["company"], segment)
+    demo["growth"] = presentation.get("growth")
     demo["fit"] = fit
     demo["slug"] = slug
     return _templates().TemplateResponse(request, "bot_demo.html", {"demo": demo}, headers=NOINDEX)

@@ -119,6 +119,13 @@ async def _run_narjis_autopilot() -> dict:
     except asyncio.TimeoutError:
         logger.warning("narjis autopilot cycle timed out after 25 min; next hourly run will start fresh")
         return {"status": "error", "message": "cycle_timeout"}
+    if report.get("status") != "busy":
+        from src.services.narjis_os.growth_content import tick
+        try:
+            await asyncio.wait_for(tick(factory), timeout=480)
+        except Exception as exc:
+            logger.warning("Growth cycle failed (%s)", type(exc).__name__)
+            report["growth_errors"] = 1
     return {"status": "ok" if report.get("errors", 0) == 0 else "error",
             "message": f"errors={report.get('errors')}", **{k: v for k, v in report.items() if isinstance(v, (int, str))}}
 

@@ -224,12 +224,15 @@ async def run_followups(session_factory, *, sender=None, now: Optional[datetime]
                 await record_event(s, email, "reply", note="تم اكتشافه في صندوق البريد")
                 rep["stopped"] += 1
                 continue
-            if replied is None and not blind:
+            if replied is None and (not blind or ev.get("growth_demo")):
                 _set(row, hold="reply_check_unavailable")
                 rep["held"] += 1
                 continue
             msg = sequence.compose(variant=ev.get("variant") or "formal", step=step, company=ev.get("company") or "",
                                    sector=ev.get("sector") or "", email=email)
+            if ev.get("growth_demo"):
+                from src.services import lead_demo
+                msg["body"] = lead_demo.with_demo_line(msg["body"], sequence.SITE + ev["growth_demo"])
             verdict = outreach.check(msg)
             if not verdict["passed"]:
                 _set(row, hold="message_failed_quality")
@@ -248,7 +251,7 @@ async def run_followups(session_factory, *, sender=None, now: Optional[datetime]
                 continue
             await record_sent(s, email=email, company=ev.get("company") or "", sector=ev.get("sector") or "",
                               variant=ev.get("variant") or "formal", step=step, at=now)
-            await audit.log(s, "outreach", f"أُرسلت المتابعة {step} من 5 لشركة B2B ({ev.get('variant')})",
+            await audit.log(s, "outreach", f"أُرسلت المتابعة {step} من {len(ev.get('cadence') or sequence.SEQUENCE_DAYS)} لشركة B2B ({ev.get('variant')})",
                             reason="سلسلة متابعة؛ تتوقف عند الرد أو الإيقاف", status="sent")
             rep["sent"] += 1
         await s.commit()
