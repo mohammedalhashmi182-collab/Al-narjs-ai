@@ -62,10 +62,9 @@ def test_every_message_passes_the_critic_with_unsubscribe(variant, step):
     assert ("karma" + "ai") not in msg["body"].lower() and "linkedin" not in msg["body"].lower()
     assert "/unsubscribe/" in msg["body"] and "إيقاف" in msg["body"] and "alnarjisai.com" in msg["body"]
     assert palette.clean(msg["body"])
-    if step == 1:  # first email carries the full offer
-        for p in offers.plans():
-            assert f"{p['before_monthly_sar']:,}" in msg["body"] and f"{p['sale_monthly_sar']:,}" in msg["body"]
-        assert "24 ساعة" in msg["body"] and offers.OFFER_NAME_AR in msg["body"]
+    if step == 1:
+        assert "المواعيد" in msg["subject"] and "موظف خدمة العملاء" in msg["body"]
+        assert "خصم" not in msg["body"] and offers.OFFER_NAME_AR not in msg["body"]
 
 
 def test_another_discount_in_a_sequence_email_is_blocked():

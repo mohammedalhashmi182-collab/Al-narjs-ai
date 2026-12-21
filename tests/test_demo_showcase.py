@@ -124,7 +124,7 @@ async def test_registration_with_a_showcase_serves_the_approved_demo(app, maker)
     # Prices come from the catalog, the contact is the voice agent and the company email.
     assert "399 SAR" in html and "790 SAR" in html and "1,490 SAR" in html
     assert 'href="/en/voice"' in html and "mailto:AlNarjisai@gmail.com" in html
-    assert "wa.me" not in html and "tel:" not in html
+    assert "https://wa.me/966540799266" in html and "tel:" not in html
     data = json.loads(html.split('id="nd-data">', 1)[1].split("</script>", 1)[0])
     assert data["live"] == f"/api/demo-bot/{slug}/chat" and len(data["faq"]) == 4
 
@@ -192,3 +192,29 @@ def test_the_engine_writes_text_only():
     engine = (ROOT / "src/web/static/js/narjis-showcase.js").read_text(encoding="utf-8")
     assert "textContent" in engine and "innerHTML" not in engine and "eval(" not in engine
     assert (ROOT / "src/web/static/css/narjis-showcase.css").is_file()
+
+
+@pytest.mark.real_demo
+async def test_lead_site_brand_survives_build_and_render(app, maker, monkeypatch):
+    from types import SimpleNamespace
+
+    from src.services import client_brand, lead_demo
+    from src.services.narjis_os.crawler import Page
+
+    async def fetch(site):
+        return {"name": "عيادات النخبة", "logo_url": site + "/logo.png", "color": "#197a79"}
+
+    async def crawl(site, **kwargs):
+        return [Page(url=site, title="عيادات النخبة", text=PAGE)]
+
+    monkeypatch.setattr(client_brand, "fetch_brand", fetch)
+    lead = SimpleNamespace(company_name="النخبة", segment="unknown", raw_data={"website": "clinic.example.sa"})
+    async with maker() as session:
+        url = await lead_demo.ensure_demo(session, lead, crawl=crawl)
+        await session.commit()
+    page = await _call(app, "GET", url.removeprefix(lead_demo.SITE))
+    assert page.status_code == 200
+    for item in ("عيادات النخبة", "--accent:#197A79", "clinic.example.sa/logo.png", "المواعيد",
+                 "التحدي والحل", "الوكلاء المرشحون لنشاطك", "التجربة التفاعلية",
+                 'id="nbdForm"', "https://wa.me/966540799266", "0540799266"):
+        assert item in page.text

@@ -123,7 +123,7 @@ async def test_send_ready_sends_once_through_the_gate_and_respects_the_limit(mak
     await _lead(maker, "متجر الورد", phone="+966553078789", score=70)  # no email: never WhatsApp
     out = await crm.send_ready(maker, None, limit=1)
     assert out["crm_sent"] == 1 and len(mails) == 1
-    assert mails[0]["to"] == "info@asala.sa" and mails[0]["subject"] == crm.SUBJECT
+    assert mails[0]["to"] == "info@asala.sa" and mails[0]["subject"] == "مطعم الأصالة | تبسيط اختيار الوجبات وطلبات الحجز"
     assert crm.OPT_OUT_AR in mails[0]["body"] and "مطعم الأصالة" in mails[0]["body"]
     out2 = await crm.send_ready(maker, None, limit=5)
     assert out2["crm_sent"] == 1 and mails[1]["to"] == "hello@nakheel.sa"

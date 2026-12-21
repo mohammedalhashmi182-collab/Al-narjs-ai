@@ -412,7 +412,7 @@ async def repair_pending(session_factory: Any, provider: Any = None, *, limit: i
                     d.channel, d.recipient = "email", (normalize_email(lead.email) or "")[:64]
                     channel = "email"
                     meta["moved_from"] = "whatsapp"
-                    meta["subject"] = "تعريف بفريق النرجس للذكاء الاصطناعي"
+                    meta["subject"] = lead_outreach.generate_message(lead)["subject"]
                     stats["to_email"] += 1
                 else:
                     d.status, d.decided_at = "rejected", datetime.now(UTC)
@@ -426,7 +426,10 @@ async def repair_pending(session_factory: Any, provider: Any = None, *, limit: i
             res = await gate(current, raw_name=raw_name, display_name=clean_company_name(raw_name)["name"],
                              provider=None)
             if not res.ok and lead is not None and not edited:
-                regen = lead_outreach.generate_message(lead, variant=meta.get("variant") or None, lang="ar")["message"]
+                generated = lead_outreach.generate_message(lead, variant=meta.get("variant") or None, lang="ar")
+                regen = generated["message"]
+                if channel == "email":
+                    meta["subject"] = generated["subject"]
                 use = provider if llm_budget > 0 else None
                 llm_budget -= 1 if use is not None else 0
                 res = await gate(regen, raw_name=raw_name, display_name=clean_company_name(raw_name)["name"],

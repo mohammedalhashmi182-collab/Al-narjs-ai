@@ -96,20 +96,7 @@ def _package_value(package_key: Optional[str], lang: str) -> str:
     return ar if lang == "ar" else en
 
 
-# Who we offer to, and what the AI-agent team takes over, per segment (Arabic, whole phrases).
-PITCH_AR = {
-    "ecommerce": ("للمتاجر الإلكترونية", "كتابة وصف المنتجات والرد على استفسارات العملاء ومتابعة الطلبات"),
-    "retail": ("لمتاجر التجزئة", "تجديد العروض والمحتوى كل أسبوع وجذب الزوار إلى المتجر"),
-    "restaurant_food": ("للمطاعم والمقاهي", "نشر العروض والأسعار كل أسبوع والتفاعل مع العملاء"),
-    "beauty": ("لصالونات ومراكز التجميل", "إعداد المحتوى الذي يجذب العميلات وتنظيم المواعيد والرد على الاستفسارات"),
-    "real_estate": ("للمكاتب العقارية", "كتابة وصف العقارات وإعداد المحتوى التسويقي ومتابعة المهتمين"),
-    "healthcare": ("للعيادات والمراكز الطبية", "إعداد المحتوى التوعوي والرد على الاستفسارات وتنظيم المواعيد"),
-    "education": ("للمراكز التعليمية", "إعداد المحتوى التعليمي والتواصل مع أولياء الأمور وتجهيز إعلانات التسجيل"),
-    "professional_services": ("للمكاتب والشركات المهنية", "إعداد محتوى يبني الثقة والرد باحترافية على استفسارات العملاء"),
-    "services": ("لشركات الخدمات", "إعداد العروض والمحتوى والرد السريع على العملاء"),
-    "other": ("للشركات والمؤسسات", "إعداد المحتوى التسويقي ومتابعة العملاء والرد على استفساراتهم"),
-    "unknown": ("للشركات والمؤسسات", "إعداد المحتوى التسويقي ومتابعة العملاء والرد على استفساراتهم"),
-}
+# English service descriptions by segment.
 PITCH_EN = {
     "ecommerce": "product descriptions, customer replies and order follow-up",
     "retail": "weekly offers and content that bring shoppers to the store",
@@ -136,6 +123,9 @@ def generate_message(
     The ``variant`` only labels the lead's type for reporting; the wording is the same for all of
     them because none of them may claim history (see the module docstring).
     """
+    from src.services.client_fit import FITS, lead_sector
+
+    fit = FITS[lead_sector(lead)]
     variant = variant or determine_variant(lead)
     company = _val(lead, "company_name") or ""
     contact = (_val(lead, "contact_name") or "").strip()
@@ -147,17 +137,17 @@ def generate_message(
     name = clean_company_name(company)
     if lang == "en":
         pitch = PITCH_EN.get(segment, PITCH_EN["unknown"])
+        roles = " and ".join(a["title_en"] for a in fit.team())
         who = contact or (name["name"] if name["usable"] else "")
         hello = f"Hello {who}," if who else "Hello,"
         message = (
             f"{hello} this is the Al-Narjis AI team in Riyadh.\n"
-            f"We offer businesses a dedicated AI-agent team that takes care of {pitch}.\n"
+            f"We suggest these roles for your team: {roles}. They can help with {pitch}.\n"
             "If it would help, we can prepare a short trial tailored to your business and send it to you. "
             "Would that suit you?"
         )
         signature = "— Al-Narjis AI team, Riyadh"
     else:
-        audience, value = PITCH_AR.get(segment, PITCH_AR["unknown"])
         if contact:
             hello = f"السلام عليكم ورحمة الله، الأستاذ {contact} المحترم"
             hello += f" في {name['name']}." if name["usable"] else "."
@@ -168,8 +158,8 @@ def generate_message(
         message = (
             f"{hello}\n"
             "معكم فريق النرجس للذكاء الاصطناعي من الرياض.\n"
-            f"نقدّم {audience} فريقاً من الوكلاء الأذكياء يتولى {value}.\n"
-            "تحبون نجهّز لكم عرضاً تجريبياً قصيراً على نشاطكم ونرسله لكم؟"
+            f"{fit.challenge}\n{fit.pitch()}\n"
+            "هل يناسبكم أن نرسل لكم نموذجًا يوضح طريقة العمل؟"
         )
         signature = "— فريق النرجس للذكاء الاصطناعي، الرياض"
 
@@ -184,6 +174,8 @@ def generate_message(
     )
 
     return {
+        "subject": (fit.subject(name["name"] if name["usable"] else "") if lang == "ar"
+                    else f"{name['name'] or 'Your business'} | {roles}"),
         "variant": variant,
         "variant_label": VARIANT_LABELS_AR.get(variant, variant),
         "message": message,

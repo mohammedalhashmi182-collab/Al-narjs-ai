@@ -10,7 +10,8 @@
 <title>{{ t('تجربة وكيل', 'Agent demo for') }} {{ demo.company }} | {{ t('النرجس للذكاء الاصطناعي', 'Al Narjis AI') }}</title>
 <link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400&family=IBM+Plex+Sans+Arabic:wght@300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/narjis-os.css?v=20261204b">
+<link rel="stylesheet" href="/static/css/narjis-os.css?v=sector2">
+<style>:root{--accent:{{ demo.brand.color }};--on-accent:{{ demo.brand.ink }}}</style>
 </head>
 <body class="nbd-body">
 <main class="nbd" id="nbd" data-slug="{{ demo.slug }}">
@@ -21,9 +22,29 @@
     </a>
     <a class="nbd-link" href="/{{ demo.lang }}/voice">{{ t('تحدّث مع وكيلنا الصوتي', 'Talk to our voice advisor') }}</a>
   </header>
-  <span class="nbd-eyebrow">{{ t('مصنع البوتات', 'Bot demo') }}</span>
-  <h1 class="nbd-h1">{{ t('وكيل ردود', 'Reply agent for') }} {{ demo.company }}</h1>
-  <p class="nbd-label" role="note">{{ demo.label }}</p>
+  <section class="nbd-cover">
+    {% if demo.brand.logo_url %}<img src="{{ demo.brand.logo_url }}" alt="{{ demo.company }}" referrerpolicy="no-referrer" width="84" height="84">{% endif %}
+    <div>
+      <small>{{ t('تصوّر لفريق العمل الذكي', 'Your AI team proposal') }}</small>
+      <h1 class="nbd-h1">{{ demo.company }}</h1>
+      <p>{{ demo.label if en or demo.source_url else 'نموذج توضيحي للنشاط يعتمد على معلومات عامة.' }}</p>
+      <a href="#live">{{ t('ابدأ المحادثة', 'Start a conversation') }}</a>
+    </div>
+  </section>
+  {% if not en %}
+  <h2>التحدي والحل</h2>
+  <div class="nbd-grid">
+    <article><h3>التحدي</h3><p>{{ demo.fit.challenge }}</p></article>
+    <article><h3>الحل المقترح</h3><p>{{ demo.fit.topic }}</p></article>
+  </div>
+  {% endif %}
+  <h2>{{ t('الوكلاء المرشحون لنشاطك', 'Recommended agents') }}</h2>
+  <div class="nbd-grid">
+    {% for agent in demo.fit.team() %}
+    <article><h3>{{ agent.title_en if en else agent.title }}</h3>{% if not en %}<p>{{ agent.role }}.</p>{% endif %}</article>
+    {% endfor %}
+  </div>
+  <h2 id="live">{{ t('التجربة التفاعلية', 'Interactive demo') }}</h2>
   <section class="nbd-chat" aria-label="{{ t('المحادثة التجريبية', 'Demo conversation') }}">
     <div class="nbd-log" id="nbdLog" aria-live="polite"></div>
     <div class="nbd-examples" id="nbdExamples">
@@ -37,13 +58,16 @@
   </section>
   <footer class="nbd-foot">
     <p>{{ t('مصدر الإجابات', 'Source of answers') }}{% if demo.source_url %} · <span dir="ltr">{{ demo.source_url }}</span>{% endif %}. {{ t('هذه تجربة بلا دفع أو حجز حقيقي.', 'Payments and bookings are disabled in this demo.') }}</p>
+    <h2>{{ t('تواصل مع النرجس', 'Contact Al Narjis') }}</h2>
     <p class="nbd-cta">
+      <a class="nbd-btn" href="https://alnarjisai.com">alnarjisai.com</a>
+      <a class="nbd-btn" href="https://wa.me/966540799266">{{ t('واتساب', 'WhatsApp') }} · <bdi>0540799266</bdi></a>
       <a class="nbd-btn" href="/{{ demo.lang }}/voice">{{ t('المستشار الصوتي', 'Voice advisor') }}</a>
       <a class="nbd-btn" href="/{{ demo.lang }}/contact">{{ t('تواصل معنا', 'Contact us') }}</a>
       <a class="nbd-btn" href="mailto:AlNarjisai@gmail.com" dir="ltr">AlNarjisai@gmail.com</a>
     </p>
   </footer>
 </main>
-<script src="/static/js/narjis-bot-demo.js?v=20261205" defer></script>
+<script src="/static/js/narjis-bot-demo.js?v=sector2" defer></script>
 </body>
 </html>

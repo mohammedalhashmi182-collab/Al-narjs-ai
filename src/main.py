@@ -773,23 +773,14 @@ _OWN_HTTPS_HOSTS = frozenset({
     "alnarjisai.com",
     "www.alnarjisai.com",
     "status.alnarjisai.com",
-    # Previous domain. GET/HEAD 301 to the apex; the host stays on the
-    # allowlist so an http hop can be recognized before that redirect.
-    "karmaai.online",
-    "www.karmaai.online",
-    "status.karmaai.online",
-    "n9.karmaai.online",
 })
 _CANONICAL_HTTPS_ORIGIN = "https://alnarjisai.com"
 
-# Hosts of the previous domain. GET/HEAD there 301 to the same path and query
-# on _CANONICAL_HTTPS_ORIGIN, the old status subdomain included.
-_LEGACY_HOSTS = frozenset({
-    "karmaai.online",
-    "www.karmaai.online",
-    "n9.karmaai.online",
-    "status.karmaai.online",
-})
+# Optional inbound aliases only. Redirect destinations are always the official site.
+_LEGACY_HOSTS = frozenset(
+    host.strip().lower() for host in os.getenv("LEGACY_REDIRECT_HOSTS", "").split(",")
+    if host.strip() and host.strip().lower() not in _OWN_HTTPS_HOSTS
+)
 # www of the apex is the same site. It must not be a second indexable host.
 _WWW_APEX_HOSTS = frozenset({"www.alnarjisai.com"})
 
@@ -905,9 +896,7 @@ def _legacy_redirect_disabled() -> bool:
 def _should_canonical_host_redirect(hostname: str, method: str, path: str) -> bool:
     """GET/HEAD on a non-canonical host goes to https://alnarjisai.com.
 
-    karmaai.online redirects even while DOMAIN is still that host. Serving
-    both hosts was the Search Console duplicate. www.alnarjisai.com redirects
-    too. /health and /webhooks/* stay put. DISABLE_LEGACY_REDIRECT skips only
+    Configured aliases and www redirect except for health and webhooks. DISABLE_LEGACY_REDIRECT skips only
     the *.onrender.com preview host.
     """
     if method not in {"GET", "HEAD"}:
@@ -924,7 +913,7 @@ def _should_canonical_host_redirect(hostname: str, method: str, path: str) -> bo
 class LegacyDomainRedirectMiddleware:
     """301 leftover hosts to https://alnarjisai.com.
 
-    Covers karmaai.online (always), www.alnarjisai.com, and Render's
+    Covers configured aliases, www.alnarjisai.com, and Render's
     *.onrender.com fallback hostname. GET and HEAD only, so payment,
     Telegram, and store webhooks that still POST to an old host keep
     working. ``/health`` and ``/webhooks/`` are never moved. Path and

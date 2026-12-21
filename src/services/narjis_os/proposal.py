@@ -146,7 +146,10 @@ def draft(profile: dict, *, demo_url: Optional[str], roi_inputs: Optional[dict] 
         summary = (f"We read {profile.get('pages_read', 0)} public pages of {name}. "
                    "Here are the pages we reviewed and the plan we recommend.")
     else:
-        headline = f"وكيل ردود ذكي مبني من محتوى {name} نفسه"
+        from src.services.client_fit import FITS, sector
+
+        fit = FITS[sector(profile.get("sector"), name, profile.get("summary"))]
+        headline = fit.subject(name)
         summary = (f"قرأنا {profile.get('pages_read', 0)} صفحة عامة من موقع {name}. "
                    "جمعنا الملاحظات من صفحاتكم وأرفقنا الباقة المقترحة.")
     now = datetime.now(UTC)

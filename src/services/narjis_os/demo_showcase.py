@@ -37,7 +37,7 @@ class Brand(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     name: str = Field(min_length=2, max_length=80)
-    colour: str = "#111111"
+    colour: str | None = None
     ink: str = "#FFFFFF"
     logo_url: str | None = Field(default=None, max_length=300)
     image_url: str | None = Field(default=None, max_length=300)
@@ -125,7 +125,13 @@ def parse(raw: object) -> dict | None:
     if not isinstance(raw, dict):
         return None
     try:
-        return Showcase.model_validate(raw).model_dump()
+        from src.services.client_fit import FITS, sector
+
+        checked = Showcase.model_validate(raw).model_dump()
+        brand = checked["brand"]
+        if brand["colour"] in {None, "#111111", "#000000", "#FFFFFF"}:
+            brand["colour"] = FITS[sector(checked["sector"], brand["name"])].colour
+        return checked
     except (ValidationError, ValueError):
         return None
 
@@ -297,6 +303,8 @@ def plans(lang: str) -> list[dict]:
 
 def context(showcase: dict, slug: str) -> dict:
     """Everything ``bot_showcase.html`` renders for one checked demo."""
+    from src.services.client_fit import FITS, sector
+
     lang = showcase["lang"]
     brand = showcase["brand"]
     name = brand["name"]
@@ -310,6 +318,7 @@ def context(showcase: dict, slug: str) -> dict:
     }
     return {
         "lang": lang, "s": s, "slug": slug, "name": name, "initial": _initial(name), "brand": brand,
+        "team": FITS[sector(showcase["sector"], name)].team(),
         "show": showcase, "chips": [item["q"] for item in faq[:4]], "shown": faq[:2],
         "fixes": list(zip(showcase["problems"], showcase["solutions"], strict=False)),
         "plans": plans(lang), "data": data,

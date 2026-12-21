@@ -432,7 +432,8 @@ async def bot_demo_page(slug: str, request: Request):
         if project is None:
             raise HTTPException(404, "Not Found")
         demo = bot_factory.info(project)
-        showcase = bot_factory.meta_of(project).get("showcase")
+        meta = bot_factory.meta_of(project)
+        showcase = meta.get("showcase")
     if showcase is not None:
         from src.services.narjis_os import demo_showcase
 
@@ -441,6 +442,17 @@ async def bot_demo_page(slug: str, request: Request):
             return _templates().TemplateResponse(
                 request, "bot_showcase.html", demo_showcase.context(checked, slug), headers=NOINDEX,
             )
+    from src.services import client_brand, client_fit
+
+    presentation = meta.get("presentation") or {
+        "brand": {"color": meta.get("brand_color"), "logo_url": meta.get("logo_url")}
+    }
+    segment = presentation.get("segment")
+    if slug.startswith("sector-"):
+        segment = slug.removeprefix("sector-").replace("-", "_")
+    fit = client_fit.FITS[client_fit.sector(segment, demo["company"])]
+    demo["brand"] = client_brand.brand_view(presentation, demo["company"], segment)
+    demo["fit"] = fit
     demo["slug"] = slug
     return _templates().TemplateResponse(request, "bot_demo.html", {"demo": demo}, headers=NOINDEX)
 

@@ -151,7 +151,7 @@ async def execute(session_factory, provider: Any, run_id: str) -> None:
 
                 built = await skills.build_knowledge(
                     session, company_name=profile["company_name"], source_url=profile["url"],
-                    pages=pages, run_id=run_id, lang=profile.get("language", "ar"))
+                    pages=pages, run_id=run_id, lang=profile.get("language", "ar"), segment=profile.get("sector", ""))
                 demo = built["demo"]
                 test = await skills.check_demo(
                     session, _UUID(demo["project_id"]), pages, profile.get("language", "ar"), run_id=run_id)
