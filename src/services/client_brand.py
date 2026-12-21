@@ -3,9 +3,8 @@
 Used by the owner to personalise the demo and the proposal. The result lives
 in ``AcquisitionLead.raw_data["brand"]`` so no schema change is needed.
 
-Safety: owner-only callers, http(s) only, every hop (redirects included) must
-resolve to public addresses, small body caps and short timeouts. Nothing here
-is shown to anyone but the owner until he opens the demo.
+Safety: http(s) only, public addresses on every hop, small body caps and short timeouts.
+Only the display name, logo and theme are needed in a public demo.
 """
 
 from __future__ import annotations
@@ -242,7 +241,7 @@ def ink_on(colour: Optional[str]) -> str:
         return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
 
     lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-    return "#111111" if lum > 0.45 else "#FFFFFF"
+    return "#102039" if lum > 0.21 else "#FFFFFF"
 
 
 # ---------------------------------------------------------------- public API
@@ -277,7 +276,7 @@ async def fetch_brand(url: str, *, client: Optional[httpx.AsyncClient] = None) -
                 colour = dominant_colour(img)
             except BrandFetchError:
                 pass
-        if not (name or logo):
+        if not (name or logo or colour):
             raise BrandFetchError("nothing_found")
         return {
             "name": name or None,
@@ -314,17 +313,49 @@ def merge_manual(brand: dict, *, name: Optional[str] = None, logo_url: Optional[
     return out
 
 
-def brand_view(lead_raw: Any, fallback_name: str) -> dict:
+def brand_view(lead_raw: Any, fallback_name: str, segment: str = "") -> dict:
     """What the demo/proposal templates read. Always returns usable values."""
     b = lead_raw.get("brand") if isinstance(lead_raw, dict) else None
     b = b if isinstance(b, dict) else {}
-    colour = _hex(b.get("color") or "") or None
+    from src.services.client_fit import FITS, sector
+
+    colour = _hex(str(b.get("color") or ""))
+    if colour in {"#000000", "#111111", "#FFFFFF"}:
+        colour = None
+    fallback = FITS[sector(segment, fallback_name)].colour
+    try:
+        logo = _https(str(b.get("logo_url") or ""), "")
+        if logo:
+            parts = urlsplit(normalize_url(logo))
+            logo = parts._replace(query="", fragment="").geturl()
+    except ValueError:
+        logo = None
     return {
-        "has": bool(b.get("logo_url") or colour),
+        "has": bool(logo or colour),
         "name": b.get("name") or fallback_name,
-        "logo_url": b.get("logo_url"),
+        "logo_url": logo,
         "image_url": b.get("image_url"),
-        "color": colour or "#111111",
+        "color": colour or fallback,
         "ink": ink_on(colour) if colour else "#FFFFFF",
         "site_url": b.get("site_url"),
     }
+
+
+async def discover(site: str, existing: Any = None) -> dict:
+    """Keep manual overrides, bound the total fetch time, and tolerate unavailable sites."""
+    cached = existing if isinstance(existing, dict) else {}
+    if cached and cached.get("source") != "auto" and all(cached.get(k) for k in ("color", "name", "logo_url")):
+        return cached
+    if cached.get("source") == "auto" and cached.get("site_url") == site:
+        return cached
+    overrides = cached if cached.get("source") != "auto" else {}
+    try:
+        fetched = await asyncio.wait_for(fetch_brand(site), timeout=9)
+    except Exception:  # A failing third-party parser or host must not block the demo.
+        return overrides
+    return {**fetched, **{k: v for k, v in overrides.items() if v}}
+
+
+def demo_presentation(brand: dict, name: str, segment: str) -> dict:
+    view = brand_view({"brand": brand}, name, segment)
+    return {"segment": segment, "brand": {key: view[key] for key in ("logo_url", "color")}}

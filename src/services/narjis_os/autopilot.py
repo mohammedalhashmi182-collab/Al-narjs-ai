@@ -231,14 +231,14 @@ async def _process_lead(session_factory, provider, card_id, report: dict, *, reu
             company = ((ex.context or {}).get("state") or {}).get("profile", {}).get("company_name", "")
             if demo.get("path"):
                 msg = outreach.compose(
-                    lang=lang, post_url=post_url, reasons=reasons, site=site, company=company,
+                    lang=lang, post_url=post_url, reasons=reasons, site=site, company=company, activity=need,
                     proposal_url=f"{outreach.SITE}/proposal/{proposal['token']}", demo_url=f"{outreach.SITE}{demo['path']}",
                     plan_name=(proposal.get("offer") or {}).get("plan_name", ""),
                     monthly_sar=int((proposal.get("offer") or {}).get("monthly_halalas") or 0) // 100 or None)
         if opp.source == "hunter:freelancer":
             msg = outreach.marketplace_draft(title, summary, lang)
         elif msg is None and status == "no_site":
-            msg = outreach.compose(lang=lang, post_url=post_url, reasons=reasons)  # generic reply, our own demo
+            msg = outreach.compose(lang=lang, post_url=post_url, reasons=reasons, activity=need)
         ev_changes: dict[str, Any] = {"state": "done", "result": status, "run_id": run_id, "contact_checked": True}
         # Free public channels (owner rule, 5 Dec 2026): a published email, else the lead's own site.
         channel = "email" if (card.evidence or {}).get("email") else ""

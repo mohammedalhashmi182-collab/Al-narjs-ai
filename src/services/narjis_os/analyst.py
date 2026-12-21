@@ -134,21 +134,24 @@ def summary(pages: list[Page]) -> str:
 
 async def analyze(pages: list[Page], *, url: str, hint_name: str = "", need: str = "", provider: Any = None) -> dict:
     """Profile shared with the rest of the team (shared state ``profile``)."""
-    from src.services import catalog, ceo_advisor
+    from src.services import catalog, ceo_advisor, client_fit
 
     text = "\n".join(p.text for p in pages)
     sig = _merge_signals(pages)
     lang = language(text) if text else "ar"
     obs = observations(pages, lang)
     ctry, currency = country(url, text)
-    # Agents come from the stated need plus what we observed, never from the whole site text.
-    need_text = " ".join(filter(None, [need, "خدمة العملاء ردود واتساب استفسار",
-                                         "متجر منتج" if sig.get("store") else "",
-                                         "مبيعات عرض سعر" if sig.get("booking") else ""]))
+    # Prefer the stated need and business identity, using public text as a fallback.
+    need_text = " ".join(filter(None, [
+        need, "متجر منتج" if sig.get("store") else "", "مبيعات عرض سعر" if sig.get("booking") else "",
+    ]))
     diag = ceo_advisor.diagnose_rules(need_text)
-    agents = [a for a in diag.agents if a in catalog.EMPLOYEES][:6] or ["customer_service"]
+    sector = client_fit.sector("", need, hint_name, *(p.title for p in pages[:2]), text)
+    fit = client_fit.FITS[sector]
+    agents = list(dict.fromkeys([*fit.roles, *(a for a in diag.agents if a in catalog.EMPLOYEES)]))[:6]
     plan, addons = ceo_advisor.recommend_offer(len(agents), agents=agents)
     profile = {
+        "sector": sector,
         "company_name": hint_name.strip()[:80] or _name(pages, urlsplit(url).hostname or "العميل"),
         "url": url, "language": lang, "country": ctry, "currency": currency,
         "pages_read": len(pages), "page_urls": [p.url for p in pages][:12],

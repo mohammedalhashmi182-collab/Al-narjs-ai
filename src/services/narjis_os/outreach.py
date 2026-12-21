@@ -91,33 +91,35 @@ def _topics(reasons: list[str], lang: str) -> str:
     return (" / " if lang == "en" else "، ").join(seen[:3])
 
 
-def compose(*, lang: str, post_url: str, reasons: list[str], site: str = "", company: str = "",
+def compose(*, lang: str, post_url: str, reasons: list[str], site: str = "", company: str = "", activity: str = "",
             proposal_url: str = "", demo_url: str = "", plan_name: str = "", monthly_sar: Optional[int] = None) -> dict:
     topics = _topics(reasons, lang)
     pricing = f"{SITE}/{'en' if lang == 'en' else 'ar'}/pricing"
     self_demo = f"{SITE}/demo/bot/alnarjis"
     personal = bool(proposal_url and demo_url)
+    from src.services.client_fit import FITS, sector
+
+    fit = FITS[sector("", activity, company, topics, site)]
     if lang == "ar":
-        subject = ("جهزنا لكم تجربة وكيل ردود من موقعكم" if personal else "بخصوص طلبكم: وكلاء ردود ذكية بالعربية")
-        lines = ["السلام عليكم،", "",
-                 f"شفنا منشوركم العام ({post_url})" + (f" وفيه تبحثون عن: {topics}." if topics else "."),
-                 "نحن النرجس للذكاء الاصطناعي من الرياض، نبني وكلاء ردود وأتمتة بالعربية والإنجليزية.", ""]
+        subject = fit.subject(company)
+        lines = ["السلام عليكم،", "", f"اطّلعنا على منشوركم العام ({post_url}).",
+                 "نحن فريق النرجس للذكاء الاصطناعي من الرياض.", fit.challenge, fit.pitch(), ""]
         if personal:
-            lines += [f"قرأنا صفحات {company or 'موقعكم'} العامة" + (f" ({site})" if site else "") + " وجهزنا لكم بدون أي التزام:",
-                      f"• عرض مفصّل: {proposal_url}", f"• بوت تجريبي تسألونه الحين: {demo_url}", ""]
+            lines += [f"راجعنا صفحات {company or 'موقعكم'} العامة" + (f" ({site})" if site else "") + " وأعددنا لكم:",
+                      f"• عرض مفصّل: {proposal_url}", f"• مساعد تفاعلي لتجربة أسئلتكم: {demo_url}", ""]
             if plan_name and monthly_sar:
                 lines += [f"الباقة المقترحة: {plan_name}، {monthly_sar:,} ر.س شهرياً (الأسعار المنشورة: {pricing}).", ""]
         else:
             lines += [f"هذا بوت تجريبي مبني من موقعنا نفسه: {self_demo}",
                       "أرسلوا لنا رابط موقعكم ونبني لكم نسخة من محتواكم.", f"الأسعار المنشورة: {pricing}", ""]
-        lines += ["إذا ما يهمكم الموضوع ردوا بكلمة «إيقاف» ولن نراسلكم مرة ثانية. هذه رسالتنا الوحيدة.", "",
+        lines += ["لإيقاف التواصل، يكفي الرد بكلمة «إيقاف». هذه رسالتنا الوحيدة.", "",
                   "فريق النرجس للذكاء الاصطناعي", "alnarjisai.com"]
     else:
-        subject = ("We built a reply-agent demo from your website" if personal
-                   else "About your post: AI reply agents in Arabic and English")
+        roles = " and ".join(agent["title_en"] for agent in fit.team())
+        subject = f"{' '.join(company.split()) or 'Your project'} | {roles}"
         lines = ["Hello,", "",
                  f"We saw your public post ({post_url})" + (f" looking for: {topics}." if topics else "."),
-                 "We are Al Narjis AI in Riyadh. We build reply agents and automation in Arabic and English.", ""]
+                 "We are Al Narjis AI in Riyadh.", f"Our suggested team includes the following roles: {roles}.", ""]
         if personal:
             lines += [f"We read the public pages of {company or 'your site'}" + (f" ({site})" if site else "")
                       + " and prepared, with no commitment:",

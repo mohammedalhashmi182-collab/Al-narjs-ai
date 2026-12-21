@@ -254,7 +254,7 @@ async def test_storage_cap_returns_429(app, maker, secret, monkeypatch):
     assert await _count(maker) == 0
 
 
-async def test_optional_brand_is_stored_and_the_page_is_not_restyled(app, maker, secret):
+async def test_optional_brand_is_rendered_without_private_url_parameters(app, maker, secret):
     response = await _post(
         app,
         _body(
@@ -277,8 +277,9 @@ async def test_optional_brand_is_stored_and_the_page_is_not_restyled(app, maker,
         page = await client.get(f"/demo/bot/{response.json()['slug']}")
     assert page.status_code == 200
     assert 'lang="en"' in page.text
-    assert "#1A2B3C" not in page.text
-    assert "cdn.example.sa" not in page.text
+    assert "--accent:#1A2B3C" in page.text
+    assert 'src="https://cdn.example.sa/mark.png"' in page.text
+    assert TOKEN not in page.text
 
 
 async def test_secret_page_and_token_are_not_logged(app, maker, secret, caplog):

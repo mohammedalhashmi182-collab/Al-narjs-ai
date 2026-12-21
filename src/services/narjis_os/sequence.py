@@ -1,13 +1,12 @@
 """B2B outbound: a 5-email follow-up sequence with 3 message variants, objection replies, unsubscribe.
 
-Owner decision (6 Dec 2026): annual contracts for LARGE companies, sold through the catalogue
-packages with the approved offer in ``offers``. This module only holds the words and the rules;
-sending goes through ``outreach``/``email_service`` and the critic, and every send is audited.
+Activity-specific first contact and follow-ups use published links without promotional copy.
+Sending goes through ``outreach``/``email_service`` and the critic, and every send is audited.
 
 * Sequence: days 1, 3, 5, 8, 12 counted from the first email (day 1 = the first send), never on a
   Friday, and it STOPS the moment a reply, unsubscribe, meeting or signed deal is recorded.
 * Variants (A/B, rotated one by one so reply rates are comparable): ``formal`` Arabic for big
-  companies, ``dialect`` Saudi dialect for shop owners, ``value`` results/value from catalogue numbers.
+  companies, ``dialect`` Saudi dialect for shop owners, ``value`` business priorities.
 * Every email ends with an unsubscribe line and a one-click link (PDPL: only the company name and
   the email the company published for business contact are kept; it is deleted from the sequence on request).
 * No invented numbers or testimonials: the only figures are catalogue prices and limits.
@@ -84,92 +83,29 @@ def _per_conversation_halalas() -> dict[str, int]:
     return out
 
 
-def _subjects(variant: str, step: int, company: str) -> str:
-    c = company
-    table = {
-        "formal": ["عرض خاص لـ {c}: وكيل ذكاء اصطناعي يخدم عملاءكم بالعربية",
-                   "متابعة: نموذج تجريبي لوكيل {c}",
-                   "اقتراح موعد قصير مع {c}",
-                   "تذكير لطيف بشأن عرض {c}",
-                   "رسالتنا الأخيرة لـ {c}"],
-        "dialect": ["{c}: وكيل يرد على عملائك بدالك",
-                    "جرّب الوكيل على موقع {c}",
-                    "نتكلم عشر دقايق عن {c}؟",
-                    "تذكير بسيط من النرجس لـ {c}",
-                    "آخر رسالة لك من النرجس"],
-        "value": ["ردود أسرع لعملاء {c} بتكلفة ثابتة",
-                  "كم تكلفكم المحادثة الواحدة؟ حسبة لـ {c}",
-                  "سؤال سريع عن خدمة عملاء {c}",
-                  "حسبة التكلفة لـ {c} ما زالت جاهزة",
-                  "نقفل ملف {c} بعد هذه الرسالة"],
-    }
-    return table[variant][step - 1].format(c=c)
-
-
-def _body(variant: str, step: int, company: str, sector_key: str) -> list[str]:
-    s = SECTORS.get(sector_key) or SECTORS["estore"]
-    pain, c = s["pain"], company
-    per = _per_conversation_halalas()
-    growth = offers.plan("numuw")
-    demo = f"{SITE}/demo/bot/alnarjis"
-    samples = f"{SITE}/ar/samples"
-    pricing = f"{SITE}/ar/pricing"
-    if variant == "formal":
-        hello = f"السادة {c} المحترمين،\nالسلام عليكم ورحمة الله،"
-        steps = {
-            1: [f"نحن النرجس للذكاء الاصطناعي، شركة سعودية في الرياض تبني وكلاء ذكاء اصطناعي يردّون على عملاء المنشآت بالعربية والإنجليزية.",
-                f"في قطاعكم عادةً ما يستهلك فريق خدمة العملاء وقته في {pain}. الوكيل يتولى هذه الأسئلة ويحوّل الحالات الخاصة إلى موظف مختص.",
-                f"هذا وكيل تجريبي مبني من موقعنا نفسه لتروا الأسلوب: {demo}", ""] + offers.offer_block("ar"),
-            2: [f"نتابع رسالتنا السابقة. أسعارنا منشورة وثابتة بالريال، فتعرفون التكلفة قبل أي اتصال بنا. ويمكنكم رؤية نماذج تفاعلية لوكلاء وأتمتة صممناها كعروض توضيحية: {samples}",
-                f"وإذا رغبتم نبني لـ {c} نسخة تجريبية من محتوى موقعكم، وتجربونها 24 ساعة بدون التزام ({offers.OFFER_NAME_AR} ما زال ساريًا): {pricing}"],
-            3: [f"هل يناسبكم اجتماع قصير (15 دقيقة) هذا الأسبوع لنعرض على {c} كيف يعمل الوكيل على أسئلة عملائكم الفعلية؟",
-                "يكفي أن تردوا بالوقت المناسب لكم وسنرتب الباقي."],
-            4: [f"تذكير لطيف بعرضنا لـ {c}. باقة النمو مثلاً تتسع لـ {growth['conversations']:,} محادثة شهرياً بسعر {growth['sale_monthly_sar']:,} ر.س شهرياً بفوترة سنوية ضمن {offers.OFFER_NAME_AR}.",
-                f"التفاصيل والأسعار الكاملة: {pricing}"],
-            5: [f"هذه رسالتنا الأخيرة بخصوص {c} حتى لا نزعجكم. العرض والتجربة التي مدتها 24 ساعة متاحان متى رغبتم بالرد على هذا البريد.",
-                f"نتمنى لكم التوفيق، ويسعدنا خدمتكم في أي وقت: {SITE}"],
-        }
-        sign = ["مع التحية،", "فريق النرجس للذكاء الاصطناعي", "alnarjisai.com"]
-    elif variant == "dialect":
-        hello = f"السلام عليكم يا فريق {c}،"
-        steps = {
-            1: [f"احنا النرجس للذكاء الاصطناعي من الرياض، نسوي وكيل يرد على عملاءك بالعربي ويشيل عنك {pain}.",
-                f"جرّب بنفسك بوت تجريبي مبني من موقعنا: {demo}", ""] + offers.offer_block("ar"),
-            2: [f"رجعنا لك بسرعة: هذي نماذج تفاعلية نسوّيها (للعرض فقط): {samples}",
-                f"ولو تبي نبني لـ {c} نسخة من محتوى موقعكم وتجربها 24 ساعة بدون التزام، بس رد علينا. {offers.OFFER_NAME_AR} للحين شغّال: {pricing}"],
-            3: [f"تبي نتكلم عشر دقايق ونوريك الوكيل على أسئلة عملاء {c} الحقيقية؟ قل لنا الوقت اللي يناسبك."],
-            4: [f"تذكير خفيف بعرضنا. باقة النمو تكفي {growth['conversations']:,} محادثة بالشهر بـ {growth['sale_monthly_sar']:,} ر.س شهرياً (فوترة سنوية) ضمن {offers.OFFER_NAME_AR}.",
-                f"الأسعار كلها هنا: {pricing}"],
-            5: [f"هذي آخر رسالة لك منا عشان ما نزعجك. العرض والتجربة 24 ساعة بدون التزام باقيين لو غيّرت رايك، بس رد على هالإيميل.",
-                f"الله يوفقك: {SITE}"],
-        }
-        sign = ["تحياتي،", "فريق النرجس", "alnarjisai.com"]
-    else:
-        hello = f"السلام عليكم،\nإلى المسؤول عن خدمة العملاء في {c}،"
-        steps = {
-            1: [f"الفكرة بسيطة: وكيل ذكاء اصطناعي يرد على {pain} بالعربية، بتكلفة شهرية ثابتة بدل تكلفة تكبر مع كل محادثة.",
-                f"من أرقام باقاتنا نفسها: باقة النمو تتسع لـ {growth['conversations']:,} محادثة شهرياً بسعر {growth['sale_monthly_sar']:,} ر.س شهرياً، أي نحو {per['numuw']} هللة للمحادثة عند استخدام كامل الحد.",
-                f"جربوا وكيلاً تجريبياً الآن: {demo}", ""] + offers.offer_block("ar"),
-            2: [f"للحسبة: قسموا تكلفة موظف الرد الشهرية (راتب وتأمين وإجازات) على عدد محادثاتكم الشهرية، وقارنوها بـ {per['numuw']} هللة للمحادثة في باقة النمو، {per['sharikat']} هللة في باقة الشركات، {per['bidaya']} هللة في البداية (عند استخدام كامل الحد).",
-                f"نبني لـ {c} نسخة تجريبية من محتوى موقعكم وتجربونها 24 ساعة بدون التزام. الأسعار: {pricing}"],
-            3: [f"سؤال سريع: كم محادثة تقريباً تصل {c} شهرياً؟ بالرقم نقول لكم أي باقة تكفي وكم يوفر لكم الوكيل على الورق، بدون وعود نتائج لا نقدر نثبتها."],
-            4: [f"الحسبة ما زالت جاهزة لـ {c}. العرض الحالي {offers.OFFER_NAME_AR}: السعر المعروض الآن هو سعر الباقة المنشور، والفوترة سنوية.",
-                f"الأسعار: {pricing}"],
-            5: [f"نقفل ملف {c} بعد هذه الرسالة. العرض والتجربة 24 ساعة بدون التزام متاحان إذا حبيتم ترجعون لنا، يكفي ردّ على هذا البريد.",
-                f"{SITE}"],
-        }
-        sign = ["مع التحية،", "فريق النرجس للذكاء الاصطناعي", "alnarjisai.com"]
-    return [hello, ""] + steps[step] + [""] + sign
-
-
 def compose(*, variant: str, step: int, company: str, sector: str, email: str) -> dict:
-    """One sequence email. Arabic only (large Saudi companies), with the unsubscribe line and the critic's fields."""
+    from src.services.client_fit import FITS, sector as match_sector
+
     if variant not in VARIANTS or step not in range(1, 6):
         raise ValueError("variant/step")
-    company = (company or "").strip() or "شركتكم"
-    lines = _body(variant, step, company, sector) + [""] + unsubscribe_lines(email, "ar")
-    return {"subject": _subjects(variant, step, company), "body": "\n".join(lines), "lang": "ar", "personal": False,
-            "channel": "email", "offer": offers.OFFER_KEY, "variant": variant, "step": step, "sector": sector}
+    company = " ".join((company or "").split()) or "شركتكم"
+    fit = FITS[match_sector(sector, company)]
+    intro = {
+        "formal": f"السادة في {company}، السلام عليكم ورحمة الله،",
+        "dialect": f"حيّاكم الله يا فريق {company}،",
+        "value": f"السلام عليكم يا فريق {company}، ما أولوياتكم في هذا المجال؟",
+    }
+    prefix, body = [
+        ("", f"{fit.challenge}\n{fit.pitch()}\nهل يناسبكم أن نعدّ نموذجًا من محتوى موقعكم؟"),
+        ("نماذج تطبيقية", f"يمكنكم الاطلاع على نماذج العمل هنا {SITE}/ar/samples"),
+        ("موعد مقترح", f"هل يناسبكم لقاء قصير لمناقشة {fit.topic}؟"),
+        ("متابعة", f"يمكنكم مراجعة الباقات المنشورة هنا {SITE}/ar/pricing"),
+        ("رسالة أخيرة", "نختتم مراسلاتنا هنا، ويسعدنا الرد على أسئلتكم متى رغبتم."),
+    ][step - 1]
+    subject = fit.subject(company)
+    lines = [intro[variant], "", body, "", "فريق النرجس للذكاء الاصطناعي", SITE, ""] + unsubscribe_lines(email, "ar")
+    return {"subject": f"{prefix} | {subject}" if prefix else subject, "body": "\n".join(lines),
+            "lang": "ar", "personal": False, "channel": "email", "variant": variant, "step": step, "sector": sector}
 
 
 def pick_variant(index: int) -> str:

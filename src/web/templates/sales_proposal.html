@@ -60,6 +60,13 @@
     </div>
   </section>
 
+  {% if ar and fit %}
+  <section class="cd-section">
+    <h2 class="cd-h2">{{ fit.topic }}</h2>
+    <p>{{ fit.challenge }}</p>
+    {% for agent in fit.team() %}<p><strong>{{ agent.title }}</strong> — {{ agent.role }}.</p>{% endfor %}
+  </section>
+  {% endif %}
   {% if detail.team %}
   <section class="cd-section" aria-labelledby="teamH">
     <div class="cd-eyebrow">{% if ar %}النطاق{% else %}Scope{% endif %}</div>

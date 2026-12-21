@@ -100,7 +100,7 @@ async def analyse_site(session, *, url: str, company_name: str = "", need: str =
 
 
 async def build_knowledge(session, *, company_name: str, source_url: str, pages: list,
-                          run_id: str | None = None, lang: str = "ar") -> dict:
+                          run_id: str | None = None, lang: str = "ar", segment: str = "") -> dict:
     """(2) Turn the crawled pages into the demo bot's knowledge base."""
     from src.services.narjis_os import bot_factory
 
@@ -111,8 +111,13 @@ async def build_knowledge(session, *, company_name: str, source_url: str, pages:
             facts.append(line[0][:180])
         if len(facts) >= 8:
             break
+    from src.services import client_brand
+
+    brand = await client_brand.discover(source_url)
+    presentation = client_brand.demo_presentation(brand, company_name, segment)
     demo = await bot_factory.build(
-        session, company_name=company_name, source_url=source_url, pages=pages, run_id=run_id, lang=lang)
+        session, company_name=company_name, source_url=source_url, pages=pages, run_id=run_id, lang=lang,
+        presentation=presentation)
     await _log(
         session, "bot_engineer",
         f"قاعدة معرفة من {demo['docs']} صفحة ({demo['chunks']} مقطع) والبوت {demo['path']}",
@@ -170,7 +175,7 @@ async def pick_package(session, *, text: str = "", plan: str | None = None,
     return {"ok": True, "route": "catalog", "held": False, "plan": key, "offer": offer, "asks": [], "sent": False}
 
 
-def _followup_message(*, lang: str, company: str, demo_url: str, proposal_url: str,
+def _followup_message(*, lang: str, company: str, demo_url: str, proposal_url: str, activity: str = "",
                       plan_name: str, monthly_sar: int | None) -> dict:
     en = lang == "en"
     pricing = "https://alnarjisai.com/en/pricing" if en else "https://alnarjisai.com/ar/pricing"
@@ -190,7 +195,9 @@ def _followup_message(*, lang: str, company: str, demo_url: str, proposal_url: s
         if plan_name and monthly_sar:
             lines.append(f"الباقة المقترحة من القائمة المنشورة: {plan_name}، {monthly_sar:,} ر.س شهرياً.")
         lines += [f"الأسعار المنشورة: {pricing}", "", "فريق النرجس للذكاء الاصطناعي", "alnarjisai.com"]
-        subject = "متابعة بخصوص التجربة التي جهزناها"
+        from src.services.client_fit import FITS, sector
+
+        subject = "متابعة | " + FITS[sector("", company, activity)].subject(company)
     return {"subject": subject, "body": "\n".join(lines), "lang": "en" if en else "ar", "channel": "email",
             "personal": bool(proposal_url)}
 
@@ -218,7 +225,7 @@ async def write_followup(session, *, lang: str, company: str = "", context: str 
     path = demo_path if isinstance(demo_path, str) and demo_path.startswith("/") else f"/demo/bot/{slug}"
     demo_url = f"https://alnarjisai.com{path}"
     message = _followup_message(
-        lang=lang, company=company, demo_url=demo_url, proposal_url=proposal_url,
+        lang=lang, company=company, demo_url=demo_url, proposal_url=proposal_url, activity=context,
         plan_name=plan_name, monthly_sar=monthly_sar)
     if f"/demo/bot/{slug}" not in message["body"]:
         await _log(session, "outreach", "متابعة موقوفة: المسودة بلا رابط الديمو", status="hold", run_id=run_id)

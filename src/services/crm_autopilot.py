@@ -39,7 +39,6 @@ OSM_UA = "AlNarjisBot/1.0 (+https://alnarjisai.com; AlNarjisai@gmail.com)"
 OSM_GAP_S = 1.1
 RECHECK_DAYS = 30
 ELIGIBLE_STATUSES = ("NEW", "READY")
-SUBJECT = "تعريف بفريق النرجس للذكاء الاصطناعي"
 OPT_OUT_AR = "إذا ما يناسبكم الموضوع، يكفي أن تردوا بكلمة «إيقاف» ولن نراسلكم مرة أخرى."
 # Never treated as the lead's own website (social profiles, directories, marketplaces, search engines).
 _NOT_OWN_SITE = re.compile(
@@ -434,7 +433,8 @@ async def send_ready(session_factory: Any, provider: Any = None, *, now: Optiona
             raw_name = lead.company_name or ""
             display = oq.clean_company_name(raw_name)["name"]
             variant = determine_variant(lead)
-            text = generate_message(lead, variant=variant, lang="ar")["message"]
+            message = generate_message(lead, variant=variant, lang="ar")
+            text = message["message"]
             verdict = await oq.gate(text, raw_name=raw_name, display_name=display, provider=provider)
             raw = dict(lead.raw_data or {}) if isinstance(lead.raw_data, dict) else {}
             name_defect = any(i in ("duplicated_name", "truncated_name") for i in verdict.issues)
@@ -472,6 +472,12 @@ async def send_ready(session_factory: Any, provider: Any = None, *, now: Optiona
                 out["crm_held"] += 1
                 out["crm_issue_codes"]["no_demo"] = out["crm_issue_codes"].get("no_demo", 0) + 1
                 continue
+            # The first crawl may have identified a more specific activity.
+            enriched = generate_message(lead, variant=variant, lang="ar")
+            if enriched["subject"] != message["subject"]:
+                checked = await oq.gate(enriched["message"], raw_name=raw_name, display_name=display, provider=provider)
+                if checked.ok:
+                    message, verdict = enriched, checked
             body = compose_email(lead_demo.with_demo_line(verdict.text, demo_url))
             if not lead_demo.demo_slug_in(body):
                 continue
@@ -483,7 +489,7 @@ async def send_ready(session_factory: Any, provider: Any = None, *, now: Optiona
             draft = ReplyDraft(channel="email", recipient=email, lead_id=lead.id, kind="outreach",
                                draft_text=body[:4000], plan_key=lead.suggested_package, status="pending",
                                meta={"source": oq.CRM_SOURCE, "variant": variant, "gate": oq.GATE_VERSION, "gate_ok": True,
-                                     "proofread": verdict.proofread, "subject": SUBJECT, "auto": True})
+                                     "proofread": verdict.proofread, "subject": message["subject"], "auto": True})
             # Email is controlled by NARJIS_AUTOSEND. The generic auto-reply
             # default must not deliver here and then deliver the same draft again.
             try:

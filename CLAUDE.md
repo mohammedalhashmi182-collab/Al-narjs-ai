@@ -97,3 +97,14 @@ The operator replies in Arabic. Report changes in concise Arabic: what changed, 
 - **Plan First:** Before modifying >1 file, output a short numbered plan (files to touch + risks) and wait for approval.
 - **Compliance & Money:** Any change touching Moyasar, ZATCA, or user data (PDPL) must enforce webhook signature validation, idempotency, and zero PII leakage in logs.
 - **Deploy Safety:** Do not break `Dockerfile` build stages or rename required environment variables without explicitly listing the required updates.
+
+## قواعد مصنع التطوير والتجهيز السحابي — النرجس
+
+- الموقع الرسمي الوحيد https://alnarjisai.com وواتساب 0540799266 عبر https://wa.me/966540799266. يُمنع ذكر النطاق السابق أو إبقاؤه في أي ملف أو قالب أو رابط.
+- يُمنع اعتماد الأسود أو البرتقالي لونًا افتراضيًا للنرجس.
+- تُحظر عبارتا «مجاناً» و«تجربة مجانية» والخصومات والأرقام الوهمية وشهادات العملاء الوهمية في العروض والديمو.
+- لا تحصر العرض في خدمة واحدة. طابق نشاط كل عميل مع أنسب الوكلاء من بين وكلاء النرجس الـ 39 في `src/services/catalog.py`.
+- صمّم كل عرض وديمو بهوية مشروع العميل وألوانه وبجودة قوالب WPS Office الاحترافية، مع غلاف بارز وتخطيط نظيف وبطاقات منظمة وخطوط عربية متقنة واتجاه RTL.
+- لا تعدّل الأسعار أو منطق الدفع أو تصميم الصفحة الرئيسية للموقع الرسمي إلا بطلب صريح.
+- لا تكتب المفاتيح السرية في الكود ولا تطبعها أو تسجلها.
+- أنشئ فرعًا جديدًا لكل مهمة. يُمنع الدفع المباشر إلى `main`. شغّل `python -m pytest` كاملًا بعد كل تعديل وافتح Pull Request فقط بعد نجاح الاختبارات.

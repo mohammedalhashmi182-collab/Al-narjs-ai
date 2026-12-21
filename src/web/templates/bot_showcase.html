@@ -15,7 +15,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap">
 <link rel="stylesheet" href="/static/demos/demo.css?v=20261211">
 <link rel="stylesheet" href="/static/css/narjis-showcase.css?v=20261211">
-<style>:root{--brand:{{ brand.colour }};--brand-ink:{{ brand.ink }}}</style>
+<style>:root{--brand:{{ brand.colour }};--brand-ink:{{ brand.ink }}}
+.nd .dm-hero{border-block-start:5px solid var(--brand);background:linear-gradient(115deg,color-mix(in srgb,var(--brand) 9%,white),white);padding:clamp(18px,4vw,40px);border-radius:24px}
+.nd .dm-hero h1,.nd .nd-wrap h2,.nd .nd-card h3{color:color-mix(in srgb,var(--brand) 48%,#122743)}
+.nd .nd-card{border-color:color-mix(in srgb,var(--brand) 24%,white)}
+.nd .nd-tab[aria-selected=true]{background:var(--brand);color:var(--brand-ink)}
+</style>
 </head>
 <body class="nd">
 {%- macro avatar() -%}
@@ -24,7 +29,7 @@
 <header class="nd-top"><div class="nd-top-in">
   <a class="nd-brand" href="/{{ lang }}/home"><img src="/static/brand/approved-2026-11-27/mark.svg?v=20261204" alt="" width="34" height="34"><span><b>{{ s.brand }}</b><small>{{ s.brand_small }}</small></span></a>
   <span class="nd-flag"><i></i>{{ s.flag }}</span>
-  <a class="nd-home" href="/{{ lang }}/home">alnarjisai.com</a>
+  <a class="nd-home" href="https://alnarjisai.com">alnarjisai.com</a>
 </div></header>
 <div class="nd-wrap">
 <section class="nd-hero dm-hero" id="hero">
@@ -37,10 +42,14 @@
   {% if brand.image_url %}<figure class="dm-visual"><img class="dm-photo" src="{{ brand.image_url }}" alt="{{ name }}" hidden referrerpolicy="no-referrer"></figure>{% endif %}
 </section>
 <div class="nd-note" role="note"><b>{{ s.note_lead }}</b> {{ s.note }}</div>
+<h2>{{ 'Recommended agents' if lang == 'en' else 'الوكلاء المرشحون لنشاطك' }}</h2>
+<div class="nd-grid nd-g2">
+  {% for agent in team %}<article class="nd-card"><h3>{{ agent.title_en if lang == 'en' else agent.title }}</h3>{% if lang == 'ar' %}<p>{{ agent.role }}.</p>{% endif %}</article>{% endfor %}
+</div>
 <div class="nd-tabs" role="tablist" aria-label="{{ s.tabs[0] }}" hidden>{% for key, label in tabs %}<button type="button" class="nd-tab" role="tab" data-tab="{{ key }}" aria-selected="{{ 'true' if key == 'live' else 'false' }}">{{ label }}</button>{% endfor %}</div>
 
 <section class="nd-panel" id="p-live">
-  <h2 class="dm-ph">{{ s.tabs[0] }}</h2>
+  <h2 class="dm-ph">{{ s.tabs[0] if lang == 'en' else 'التجربة التفاعلية' }}</h2>
   <div class="dm-live">
     <div>
       <div class="dm-lbl"><b>{{ s.customer[0] }}</b><br>{{ s.customer[1] }}</div>
@@ -95,7 +104,7 @@
 <section class="nd-panel" id="p-how">
   <h2 class="dm-ph">{{ s.tabs[2] }}</h2>
   <div class="nd-card" style="box-shadow:none;background:transparent;border:0;padding:0">
-    <h2>{{ s.fix }}</h2>
+    <h2>{{ s.fix if lang == 'en' else 'التحدي والحل' }}</h2>
     <div class="nd-grid nd-g3 dm-fix">{% for problem, fix in fixes %}<div class="nd-card"><span class="dm-k">{{ s.pain }}</span><p class="dm-pain">{{ problem }}</p><span class="dm-k">{{ s.with }}</span><h3>{{ fix.title }}</h3><p>{{ fix.text }}</p></div>{% endfor %}</div>
   </div>
   <div class="nd-grid nd-g2 dm-mt">
@@ -117,7 +126,7 @@
   </div>
 </section>
 
-<footer class="nd-foot"><span>{{ s.foot }}</span><span>{{ s.brand }} · <a href="/{{ lang }}/home">alnarjisai.com</a> · <a href="/{{ lang }}/voice">{{ s.voice }}</a> · <a href="mailto:AlNarjisai@gmail.com">{{ s.email }}</a></span></footer>
+<footer class="nd-foot"><span>{{ s.foot }}</span><span>{{ s.brand }} · <a href="https://alnarjisai.com">alnarjisai.com</a> · <a href="https://wa.me/966540799266">WhatsApp <bdi>0540799266</bdi></a> · <a href="/{{ lang }}/voice">{{ s.voice }}</a> · <a href="mailto:AlNarjisai@gmail.com">{{ s.email }}</a></span></footer>
 </div>
 <script type="application/json" id="nd-data">{{ data | tojson }}</script>
 <script src="/static/js/narjis-showcase.js?v=20261211" defer></script>

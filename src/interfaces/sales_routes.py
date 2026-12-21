@@ -30,7 +30,7 @@ from src.models import (
     CampaignLead,
     LeadEvent,
 )
-from src.services import client_brand, demo_content, lead_importer
+from src.services import client_brand, client_fit, demo_content, lead_importer
 from src.services.lead_campaigns import (
     DEFAULT_BATCH_SIZE,
     build_campaign,
@@ -201,7 +201,7 @@ async def sales_lead_demo_page(request: Request, lead_id: str):
         if not lead:
             raise HTTPException(404, "Lead not found")
         lead_dict = _lead_dict(lead)
-        brand = client_brand.brand_view(lead.raw_data, lead.company_name)
+        brand = client_brand.brand_view(lead.raw_data, lead.company_name, client_fit.lead_sector(lead))
 
     package_key = lead_dict.get("suggested_package") or "social"
     detail = demo_content.get_package_detail(package_key) or demo_content.get_package_detail("social")
@@ -225,7 +225,7 @@ async def sales_lead_proposal_page(request: Request, lead_id: str):
         if not lead:
             raise HTTPException(404, "Lead not found")
         lead_dict = _lead_dict(lead)
-        brand = client_brand.brand_view(lead.raw_data, lead.company_name)
+        brand = client_brand.brand_view(lead.raw_data, lead.company_name, client_fit.lead_sector(lead))
 
     package_key = lead_dict.get("suggested_package") or "social"
     detail = demo_content.get_package_detail(package_key) or demo_content.get_package_detail("social")
@@ -248,6 +248,7 @@ async def sales_lead_proposal_page(request: Request, lead_id: str):
         {
             "lead": lead_dict,
             "brand": brand,
+            "fit": client_fit.FITS[client_fit.lead_sector(lead)],
             "detail": detail,
             "package_key": package_key,
             "price": price,
@@ -603,7 +604,7 @@ async def sales_get_brand(request: Request, lead_id: str):
         if not lead:
             raise HTTPException(404, "Lead not found")
         raw = lead.raw_data if isinstance(lead.raw_data, dict) else {}
-        return {"brand": raw.get("brand") or None, "view": client_brand.brand_view(raw, lead.company_name)}
+        return {"brand": raw.get("brand") or None, "view": client_brand.brand_view(raw, lead.company_name, client_fit.lead_sector(lead))}
 
 
 @router.post("/api/acquisition/leads/{lead_id}/brand", dependencies=[Depends(require_owner)])
@@ -634,7 +635,7 @@ async def sales_set_brand(request: Request, lead_id: str, body: BrandRequest):
         lead.raw_data = raw
         await _log_event(session, lead, "brand_updated", note=brand.get("source"))
         await session.commit()
-        return {"brand": brand, "view": client_brand.brand_view(raw, lead.company_name), "warning": warning}
+        return {"brand": brand, "view": client_brand.brand_view(raw, lead.company_name, client_fit.lead_sector(lead)), "warning": warning}
 
 
 @router.post("/api/acquisition/leads/{lead_id}/profile", dependencies=[Depends(require_owner)])
@@ -743,7 +744,7 @@ async def _queue_outreach(session, lead, text: str, channel: str, variant: Optio
     meta = {"source": "owner_studio", "variant": variant, "gate": oq.GATE_VERSION, "gate_ok": True,
             "proofread": verdict.proofread}
     if channel == "email":
-        meta["subject"] = "تعريف بفريق النرجس للذكاء الاصطناعي"
+        meta["subject"] = generate_message(lead)["subject"]
     draft = ReplyDraft(channel=channel, recipient=recipient[:64], lead_id=lead.id, kind="outreach",
                        draft_text=verdict.text.strip()[:4000], plan_key=lead.suggested_package, meta=meta)
     await smart_reply.queue_or_send(session, draft, force_pending=True)

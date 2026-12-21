@@ -109,7 +109,7 @@ async def purge(session, now: Optional[datetime] = None) -> int:
 
 
 async def build(session, *, company_name: str, source_url: str, pages: list[Page], run_id: Optional[str] = None,
-                slug: Optional[str] = None, lang: str = "ar") -> dict:
+                slug: Optional[str] = None, lang: str = "ar", presentation: Optional[dict] = None) -> dict:
     """Create the demo bot. Returns {slug, path, docs, chunks}."""
     from src.models import ClientProject
     from src.models.agent_tools import KnowledgeDoc
@@ -129,6 +129,8 @@ async def build(session, *, company_name: str, source_url: str, pages: list[Page
             raise ValueError("demo_limit")
     meta = {"factory": True, "lang": lang, "v": BUILDER_VERSION, "slug": slug, "company": company_name[:80], "source_url": source_url[:300],
             "pages": [p.url for p in pages][:12], "created_at": datetime.now(UTC).isoformat(), "run_id": run_id}
+    if presentation:
+        meta["presentation"] = presentation
     project = ClientProject(client_name=f"تجربة: {company_name}"[:255], phone="demo", email=_email(slug),
                             package="bidaya", status="demo", reply_mode="review",
                             subscription_note=json.dumps(meta, ensure_ascii=False))
@@ -176,7 +178,7 @@ def info(project) -> dict:
     return {"lang": "en" if english else "ar", "slug": meta.get("slug"), "company": meta.get("company") or project.client_name,
             "source_url": meta.get("source_url"), "pages": len(meta.get("pages") or []),
             "created_at": meta.get("created_at"), "label": ("Demo built from your public pages." if english else LABEL),
-            "examples": ["What services do you offer?", "How can I contact you?", "Where are you located?"] if english else ["وش خدماتكم؟", "كيف أتواصل معكم؟", "وين موقعكم؟"]}
+            "examples": ["What services do you offer?", "How can I contact you?", "Where are you located?"] if english else ["ما الخدمات التي تقدمونها؟", "كيف أتواصل معكم؟", "أين يقع مقرّكم؟"]}
 
 
 def _wants_payment(text: str) -> bool:

@@ -12,12 +12,14 @@ from typing import Any, Optional
 
 import httpx
 
+from src.services import client_brand, client_fit
+
 log = logging.getLogger(__name__)
 
 SITE = "https://alnarjisai.com"
 _DEMO_RE = re.compile(r"https://alnarjisai\.com/demo/bot/([a-z0-9][a-z0-9-]{1,80})", re.I)
 GENERIC_SLUGS = {"alnarjis"}
-LINE_AR = "جرّبوا مساعدكم الخاص، مبني من معلومات نشاطكم: {url}"
+LINE_AR = "جرّبوا نموذج المساعد المقترح لنشاطكم: {url}"
 
 
 def demo_slug_in(text: str) -> Optional[str]:
@@ -67,6 +69,7 @@ async def demo_alive(slug: str) -> bool:
 
 
 _SECTOR_AR = {
+    "government": "الخدمات الحكومية", "training": "التدريب", "marketing": "التسويق", "automation": "الأتمتة",
     "restaurant_food": "المطاعم والوجبات", "services": "الخدمات", "retail": "التجزئة",
     "professional_services": "الخدمات المهنية", "healthcare": "الرعاية الصحية",
     "ecommerce": "التجارة الإلكترونية", "real_estate": "العقارات",
@@ -74,21 +77,8 @@ _SECTOR_AR = {
 
 
 def _sector_facts(name: str, segment: str) -> str:
-    """Demo source text when a lead has no site/facts: sector-tailored when the
-    sector is known, the standard demo otherwise (owner rule 2026-12-12)."""
-    who = name or "المنشأة"
-    sector_ar = _SECTOR_AR.get(segment)
-    if sector_ar:
-        return (
-            f"{who} منشأة تعمل في قطاع {sector_ar}. موظف النرجس AI يرد على عملائها على الواتساب فورًا، "
-            f"يجيب عن الأسئلة الشائعة في قطاع {sector_ar}، يرتّب الطلبات والمواعيد، ويتابع العملاء "
-            "المهتمين حتى إتمام الطلب أو الحجز، على مدار الساعة."
-        )
-    return (
-        f"{who} منشأة تستقبل عملاءها على الواتساب. موظف النرجس AI يرد عليهم فورًا، يجيب عن الأسئلة "
-        "الشائعة، يرتّب الطلبات والمواعيد، ويتابع العملاء المهتمين حتى إتمام الطلب أو الحجز، "
-        "على مدار الساعة."
-    )
+    fit = client_fit.FITS[client_fit.sector(segment)]
+    return f"نموذج توضيحي لنشاط {name or 'المنشأة'}. {fit.topic}. {fit.challenge} {fit.pitch()}"
 
 
 def _shared_demo(segment: str) -> tuple[str, str]:
@@ -97,7 +87,7 @@ def _shared_demo(segment: str) -> tuple[str, str]:
     Sector segments use ``sector-<segment>`` (underscores slugified to
     hyphens so the slug stays valid); anything else uses the standard demo.
     """
-    if segment in _SECTOR_AR:
+    if segment == "retail" or (segment in client_fit.FITS and segment != "unknown"):
         return f"sector-{segment.replace('_', '-')}", "sector"
     return "standard-demo", "standard"
 
@@ -159,7 +149,9 @@ async def ensure_demo(session_factory: Any, lead: Any, *, crawl=None, alive=None
     saved = raw.get("demo") if isinstance(raw.get("demo"), dict) else {}
     site = lead_site(lead)
     segment = (getattr(lead, "segment", "") or "unknown").strip().lower()
-    if saved.get("slug"):
+    if segment != "retail":
+        segment = client_fit.lead_sector(lead)
+    if saved.get("slug") and saved.get("site", site) == site and (site or saved.get("segment", segment) == segment):
         if owned:
             if await alive(saved["slug"]):
                 return f"{SITE}/demo/bot/{saved['slug']}"
@@ -183,10 +175,18 @@ async def ensure_demo(session_factory: Any, lead: Any, *, crawl=None, alive=None
                 slug = await _build_shared(session_factory, slug, segment, kind)
         else:
             facts = await lead_facts(lead)
+            brand = await client_brand.discover(site, raw.get("brand"))
+            if brand:
+                raw["brand"] = brand
             try:
                 pages = await crawl(site, max_pages=4)
             except Exception:  # noqa: BLE001 - fall back to the listing facts
                 pages = []
+            if segment in {"services", "unknown"}:
+                segment = client_fit.sector(segment, brand.get("name"), *(p.title for p in pages[:2]),
+                                            pages[0].text if pages else "")
+            name = str(brand.get("name") or name or site)[:80]
+            presentation = client_brand.demo_presentation(brand, name, segment)
             if not pages:
                 from src.services.narjis_os.crawler import Page
 
@@ -194,11 +194,11 @@ async def ensure_demo(session_factory: Any, lead: Any, *, crawl=None, alive=None
                               text=facts or _sector_facts(name, segment))]
             if owned:
                 async with session_factory() as s:
-                    built = await bot_factory.build(s, company_name=name or site, source_url=site, pages=pages)
+                    built = await bot_factory.build(s, company_name=name, source_url=site, pages=pages, presentation=presentation)
                     await s.commit()
             else:
                 async with session_factory.begin_nested():
-                    built = await bot_factory.build(session_factory, company_name=name or site, source_url=site, pages=pages)
+                    built = await bot_factory.build(session_factory, company_name=name, source_url=site, pages=pages, presentation=presentation)
             slug = built["slug"]
     except Exception as exc:  # noqa: BLE001 - a demo failure only holds this lead
         log.warning("lead demo build failed: %s", type(exc).__name__)
@@ -232,6 +232,7 @@ class _CardLead:
         self.card = card
         ev = card.evidence or {}
         self.company_name = ev.get("company") or ev.get("title") or ""
+        self.segment = ev.get("sector") or "unknown"
         self.raw_data = {"site": ev.get("site") or "", "demo": ev.get("demo") if isinstance(ev.get("demo"), dict) else {}}
 
 

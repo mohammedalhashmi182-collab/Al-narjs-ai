@@ -275,6 +275,8 @@ def test_retired_offer_prices_and_contact_links_stay_out_of_customer_trees():
             reasons = []
             allowed_wa_pages = {
                 "src/web/templates/landing.html",
+                "src/web/templates/bot_demo.html",
+                "src/web/templates/bot_showcase.html",
                 "src/web/templates/contact.html",
                 "src/web/templates/consult.html",
                 "src/web/static/voice-live.html",

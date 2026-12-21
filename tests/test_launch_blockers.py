@@ -167,6 +167,9 @@ def test_public_templates_have_no_phone_or_mailto():
         if path.name in OWNER_ONLY:
             continue
         text = path.read_text(encoding="utf-8")
+        if path.name in {"bot_demo.html", "bot_showcase.html"}:
+            assert 'href="https://wa.me/966540799266"' in text and "<bdi>0540799266</bdi>" in text
+            text = text.replace("<bdi>0540799266</bdi>", "")
         bad += [f"{path.relative_to(ROOT)}: {n}" for n in FORBIDDEN if n in text]
         bad += [f"{path.relative_to(ROOT)}: {m}" for m in _only_official_mailto(text)]
     assert not bad, bad
