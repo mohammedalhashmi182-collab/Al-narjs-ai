@@ -222,6 +222,10 @@ async def attempt(session, card, opp, *, now: Optional[datetime] = None, sender=
     to = ev.get("email") or ""
     channel = ev.get("channel") or "email"
     form = ev.get("form") if channel == "form" else None
+    if ev.get("growth"):
+        from . import funnel
+        if not ev.get("consent_at") or not to or await funnel.get(session, to):
+            return "held"
     if ev.get("outreach") != "ready" or not msg or msg.get("channel") == "freelancer" or not (to if channel == "email" else form):
         return ev.get("outreach", "none")
     key = to if channel == "email" else form.get("action", "")
@@ -279,12 +283,16 @@ async def attempt(session, card, opp, *, now: Optional[datetime] = None, sender=
         return "ready"
     sent_at = (now or datetime.now(UTC)).isoformat()
     leads.update(card, outreach="sent" if channel == "email" else "form_sent", sent_at=sent_at, hold=None)
-    if channel == "email":
+    if ev.get("growth"):
+        row = await funnel.record_sent(session, email=to, company=ev["company"], sector=ev["sector"],
+                                       variant="formal", site=ev["site"], at=now, via="growth")
+        row.evidence = {**row.evidence, "cadence": [0, 3, 7], "growth_demo": ev["growth_demo"]}
+    elif channel == "email":
         await suppression.store_fingerprints(session, [("email", suppression.fingerprint(suppression.normalize_email(to) or to))])
     if "contacted" in allowed_targets(opp.state):
         await transition(session, opp, "contacted", note="أُرسل العرض (مرة واحدة)" + (" عبر نموذج التواصل العام" if channel == "form" else " بالبريد"))
     await audit.log(session, "ceo", f"أُرسل العرض مع رابط التجربة إلى صاحب الطلب ({opp.title[:80]})",
-                    reason=("طلب علني + " + ("بريد منشور" if ev.get("contact_source") != "site" else "بريد منشور في موقعه") if channel == "email"
+                    reason="موافقة موثّقة على أيام 0 و3 و7" if ev.get("growth") else ("طلب علني + " + ("بريد منشور" if ev.get("contact_source") != "site" else "بريد منشور في موقعه") if channel == "email"
                             else "طلب علني + نموذج تواصل عام في موقعه") + "؛ رسالة واحدة بلا متابعة",
                     evidence={"opp": str(opp.id), "run": ev.get("run_id"), "lang": msg.get("lang"), "channel": channel}, status="sent",
                     run_id=ev.get("run_id"))

@@ -216,7 +216,7 @@ async def publish_to_linkedin(text: str, link: str | None = None) -> dict[str, s
     return {"success": False, "url": "", "error": error}
 
 
-async def publish_to_twitter(text: str) -> dict[str, str | bool]:
+async def publish_to_twitter(text: str, *, reply_to: str | None = None) -> dict[str, str | bool]:
     consumer_key = _env("X_CONSUMER_KEY")
     consumer_secret = _env("X_CONSUMER_SECRET")
     access_token = _env("X_ACCESS_TOKEN")
@@ -249,7 +249,10 @@ async def publish_to_twitter(text: str) -> dict[str, str | bool]:
         )
         headers["Content-Type"] = "application/json"
         async with httpx.AsyncClient(timeout=30.0) as client:
-            resp = await client.post(url, headers=headers, json={"text": body})
+            payload = {"text": body}
+            if reply_to:
+                payload["reply"] = {"in_reply_to_tweet_id": reply_to}
+            resp = await client.post(url, headers=headers, json=payload)
     except httpx.TimeoutException as exc:
         logger.exception("Tweet publish network timeout")
         return {"success": False, "url": "", "error": f"Network timeout: {exc}"}
