@@ -15,7 +15,12 @@ from src.db.session import Base
 from src.services.narjis_os import hunter, sources
 
 ROOT = Path(__file__).resolve().parents[1]
-TPL = (ROOT / "src/web/templates/owner_os.html").read_text(encoding="utf-8")
+# The one panel includes the operations sections, so check every template it renders.
+_T = ROOT / "src/web/templates"
+TPL = "\n".join((_T / n).read_text(encoding="utf-8") for n in (
+    "owner_panel.html", "owner_os.html", "owner_studio.html", "owner_command.html", "dashboard.html",
+    "partials/_owner_charter.html", "partials/_owner_internal_team.html", "partials/_owner_visits.html",
+    "partials/_my_team_desk.html", "partials/growth.html"))
 JS = (ROOT / "src/web/static/js/narjis-os.js").read_text(encoding="utf-8")
 
 
@@ -36,9 +41,14 @@ def _client(cookies=None):
 
 def test_every_nav_anchor_has_a_section():
     ids = set(re.findall(r'id="([^"]+)"', TPL))
-    anchors = re.findall(r'href="#([^"]+)"', TPL)
-    assert len(anchors) >= 11 and "keysT" in anchors
-    assert all(a in ids for a in anchors), [a for a in anchors if a not in ids]
+    anchors = [a for a in re.findall(r'href="#([^"]+)"', TPL) if "{{" not in a]
+    tab_list = re.search(r"\{% set tabs = \[(.*?)\] %\}", TPL, re.S)
+    tabs = set(re.findall(r"\('([a-z]+)',", tab_list.group(1))) if tab_list else set()
+    assert len(tabs) == 8, tabs
+    assert len(anchors) >= 7 and 'id="keysT"' in TPL
+    # An anchor lands on a section id, or on a panel tab (the tab script opens it).
+    missing = [a for a in anchors if a not in ids and a not in tabs]
+    assert not missing, missing
 
 
 def test_every_element_the_js_needs_exists():
@@ -74,7 +84,7 @@ async def test_keys_endpoint_is_owner_only_and_yes_no(maker, monkeypatch):
         assert (await anon.get("/api/owner/os/keys")).status_code == 401
     async with _client({"narjis_owner": make_session_token()}) as c:
         r = await c.get("/api/owner/os/keys")
-        page = await c.get("/owner/os")
+        page = await c.get("/owner")
     assert r.status_code == 200
     blob = r.text
     assert "secret-page-id-123" not in blob and "yt-secret" not in blob

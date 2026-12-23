@@ -93,19 +93,21 @@ async def test_studio_shows_all_seven_members_and_the_client_desk(owner) -> None
     assert r.status_code == 200
     html = r.text
     assert "/static/css/owner-studio.css" in html and "narjis-owner-studio.js" in html
-    roles = re.findall(r'data-specialist-role="([^"]+)"', html)
-    assert sorted(roles) == sorted(DEPS.values()) and len(roles) == 7
-    for anchor in ('id="team"', 'id="clients"', 'id="send"', 'id="prep"', 'id="clientList"', 'id="msgBody"'):
+    # The one panel shows the owner's 11 private internal roles, not the old seven-member cards.
+    roles = re.findall(r'data-internal-role="([^"]+)"', html)
+    assert len(roles) == 11 and len(set(roles)) == 11
+    for anchor in ('id="team-body"', 'id="clients"', 'id="send"', 'id="prep"', 'id="clientList"', 'id="msgBody"'):
         assert anchor in html
     data = json.loads(re.search(r'<script type="application/json" id="studioData">(.*?)</script>', html, re.S).group(1))
     assert set(data["roles"]) == set(DEPS) and set(data["systems"]) == set(SYSTEMS)
-    assert 'href="/owner/classic"' in html
-    assert (await owner.get("/owner/classic")).status_code == 200
+    classic = await owner.get("/owner/classic", follow_redirects=False)
+    assert classic.status_code == 302 and classic.headers["location"] == "/owner"
 
 
 async def test_training_run_renders_on_the_studio(owner) -> None:
-    html = (await owner.get("/?specialist=sales")).text
-    assert 'id="team-result"' in html and 'ring-1' in html
+    # The old per-specialist training preview is gone; the query no longer changes the one panel.
+    r = await owner.get("/?specialist=sales")
+    assert r.status_code == 200 and 'id="akPanel"' in r.text and 'id="team-body"' in r.text
 
 
 def test_prep_kit_is_owned_by_the_team_and_honest_about_integrations() -> None:
@@ -235,6 +237,7 @@ async def test_team_command_endpoints_are_owner_only_and_record_history(owner, a
 
 async def test_studio_keeps_the_full_classic_dashboard_and_the_command_box(owner) -> None:
     html = (await owner.get("/")).text
-    for anchor in ('id="command"', 'id="cmdForm"', 'id="operations"', 'id="usage-card"', 'id="ocProviders"'):
+    # The public-agent provider table (ocProviders) was removed: the private panel is not for the 39 agents.
+    for anchor in ('id="command"', 'id="cmdForm"', 'id="operations"', 'id="usage-card"'):
         assert anchor in html, anchor
     assert 'class="n-sidebar' in html or 'id="sidebar"' in html  # the owner shell with navigation

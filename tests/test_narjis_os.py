@@ -288,8 +288,8 @@ async def test_discount_stops_for_the_owner_until_approved(maker, monkeypatch):
         assert ok.status_code == 200 and ok.json()["status"] == money_gate.APPROVED
         again = await c.post(f"/api/owner/os/approvals/{ov['approvals'][0]['id']}", json={"approve": True})
         assert again.status_code == 409
-        html = await c.get("/owner/os")
-        assert html.status_code == 200 and "قرارات مالية بانتظارك" in html.text and 'dir="rtl"' in html.text
+        html = await c.get("/owner")
+        assert html.status_code == 200 and "قرارات مالية تخصك" in html.text and 'dir="rtl"' in html.text
     async with _client() as anon:
         assert (await anon.get(f"/proposal/{token}")).status_code == 200
 

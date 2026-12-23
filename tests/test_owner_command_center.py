@@ -78,8 +78,11 @@ async def test_summary_shape_and_numbers(maker):
     app.state.session_factory = maker
     async with _client({"narjis_owner": make_session_token()}) as owner:
         r = await owner.get("/api/owner/summary")
-        page = await owner.get("/ar/owner/command")
-        english_page = await owner.get("/en/owner/command")
+        for old in ("/ar/owner/command", "/en/owner/command"):
+            moved = await owner.get(old, follow_redirects=False)
+            assert moved.status_code == 302 and moved.headers["location"] == old[:3] + "/owner"
+        page = await owner.get("/ar/owner")
+        english_page = await owner.get("/en/owner")
     assert r.status_code == 200
     assert r.headers["cache-control"] == "no-store"
     d = r.json()
@@ -103,11 +106,11 @@ async def test_summary_shape_and_numbers(maker):
     assert d["leads"]["campaign_sources"] == {"meta_ads": 1}
     assert d["health"]["database"] is True and d["health"]["status"] in ("ok", "degraded")
     assert {u["flag"] for u in d["usage"]["customers"]} <= {"ok", "warn", "over"}
-    assert page.status_code == 200 and "مركز القيادة" in page.text and 'dir="rtl"' in page.text
-    assert page.headers["cache-control"] == "no-store"
+    assert page.status_code == 200 and "المالية والاشتراكات" in page.text and 'dir="rtl"' in page.text
+    assert "no-store" in page.headers["cache-control"]
     assert english_page.status_code == 200
     assert '<html lang="en" dir="ltr">' in english_page.text
-    assert '<h1 class="cc-h1">Owner command center</h1>' in english_page.text
+    assert '<h2 class="cc-h1">Finance and subscriptions</h2>' in english_page.text
     assert '<div class="cc" dir="ltr"' in english_page.text
     assert "/api/owner/summary" in page.text and "confirm-received" in page.text
 
@@ -250,7 +253,7 @@ async def test_owner_reports_exclude_test_charges_and_other_currencies(maker):
         assert overview["payments"]["revenue_sar"] == 1
         assert len(overview["recent_payments"]) == 2
         assert overview["leads"]["site_requests"] == 0 and overview["recent_leads"] == []
-        for path in ("/", "/owner/os", "/en/owner/command"):
+        for path in ("/", "/owner", "/en/owner"):
             page = await owner.get(path)
             assert page.status_code == 200
             assert page.text.count('id="ownerVisits"') == 1

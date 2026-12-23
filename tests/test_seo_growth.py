@@ -21,7 +21,7 @@ SECTOR_PATHS = [f"/ar/solutions/{slug}" for slug in seo.SOLUTION_SLUGS]
 # Al Narjis light luxury palette, a deep tone of the brand blue for text, and white.
 ALLOWED_HEX = {"#f5f4f0", "#fafaf8", "#d9dae3", "#bbcedf", "#5163a3", "#2e3862", "#ffffff"}
 # Built from parts so the old domain never appears as a literal anywhere in the repo.
-OLD_DOMAIN = "karmaai" + ".online"
+OLD_DOMAIN = "karma" + "ai.online"
 ARABIC = re.compile(r"[\u0600-\u06ff]")
 LATIN_WORD = re.compile(r"[A-Za-z]{3,}")
 

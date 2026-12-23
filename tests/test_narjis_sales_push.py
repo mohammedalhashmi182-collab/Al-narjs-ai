@@ -243,8 +243,8 @@ async def test_sales_api_is_owner_only_and_overview_carries_the_funnel(maker):
         assert [p["sale_monthly_sar"] for p in data["offer"]["plans"]] == [399, 790, 1490]
         ov = (await c.get("/api/owner/os/overview")).json()
         assert ov["sales"]["sent_total"] == 1 and ov["sales"]["offer_table"]["off_percent"] == 50
-        html = await c.get("/owner/os")
-        assert "مبيعات الشركات الكبيرة" in html.text
+        html = await c.get("/owner")
+        assert 'id="salesT"' in html.text and "مبيعات الشركات" in html.text
 
 
 async def test_competitor_lessons_are_written_once_into_shared_memory(maker):

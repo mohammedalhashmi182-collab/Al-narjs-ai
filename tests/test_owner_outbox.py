@@ -77,14 +77,14 @@ async def test_channel_status_lists_every_channel_with_what_is_missing(maker, mo
     assert "TOKEN=" not in r.text
 
 
-async def test_team_of_seven_is_on_in_approval_mode(maker):
+async def test_team_of_seven_is_on_in_autonomous_mode(maker):
     async with _client(maker) as api:
         r = await api.get("/api/owner/outbox/team")
     body = r.json()
     assert body["auto_send"] is False
     keys = [m["key"] for m in body["team"]]
     assert keys == ["director", "sales", "projects", "execution", "support", "billing", "quality"]
-    assert all(m["enabled"] and m["mode"] == "approval" and not m["can_send_directly"] for m in body["team"])
+    assert all(m["enabled"] and m["mode"] == "autonomous" and not m["can_send_directly"] for m in body["team"])
 
 
 async def test_agent_queues_then_owner_approves_email(maker, mail, monkeypatch):
@@ -157,7 +157,11 @@ async def test_studio_renders_outbox_in_arabic_without_banner_or_auto(maker):
     assert r.status_code == 200
     html = r.text
     assert 'id="queue"' in html and 'id="qChannels"' in html and 'id="qTeam"' in html
-    assert "قنوات الإرسال" in html and "شغّال · بموافقتك" in html
+    assert "قنوات الإرسال" in html
+    # The team status is drawn by the studio script from /api/owner/outbox/team.
+    js = (Path(__file__).resolve().parents[1] / "src/web/static/js/narjis-owner-studio.js").read_text(encoding="utf-8")
+    assert "تنفيذ تلقائي" in js and "بموافقتك" not in js
+    assert "بموافقتك" not in html
     assert 'value="auto"' not in html
     assert BANNER not in html
 
