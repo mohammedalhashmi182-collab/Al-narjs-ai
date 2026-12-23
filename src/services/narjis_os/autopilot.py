@@ -501,8 +501,21 @@ async def _run_cycle_locked(session_factory, provider: Any = None, *, force_hunt
                 report["errors"] += 1
                 logger.warning("crm autopilot failed: %s", type(exc).__name__)
             # Freelancer: live re-check, then the best fits are bid on through the official API.
-            opps = {str(o.id): o for o in (await s.execute(select(MarketOpportunity).where(
-                MarketOpportunity.source == "hunter:freelancer"))).scalars().all()}
+            # process_queue only looks up the opportunities of queued lead cards, so load just those
+            # (same source filter) instead of every Freelancer row ever hunted.
+            queued_ids = []
+            for c in await leads.all_cards(s, 300):
+                ev = c.evidence or {}
+                if ev.get("outreach") in freelancer_bid.QUEUE_STATES and ev.get("opp"):
+                    try:
+                        queued_ids.append(UUID(str(ev["opp"])))
+                    except ValueError:
+                        continue
+            opps = {}
+            if queued_ids:
+                opps = {str(o.id): o for o in (await s.execute(select(MarketOpportunity).where(
+                    MarketOpportunity.source == "hunter:freelancer",
+                    MarketOpportunity.id.in_(queued_ids)))).scalars().all()}
             try:
                 b = await freelancer_bid.process_queue(s, opps, client=bid_client, provider=provider)
                 report.update(bids=b["placed"], bids_queued=b["queued"], bids_skipped=b["skipped"],

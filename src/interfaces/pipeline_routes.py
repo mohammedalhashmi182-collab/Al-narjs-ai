@@ -85,7 +85,19 @@ async def list_opportunities(
             MarketOpportunity.updated_at.desc(), MarketOpportunity.id
         ).limit(400)
     else:
-        query = query.order_by(MarketOpportunity.created_at)
+        # Every row is still listed, but only the five fields the response returns are read,
+        # not whole ORM objects with their summaries.
+        listed = (await session.execute(select(
+            MarketOpportunity.id, MarketOpportunity.dedupe_key, MarketOpportunity.source,
+            MarketOpportunity.title, MarketOpportunity.state,
+        ).order_by(MarketOpportunity.created_at))).all()
+        return {
+            "opportunities": [
+                {"id": str(row.id), "dedupe_key": row.dedupe_key, "source": row.source,
+                 "title": row.title, "state": row.state}
+                for row in listed
+            ]
+        }
     rows = (await session.scalars(query)).all()
     if for_team_order:
         # The panel's picker shows client requests, not the raw archive.

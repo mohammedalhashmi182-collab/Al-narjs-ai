@@ -118,14 +118,22 @@ async def _run_narjis_autopilot() -> dict:
         report = await asyncio.wait_for(autopilot.run_cycle(factory, provider), timeout=25 * 60)
     except asyncio.TimeoutError:
         logger.warning("narjis autopilot cycle timed out after 25 min; next hourly run will start fresh")
+        from src.services.memory_release import release_memory
+
+        release_memory()
         return {"status": "error", "message": "cycle_timeout"}
-    if report.get("status") != "busy":
-        from src.services.narjis_os.growth_content import tick
-        try:
-            await asyncio.wait_for(tick(factory), timeout=480)
-        except Exception as exc:
-            logger.warning("Growth cycle failed (%s)", type(exc).__name__)
-            report["growth_errors"] = 1
+    try:
+        if report.get("status") != "busy":
+            from src.services.narjis_os.growth_content import tick
+            try:
+                await asyncio.wait_for(tick(factory), timeout=480)
+            except Exception as exc:
+                logger.warning("Growth cycle failed (%s)", type(exc).__name__)
+                report["growth_errors"] = 1
+    finally:
+        from src.services.memory_release import release_memory
+
+        release_memory()
     return {"status": "ok" if report.get("errors", 0) == 0 else "error",
             "message": f"errors={report.get('errors')}", **{k: v for k, v in report.items() if isinstance(v, (int, str))}}
 

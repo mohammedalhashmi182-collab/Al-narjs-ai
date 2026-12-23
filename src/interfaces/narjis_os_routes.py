@@ -78,6 +78,9 @@ async def owner_os_overview(request: Request):
             "config": {"model_ready": llm.ready(_provider(request)), "hunter_sources": hunter.enabled_sources(),
                        "pass_score": 90, "money_kinds": money_gate.MONEY_KINDS},
         }
+    from src.services.memory_release import release_memory
+
+    release_memory()
     return JSONResponse(data, headers=NO_STORE)
 
 

@@ -95,6 +95,16 @@ class Deduper:
         return hit
 
 
+BATCH = 200
+
+
+def _iso(value):
+    """Same text the ORM object gave: a naive value (SQLite) is UTC, as the column is timezone-aware."""
+    if not value:
+        return None
+    return (value.replace(tzinfo=UTC) if value.tzinfo is None else value).isoformat()
+
+
 def clean_items(items: Iterable[dict], *, source: str = "freelancer") -> tuple[list[dict], dict[str, int]]:
     """Filter already-built dicts (title, url, budget, snippet). Order is kept."""
     seen, kept, out = Deduper(), [], {}
@@ -154,23 +164,32 @@ async def client_opportunities(session, *, limit: int = 40, now: Optional[dateti
     closed = [f"hunter:{s}" for s in NEWS_SOURCES | JOB_SOURCES]
     base = (hunted, Opp.source.not_in(closed), Opp.state.in_(OPEN_STATES))
     drop("old", (await session.execute(select(func.count()).select_from(Opp).where(*base, Opp.created_at < since))).scalar() or 0)
-    rows = (await session.execute(select(Opp).where(*base, Opp.created_at >= since)
-                                  .order_by(Opp.created_at.desc()))).scalars().all()
-    budgets = await _budgets(session, [r.id for r in rows])
+    # Only the columns used below, read in small batches instead of every row of the fortnight as ORM
+    # objects at once. Same rows, same order, same budgets, so the result is unchanged.
+    ids = (await session.execute(select(Opp.id).where(*base, Opp.created_at >= since))).scalars().all()
+    budgets = await _budgets(session, ids)
+    del ids
+    stmt = (select(Opp.id, Opp.source, Opp.title, Opp.summary, Opp.url, Opp.state, Opp.created_at)
+            .where(*base, Opp.created_at >= since).order_by(Opp.created_at.desc())
+            .execution_options(yield_per=BATCH))
     seen, items = Deduper(), []
-    for r in rows:
-        m = re.match(r"\[(\d+)/100\]\s*(.*)", r.summary or "", re.S)
-        text = m.group(2) if m else (r.summary or "")
-        budget = budgets.get(str(r.id))
-        why = reject_reason(source=r.source, title=r.title, text=text, url=r.url or "", budget=budget)
-        if why is None and seen.repeated(r.title, r.url or ""):
-            why = "duplicate"
-        if why:
-            drop(why)
-            continue
-        items.append({"id": str(r.id), "source": r.source.split(":", 1)[-1], "title": r.title, "url": r.url,
-                      "state": r.state, "score": int(m.group(1)) if m else None, "snippet": text[:240],
-                      "budget": budget, "created_at": r.created_at.isoformat() if r.created_at else None})
+    result = await session.stream(stmt)
+    try:
+        async for r in result:
+            m = re.match(r"\[(\d+)/100\]\s*(.*)", r.summary or "", re.S)
+            text = m.group(2) if m else (r.summary or "")
+            budget = budgets.get(str(r.id))
+            why = reject_reason(source=r.source, title=r.title, text=text, url=r.url or "", budget=budget)
+            if why is None and seen.repeated(r.title, r.url or ""):
+                why = "duplicate"
+            if why:
+                drop(why)
+                continue
+            items.append({"id": str(r.id), "source": r.source.split(":", 1)[-1], "title": r.title, "url": r.url,
+                          "state": r.state, "score": int(m.group(1)) if m else None, "snippet": text[:240],
+                          "budget": budget, "created_at": _iso(r.created_at)})
+    finally:
+        await result.close()
     excluded = {k: v for k, v in out.items() if v}
     return {"items": items[:limit], "counts": {
         "valid": len(items), "shown": min(len(items), limit), "scanned": total, "excluded_total": sum(excluded.values()),

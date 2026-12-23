@@ -2,6 +2,11 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
+# Memory on the 512MB instance: glibc otherwise opens many malloc arenas across threads
+# and keeps freed memory in them, which grows RSS without anything leaking.
+ENV MALLOC_ARENA_MAX=2 \
+    PYTHONDONTWRITEBYTECODE=1
+
 # pango, cairo and harfbuzz are required by WeasyPrint, which shapes Arabic
 # with the bundled Cairo font when a DocPack PDF is rendered.
 RUN apt-get update && apt-get install -y --no-install-recommends \
