@@ -217,19 +217,41 @@
       }).catch(function (e) { b1.disabled = b2.disabled = false; $("nosApprMsg").textContent = tx("ما قدرنا نسجل قرارك: ", "Could not save your decision. ") + e.message; });
   }
 
+  function money(b) {
+    if (!b || !b.currency) return "—";
+    var lo = b.minimum, hi = b.maximum;
+    var sar = new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 });
+    var range = lo != null && hi != null && lo !== hi ? sar.format(lo) + " – " + sar.format(hi) : sar.format(hi != null ? hi : lo);
+    return range + " " + b.currency + (b.type === "hourly" ? tx(" بالساعة", " per hour") : "");
+  }
+
+  function renderOppCounts(c) {
+    if (!c) return;
+    var whole = new Intl.NumberFormat(numberLocale);
+    $("nosOppCounts").textContent = tx("الصالح الآن: ", "Valid now · ") + whole.format(c.valid) + tx(" طلب خلال آخر ", " requests from the last ") + c.window_days
+      + tx(" يوم، والمعروض أحدث ", " days, showing the latest ") + whole.format(c.shown) + tx(". رصدنا من البداية ", ". Scanned in total · ") + whole.format(c.scanned)
+      + tx(" سجل واستبعدنا ", ", filtered out · ") + whole.format(c.excluded_total) + ".";
+    var ul = $("nosOppExcluded"); ul.textContent = "";
+    var EN = { job: "Job ads", news: "News and discussions", inr: "Priced in Indian rupees", currency_unknown: "Currency not stated", duplicate: "Duplicates",
+      own_site: "Internal records", unfit: "Outside our services or weak fit", old: "Older than " + c.window_days + " days" };
+    (c.excluded || []).forEach(function (x) { ul.appendChild(el("li", "", tx(x.label_ar, EN[x.key] || x.key) + ": " + whole.format(x.count))); });
+    if ($("akOpps")) $("akOpps").textContent = whole.format(c.valid);
+  }
+
   function renderLeads(leads) {
     var body = $("nosLeads"); body.textContent = "";
     if (!leads.length) {
       var tr = el("tr"); var td = el("td", "nos-empty", tx("ما فيه فرص بعد. اضغط «اصطد الآن».", "No opportunities yet. Start a search to find leads."));
-      td.colSpan = 5; tr.appendChild(td); body.appendChild(tr); return;
+      td.colSpan = 6; tr.appendChild(td); body.appendChild(tr); return;
     }
     leads.forEach(function (l) {
       var tr = el("tr");
       var t = el("td"); t.appendChild(link(l.url || "#", l.title)); t.appendChild(el("small", "nos-mut", " " + (l.snippet || "").slice(0, 140)));
       tr.appendChild(t);
-      tr.appendChild(el("td", "", l.source));
+      tr.appendChild(el("td", "", srcName(l.source)));
+      var pay = el("td", "", money(l.budget)); pay.dir = "auto"; tr.appendChild(pay);
       tr.appendChild(el("td", "", l.score == null ? "—" : l.score + "/100"));
-      var st = el("td"); st.appendChild(el("span", "nos-tag " + (l.state === "qualified" ? "ok" : "mut"), l.state === "qualified" ? tx("مؤهلة", "Qualified") : tx("جديدة", "New")));
+      var st = el("td"); st.appendChild(el("span", "nos-tag " + (l.state === "qualified" ? "ok" : "mut"), l.state === "qualified" ? tx("مؤهلة", "Qualified") : tx("تم التقديم", "Contacted")));
       tr.appendChild(st);
       tr.appendChild(el("td", "nos-mut", when(l.created_at)));
       body.appendChild(tr);
@@ -518,7 +540,10 @@
   function load() {
     return api("/api/owner/os/overview").then(function (d) {
       renderToday(d.today); renderSales(d.sales);
-      renderRuns(d.runs || []); renderApprovals(d.approvals || []); renderLeads(d.leads || []);
+      renderRuns(d.runs || []); renderApprovals(d.approvals || []); renderLeads(d.leads || []); renderOppCounts(d.opportunity_counts);
+      if ($("akDecisions")) $("akDecisions").textContent = String((d.approvals || []).length);
+      var auto = (((d.today || {}).outreach || {}).sending || {}).auto_send;
+      if ($("akAuto")) $("akAuto").textContent = auto ? tx("شغّال", "On") : tx("موقوف", "Off");
       renderDemos(d.demos || []); renderAudit(d.audit || []);
       var c = d.config || {};
       $("nosModel").textContent = c.model_ready ? tx("النماذج متصلة: الفريق يستخدم النماذج بالترتيب مع بديل تلقائي وإعادة محاولة.", "Models are connected. The team retries requests and switches to backup models automatically.") :

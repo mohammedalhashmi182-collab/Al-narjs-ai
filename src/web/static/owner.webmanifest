@@ -37,8 +37,8 @@
   ],
   "shortcuts": [
     {
-      "name": "فريق الوكلاء",
-      "url": "/owner/os",
+      "name": "فريقي الداخلي",
+      "url": "/owner#team",
       "icons": [
         {
           "src": "/static/brand/approved-2026-11-27/icon-192.png",
@@ -48,8 +48,8 @@
       ]
     },
     {
-      "name": "مركز القيادة",
-      "url": "/owner/command",
+      "name": "الفرص",
+      "url": "/owner#opps",
       "icons": [
         {
           "src": "/static/brand/approved-2026-11-27/icon-192.png",

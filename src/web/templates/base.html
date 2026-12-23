@@ -7,8 +7,8 @@
     <link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
     <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
     {# «عبد الكريم» owner panel installs as its own desktop app; public pages keep the site manifest. #}
-    {% if request.url.path == '/owner' or request.url.path.startswith('/owner/') %}
-    <link rel="manifest" href="/static/owner.webmanifest?v=20261223">
+    {% if active == 'owner' or request.url.path == '/owner' or request.url.path.startswith('/owner/') %}
+    <link rel="manifest" href="/static/owner.webmanifest?v=20261223b">
     {% else %}
     <link rel="manifest" href="/static/site.webmanifest?v=20261204">
     {% endif %}
@@ -54,14 +54,8 @@
                     {% if _lang == 'ar' %}<div class="text-xs mt-1" style="color: rgba(251,248,241,0.6);">منصة وكلاء ذكية</div>{% else %}<div class="text-xs mt-1" style="color: rgba(251,248,241,0.6);" data-inline>Smart Agent Platform</div>{% endif %}
                 </div>
                 <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
-                    <a href="/" class="flex items-center px-3 py-2.5">
-                        <i class="fas fa-tachometer-alt w-5 me-3 ms-0"></i> {% if _lang == 'ar' %}<span>لوحة المالك</span>{% else %}<span data-inline>Owner studio</span>{% endif %}
-                    </a>
-                    <a href="/owner/classic" class="flex items-center px-3 py-2.5{% if active == 'classic' %} active{% endif %}">
-                        <i class="fas fa-th-large w-5 me-3 ms-0"></i> {% if _lang == 'ar' %}<span>اللوحة الكاملة</span>{% else %}<span data-inline>Full console</span>{% endif %}
-                    </a>
-                    <a href="/agents" class="flex items-center px-3 py-2.5{% if active == 'agents' %} active{% endif %}">
-                        <i class="fas fa-robot w-5 me-3 ms-0"></i> {% if _lang == 'ar' %}<span>فريقي</span>{% else %}<span data-inline>My team</span>{% endif %}
+                    <a href="/owner" class="flex items-center px-3 py-2.5{% if active == 'owner' %} active{% endif %}">
+                        <i class="fas fa-tachometer-alt w-5 me-3 ms-0"></i> {% if _lang == 'ar' %}<span>عبد الكريم</span>{% else %}<span data-inline>Abdulkarim</span>{% endif %}
                     </a>
                     <a href="/workflows" class="flex items-center px-3 py-2.5">
                         <i class="fas fa-sitemap w-5 me-3 ms-0"></i> {% if _lang == 'ar' %}<span>سير العمل</span>{% else %}<span data-inline>Workflows</span>{% endif %}
@@ -74,9 +68,6 @@
                     </a>
                     <a href="/acquisition" class="flex items-center px-3 py-2.5">
                         <i class="fas fa-bullseye w-5 me-3 ms-0"></i> {% if _lang == 'ar' %}<span>اكتساب العملاء (Excel)</span>{% else %}<span data-inline>Acquisition</span>{% endif %}
-                    </a>
-                    <a href="/company" class="flex items-center px-3 py-2.5{% if active == 'company' %} active{% endif %}">
-                        <i class="fas fa-chess-king w-5 me-3 ms-0"></i> {% if _lang == 'ar' %}<span>قيادة الشركة (OS)</span>{% else %}<span data-inline>Company OS</span>{% endif %}
                     </a>
                     <div class="pt-4 pb-2 text-xs tracking-widest" style="color:rgba(251,248,241,0.5);">— {% if _lang == 'ar' %}<span>بوابة الواجهة</span>{% else %}<span data-inline>Public Pages</span>{% endif %} —</div>
                     <a href="/portal" class="flex items-center px-3 py-2.5">

@@ -1,7 +1,7 @@
 /* Al-Narjis owner studio: overview, team of seven, client prep and messaging.
-   Every value from the API is written with textContent. Nothing is sent
-   automatically: a message leaves only when the owner presses "Approve & send"
-   in the approval queue, or sends it himself in WhatsApp or email. */
+   Every value from the API is written with textContent. This script
+   never sends by itself: channels in automatic mode reply on the server, and the
+   messages shown here are the ones that were held or added by hand. */
 (function () {
   'use strict';
   var DATA = {};
@@ -450,13 +450,13 @@
         if (ev.text) { n.det.hidden = false; n.out.textContent = ev.text; if (ev.type === 'review') n.det.open = true; }
         if (ev.text && ev.type === 'member_done' && runLead && !n.queued) {
           n.queued = true;
-          var qb = el('button', 'mt-2 text-[11px] px-3 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:border-black/25', T('أضفها لقائمة الاعتماد (واتساب)', 'Add to the approval queue (WhatsApp)'));
+          var qb = el('button', 'mt-2 text-[11px] px-3 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:border-black/25', T('أضفها للرسائل', 'Add to messages'));
           qb.type = 'button';
           var leadFor = runLead, textFor = ev.text;
           qb.addEventListener('click', function () {
             qb.disabled = true;
             api('/api/acquisition/leads/' + encodeURIComponent(leadFor) + '/queue', { text: textFor.slice(0, 4000), channel: 'whatsapp' }).then(function () {
-              qb.textContent = T('أُضيفت. راجعها في قائمة الاعتماد.', 'Added. Review it in the approval queue.');
+              qb.textContent = T('أُضيفت للرسائل.', 'Added to messages.');
               if (window.narjisLoadQueue) window.narjisLoadQueue();
             }).catch(function (e) { qb.disabled = false; qb.textContent = /409/.test(e.message) ? T('العميل طلب عدم التواصل.', 'This client opted out.') : T('تعذّرت الإضافة.', 'Could not add.'); });
           });
@@ -703,7 +703,7 @@
       ta.id = 'qText-' + d.id; lab.htmlFor = ta.id;
       c.appendChild(lab); c.appendChild(ta);
       var row = el('div', 'mt-4 flex flex-wrap items-center gap-2');
-      var ok = el('button', 'px-5 py-3 bg-[#111] text-white text-sm rounded-xl hover:bg-[#333] transition-colors tracking-widest disabled:opacity-40', T('اعتمد وأرسل', 'APPROVE & SEND'));
+      var ok = el('button', 'px-5 py-3 bg-[#111] text-white text-sm rounded-xl hover:bg-[#333] transition-colors tracking-widest disabled:opacity-40', T('أرسل الآن', 'SEND NOW'));
       var save = el('button', 'px-4 py-3 border border-black/10 text-black/60 text-sm rounded-xl hover:text-black hover:border-black/25 transition-colors', T('حفظ التعديل', 'Save edit'));
       var no = el('button', 'ms-auto px-4 py-3 text-black/40 text-sm rounded-xl hover:text-black/75 transition-colors', T('رفض', 'Reject'));
       [ok, save, no].forEach(function (b) { b.type = 'button'; row.appendChild(b); });
@@ -816,12 +816,8 @@
       var modes = r.modes || {};
       document.querySelectorAll('[data-mode-channel]').forEach(function (sel) {
         var ch = sel.getAttribute('data-mode-channel');
-        if (modes[ch]) sel.value = modes[ch];
-        sel.addEventListener('change', function () {
-          put('/api/owner/automation/channels/' + encodeURIComponent(ch), { mode: sel.value })
-            .then(function () { qStatus(T('تم تحديث وضع ', 'Mode updated: ') + (CH[ch] || ch) + '.'); })
-            .catch(function () { qStatus(T('تعذّر تحديث الوضع.', 'Could not update the mode.')); });
-        });
+        var label = { auto: T('تلقائي بعد الفحص', 'Automatic after checks'), review: T('يدوي', 'Manual'), off: T('موقوف', 'Off') };
+        sel.textContent = label[modes[ch]] || '—';
       });
     }).catch(function () {});
 
@@ -841,7 +837,7 @@
         if (!AR) {
           var notes = {
             whatsapp: 'Outside the 24-hour reply window, an approved template or manual handoff is required.',
-            email: 'Sends from the business mailbox after approval.',
+            email: 'Sends from the business mailbox.',
             telegram: 'Recipients must start a conversation with the bot first.',
             messenger: 'Replies to Facebook messages received in the past 24 hours.',
             instagram: 'Replies to Instagram messages received in the past 24 hours.'
@@ -863,7 +859,7 @@
         li.setAttribute('data-member', m.key);
         li.appendChild(el('span', 'w-1.5 h-1.5 rounded-full shrink-0 ' + (m.ready ? 'bg-emerald-500' : 'bg-black/20')));
         li.appendChild(el('span', null, AR ? m.name : m.name_en));
-        li.appendChild(el('span', 'ms-auto text-[10px] text-black/40', m.ready ? T('شغّال · بموافقتك', 'On · approval') : T('متوقف', 'Stopped')));
+        li.appendChild(el('span', 'ms-auto text-[10px] text-black/40', m.ready ? T('شغّال · تنفيذ تلقائي', 'On · automatic') : T('متوقف', 'Stopped')));
         teamBox.appendChild(li);
       });
     }).catch(function () {});
@@ -878,7 +874,7 @@
     var text = ($('msgBody').value || '').trim();
     if (text.length < 10) { say(T('اكتب الرسالة أو اختر نوعها أولًا.', 'Write or draft the message first.')); return; }
     api('/api/acquisition/leads/' + encodeURIComponent(state.current) + '/queue', { text: text, channel: channel, variant: state.variant }).then(function () {
-      say(T('أُضيفت لقائمة الاعتماد. راجعها واضغط «اعتمد وأرسل».', 'Added to the approval queue. Review it and press "Approve & send".'));
+      say(T('أُضيفت للرسائل. اضغط «أرسل الآن» إذا تبيها تطلع.', 'Added to messages. Press "Send now" to send it.'));
       if (window.narjisLoadQueue) window.narjisLoadQueue();
     }).catch(function (e) {
       var m = e.message || '';

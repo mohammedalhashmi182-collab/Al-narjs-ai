@@ -177,7 +177,7 @@
       sent.type="button";sent.addEventListener("click",async()=>{sent.disabled=true;try{await call("/outbox/"+id+"/sent",{});await refresh();}
         catch(e){get("mtStatus").textContent=e.message;sent.disabled=false;}});article.append(sent);return article;
     });
-    if(!items.length) items.push(tag("p",t("لا توجد مواد بانتظار إرسالك.","No items awaiting your send.")));
+    if(!items.length) items.push(tag("p",t("ما فيه رسائل معلقة.","No held messages.")));
     box.replaceChildren(...items);
     get("mtExceptions").replaceChildren(...(data.exceptions.length ? data.exceptions.map(x=>tag("p",x.reason)) :
       [tag("p",t("لا توجد حالات تحتاج تدخلك.","No exceptions need your attention."))]));

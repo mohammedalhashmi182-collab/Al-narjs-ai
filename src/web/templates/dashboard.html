@@ -1,55 +1,5 @@
-{% extends "base.html" %}
+<p class="oc-p">سجلات التشغيل والمدفوعات من القاعدة مباشرة.</p>
 
-{% block title %}لوحة التحكم - النرجس للذكاء الاصطناعي{% endblock %}
-
-{% block page_title %}لوحة التحكم{% endblock %}
-
-{% block content %}
-{% block extra_head %}{% endblock %}
-
-<section class="oc-hero">
-    <div class="oc-hero-txt">
-        <h1 class="oc-h1">لوحة التشغيل</h1>
-        <p class="oc-p">حالة الوكلاء والأعمال والمدفوعات — أرقام حقيقية مباشرة من القاعدة.</p>
-        <p class="oc-p"><a href="/owner/command" style="color:var(--odsf-accent,#111111);font-weight:700">مركز القيادة ← نظرة شاملة على الإيرادات والتجديدات والطلبات</a></p>
-    </div>
-    <div class="oc-providers" id="ocProviders"></div>
-</section>
-
-<!-- ============ الوكلاء ============ -->
-<section class="oc-card oc-span">
-    <div class="oc-card-h">
-        <h2 class="oc-h2">حالة الوكلاء</h2>
-        <p class="oc-sub">«مسجَّل» لا تعني «يعمل». الحالة هنا من فحص فعلي للمزوّد وبيانات التشغيل.</p>
-    </div>
-
-    <div class="oc-kpis">
-        <div class="oc-kpi"><span class="oc-kpi-v" id="ocTotal">-</span><span class="oc-kpi-l">إجمالي الوكلاء</span></div>
-        <div class="oc-kpi ok"><span class="oc-kpi-v" id="ocHealthy">-</span><span class="oc-kpi-l">يعمل</span></div>
-        <div class="oc-kpi bad"><span class="oc-kpi-v" id="ocFailing">-</span><span class="oc-kpi-l">فشل</span></div>
-        <div class="oc-kpi idle"><span class="oc-kpi-v" id="ocIdle">-</span><span class="oc-kpi-l">لم يُشغّل بعد</span></div>
-    </div>
-
-    <div class="oc-chips" id="ocFilters">
-        <button type="button" class="oc-chip on" data-state="all">الكل</button>
-        <button type="button" class="oc-chip" data-state="healthy">يعمل</button>
-        <button type="button" class="oc-chip" data-state="failing">فشل</button>
-        <button type="button" class="oc-chip" data-state="idle">لم يُشغّل</button>
-        <button type="button" class="oc-chip" data-state="down">المزوّد متوقف</button>
-    </div>
-
-    <div class="oc-scroll">
-        <table class="oc-t">
-            <thead>
-                <tr>
-                    <th>الوكيل</th><th>القسم</th><th>المزوّد</th><th>الحالة</th>
-                    <th class="num">تشغيلات</th><th class="num">أخطاء</th><th>آخر تشغيل</th>
-                </tr>
-            </thead>
-            <tbody id="ocRows"><tr><td colspan="7" class="oc-empty">جارٍ الفحص…</td></tr></tbody>
-        </table>
-    </div>
-</section>
 
 <!-- ============ أرقام الأعمال ============ -->
 <section class="oc-grid-4">
@@ -88,7 +38,6 @@
     <div class="oc-card oc-kpi-b">
         <span class="oc-kpi-l">إجراءات سريعة</span>
         <span class="oc-quick">
-            <a href="/agents">تشغيل وكيل</a>
             <a href="/workflows">سير عمل</a>
             <a href="/schedules">جدولة</a>
         </span>
@@ -143,9 +92,7 @@
         </table>
     </div>
 </section>
-{% endblock %}
 
-{% block scripts %}
 <style>
 /* The shell ships a light `bg-sand` main and a light sidebar, but this console
    is dark. Everything below resolves against the admin token set in
@@ -239,81 +186,8 @@ main{min-width:0}
 </style>
 
 <script>
-let ocAgents = [];
-let ocFilter = 'all';
-
-function ocState(a) {
-    if (!a.provider_reachable) return { cls: 'oc-bad', text: 'المزوّد متوقف' };
-    if (a.state === 'healthy') return { cls: 'oc-ok', text: 'يعمل' };
-    if (a.state === 'failing') return { cls: 'oc-bad', text: 'فشل' };
-    return { cls: 'oc-idle', text: 'لم يُشغّل' };
-}
 
 function ocTag(cls, text) { return '<span class="oc-tag ' + cls + '">' + text + '</span>'; }
-
-function ocRender() {
-    const rows = ocAgents.filter(function (a) {
-        if (ocFilter === 'down') return !a.provider_reachable;
-        if (ocFilter === 'all') return true;
-        return a.state === ocFilter;
-    });
-    const body = document.getElementById('ocRows');
-    const EMPTY = ocFilter === 'down'
-        ? 'كل المزوّدات تعمل — لا يوجد وكيل متعطّل'
-        : 'لا يوجد وكلاء ضمن هذا التصنيف';
-    body.innerHTML = rows.length ? rows.map(function (a) {
-        const s = ocState(a);
-        const when = a.last_at
-            ? new Date(a.last_at).toLocaleString('ar', { dateStyle: 'short', timeStyle: 'short' })
-            : '—';
-        return '<tr>'
-            + '<td>' + escapeHtml(a.title_ar || a.name) + '</td>'
-            + '<td class="oc-mut">' + escapeHtml(a.dept || '—') + '</td>'
-            + '<td class="oc-mut">' + escapeHtml(a.provider || '—') + '</td>'
-            + '<td>' + ocTag(s.cls, s.text) + '</td>'
-            + '<td class="num">' + a.runs + '</td>'
-            + '<td class="num">' + a.failures + '</td>'
-            + '<td class="oc-mut">' + when + '</td>'
-            + '</tr>';
-    }).join('') : '<tr><td colspan="7" class="oc-empty">' + EMPTY + '</td></tr>';
-}
-
-async function loadAgentHealth() {
-    const body = document.getElementById('ocRows');
-    try {
-        const r = await fetch('/api/owner/agents/status');
-        if (!r.ok) {
-            body.innerHTML = '<tr><td colspan="7" class="oc-empty">تعذّر الفحص — يلزم دخول المالك</td></tr>';
-            return;
-        }
-        const data = await r.json();
-        const s = data.summary;
-        document.getElementById('ocTotal').textContent = s.total;
-        document.getElementById('ocHealthy').textContent = s.healthy;
-        document.getElementById('ocFailing').textContent = s.failing;
-        document.getElementById('ocIdle').textContent = s.idle;
-
-        document.getElementById('ocProviders').innerHTML = (data.providers || []).map(function (p) {
-            return '<span class="oc-prov ' + (p.reachable ? 'ok' : '') + '" title="'
-                + escapeHtml(p.detail || '') + '"><span class="oc-dot"></span>'
-                + escapeHtml(p.provider) + '</span>';
-        }).join('');
-
-        ocAgents = data.agents || [];
-        ocRender();
-    } catch (e) {
-        body.innerHTML = '<tr><td colspan="7" class="oc-empty">تعذّر الفحص</td></tr>';
-    }
-}
-
-document.getElementById('ocFilters').addEventListener('click', function (e) {
-    const btn = e.target.closest('.oc-chip');
-    if (!btn) return;
-    document.querySelectorAll('#ocFilters .oc-chip').forEach(function (c) { c.classList.remove('on'); });
-    btn.classList.add('on');
-    ocFilter = btn.dataset.state;
-    ocRender();
-});
 
 function escapeHtml(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -449,7 +323,6 @@ async function loadExecutions() {
 }
 
 function loadAll() {
-    loadAgentHealth();
     loadBusiness();
     loadUsage();
     loadInfra();
@@ -459,4 +332,3 @@ function loadAll() {
 loadAll();
 setInterval(loadAll, 30000);
 </script>
-{% endblock %}
