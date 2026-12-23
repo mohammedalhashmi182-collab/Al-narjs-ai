@@ -85,7 +85,9 @@ async def test_owner_panel_toggle_pauses_and_resumes_automatic_sending(maker, mo
         assert report["sent"] == 0 and report["held"] == 1 and not sink.sent
         assert report["hold_reasons"].get("owner_paused") == 1
         assert (await _cards(maker))[0]["hold"] == "owner_paused"
-        page = await c.get("/owner/os")
+        old = await c.get("/owner/os", follow_redirects=False)
+        assert old.status_code == 302 and old.headers["location"] == "/owner"
+        page = await c.get("/owner")
         assert 'id="nosAutoToggle"' in page.text
         r = await c.post("/api/owner/os/outreach-auto", json={"paused": False})
         assert r.json()["panel_paused"] is False

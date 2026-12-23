@@ -2,7 +2,7 @@
 {% macro tr(a,b) %}{{ a if _lang == 'ar' else b }}{% endmacro %}
 <section id="my-team-desk" aria-label="{{ tr('تشغيل فريقي','Run My Team') }}">
 <h2 class="text-4xl md:text-5xl font-light tracking-tight">{{ tr('مركز قيادة الفريق الذاتي','Autonomous team command centre') }}</h2>
-<p>{{ tr('اختر أمرًا للفريق الداخلي أو حدّد هدف التسويق. يمكنك إغلاق اللوحة بعد استلام الأمر والعودة لمراجعة النتيجة وإرسالها.','Give My Team an order or set a target. Work continues when you close the dashboard. Client drafts wait for you to send them.') }}</p>
+<p>{{ tr('اختر أمرًا للفريق الداخلي أو حدّد هدف التسويق. تقدر تقفل اللوحة والفريق يكمّل.','Give My Team an order or set a target. Work continues when you close the dashboard. ') }}</p>
 <div class="mt-desk-grid">
 <form id="mtOrder"><h3>{{ tr('أمر للفريق','Team order') }}</h3>
 <label>{{ tr('المطلوب','Deliverable') }}<select name="output"><option value="work">{{ tr('تنفيذ طلب','Process a request') }}</option><option value="demo">{{ tr('توليد ديمو للعميل','Generate a client demo') }}</option><option value="agent">{{ tr('توليد وكيل أولي','Generate a prototype agent') }}</option></select></label>
@@ -26,10 +26,10 @@
 </div><small id="mtCaseStatus" role="status"></small>
 </section>
 <p id="mtProgress" role="status"></p><small>{{ tr('يُحسب التقدم من سجلات النرجس الموثقة خلال مدة الهدف.','Progress counts verified company records during the target period.') }}</small><button id="mtControl" type="button" hidden></button>
-<div class="mt-desk-grid"><section><h3>{{ tr('جاهز لإرسالك','Ready for you to send') }}</h3><div id="mtOutbox"></div></section>
-<section><h3>{{ tr('يحتاج تدخلك','Needs your attention') }}</h3><div id="mtExceptions"></div></section></div>
+<div class="mt-desk-grid"><section><h3>{{ tr('رسائل جاهزة','Messages ready') }}</h3><div id="mtOutbox"></div></section>
+<section><h3>{{ tr('تعثّر ويحتاج معلومة','Blocked, needs input') }}</h3><div id="mtExceptions"></div></section></div>
 <details id="mtActivity"><summary>{{ tr('سجل التنفيذ والتسليم بين الوكلاء','Execution and handoff history') }}</summary><ol></ol></details>
-<details class="mt-section" id="mtRegister">
+{% if not ak_panel %}<details class="mt-section" id="mtRegister">
 <summary>{{ tr('سجل الأدوار والصلاحيات','Roles and permissions') }} · {{ owner_role_cards|length }}</summary>
 <div class="mt-register">{% for item in owner_role_cards %}
 <article data-operator="{{ item.id }}"><bdi dir="ltr">{{ item.id }}</bdi>
@@ -41,7 +41,7 @@
 {% if ar %}<b>المهارات</b><ul>{% for s in item.skills_ar %}<li>{{ s }}</li>{% endfor %}</ul><b>المخرجات</b><ul>{% for s in item.deliverables_ar %}<li>{{ s }}</li>{% endfor %}</ul><b>معايير الجودة</b><ul>{% for s in item.quality_standards_ar %}<li>{{ s }}</li>{% endfor %}</ul>{% endif %}
 </details>{% endif %}
 {% if item.group == 'operations' %}<details><summary>{{ tr('تعليمات الدور والتسليم','Role and handoff instructions') }}</summary><p dir="rtl" lang="ar">{{ item.prompt }}</p></details>{% endif %}
-</article>{% endfor %}</div></details>
+</article>{% endfor %}</div></details>{% endif %}
 <details class="mt-section" id="mtReport"><summary>{{ tr('تقرير آخر أسبوع مكتمل','Last closed week') }}</summary>
 <p>{{ tr('تنتهي فترة التقرير مساء السبت بتوقيت الرياض. يعرض المحلل نسبة الإغلاق وأخطاء التنفيذ وتغطية المصادر.','The reporting week ends on Saturday in Riyadh. The analyst reports conversion, execution failures and source coverage.') }}</p>
 <ul></ul></details>

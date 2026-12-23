@@ -1,0 +1,29 @@
+{# Executive charter + delegation matrix. Source: src/web/owner_charter.json and the role files. #}
+{% set c = owner_charter %}
+<section id="charter-body" class="ak-sec" data-tab="charter" dir="rtl" lang="ar" aria-labelledby="charterT">
+  <h2 id="charterT">{{ c.title }}</h2>
+  <p class="ak-lead">{{ c.mission }}</p>
+  <p class="ak-note">{{ c.identity }}</p>
+  <div class="ak-modebox"><b>طريقة التنفيذ</b><p>{{ c.execution_mode }}</p></div>
+  <ol class="ak-flow" aria-label="مسار أي طلب">{% for x in c.flow %}<li>{{ x }}</li>{% endfor %}</ol>
+  <div class="ak-cols">
+    <article class="ak-card"><h3>وش شغله بالضبط</h3><ul>{% for x in c.responsibilities %}<li>{{ x }}</li>{% endfor %}</ul></article>
+    <article class="ak-card"><h3>صلاحياته بدون ما يرجع لك</h3><ul>{% for x in c.authority %}<li>{{ x }}</li>{% endfor %}</ul></article>
+    <article class="ak-card"><h3>إيقاع الشغل</h3><dl class="ak-cadence">{% for k, v in c.cadence %}<div><dt>{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl></article>
+    <article class="ak-card"><h3>بوابات الجودة</h3><ul>{% for x in c.quality_gates %}<li>{{ x }}</li>{% endfor %}</ul></article>
+  </div>
+  <article class="ak-card ak-escalate"><h3>يرجع لك في ثلاث حالات بس</h3><ul>{% for x in c.escalation %}<li>{{ x }}</li>{% endfor %}</ul></article>
+</section>
+<section id="delegation" class="ak-sec" data-tab="charter" dir="rtl" lang="ar" aria-labelledby="delegationT">
+  <h2 id="delegationT">مصفوفة التفويض</h2>
+  <p class="ak-note">وش يطلب عبد الكريم من كل دور، متى يشغّله، ووش لازم يرجع له.</p>
+  <div class="ak-scroll" tabindex="0" role="region" aria-labelledby="delegationT"><table class="ak-matrix">
+    <thead><tr><th scope="col">الدور</th><th scope="col">وش يطلب منه</th><th scope="col">متى يشغّله</th><th scope="col">المخرج المطلوب</th><th scope="col">فحص القبول</th></tr></thead>
+    <tbody>{% for r in owner_role_cards %}
+      <tr data-delegate="{{ r.id }}"><th scope="row"><a href="#role-{{ r.id }}">{{ r.elite_track_ar }}</a></th>
+        <td data-label="وش يطلب منه"><ul>{% for x in r.requests_ar %}<li>{{ x }}</li>{% endfor %}</ul></td>
+        <td data-label="متى يشغّله">{{ r.trigger_ar }}</td>
+        <td data-label="المخرج المطلوب"><ul>{% for x in r.deliverables_ar %}<li>{{ x }}</li>{% endfor %}</ul></td>
+        <td data-label="فحص القبول">{{ r.qa_ar }}</td></tr>{% endfor %}
+    </tbody></table></div>
+</section>

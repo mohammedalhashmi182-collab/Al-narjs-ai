@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{# «عبد الكريم»: the owner's one and only panel. Private: the owner and the 11 internal roles.
+   The public customer agents are never listed here. Every other /owner page redirects to it. #}
+{% set _lang = page_lang(request) %}
+{% set ar = _lang == 'ar' %}
+{% set ak_panel = true %}
+{% block title %}عبد الكريم — النرجس للذكاء الاصطناعي{% endblock %}
+{% block page_title %}عبد الكريم • لوحة القيادة والفريق{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="/static/css/narjis-os.css?v=20261210a">
+<link rel="stylesheet" href="/static/css/owner-studio.css?v=20261130d">
+<link rel="stylesheet" href="/static/css/owner-team-desk.css">
+{% include "partials/_owner_pwa.html" %}
+{% set tabs = [('home','الرئيسية','Home'),('charter','ميثاق عبد الكريم','Charter'),('team','فريقي الداخلي','My team'),('opps','الفرص','Opportunities'),('work','التشغيل','Operations'),('clients','العملاء والرسائل','Clients'),('finance','المالية','Finance'),('accounts','حساباتي والربط','Accounts')] %}
+<style>{% for k, a, e in tabs %}#akPanel[data-open="{{ k }}"] [data-tab]:not([data-tab="{{ k }}"]){% if not loop.last %},{% endif %}{% endfor %}{display:none!important}</style>
+<div id="akPanel" class="ak-panel" data-open="home">
+  <header class="ak-head">
+    <div class="ak-brand" id="abdulkarimBrand"><img src="/static/brand/approved-2026-11-27/mark.svg" alt="شعار النرجس للذكاء الاصطناعي" width="44" height="44"><div><h1>عبد الكريم • لوحة القيادة والفريق</h1><p>{% if ar %}لوحة خاصة بالمالك وفريقه الداخلي{% else %}Private: the owner and the internal team{% endif %}</p></div></div>
+    <span class="ak-mode">{% if ar %}تنفيذ تلقائي بعد الفحص{% else %}Runs automatically after checks{% endif %}</span>
+  </header>
+  <nav class="ak-tabs" aria-label="{% if ar %}أقسام اللوحة{% else %}Panel sections{% endif %}">
+    {% for k, a, e in tabs %}<a href="#{{ k }}" data-ak-tab="{{ k }}"{% if loop.first %} aria-current="page"{% endif %}>{{ a if ar else e }}</a>{% endfor %}
+  </nav>
+
+  <section class="ak-kpis" data-tab="home" aria-label="{% if ar %}الوضع الآن{% else %}Right now{% endif %}">
+    <a class="ak-kpi" href="#opps"><b id="akOpps">—</b><span>{% if ar %}طلب عميل صالح الآن{% else %}valid client requests{% endif %}</span></a>
+    <a class="ak-kpi" href="#work"><b id="akAuto">—</b><span>{% if ar %}التواصل التلقائي{% else %}automatic outreach{% endif %}</span></a>
+    <a class="ak-kpi" href="#team"><b>{{ owner_role_cards|length }}</b><span>{% if ar %}دور داخلي بقيادة عبد الكريم{% else %}internal roles{% endif %}</span></a>
+    <a class="ak-kpi" href="#apprT"><b id="akDecisions">—</b><span>{% if ar %}قرار مالي يخصك{% else %}financial decisions{% endif %}</span></a>
+  </section>
+
+{% include "owner_os.html" %}
+<div data-tab="home" class="ak-visits">{% include "partials/_owner_visits.html" %}</div>
+{% include "partials/_owner_charter.html" %}
+{% include "partials/_owner_internal_team.html" %}
+{% include "owner_studio.html" %}
+{% include "owner_command.html" %}
+<details class="ak-adv" data-tab="finance" id="operations"><summary>{% if ar %}السجلات التفصيلية{% else %}Detailed records{% endif %}</summary>
+{% include "dashboard.html" %}
+</details>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/owner-panel.js?v=20261223b" defer></script>
+{% endblock %}

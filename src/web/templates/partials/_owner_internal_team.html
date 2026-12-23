@@ -1,0 +1,21 @@
+{# The owner's 11 private internal roles. Never the public customer agents. #}
+<section id="team-body" class="ak-sec" data-tab="team" dir="rtl" lang="ar" aria-labelledby="teamTitle">
+  <h2 id="teamTitle">فريقي الداخلي · {{ owner_role_cards|length }} دور بقيادة عبد الكريم</h2>
+  <p class="ak-note">فريق خاص فيك. وكلاء العملاء مكانهم <a href="/home" target="_blank" rel="noopener">الموقع العام</a> وما لهم علاقة بهذي اللوحة.</p>
+  <details id="mtRegister" class="ak-register" open><summary>الأدوار الكاملة: المهارات والمخرجات وآخر تكليف</summary>
+  <div class="ak-team">{% for r in owner_role_cards %}
+    <article class="ak-card ak-role mt-elite" id="role-{{ r.id }}" data-operator="{{ r.id }}" data-internal-role="{{ r.id }}">
+      <header><span class="ak-num">{{ loop.index }}</span><div><h3>{{ r.elite_track_ar }}</h3><p>{{ r.ar }}</p></div></header>
+      <p class="ak-current" data-role-current aria-live="polite"></p>
+      <dl class="ak-facts"><div><dt>الغرض من شغله</dt><dd>{{ r.purpose_ar }}</dd></div><div><dt>تخصصه الدقيق</dt><dd>{{ r.specialization_ar }}</dd></div></dl>
+      <h4>أقوى مهاراته</h4><ul class="ak-skills">{% for x in r.skills_ar %}<li>{{ x }}</li>{% endfor %}</ul>
+      <details class="ak-more"><summary>المخرجات، المقاييس، ووش يطلب منه عبد الكريم</summary>
+        <h4>المخرجات</h4><ul>{% for x in r.deliverables_ar %}<li>{{ x }}</li>{% endfor %}</ul>
+        <h4>كيف نقيس شغله</h4><ul>{% for x in r.kpis_ar %}<li>{{ x }}</li>{% endfor %}</ul>
+        <h4>وش يطلب منه عبد الكريم</h4><ul>{% for x in r.requests_ar %}<li>{{ x }}</li>{% endfor %}</ul>
+        <h4>معايير الجودة</h4><ul>{% for x in r.quality_standards_ar %}<li>{{ x }}</li>{% endfor %}</ul>
+      </details>
+      <p class="ak-auto"><b>التنفيذ:</b> {{ r.autonomy_ar }}</p>
+    </article>{% endfor %}
+  </div></details>
+</section>

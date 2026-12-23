@@ -1,48 +1,19 @@
-{% extends "dashboard.html" %}
-{# Owner studio = the full classic dashboard plus the team-of-seven and the
-   client desk (prep kit + sending), in the AGENTIC theme. Nothing from the
-   classic dashboard is removed: its content renders below via super(). #}
+{# Clients, messages and advanced team tools inside the single owner panel (owner_panel.html). Not a page. #}
 {% set _lang = page_lang(request) %}
 {% set ar = _lang == 'ar' %}
-{% block title %}عبد الكريم — النرجس للذكاء الاصطناعي{% endblock %}
-{% block page_title %}عبد الكريم • لوحة القيادة والفريق{% endblock %}
 {% macro eyebrow(label) -%}
 <div class="mt-4"><span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-black/40 bg-black/[0.04]">{{ label }}</span></div>
 {%- endmacro %}
 {% macro px(name) -%}
 <img src="/static/img/agentic/{{ name }}.png" alt="" aria-hidden="true" width="40" height="40" style="width:40px;height:40px;image-rendering:pixelated;display:block;flex-shrink:0">
 {%- endmacro %}
-{% block content %}
 <link rel="stylesheet" href="/static/css/owner-studio.css?v=20261130d">
 <link rel="stylesheet" href="/static/css/owner-team-desk.css">
 <div id="ownerStudio" class="ag-studio" data-lang="{{ _lang }}">
-{% include "partials/_owner_pwa.html" %}
-<div class="ak-brand" id="abdulkarimBrand"><img src="/static/brand/approved-2026-11-27/mark.svg" alt="شعار النرجس للذكاء الاصطناعي" width="44" height="44"><div><h1>عبد الكريم • لوحة القيادة والفريق</h1><p>النرجس للذكاء الاصطناعي — alnarjisai.com</p></div></div>
-<nav class="mb-6 flex flex-wrap gap-2" aria-label="{% if ar %}أقسام اللوحة{% else %}Sections{% endif %}">
-  <a href="#my-team-desk" class="text-[11px] px-4 py-2 rounded-xl border border-black/10">{% if ar %}فريقي · مركز القيادة{% else %}My Team · Command centre{% endif %}</a>
-  <a href="#command" class="text-[11px] px-4 py-2 rounded-xl bg-[#111] text-white hover:bg-[#333]">{% if ar %}مركز الأوامر{% else %}Command center{% endif %}</a>
-  <a href="/owner/os" class="text-[11px] px-4 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:bg-black/[0.03]">{% if ar %}منصة النرجس · فريق الوكلاء{% else %}Al-Narjis OS · agent team{% endif %}</a>
-  <a href="#queue" class="text-[11px] px-4 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:bg-black/[0.03]">{% if ar %}قائمة الاعتماد{% else %}Approval queue{% endif %} <b id="qCountNav" class="font-normal"></b></a>
-  <a href="#team" class="text-[11px] px-4 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:bg-black/[0.03]">{% if ar %}الفريق السبعة{% else %}Team of seven{% endif %}</a>
-  <a href="#clients" class="text-[11px] px-4 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:bg-black/[0.03]">{% if ar %}العملاء والتحضير{% else %}Clients & prep{% endif %}</a>
-  <a href="#send" class="text-[11px] px-4 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:bg-black/[0.03]">{% if ar %}الإرسال{% else %}Send{% endif %}</a>
-  <a href="#operations" class="text-[11px] px-4 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:bg-black/[0.03]">{% if ar %}التشغيل والمدفوعات{% else %}Operations & payments{% endif %}</a>
-</nav>
-{% include "partials/_owner_visits.html" %}
+<details class="ak-adv" data-tab="work"><summary>{% if ar %}أوامر التنفيذ وأهداف التسويق{% else %}Team orders and marketing targets{% endif %}</summary>
 {% include "partials/_my_team_desk.html" %}
-{% if pipeline_report %}
-<section id="pipeline-day" class="mb-8 rounded-2xl border border-black/[0.07] bg-white p-6" aria-labelledby="dayTitle">
-  <h2 id="dayTitle" class="text-lg">{% if ar %}تقرير اليوم{% else %}Today's report{% endif %}</h2>
-  <p class="text-sm text-black/45">{{ pipeline_report.date }} · {{ pipeline_report.timezone }}</p>
-  <ul class="mt-3 text-sm text-black/70">
-    {% for state, value in pipeline_report.opportunities_by_state.items() %}
-    <li>{{ state }}: {{ value }}</li>
-    {% endfor %}
-  </ul>
-  <p class="mt-3 text-sm">{% if ar %}بانتظار موافقة المالك{% else %}Awaiting owner approval{% endif %}: {{ pipeline_report.awaiting_approval }}</p>
-</section>
-{% endif %}
-<!-- Command center: run the team on one command, chained -->
+</details>
+<details class="ak-adv" data-tab="work"><summary>{% if ar %}تشغيل الفريق كامل على أمر واحد{% else %}Run the full chain on one command{% endif %}</summary>
 <section id="command" class="py-10" aria-labelledby="cmdTitle">
   <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-8">
     <div>
@@ -50,7 +21,7 @@
       {{ eyebrow("مركز الأوامر" if ar else "COMMAND CENTER") }}
       <h2 id="cmdTitle" class="mt-5 text-4xl md:text-5xl font-light tracking-tight leading-[1.05]">{% if ar %}أعطِ أمرًا واحدًا. <br>والفريق يكمّل بعضه.{% else %}One command. <br>The team builds on itself.{% endif %}</h2>
     </div>
-    <p class="text-sm text-black/45 leading-relaxed max-w-xs">{% if ar %}المدير يوزّع المهام، وكل عضو يستلم عمل من قبله ويبني عليه، والجودة تراجع، ثم يصلك ملخص نهائي. كله مسودات لك، ولا يُرسل شيء لأي عميل.{% else %}The director assigns tasks, each member builds on the one before, quality reviews, then you get a final brief. All drafts for you; nothing is sent to any client.{% endif %}</p>
+    <p class="text-sm text-black/45 leading-relaxed max-w-xs">{% if ar %}المدير يوزّع المهام، وكل عضو يستلم عمل من قبله ويبني عليه، والجودة تراجع، ثم يصلك ملخص نهائي. النتيجة تطلع لك هنا كاملة ومفحوصة.{% else %}The director assigns tasks, each member builds on the one before, quality reviews, then you get a final brief. The checked result appears here.{% endif %}</p>
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">
@@ -101,14 +72,14 @@
   </div>
 </section>
 
-<!-- Team of seven -->
+</details>
 <!-- Approval queue: the team prepares, the owner reviews and sends -->
-<section id="queue" class="py-10" aria-labelledby="qTitle">
-  {{ eyebrow('قائمة الاعتماد' if ar else 'Approval queue') }}
+<section id="queue" class="py-10" data-tab="clients" aria-labelledby="qTitle">
+  {{ eyebrow('الرسائل' if ar else 'Messages') }}
   <div class="mt-5 flex flex-wrap items-end justify-between gap-6">
     <div class="max-w-2xl">
-      <h2 id="qTitle" class="text-4xl md:text-5xl font-light tracking-tight leading-[1.05]">{% if ar %}الفريق يجهّز. <br>أنت تراجع وترسل.{% else %}The team prepares. <br>You review and send.{% endif %}</h2>
-      <p class="mt-4 text-sm text-black/50 leading-relaxed">{% if ar %}ردود العملاء الواردة ورسائل التواصل الجديدة تنتظرك هنا. لا شيء يخرج قبل أن تضغط «اعتمد وأرسل».{% else %}Inbound replies and new outreach wait here. Nothing leaves until you press "Approve & send".{% endif %}</p>
+      <h2 id="qTitle" class="text-4xl md:text-5xl font-light tracking-tight leading-[1.05]">{% if ar %}رسائل تحتاج نظرة{% else %}Messages that need a look{% endif %}</h2>
+      <p class="mt-4 text-sm text-black/50 leading-relaxed">{% if ar %}القنوات اللي على الوضع التلقائي ترد لحالها بعد الفحص. يظهر هنا بس اللي ما انرسل تلقائياً: رسالة وقفها الفحص، قناة مو على التلقائي، أو رسالة أضفتها أنت.{% else %}Channels in automatic mode reply on their own after checks. Only messages that were not sent automatically appear here.{% endif %}</p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
       <label class="sr-only" for="qLimit">{% if ar %}عدد الرسائل{% else %}How many{% endif %}</label>
@@ -123,16 +94,11 @@
     <aside class="rounded-2xl border border-black/[0.07] bg-white p-6 space-y-5 order-last" aria-labelledby="qModesH">
       <div>
         <div class="text-xs text-black/30 tracking-widest uppercase" id="qModesH">{% if ar %}وضع الردود الواردة{% else %}Inbound reply mode{% endif %}</div>
-        <p class="mt-2 text-[11px] text-black/40 leading-relaxed">{% if ar %}الفريق يكتب وأنت تعتمد. ما فيه إرسال تلقائي: كل رسالة لأي شخص تنتظر ضغطتك على «اعتمد وأرسل».{% else %}The team drafts, you approve. There is no automatic sending: every message waits for "Approve & send".{% endif %}</p>
+        <p class="mt-2 text-[11px] text-black/40 leading-relaxed">{% if ar %}الوضع الفعلي لكل قناة الحين. <a href="/owner/automation" class="underline">غيّر الإعداد</a>{% else %}The live mode of each channel. <a href="/owner/automation" class="underline">Change settings</a>{% endif %}</p>
       </div>
       <div class="space-y-3" id="qModes">
         {% for ch, label in [('whatsapp', 'واتساب' if ar else 'WhatsApp'), ('telegram', 'تيليجرام' if ar else 'Telegram'), ('messenger', 'ماسنجر' if ar else 'Messenger')] %}
-        <label class="block text-[11px] text-black/50">{{ label }}
-          <select data-mode-channel="{{ ch }}" class="mt-1.5 w-full bg-[#F5F4F0] border border-black/[0.06] rounded-xl px-3 py-2.5 text-sm text-black/80 focus:outline-none focus:border-black/25">
-            <option value="review">{% if ar %}مراجعة: بموافقتك فقط{% else %}Review: only with your approval{% endif %}</option>
-            <option value="off">{% if ar %}إيقاف{% else %}Off{% endif %}</option>
-          </select>
-        </label>
+        <div class="flex items-center justify-between text-[12px] text-black/60"><span>{{ label }}</span><b data-mode-channel="{{ ch }}" class="font-normal">—</b></div>
         {% endfor %}
       </div>
       <div class="pt-4 border-t border-black/[0.06] grid grid-cols-2 gap-3 text-center">
@@ -145,7 +111,7 @@
         <ul id="qChannels" class="mt-3 space-y-2.5" data-outbox-channels></ul>
       </div>
       <div class="pt-4 border-t border-black/[0.06]" aria-labelledby="qTeamH">
-        <div class="text-xs text-black/30 tracking-widest uppercase" id="qTeamH">{% if ar %}الفريق السبعة{% else %}Team of seven{% endif %}</div>
+        <div class="text-xs text-black/30 tracking-widest uppercase" id="qTeamH">{% if ar %}حالة أدوار التنفيذ{% else %}Execution roles{% endif %}</div>
         <ul id="qTeam" class="mt-3 space-y-1.5" data-outbox-team></ul>
       </div>
     </aside>
@@ -165,61 +131,14 @@
   </div>
 </section>
 
-<section id="team" class="py-10">
-  <div>
-    <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-12">
-      <div>
-        {{ px("px-b") }}
-        {{ eyebrow("فريقك · " ~ owner_specialists|length ~ " أعضاء" if ar else "YOUR TEAM · " ~ owner_specialists|length) }}
-        <h2 class="mt-5 text-4xl md:text-5xl font-light tracking-tight leading-[1.05]">{% if ar %}سبعة أعضاء. <br>كل واحد يعرف دوره.{% else %}Seven members. <br>Each knows the job.{% endif %}</h2>
-      </div>
-      <p class="text-sm text-black/45 leading-relaxed max-w-xs">{% if ar %}الأمثلة هنا تدريبية وافتراضية. لا يرسل أي عضو رسالة ولا يغيّر نظام عميل دون موافقتك.{% else %}Examples here are fictional training runs. No member sends a message or changes a client system without your approval.{% endif %}</p>
-    </div>
-    <div class="grid grid-cols-12 gap-3">
-      {% for role in owner_specialists %}
-      <article class="group relative rounded-2xl border border-black/[0.07] bg-white overflow-hidden transition-all duration-700 hover:border-black/[0.15] hover:bg-[#fafaf8] p-7 flex flex-col {{ 'col-span-12 md:col-span-6 lg:col-span-3' if role.group == 'core' else 'col-span-12 md:col-span-4' }} {{ 'ring-1 ring-black/20' if selected_specialist == role.key else '' }}" data-specialist-role="{{ role.role }}" id="member-{{ role.key }}">
-        <div class="ag-glow pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-        <div class="flex items-center justify-between mb-6">
-          <span class="font-pixel text-[11px] text-black/30 tracking-widest" dir="ltr" lang="en">{{ role.role }}</span>
-          <span class="ms-auto me-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] tracking-widest text-black/60 bg-black/[0.04]" data-member-status="{{ role.key }}"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>{% if ar %}شغّال · بموافقتك{% else %}On · approval{% endif %}</span>
-          <span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] tracking-widest text-black/40 bg-black/[0.04]">{% if role.group == 'core' %}{% if ar %}أساسي{% else %}CORE{% endif %}{% else %}{% if ar %}تخصصي{% else %}SPECIALIST{% endif %}{% endif %}</span>
-        </div>
-        <h3 class="text-lg font-light mb-2">{{ role.ar if ar else role.en }}</h3>
-        <p class="text-sm text-black/45 leading-relaxed flex-1">{{ role.summary_ar if ar else role.summary_en }}</p>
-        <div class="mt-6 pt-5 border-t border-black/[0.06] flex flex-wrap gap-2">
-          <a href="?specialist={{ role.key }}#team-result" class="text-[11px] px-3 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:border-black/20 hover:bg-black/[0.03] transition-all duration-200">{% if ar %}مثال تدريبي{% else %}Training run{% endif %}</a>
-          <button type="button" data-copy-prompt="{{ role.key }}" class="text-[11px] px-3 py-2 rounded-xl border border-black/10 text-black/60 hover:text-black hover:border-black/20 hover:bg-black/[0.03] transition-all duration-200">{% if ar %}نسخ التوجيهات{% else %}Copy instructions{% endif %}</button>
-        </div>
-        <textarea hidden id="prompt-{{ role.key }}" readonly>{{ role.prompt }}</textarea>
-      </article>
-      {% endfor %}
-    </div>
-    {% if specialist_result %}
-    <div id="team-result" class="mt-6 rounded-2xl border border-black/[0.07] bg-white p-7" aria-labelledby="team-result-h">
-      <div class="text-xs text-black/30 tracking-widest uppercase mb-3" id="team-result-h">{% if ar %}نتيجة المثال الافتراضي{% else %}Fictional example result{% endif %} · <bdi dir="ltr">{{ specialist_result.role }}</bdi></div>
-      <p class="text-sm text-black/60 mb-3">
-        {% if specialist_result.status == 'escalate' %}{% if ar %}يحتاج تصعيدًا لمراجع مختص.{% else %}Needs escalation to a specialist reviewer.{% endif %}
-        {% elif specialist_result.status == 'needs_input' %}{% if ar %}متوقف لحين استكمال المعلومات أو الموافقة.{% else %}Waiting on information or approval.{% endif %}
-        {% elif specialist_result.status == 'rejected' %}{% if ar %}مسودة مرفوضة.{% else %}Draft rejected.{% endif %}
-        {% else %}{% if ar %}مسودة للمراجعة فقط.{% else %}Draft for review only.{% endif %}{% endif %}
-      </p>
-      <div class="space-y-2" dir="ltr" lang="en">
-        {% for review in specialist_result.reviews %}<div class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-black/[0.02] border border-black/[0.04]"><span class="text-[10px] text-black/25 font-mono min-w-[60px]">IC6 #{{ review.attempt }}</span><span class="text-[11px] text-black/50 font-light flex-1">{{ review.verdict }}</span></div>{% endfor %}
-      </div>
-      <p class="mt-3 text-[11px] text-black/30 font-mono" dir="ltr" lang="en">{{ specialist_result.handoff | join(" → ") }}</p>
-      <details class="mt-3"><summary class="text-xs text-black/45 cursor-pointer">{% if ar %}التفاصيل الكاملة{% else %}Full detail{% endif %}</summary><pre dir="ltr" lang="en" class="mt-2 p-3 rounded-lg bg-black/[0.03] text-[11px] text-black/60" style="white-space:pre-wrap;overflow-wrap:anywhere">{{ specialist_json }}</pre></details>
-    </div>
-    {% endif %}
-  </div>
-</section>
 
 <!-- Clients: list + prep + send -->
-<section id="clients" class="py-10">
+<section id="clients" class="py-10" data-tab="clients">
   <div>
     <div class="mb-12">
       {{ px("px-c") }}
       {{ eyebrow("العملاء" if ar else "CLIENTS") }}
-      <h2 class="mt-5 text-4xl md:text-5xl font-light tracking-tight leading-[1.05]">{% if ar %}كل عميل بتحضيره. <br>وكل رسالة بموافقتك.{% else %}Every client prepared. <br>Every message approved.{% endif %}</h2>
+      <h2 class="mt-5 text-4xl md:text-5xl font-light tracking-tight leading-[1.05]">{% if ar %}ملفات العملاء{% else %}Client files{% endif %}</h2>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">
@@ -337,8 +256,8 @@
             <div class="mt-4 flex flex-wrap gap-2">
               <a id="sendWa" href="#send" target="_blank" rel="noopener noreferrer" class="px-5 py-3 bg-[#111] text-white text-sm rounded-xl hover:bg-[#333] transition-colors tracking-widest aria-disabled:opacity-30 aria-disabled:pointer-events-none">{% if ar %}فتح في واتساب{% else %}OPEN IN WHATSAPP{% endif %}</a>
               <a id="sendMail" href="#send" class="px-5 py-3 border border-black/10 text-black/60 text-sm rounded-xl hover:text-black hover:border-black/25 transition-colors tracking-widest aria-disabled:opacity-30 aria-disabled:pointer-events-none">{% if ar %}إرسال بالبريد{% else %}EMAIL{% endif %}</a>
-              <button type="button" id="queueWa" class="px-5 py-3 border border-black/10 text-black/70 text-sm rounded-xl hover:text-black hover:border-black/25 transition-colors tracking-widest">{% if ar %}أضف لقائمة الاعتماد · واتساب{% else %}QUEUE · WHATSAPP{% endif %}</button>
-              <button type="button" id="queueMail" class="px-5 py-3 border border-black/10 text-black/70 text-sm rounded-xl hover:text-black hover:border-black/25 transition-colors tracking-widest">{% if ar %}أضف لقائمة الاعتماد · بريد{% else %}QUEUE · EMAIL{% endif %}</button>
+              <button type="button" id="queueWa" class="px-5 py-3 border border-black/10 text-black/70 text-sm rounded-xl hover:text-black hover:border-black/25 transition-colors tracking-widest">{% if ar %}أضف للرسائل · واتساب{% else %}ADD · WHATSAPP{% endif %}</button>
+              <button type="button" id="queueMail" class="px-5 py-3 border border-black/10 text-black/70 text-sm rounded-xl hover:text-black hover:border-black/25 transition-colors tracking-widest">{% if ar %}أضف للرسائل · بريد{% else %}ADD · EMAIL{% endif %}</button>
               <button type="button" id="sendCopy" class="px-5 py-3 border border-black/10 text-black/60 text-sm rounded-xl hover:text-black hover:border-black/25 transition-colors tracking-widest">{% if ar %}نسخ{% else %}COPY{% endif %}</button>
             </div>
             <p class="mt-3 text-[11px] text-black/35 leading-relaxed">{% if ar %}الإرسال يتم من واتسابك أو بريدك أنت، فتراجع النص قبل الضغط على إرسال. بعدها سجّله هنا ليتحدث مسار العميل.{% else %}Messages go out from your own WhatsApp or email, so you review the text before pressing send. Then log it here to update the client's stage.{% endif %}</p>
@@ -367,14 +286,7 @@
   </div>
 </section>
 </div>
-<div id="operations" class="mt-12 pt-10 border-t border-black/[0.06]">
-{{ super() }}
-</div>
-{% endblock %}
 
-{% block scripts %}
-{{ super() }}
 <script type="application/json" id="studioData">{{ studio_data | tojson }}</script>
-<script src="/static/js/my-team-desk.js?v=20261204a" defer></script>
-<script src="/static/js/narjis-owner-studio.js?v=20261214c" defer></script>
-{% endblock %}
+<script src="/static/js/my-team-desk.js?v=20261223b" defer></script>
+<script src="/static/js/narjis-owner-studio.js?v=20261223b" defer></script>

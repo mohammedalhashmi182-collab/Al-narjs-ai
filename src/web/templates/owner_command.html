@@ -1,37 +1,28 @@
-{% extends "base.html" %}
-
+{# Body of the finance section inside the single owner panel (owner_panel.html). Not a page. #}
 {% macro tr(arabic, english) %}{{ arabic if _lang == 'ar' else english }}{% endmacro %}
 
-{% block title %}عبد الكريم — النرجس للذكاء الاصطناعي{% endblock %}
-{% block page_title %}عبد الكريم • لوحة القيادة والفريق{% endblock %}
 
-{% block content %}
-{% include "partials/_owner_pwa.html" %}
-<div class="ak-brand" id="abdulkarimBrand"><img src="/static/brand/approved-2026-11-27/mark.svg" alt="شعار النرجس للذكاء الاصطناعي" width="44" height="44"><div><h1>عبد الكريم • لوحة القيادة والفريق</h1><p>النرجس للذكاء الاصطناعي — alnarjisai.com</p></div></div>
-<div class="cc" dir="{{ 'rtl' if _lang == 'ar' else 'ltr' }}" id="cc">
+<div class="cc" dir="{{ 'rtl' if _lang == 'ar' else 'ltr' }}" id="cc" data-tab="finance">
     <section class="cc-hero">
         <div>
-            <h1 class="cc-h1">{{ tr('مركز القيادة', 'Owner command center') }}</h1>
+            <h2 class="cc-h1">{{ tr('المالية والاشتراكات', 'Finance and subscriptions') }}</h2>
             <p class="cc-mut" id="ccStamp" role="status">{{ tr('جارٍ تحميل المؤشرات…', 'Loading the overview…') }}</p>
         </div>
         <div class="cc-actions" aria-label="{{ tr('إجراءات سريعة', 'Quick actions') }}">
-            <a class="cc-qa" href="/{{ _lang }}/agents#my-team-desk">{{ tr('تشغيل فريقي', 'Run My Team') }}</a>
             <button type="button" class="cc-qa" id="ccRefresh">{{ tr('تحديث', 'Refresh') }}</button>
             <button type="button" class="cc-qa" id="ccRenewals">{{ tr('تشغيل دورة التجديد', 'Run billing renewals') }}</button>
-            <a class="cc-qa" href="/owner/automation">{{ tr('طابور المراجعة', 'Review queue') }}</a>
-            <a class="cc-qa" href="/">{{ tr('لوحة التشغيل', 'Operations dashboard') }}</a>
+            <a class="cc-qa" href="/owner/automation">{{ tr('إعدادات الردود والقنوات', 'Replies and channels') }}</a>
             <a class="cc-qa" href="/api/owner/summary" target="_blank" rel="noopener">JSON</a>
         </div>
     </section>
 
-{% include "partials/_owner_visits.html" %}
     <section class="cc-kpis">
         <div class="cc-kpi"><span class="cc-v" id="kMrr">—</span><span class="cc-l">{{ tr('الإيراد الشهري المتكرر المقدّر', 'Estimated monthly recurring revenue') }}</span></div>
         <div class="cc-kpi"><span class="cc-v" id="kRev">—</span><span class="cc-l">{{ tr('مدفوعات هذا الشهر قبل الضريبة', 'Payments this month before tax') }}</span></div>
         <div class="cc-kpi"><span class="cc-v" id="kSubs">—</span><span class="cc-l">{{ tr('اشتراكات نشطة', 'Active subscriptions') }}</span></div>
         <div class="cc-kpi warn"><span class="cc-v" id="kRenew">—</span><span class="cc-l">{{ tr('تجديدات مستحقة خلال 7 أيام', 'Renewals due within 7 days') }}</span></div>
         <div class="cc-kpi warn"><span class="cc-v" id="kTransfers">—</span><span class="cc-l">{{ tr('تحويلات بانتظار التأكيد', 'Transfers awaiting confirmation') }}</span></div>
-        <div class="cc-kpi"><span class="cc-v" id="kReview">—</span><span class="cc-l">{{ tr('ردود بانتظار المراجعة', 'Replies awaiting review') }}</span></div>
+        <div class="cc-kpi"><span class="cc-v" id="kReview">—</span><span class="cc-l">{{ tr('رسائل وقفها الفحص', 'Messages held by quality') }}</span></div>
         <div class="cc-kpi" id="kHealthBox"><span class="cc-v" id="kHealth">—</span><span class="cc-l">{{ tr('حالة التشغيل المسجّلة', 'Recorded system health') }}</span></div>
     </section>
 
@@ -91,7 +82,7 @@
         </section>
 
         <section class="cc-card">
-            <h2 class="cc-h2">{{ tr('طابور مراجعة الوكلاء', 'Agent review queue') }}</h2>
+            <h2 class="cc-h2">{{ tr('رسائل وقفها الفحص', 'Messages held by quality') }}</h2>
             <ul class="cc-list" id="review"></ul>
         </section>
 
@@ -152,9 +143,7 @@ body,main.bg-sand{background:var(--ad-sand,#F5F4F0);color:var(--ad-text,#111111)
 .cc-funnel b{min-width:28px}
 @media (max-width:760px){.cc-grid{grid-template-columns:1fr}.cc-v{font-size:19px}.cc-h1{font-size:20px}}
 </style>
-{% endblock %}
 
-{% block scripts %}
 <script>
 (function () {
     const $ = id => document.getElementById(id);
@@ -306,7 +295,7 @@ body,main.bg-sand{background:var(--ad-sand,#F5F4F0);color:var(--ad-text,#111111)
 
         $('review').innerHTML = Object.entries(d.review_queue.by_project).map(([project, count]) =>
             '<li><span>' + (project === 'karma' ? tr('صندوق مبيعات النرجس', 'Al-Narjis sales inbox') : esc(project))
-            + '</span><b>' + num.format(count) + '</b></li>').join('') || emptyList(tr('لا شيء بانتظار المراجعة', 'Nothing awaiting review'));
+            + '</span><b>' + num.format(count) + '</b></li>').join('') || emptyList(tr('ما فيه رسائل موقوفة', 'No held messages'));
 
         const health = d.health;
         const payment = key => {
@@ -417,4 +406,3 @@ body,main.bg-sand{background:var(--ad-sand,#F5F4F0);color:var(--ad-text,#111111)
     refresh();
 })();
 </script>
-{% endblock %}

@@ -172,7 +172,7 @@ async def test_no_sending_channel_queues_ready_to_send_and_the_owner_can_mark_it
         assert set(hunt["bids"]) == {"placed", "queued", "skipped"}
         assert (await c.post(f"/api/owner/os/outreach/{opp_id}", json={"action": "sent"})).status_code == 200
         assert (await c.post(f"/api/owner/os/outreach/{opp_id}", json={"action": "sent"})).status_code == 409
-        page = await c.get("/owner/os")
+        page = await c.get("/owner")
         assert "اللي سوّاه الفريق لحاله اليوم" in page.text and "جاهز للإرسال" in page.text
         assert 'id="nosSourceCounts"' in page.text and 'id="nosBidSummary"' in page.text
     async with maker() as s:

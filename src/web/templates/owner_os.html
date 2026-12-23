@@ -1,17 +1,11 @@
-{% extends "base.html" %}
-{# Owner-only operating view. Public pages are not styled from here. #}
+{# Body of the operating sections inside the single owner panel (owner_panel.html). Not a page. #}
 {% set os_ar = page_lang(request) == 'ar' %}
 {% macro os_text(ar, en) -%}{{ ar if os_ar else en }}{%- endmacro %}
 {% import 'partials/owner_team_en.html' as team_en %}
 {% macro role_text(original, english=none) -%}
   {{ original if os_ar else (english or team_en.labels.get(original, original)) }}
 {%- endmacro %}
-{% block title %}عبد الكريم — النرجس للذكاء الاصطناعي{% endblock %}
-{% block page_title %}عبد الكريم • لوحة القيادة والفريق{% endblock %}
-{% block content %}
 <link rel="stylesheet" href="/static/css/narjis-os.css?v=20261210a">
-{% include "partials/_owner_pwa.html" %}
-<div class="ak-brand" id="abdulkarimBrand"><img src="/static/brand/approved-2026-11-27/mark.svg" alt="شعار النرجس للذكاء الاصطناعي" width="44" height="44"><div><h1>عبد الكريم • لوحة القيادة والفريق</h1><p>النرجس للذكاء الاصطناعي — alnarjisai.com</p></div></div>
 <style>
 #nos, #nos *, #nos *::before, #nos *::after { box-sizing: border-box; }
 #nos { width:100%; max-width:1600px; margin-inline:auto; overflow-wrap:anywhere; }
@@ -45,33 +39,24 @@
 #nos .nos-link:hover { background:#f2f3f5; border-color:#155dfc; }
 </style>
 <div class="nos" id="nos" dir="{{ 'rtl' if os_ar else 'ltr' }}">
-{% if growth %}{% include "partials/growth.html" %}{% endif %}
-  <section class="nos-hero">
-    <div>
-      <span class="nos-eyebrow">AL-NARJIS OS</span>
-      <h1 class="nos-h1">{{ os_text('تشغيل المالك من مكان واحد.', 'Owner dashboard') }}</h1>
-      <p class="nos-mut">{{ team|length }} {{ os_text('وكلاء في', 'agents in') }} {{ teams|length }} {{ os_text('فرق. الأرقام من السجلات فقط، والمفاتيح بأسمائها دون قيمها. الموقع العام يبقى alnarjisai.com.', 'teams. Figures come from recorded activity. Key values stay private. The public site is alnarjisai.com.') }}</p>
-    </div>
+  <section class="nos-card nos-wide ak-decide" data-tab="home" aria-labelledby="apprT">
+    <h2 class="nos-h2" id="apprT">{{ os_text('قرارات مالية تخصك', 'Your financial decisions') }} <b id="nosApprCount"></b></h2>
+    <p class="nos-mut">{{ os_text('الفريق يوقف هنا بس: فاتورة، خصم، سعر خارج الباقات، أداة مدفوعة، أو عقد مالي.', 'The team waits for your approval on invoices, discounts, custom prices, paid tools and financial contracts.') }}</p>
+    <p class="nos-mut" id="nosApprMsg" role="status" aria-live="polite"></p>
+    <div id="nosApprovals" class="nos-list"></div>
   </section>
-
-{% include "partials/_owner_visits.html" %}
-  <nav class="nos-nav" aria-label="{{ os_text('أقسام لوحة المالك', 'Owner dashboard sections') }}">
-    <a class="nos-qa" href="#linksT">{{ os_text('روابط حساباتي', 'My account links') }}</a>
+{% if growth %}<div data-tab="work">{% include "partials/growth.html" %}</div>{% endif %}
+  <nav class="nos-nav" data-tab="work" aria-label="{{ os_text('أقسام التشغيل', 'Operations sections') }}">
     <a class="nos-qa" href="#cmdT">{{ os_text('الأوامر', 'Commands') }}</a>
     <a class="nos-qa" href="#targetT">{{ os_text('هدف المبيعات', 'Sales target') }}</a>
-    <a class="nos-qa" href="#todayT">{{ os_text('خط اليوم', 'Today') }}</a>
-    <a class="nos-qa" href="#readyT">{{ os_text('جاهز للإرسال', 'Ready to send') }}</a>
-    <a class="nos-qa" href="#apprT">{{ os_text('الاعتمادات', 'Approvals') }}</a>
-    <a class="nos-qa" href="#huntT">{{ os_text('الطلبات والديمو', 'Leads and demos') }}</a>
+    <a class="nos-qa" href="#readyT">{{ os_text('رسائل اليوم', 'Messages today') }}</a>
     <a class="nos-qa" href="#pipeT">{{ os_text('مهام الفريق', 'Team tasks') }}</a>
     <a class="nos-qa" href="#runT">{{ os_text('مهمة جديدة', 'New task') }}</a>
-    <a class="nos-qa" href="#teamT">{{ os_text('الوكلاء', 'Agents') }}</a>
-    <a class="nos-qa" href="#salesT">{{ os_text('المبيعات', 'Sales') }}</a>
-    <a class="nos-qa" href="#keysT">{{ os_text('المفاتيح', 'Keys') }}</a>
+    <a class="nos-qa" href="#teamT">{{ os_text('دروس الفريق', 'Team lessons') }}</a>
     <a class="nos-qa" href="#auditT">{{ os_text('السجل', 'History') }}</a>
   </nav>
 
-  <section class="nos-card nos-wide nos-links" aria-labelledby="linksT">
+  <section class="nos-card nos-wide nos-links" data-tab="accounts" aria-labelledby="linksT">
     <p class="nos-kicker">{{ os_text('حساباتي', 'My accounts') }}</p>
     <h2 class="nos-h2" id="linksT">{{ os_text('روابط حساباتي', 'My account links') }}</h2>
     <p class="nos-mut">{{ os_text('اضغط على أي زر عشان يفتح لك الحساب في صفحة جديدة.', 'Tap any button to open that account in a new tab.') }}</p>
@@ -106,7 +91,7 @@
     </div>
   </section>
 
-  <section class="nos-card nos-wide nos-cmd" aria-labelledby="cmdT">
+  <section class="nos-card nos-wide nos-cmd" data-tab="work" aria-labelledby="cmdT">
     <p class="nos-kicker">{{ os_text('شريط الأوامر', 'Shortcuts') }}</p>
     <h2 class="nos-h2" id="cmdT">{{ os_text('أوامر المالك', 'Owner commands') }}</h2>
     <p class="nos-mut">{{ os_text('كل أمر موجود في الكود له زر. الدورة والصيد والمتابعات تستخدم المسارات الحالية كما هي.', 'Use these shortcuts to run a cycle, find leads or send follow-ups with your current settings.') }}</p>
@@ -118,7 +103,6 @@
       <button type="button" class="nos-qa" id="nosFollowups">{{ os_text('أرسل متابعات الاستحقاق', 'Send due follow-ups') }}</button>
       <a class="nos-qa" href="/proposal/sample" target="_blank" rel="noopener">{{ os_text('نموذج عرض', 'Sample proposal') }}</a>
       <a class="nos-qa" href="/demo/bot/alnarjis" target="_blank" rel="noopener">{{ os_text('بوت تجريبي لموقعنا', 'Demo bot for our site') }}</a>
-      <a class="nos-qa" href="/owner">{{ os_text('لوحة المالك', 'Owner dashboard') }}</a>
     </div>
     <p class="nos-mut" id="nosCycleMsg" role="status" aria-live="polite"></p>
     <p class="nos-mut" id="nosHuntMsg" role="status" aria-live="polite"></p>
@@ -146,7 +130,7 @@
     <p class="nos-mut" id="nosPlatform"></p>
   </section>
 
-  <section class="nos-card nos-wide" aria-labelledby="targetT">
+  <section class="nos-card nos-wide" data-tab="work" aria-labelledby="targetT">
     <p class="nos-kicker">{{ os_text('الهدف', 'Target') }}</p>
     <h2 class="nos-h2" id="targetT">{{ os_text('التقدم نحو هدف المبيعات', 'Progress toward the sales target') }}</h2>
     <p id="nosRevenue" role="status">{{ os_text('جارٍ قراءة سجل الفوترة…', 'Loading billing records…') }}</p>
@@ -156,7 +140,7 @@
     <p class="nos-mut" id="nosCycle" role="status"></p>
   </section>
 
-  <section class="nos-card nos-wide" aria-labelledby="todayT">
+  <section class="nos-card nos-wide" data-tab="home" aria-labelledby="todayT">
     <p class="nos-kicker">{{ os_text('خط اليوم', 'Today') }}</p>
     <h2 class="nos-h2" id="todayT">{{ os_text('اللي سوّاه الفريق لحاله اليوم', 'What the team did automatically today') }}</h2>
     <p class="nos-mut" id="nosSendStatus"></p>
@@ -179,22 +163,24 @@
     <details><summary>{{ os_text('مشاريع تخطّاها الفريق', 'Projects the team skipped') }}</summary><div id="nosBidSkipped" class="nos-list"></div></details>
   </section>
 
-  <section class="nos-card nos-wide" aria-labelledby="readyT">
-    <p class="nos-kicker">{{ os_text('الإرسال والاعتماد', 'Sending and approvals') }}</p>
-    <h2 class="nos-h2" id="readyT">{{ os_text('جاهز للإرسال', 'Ready to send') }} <b id="nosReadyCount"></b></h2>
-    <p class="nos-mut">{{ os_text('مسودة واحدة لكل جهة، ومعها ديمو العميل إن وُجد. الإرسال يبقى على المسار الحالي.', 'Each contact has one draft with a customer demo when available. Your current sending settings still apply.') }}</p>
+  <section class="nos-card nos-wide" data-tab="work" aria-labelledby="readyT">
+    <p class="nos-kicker">{{ os_text('الإرسال', 'Sending') }}</p>
+    <h2 class="nos-h2" id="readyT">{{ os_text('رسائل اليوم', 'Messages today') }} <b id="nosReadyCount"></b></h2>
+    <p class="nos-mut">{{ os_text('رسالة وحدة لكل جهة بعد الفحص. يظهر هنا اللي ينتظر دوره في الإرسال، واللي انرسل اليوم.', 'Each contact has one draft with a customer demo when available. Your current sending settings still apply.') }}</p>
     <div id="nosReady" class="nos-list"></div>
     <h3 class="nos-h3">{{ os_text('أُرسل اليوم', 'Sent today') }}</h3>
     <div id="nosSent" class="nos-list"></div>
-    <h2 class="nos-h2" id="apprT">{{ os_text('قرارات مالية بانتظارك', 'Financial decisions awaiting your approval') }} <b id="nosApprCount"></b></h2>
-    <p class="nos-mut">{{ os_text('الفريق يوقف هنا بس: فاتورة، خصم، سعر خارج الباقات، أداة مدفوعة، أو عقد مالي.', 'The team waits for your approval on invoices, discounts, custom prices, paid tools and financial contracts.') }}</p>
-    <p class="nos-mut" id="nosApprMsg" role="status" aria-live="polite"></p>
-    <div id="nosApprovals" class="nos-list"></div>
   </section>
 
-  <section class="nos-card nos-wide" aria-labelledby="huntT">
+  <section class="nos-card nos-wide" data-tab="opps" aria-labelledby="huntT">
     <p class="nos-kicker">{{ os_text('الطلبات', 'Requests') }}</p>
-    <h2 class="nos-h2" id="huntT">{{ os_text('الطلبات وديمو كل عميل', 'Customer requests and demos') }}</h2>
+    <h2 class="nos-h2" id="huntT">{{ os_text('طلبات عملاء حقيقية', 'Real client requests') }}</h2>
+    <p id="nosOppCounts" class="ak-oppsum" role="status">{{ os_text('جارٍ التحميل…', 'Loading…') }}</p>
+    <div class="nos-scroll" tabindex="0"><table class="nos-t">
+      <thead><tr><th scope="col">{{ os_text('الطلب', 'Request') }}</th><th scope="col">{{ os_text('المصدر', 'Source') }}</th><th scope="col">{{ os_text('الميزانية', 'Budget') }}</th><th scope="col">{{ os_text('الملاءمة', 'Fit') }}</th><th scope="col">{{ os_text('الحالة', 'Status') }}</th><th scope="col">{{ os_text('الوقت', 'Time') }}</th></tr></thead>
+      <tbody id="nosLeads"></tbody>
+    </table></div>
+    <details class="ak-more"><summary>{{ os_text('وش استبعدنا وليش', 'What was filtered out and why') }}</summary><ul id="nosOppExcluded" class="ak-excluded"></ul></details>
     <p class="nos-mut" id="nosHuntSources"></p>
     <h3 class="nos-h3">{{ os_text('طلبات جديدة اليوم', 'New requests today') }}</h3>
     <div id="nosTodayLeads" class="nos-list"></div>
@@ -202,10 +188,6 @@
     <div id="nosTodayWork" class="nos-list"></div>
     <h3 class="nos-h3" id="demoT">{{ os_text('بوتات تجريبية جاهزة', 'Demo bots ready') }}</h3>
     <div id="nosDemos" class="nos-list"></div>
-    <div class="nos-scroll" tabindex="0"><table class="nos-t">
-      <thead><tr><th scope="col">{{ os_text('الفرصة', 'Opportunity') }}</th><th scope="col">{{ os_text('المصدر', 'Source') }}</th><th scope="col">{{ os_text('الملاءمة', 'Fit') }}</th><th scope="col">{{ os_text('الحالة', 'Status') }}</th><th scope="col"></th></tr></thead>
-      <tbody id="nosLeads"></tbody>
-    </table></div>
     <details>
       <summary>{{ os_text('إدخال فرص جاء بها المساعد من خارج المنصة', 'Add an opportunity the assistant found elsewhere') }}</summary>
       <form id="nosIngestForm" class="nos-form">
@@ -227,7 +209,8 @@
     </details>
   </section>
 
-  <div class="nos-grid">
+
+  <div class="nos-grid" data-tab="work">
     <section class="nos-card nos-wide" aria-labelledby="pipeT">
       <p class="nos-kicker">{{ os_text('المهام', 'Tasks') }}</p>
       <h2 class="nos-h2" id="pipeT">{{ os_text('مهام الفريق', 'Team tasks') }}</h2>
@@ -261,25 +244,9 @@
     </section>
   </div>
 
-  <section class="nos-card nos-wide" aria-labelledby="teamT">
-    <p class="nos-kicker">{{ os_text('الفريق', 'Team') }}</p>
-    <h2 class="nos-h2" id="teamT">{{ os_text('الفريق والتسليم بينهم', 'Team roles and handoffs') }}</h2>
-    {% set by_key = {} %}{% for r in team %}{% set _ = by_key.update({r.key: r}) %}{% endfor %}
-    {% for tm in teams %}
-    <h3 class="nos-mut" data-team="{{ tm.key }}">{{ role_text(tm.name_ar, tm.name_en) }} · {{ role_text(tm.every, tm.every_en) }}</h3>
-    <ol class="nos-team">
-      {% for k in tm.members %}{% set r = by_key[k] %}
-      <li class="nos-role" data-role="{{ r.key }}">
-        <b>{{ role_text(r.name_ar, r.name_en) }}</b>
-        <span class="nos-mut">{{ role_text(r.title_ar, r.title_en) }}</span>
-        <ul>{% for s in r.skills_ar %}<li>{{ role_text(s, r.skills_en[loop.index0] if r.skills_en else none) }}</li>{% endfor %}</ul>
-        {% if r.playbook %}<details class="nos-playbook"><summary>{{ os_text('طريقة العمل', 'Playbook') }} ({{ r.playbook|length }})</summary><ul>{% for m in r.playbook %}<li><b>{{ role_text(m.area, m.area_en) }}:</b> {{ role_text(m.behavior, m.behavior_en) }} <a href="{{ m.source }}" target="_blank" rel="noopener noreferrer">{{ os_text('المصدر', 'Source') }}</a></li>{% endfor %}</ul></details>{% endif %}
-        <span class="nos-mut">{{ os_text('يسلّم:', 'Delivers') }} {{ role_text(r.output_ar, r.output_en) }} · {{ os_text('القبول:', 'Acceptance criteria') }} {{ role_text(r.acceptance_ar, r.acceptance_en) }}</span>
-      </li>
-      {% endfor %}
-    </ol>
-    {% endfor %}
-    <p class="nos-mut">{{ os_text('المدير ← الصيّاد ← المحلل (ورقة تسليم بالدليل) ← مهندس البوتات (اختبار 20 سؤال) ← مصمم العروض ⇄ الناقد (حتى 3 جولات، النجاح من 90/100) ← مسؤول التواصل ← البوابة المالية.', 'Manager → Lead finder → Analyst (evidence brief) → Bot engineer (20 questions) → Proposal designer ⇄ Reviewer (up to three rounds, 90/100 to pass) → Outreach specialist → Financial review.') }}</p>
+  <section class="nos-card nos-wide" data-tab="work" aria-labelledby="teamT">
+    <p class="nos-kicker">{{ os_text('الذاكرة', 'Memory') }}</p>
+    <h2 class="nos-h2" id="teamT">{{ os_text('ذاكرة الفريق ودروسه', 'Team memory and lessons') }}</h2>
     <h3 class="nos-mut">{{ os_text('دروس الفريق (ذاكرة مشتركة)', 'Team lessons in shared memory') }}</h3>
     <ul class="nos-list" id="nosLessons">{% for l in lessons %}<li dir="auto">{{ l.lesson }}</li>{% else %}<li class="nos-mut">{{ os_text('لا دروس بعد.', 'No lessons yet.') }}</li>{% endfor %}</ul>
     <form id="nosMemoryForm" class="nos-form">
@@ -290,7 +257,7 @@
     <p class="nos-mut" id="nosModel"></p>
   </section>
 
-  <section class="nos-card nos-wide" aria-labelledby="salesT">
+  <section class="nos-card nos-wide" data-tab="finance" aria-labelledby="salesT">
     <p class="nos-kicker">{{ os_text('المبيعات', 'Sales') }}</p>
     <h2 class="nos-h2" id="salesT">{{ os_text('مبيعات الشركات', 'Business sales') }}</h2>
     <p class="nos-mut" id="nosSalesOffer"></p>
@@ -352,7 +319,7 @@
     </details>
   </section>
 
-  <section class="nos-card nos-wide" aria-labelledby="keysT">
+  <section class="nos-card nos-wide" data-tab="accounts" aria-labelledby="keysT">
     <p class="nos-kicker">{{ os_text('الربط', 'Integrations') }}</p>
     <h2 class="nos-h2" id="keysT">{{ os_text('المفاتيح والربط', 'Keys and integrations') }}</h2>
     <p class="nos-mut">{{ os_text('نعرض هنا هل المفتاح موجود أو ناقص فقط، وما نعرض أي قيمة أبداً. المفاتيح تنحط في إعدادات Render.', 'Only the presence or absence of keys appears here. Values stay private. Configure keys in Render settings.') }}</p>
@@ -363,13 +330,10 @@
     </table></div>
   </section>
 
-  <section class="nos-card nos-wide" aria-labelledby="auditT">
+  <section class="nos-card nos-wide" data-tab="work" aria-labelledby="auditT">
     <p class="nos-kicker">{{ os_text('السجل', 'History') }}</p>
     <h2 class="nos-h2" id="auditT">{{ os_text('سجل قرارات الفريق', 'Team decision log') }}</h2>
     <div id="nosAudit" class="nos-audit"></div>
   </section>
 </div>
-{% endblock %}
-{% block scripts %}
-<script src="/static/js/narjis-os.js?v=20261223a" defer></script>
-{% endblock %}
+<script src="/static/js/narjis-os.js?v=20261223b" defer></script>
