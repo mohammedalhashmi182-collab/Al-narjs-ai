@@ -179,11 +179,12 @@ def test_partnerships_do_not_claim_unreleased_integrations(client: TestClient) -
     page = client.get("/en/partnerships")
     assert page.status_code == 200
     html = page.text
-    assert html.count('data-status="in_development"') == 3
+    assert html.count('data-status="in_development"') == 1  # only WhatsApp Business
+    assert re.search(r'data-status="available"[^>]*>(?:(?!</article>).)*Salla', html, re.S)
+    assert re.search(r'data-status="available"[^>]*>(?:(?!</article>).)*Zid', html, re.S)
     for name in ("Salla", "Zid", "WhatsApp"):
         assert name in html
     assert "In development" in html
-    assert "cannot be connected" in html
     assert "4,900" in html and "1,490" in html
     assert "9,900" in html and "1,000" in html
     assert 'href="/contact"' in html

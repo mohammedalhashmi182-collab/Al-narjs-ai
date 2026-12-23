@@ -165,9 +165,13 @@ def test_fit_accepts_an_in_scope_project_at_or_above_our_real_price():
 
 
 def test_fit_converts_the_price_with_the_projects_own_rate_and_never_bids_under_it():
+    # Owner, 22 Dec 2026: projects priced in Indian Rupees are never pitched.
     inr = _project(budget={"minimum": 5000, "maximum": 60000}, currency={"code": "INR", "exchange_rate": 0.010754})
     fit = freelancer_bid.assess(inr)
-    assert fit["ok"] and fit["amount"] * 0.010754 >= 399 / 3.75
+    assert not fit["ok"] and "currency_inr" in fit["reasons"]
+    eur = _project(budget={"minimum": 50, "maximum": 600}, currency={"code": "EUR", "exchange_rate": 1.08})
+    fit = freelancer_bid.assess(eur)
+    assert fit["ok"] and fit["amount"] * 1.08 >= 399 / 3.75
     low = freelancer_bid.assess(_project(budget={"minimum": 10, "maximum": 100}))
     assert not low["ok"] and "under_price" in low["reasons"]
 

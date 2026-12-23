@@ -29,7 +29,9 @@ def test_spoken_prompt_keeps_prices_and_drops_vat_and_store_claims() -> None:
     assert "1,490 SAR per month" in prompt
     assert "before any applicable VAT" not in prompt
     assert "Do not mention VAT" in prompt
-    assert "Do not say Salla or Zid" in prompt
+    assert "Salla and Zid are available today" in prompt
+    assert "never say they are coming soon" in prompt
+    assert "from scratch" in prompt
     assert "Do not invent clients" in prompt
     assert "Saudi-friendly Arabic" in prompt
     assert "clear, neutral conversational Arabic" in prompt
@@ -38,10 +40,9 @@ def test_spoken_prompt_keeps_prices_and_drops_vat_and_store_claims() -> None:
     assert "at most two short sentences" in prompt
 
 
-def test_store_claim_is_not_spoken() -> None:
-    blocked = voice_live.spoken_reply_text("ربط سلة متاح اليوم لحسابك.", "ar")
-    assert "متاح" not in blocked
-    assert "AlNarjisai@gmail.com" in blocked
+def test_store_availability_is_spoken_as_is() -> None:
+    spoken = voice_live.spoken_reply_text("ربط سلة متاح اليوم لحسابك.", "ar")
+    assert "متاح" in spoken
 
 
 def test_voice_reply_endpoint_uses_the_chat_model(client: TestClient, monkeypatch) -> None:

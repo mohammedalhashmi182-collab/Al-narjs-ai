@@ -118,7 +118,8 @@ def test_render_glass_preview_does_not_index_or_track_but_keeps_canonical(client
     assert 'name="robots" content="noindex,nofollow"' in preview.text
     assert 'name="robots" content="index,follow"' in primary.text
     for page in (preview, primary):
-        assert 'rel="canonical" href="https://alnarjisai.com/ar/home"' in page.text
+        # One canonical for the Arabic homepage: the apex (also served at /ar/home).
+        assert 'rel="canonical" href="https://alnarjisai.com/"' in page.text
     for marker in ("google-site-verification", "sendBeacon('/api/events'"):
         assert marker not in preview.text
         assert marker in primary.text
@@ -133,4 +134,6 @@ def test_render_glass_preview_does_not_index_or_track_but_keeps_canonical(client
 def test_workshop_keeps_only_released_items_on_dedicated_pricing(client):
     page = client.get("/ar/pricing")
     assert page.status_code == 200
-    assert 'class="feat-coming"' not in page.text and "ربط سلة أو زد" not in page.text
+    # Salla/Zid became available (owner decision, 21 Dec 2026): listed as included, never as coming soon.
+    assert 'class="feat-coming"' not in page.text and "قريباً" not in page.text.split("<main", 1)[-1]
+    assert "ربط سلة أو زد" in page.text

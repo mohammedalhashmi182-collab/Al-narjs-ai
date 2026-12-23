@@ -88,14 +88,14 @@ def test_voice_page_is_public_in_both_languages(client: TestClient):
     assert 'rel="canonical" href="https://alnarjisai.com/en/voice"' in en.text
     assert 'rel="manifest" href="/static/site.webmanifest' in ar.text
     assert 'rel="manifest" href="/static/site.webmanifest' in en.text
-    assert 'property="og:title" content="تحدّث مع مستشار النرجس الذكي"' in ar.text
-    assert 'property="og:description" content="مكالمة صوتية حية مع مستشار النرجس. ثلاث دقائق كحد أقصى."' in ar.text
+    assert 'property="og:title" content="مستشار صوتي بالذكاء الاصطناعي بالعربية | النرجس"' in ar.text
+    assert 'property="og:description" content="تحدث صوتياً بالعربية مع مستشار النرجس للذكاء الاصطناعي، واسأله عن وكلاء الذكاء الاصطناعي لمتجرك أو عيادتك أو مطعمك أو مكتبك العقاري. المكالمة ثلاث دقائق كحد أقصى."' in ar.text
     assert 'property="og:url" content="https://alnarjisai.com/ar/voice"' in ar.text
     assert 'property="og:image" content="https://alnarjisai.com/brand/og-image.jpg"' in ar.text
     assert 'property="og:locale" content="ar_SA"' in ar.text
     assert 'property="og:locale:alternate" content="en_US"' in ar.text
-    assert 'property="og:title" content="Talk to the Al Narjis AI advisor"' in en.text
-    assert 'property="og:description" content="A live voice call with the Al-Narjis agent. Three minutes at most."' in en.text
+    assert 'property="og:title" content="Arabic AI voice advisor | Al Narjis AI"' in en.text
+    assert 'property="og:description" content="Talk to the Al-Narjis AI advisor in Arabic or English and ask which AI agents fit your store, clinic, restaurant, or real estate office. A call lasts three minutes at most."' in en.text
     assert 'property="og:url" content="https://alnarjisai.com/en/voice"' in en.text
     assert 'property="og:locale" content="en_US"' in en.text
     assert 'property="og:locale:alternate" content="ar_SA"' in en.text

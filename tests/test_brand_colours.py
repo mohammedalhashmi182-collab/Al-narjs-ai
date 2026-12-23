@@ -67,7 +67,20 @@ def _public_files():
             yield path
 
 
+# Owner-requested Saudi search terms (SEO growth branch). These exact phrases name the platforms as
+# an audience, or state that the connection is still in development. A claim that a connection
+# exists, such as «تكامل سلة» or «Salla integration», is still caught.
+_SEARCH_TERMS = (
+    "متاجر سلة وزد",
+    "سلة وزد متاحان حالياً",
+    "ربط سلة وزد وواتساب للأعمال قيد التطوير",
+    "/ar/solutions/salla-zid-stores",
+)
+
+
 def _claim_kinds(line: str) -> set[str]:
+    for phrase in _SEARCH_TERMS:
+        line = line.replace(phrase, "")
     found: set[str] = set()
     if "النرجس AI" in line:
         found.add("brand")

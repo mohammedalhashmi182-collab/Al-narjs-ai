@@ -282,6 +282,8 @@ def test_retired_offer_prices_and_contact_links_stay_out_of_customer_trees():
                 "src/web/static/voice-live.html",
                 "src/services/voice_live.py",
                 "src/services/saas_offer.py",
+                # Sector landing pages (owner-requested WhatsApp CTA), see sector_pages.py.
+                "src/services/sector_pages.py",
             }
             checked_text = text.replace("https://wa.me/966540799266", "") if rel in allowed_wa_pages else text
             if _HOST.search(checked_text):

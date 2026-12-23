@@ -25,6 +25,22 @@ def client():
         yield c
 
 
+HOME_LOC = "https://alnarjisai.com/"
+
+
+def _english_of(loc: str) -> str:
+    """The English edition of a sitemap URL. The apex homepage pairs with /en/home."""
+    if loc == HOME_LOC:
+        return "https://alnarjisai.com/en/home"
+    return loc.replace("/ar/", "/en/", 1)
+
+
+def _is_arabic_only(loc: str) -> bool:
+    """Sector landing pages ship in Arabic only, so they advertise no English edition."""
+    return loc.startswith("https://alnarjisai.com/ar" + seo.SOLUTION_PREFIX + "/")
+
+
+
 def test_sitemap_only_lists_public_pages(client: TestClient) -> None:
     r = client.get("/sitemap.xml")
     assert r.status_code == 200
@@ -47,7 +63,9 @@ def test_sitemap_contains_agents_blog_and_intent(client: TestClient) -> None:
     for slug in seo.SERVICE_SLUGS:
         assert f"https://alnarjisai.com/ar/services/{slug}" in locs
     assert "https://alnarjisai.com/ar/ai-agents-saudi-businesses" in locs
-    assert "https://alnarjisai.com/ar/home" in locs
+    # The Arabic homepage is canonical at the apex (Google already indexes it there).
+    assert "https://alnarjisai.com/" in locs
+    assert "https://alnarjisai.com/ar/home" not in locs
     assert "https://alnarjisai.com/home" not in locs
 
 
@@ -61,7 +79,7 @@ def test_sitemap_hreflang_targets_exist(client: TestClient) -> None:
             for link in url.findall("xhtml:link", {"s": NS["s"], "xhtml": "http://www.w3.org/1999/xhtml"})
         }
         loc = url.find("s:loc", NS).text
-        assert loc.startswith("https://alnarjisai.com/ar/")
+        assert loc.startswith("https://alnarjisai.com/ar/") or loc == HOME_LOC
         assert links["ar"] == loc
         assert links["x-default"] == loc
         assert "/en/" in links["en"]
@@ -209,8 +227,9 @@ GOOGLE_SITE_VERIFICATION_CONTENT = "HfORhUYzb2HPu9VQm7N8KzgVm6ZeIbpbYp0sXwtLBGU"
 @pytest.mark.parametrize(
     "path,canonical",
     [
+        # The apex and /ar/home serve the same Arabic homepage and share one canonical: the apex.
         ("/", "https://alnarjisai.com/"),
-        ("/ar/home", "https://alnarjisai.com/ar/home"),
+        ("/ar/home", "https://alnarjisai.com/"),
         ("/en/home", "https://alnarjisai.com/en/home"),
         ("/ar/pricing", "https://alnarjisai.com/ar/pricing"),
         ("/en/pricing", "https://alnarjisai.com/en/pricing"),
@@ -259,7 +278,7 @@ def test_sitemap_is_apex_only_unique_and_dated(client: TestClient, monkeypatch) 
     for loc in locs:
         assert loc.startswith("https://alnarjisai.com/"), loc
         assert "://www." not in loc
-        assert loc.startswith("https://alnarjisai.com/ar/") or loc == "https://alnarjisai.com/ar", loc
+        assert loc.startswith("https://alnarjisai.com/ar/") or loc in ("https://alnarjisai.com/ar", HOME_LOC), loc
         path = loc.removeprefix("https://alnarjisai.com")
         assert not path.startswith("/demo")
         assert "noindex" not in path
@@ -277,7 +296,10 @@ def test_sitemap_is_apex_only_unique_and_dated(client: TestClient, monkeypatch) 
         }
         assert links["ar"] == loc
         assert links["x-default"] == loc
-        assert links["en"] == loc.replace("/ar/", "/en/", 1)
+        if _is_arabic_only(loc):
+            assert "en" not in links, loc
+        else:
+            assert links["en"] == _english_of(loc)
         assert all(href.startswith("https://alnarjisai.com/") for href in links.values())
         if loc in dates:
             assert lastmod is not None and lastmod.text == dates[loc]
@@ -305,12 +327,15 @@ def test_sitemap_pages_are_self_canonical_and_indexable(client: TestClient) -> N
         alternates = dict(_HREFLANG.findall(html))
         assert alternates["ar"] == loc
         assert alternates["x-default"] == loc
-        assert alternates["en"] == loc.replace("/ar/", "/en/", 1)
-        english = client.get(loc.replace("/ar/", "/en/", 1).removeprefix("https://alnarjisai.com"), follow_redirects=False)
+        if _is_arabic_only(loc):
+            assert "en" not in alternates, loc
+            continue
+        assert alternates["en"] == _english_of(loc)
+        english = client.get(_english_of(loc).removeprefix("https://alnarjisai.com"), follow_redirects=False)
         assert english.status_code == 200, loc
         en_html = english.text
         en_canon = _CANONICAL.search(en_html)
-        assert en_canon and en_canon.group(1) == loc.replace("/ar/", "/en/", 1)
+        assert en_canon and en_canon.group(1) == _english_of(loc)
         en_alts = dict(_HREFLANG.findall(en_html))
         assert en_alts["ar"] == loc
         assert en_alts["en"] == en_canon.group(1)

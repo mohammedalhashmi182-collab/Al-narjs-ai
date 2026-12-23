@@ -66,10 +66,10 @@ def test_catalog_no_longer_sells_unbuilt_features_as_live():
     text = "\n".join(line for p in catalog.PACKAGES.values() for line in p["scope"] + p["scope_en"])
     for claim in UNBUILT_LIVE_CLAIMS:
         assert claim not in text
-    # Salla/Zid is labelled coming soon and is not sold as included.
+    # Salla/Zid is available (owner decision, 21 Dec 2026): in scope, never labelled coming soon.
     growth = catalog.PACKAGES["numuw"]
-    assert any("قريباً" in line for line in growth["coming"])
-    assert any("coming soon" in line.lower() for line in growth["coming_en"])
+    assert not any("قريباً" in line for line in growth["coming"])
+    assert not any("coming soon" in line.lower() for line in growth["coming_en"])
     for key in catalog.PACKAGE_ORDER:
         for line in catalog.PACKAGES[key]["scope"] + catalog.PACKAGES[key]["scope_en"]:
             low = line.lower()
@@ -79,13 +79,12 @@ def test_catalog_no_longer_sells_unbuilt_features_as_live():
             assert "voice agent" not in low and "voice minute" not in low
 
 
-def test_salla_zid_scope_line_stays_coming_soon():
-    """النمو lists the store connection as coming soon, not as included."""
-    line = next(item for item in catalog.PACKAGES["numuw"]["coming"] if "سلة" in item)
-    assert line == "ربط سلة أو زد (قريباً)"
-    en = next(item for item in catalog.PACKAGES["numuw"]["coming_en"] if "Salla" in item)
-    assert "coming soon" in en.lower()
-    assert not any("سلة" in item for item in catalog.PACKAGES["numuw"]["scope"])
+def test_salla_zid_scope_line_is_available():
+    """النمو lists the store connection as included, never as coming soon."""
+    growth = catalog.PACKAGES["numuw"]
+    assert "ربط سلة أو زد" in growth["scope"]
+    assert "Salla or Zid connection" in growth["scope_en"]
+    assert growth["coming"] == [] and growth["coming_en"] == []
 
 
 def test_prices_and_limits_unchanged():

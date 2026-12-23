@@ -104,7 +104,7 @@ async def test_consent_and_cadence(factory, monkeypatch):
 
 
 async def test_calendar_once(factory, monkeypatch):
-    now = datetime.now(leads.RIYADH).replace(hour=10)
+    now = datetime.now(leads.RIYADH).replace(hour=9)
     mocked = AsyncMock(return_value={"success": True})
     monkeypatch.setattr(content, "publish", mocked)
     monkeypatch.setattr(
@@ -115,11 +115,13 @@ async def test_calendar_once(factory, monkeypatch):
     async with factory() as s:
         posts = (await s.scalars(select(Decision).where(Decision.status == "post"))).all()
         assert len(posts) == 5
+        assert {p.evidence["part"] for p in posts} == {4}
         s.add(growth.event("settings", {"publish": True}, "settings"))
         await s.commit()
     for _ in range(2):
         await content.tick(factory, now)
-    mocked.assert_awaited_once()
+    # Every 3-hour part goes out on all connected platforms in the same slot.
+    assert mocked.await_count == 5
 
 
 def test_sources():
@@ -137,7 +139,7 @@ def test_formats(source):
     assert f"/try-demo?src={source}" in post["text"]
     assert len(post["frames"]) == 4
     if source == "x":
-        assert len(post["text"]) <= 280
+        assert content.x_weight(post["text"]) <= 280  # X counts links as 23
     assert post["text"] != content.plan(day + timedelta(days=1), source, Counter())["text"]
 
 
@@ -203,7 +205,8 @@ def test_reuse_top_idea_and_catalog():
     assert set(EMPLOYEES) == {a["slug"] for f in FITS.values() for a in f.team()}
     today = datetime.now(UTC).date()
     day = today + timedelta(days=-today.toordinal() % 3)
-    winner = (day.toordinal() + 1) % len(content.SCENES)
+    default = content.plan(day, "x", Counter())["idea"]
+    winner = (default + 1) % len(content.SCENES)
     assert content.plan(day, "x", Counter({("x", winner): 1}))["idea"] == winner
 
 

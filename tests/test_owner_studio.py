@@ -118,7 +118,7 @@ def test_prep_kit_is_owned_by_the_team_and_honest_about_integrations() -> None:
             assert kit["plan"]["price"] == catalog.PACKAGES["numuw"]["price"]
     for system in ("salla", "zid"):
         text = " ".join(s["ar"] for s in prep_kit("ecommerce", system, None)["steps"])
-        assert "قريبًا" in text  # the catalog lists these links as coming soon
+        assert "قريبًا" not in text and "قريباً" not in text  # Salla and Zid are available
     assert prep_kit("nonsense", "nonsense", "nonsense")["system"] == "none"
     assert prep_kit(None, None, None)["plan"]["key"] == catalog.RECOMMENDED_PACKAGE
 

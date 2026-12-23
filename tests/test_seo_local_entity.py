@@ -49,7 +49,7 @@ def test_every_json_ld_block_on_the_rendered_page_parses(client: TestClient) -> 
     assert r.status_code == 200
     blocks = json_ld_blocks(r.text)
     assert sorted(b.get("@type") for b in blocks) == [
-        "FAQPage", "Organization", "ProfessionalService", "WebSite",
+        "FAQPage", "Organization", "ProfessionalService", "SoftwareApplication", "WebSite",
     ]
     for block in blocks:
         assert "@context" in block, block

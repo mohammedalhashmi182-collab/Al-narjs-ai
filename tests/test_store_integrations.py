@@ -58,6 +58,7 @@ def _isolated(monkeypatch):
     for name in (
         "STORE_INTEGRATIONS_ENABLED", "SALLA_CLIENT_ID", "SALLA_CLIENT_SECRET", "SALLA_WEBHOOK_SECRET",
         "SALLA_REDIRECT_URI", "ZID_CLIENT_ID", "ZID_CLIENT_SECRET", "ZID_WEBHOOK_SECRET", "ZID_REDIRECT_URI",
+        "ZID_PUBLIC_CLIENT_ID",
         "STORE_TOKEN_ENC_KEY", "STORE_TOKEN_ENC_KEY_ID", "STORE_TOKEN_ENC_PREVIOUS_KEYS",
         "ZID_WEBHOOK_ALLOW_UNSIGNED", "TRUSTED_PROXY_HOPS", "STORE_WEBHOOK_MAX_AGE_SECONDS",
     ):
@@ -131,7 +132,7 @@ async def _connect(maker, project, platform, token, *, merchant="111", authoriza
         return row
 
 
-def test_flag_defaults_off_and_site_copy_is_coming_soon(monkeypatch):
+def test_flag_defaults_off_and_site_copy_says_available(monkeypatch):
     assert enabled() is False
     assert "write" not in SALLA_SCOPES
     monkeypatch.setenv("STORE_INTEGRATIONS_ENABLED", "true")
@@ -142,10 +143,10 @@ def test_flag_defaults_off_and_site_copy_is_coming_soon(monkeypatch):
     bay = catalog.PACKAGES["numuw"]  # "bay" was renamed to "numuw" in Pricing v2
     scope = [item for item in bay.get("scope") or [] if "سلة" in item or "زد" in item]
     coming = [item for item in bay.get("coming") or [] if "سلة" in item or "زد" in item]
-    # Code exists but no merchant store can install the draft apps yet: coming soon only.
-    assert coming and not scope
-    for item in coming:
-        assert "قريباً" in item and "عند الطلب" not in item
+    # Salla/Zid are available (owner decision, 21 Dec 2026): in scope, never "coming soon".
+    assert scope and not coming
+    for item in scope:
+        assert "قريباً" not in item and "عند الطلب" not in item
 
 
 def test_phone_match_uses_the_last_nine_digits():
@@ -592,6 +593,19 @@ async def test_zid_install_url_and_callback(maker, monkeypatch):
     assert "hidden@example.com" not in (row.store_name or "")
     assert open_secret(row.access_token_enc) == "manager-plain"
     assert open_secret(row.authorization_enc) == "auth-plain"
+
+
+async def test_zid_public_install_url_redirects_to_zid_oauth(maker):
+    async with _client(maker) as client:
+        resp = await client.get("/webhooks/stores/zid/install", follow_redirects=False)
+    assert resp.status_code == 302
+    location = resp.headers["location"]
+    assert location.startswith("https://oauth.zid.sa/oauth/authorize")
+    assert "client_id=9327" in location
+    assert "response_type=code" in location
+    assert "redirect_uri=" in location
+    query = parse_qs(urlparse(location).query)
+    assert query["redirect_uri"] == ["https://alnarjisai.com/webhooks/stores/zid/callback"]
 
 
 async def test_masked_marketplace_phone_is_not_revealed(maker, monkeypatch):
