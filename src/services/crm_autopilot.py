@@ -53,6 +53,12 @@ def enabled() -> bool:
     return os.environ.get("NARJIS_AUTOSEND", "1").strip().lower() not in {"0", "false", "no", "off"}
 
 
+async def outreach_panel_paused(session) -> bool:
+    from src.services.narjis_os import outreach
+
+    return await outreach.panel_paused(session)
+
+
 def _env_int(name: str, default: int) -> int:
     try:
         return max(0, int(os.environ.get(name, "") or default))
@@ -382,6 +388,10 @@ async def send_ready(session_factory: Any, provider: Any = None, *, now: Optiona
     if not enabled():
         out["crm_hold_reason"] = "autosend_off"
         return out
+    async with session_factory() as ps:
+        if await outreach_panel_paused(ps):
+            out["crm_hold_reason"] = "autosend_off"
+            return out
     if not email_service.is_configured():
         out["crm_hold_reason"] = "email_unconfigured"
         return out

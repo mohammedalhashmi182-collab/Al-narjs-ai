@@ -129,6 +129,11 @@ def price_in(project: dict) -> tuple[int, str, float]:
 def assess(project: dict) -> dict[str, Any]:
     """Fit and eligibility of a live project. ``ok`` only when every check passes."""
     reasons: list[str] = []
+    from src.services.narjis_os.hunter import priced_in_inr
+
+    if priced_in_inr(project.get("currency") or {}, project.get("title"),
+                    project.get("description") or project.get("preview_description")):
+        reasons.append("currency_inr")
     ups = project.get("upgrades") or {}
     if (project.get("status") != "active" or project.get("frontend_project_status") not in (None, "open")
             or project.get("deleted")):

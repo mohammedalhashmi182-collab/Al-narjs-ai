@@ -6,7 +6,12 @@
     <link rel="icon" href="/static/favicon.svg?v=20261204" type="image/svg+xml">
     <link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
     <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
+    {# «عبد الكريم» owner panel installs as its own desktop app; public pages keep the site manifest. #}
+    {% if request.url.path == '/owner' or request.url.path.startswith('/owner/') %}
+    <link rel="manifest" href="/static/owner.webmanifest?v=20261223">
+    {% else %}
     <link rel="manifest" href="/static/site.webmanifest?v=20261204">
+    {% endif %}
     <script src="/static/js/narjis-pwa.js?v=20261206" defer></script>
     <meta name="robots" content="noindex,nofollow">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">

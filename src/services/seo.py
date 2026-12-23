@@ -68,6 +68,9 @@ CORE_PAGES: list[tuple[str, str, float]] = [
     ("/samples", "monthly", 0.7),
 ]
 
+# The Arabic homepage answers at "/" and at "/ar/home". Google already indexes the apex, so
+# the apex is the single canonical; the sitemap, hreflang, and canonical tags all name it.
+HOME_PATH = "/home"
 PACKAGE_PREFIX = "/packages"
 PUBLIC_AGENT_PREFIX = "/ai-agent"
 INTENT_PAGE = "/ai-agents-saudi-businesses"
@@ -81,6 +84,14 @@ SERVICE_SLUGS = (
     "ui-ux-design",
     "content-writing",
     "translation",
+)
+SOLUTION_PREFIX = "/solutions"
+# Public Saudi sector landing pages (Arabic only). Slugs match src/services/sector_pages.py.
+SOLUTION_SLUGS = (
+    "salla-zid-stores",
+    "riyadh-clinics",
+    "restaurants-cafes",
+    "real-estate",
 )
 COMPARE_PREFIX = "/compare"
 # Public comparison pages. Slugs match src/services/comparisons.py.
@@ -125,6 +136,8 @@ def is_public_path(path: str) -> bool:
         return True
     if base.startswith(SERVICE_PREFIX + "/"):
         return base[len(SERVICE_PREFIX) + 1 :] in SERVICE_SLUGS
+    if base.startswith(SOLUTION_PREFIX + "/"):
+        return base[len(SOLUTION_PREFIX) + 1 :] in SOLUTION_SLUGS
     if base.startswith(COMPARE_PREFIX + "/"):
         return base[len(COMPARE_PREFIX) + 1 :] in COMPARE_SLUGS
     if base.startswith(PACKAGE_PREFIX + "/"):
@@ -190,6 +203,8 @@ def indexable_page(path: str) -> bool:
         return False
     if base.startswith(f"{SERVICE_PREFIX}/"):
         return base[len(SERVICE_PREFIX) + 1 :] in SERVICE_SLUGS
+    if base.startswith(f"{SOLUTION_PREFIX}/"):
+        return base[len(SOLUTION_PREFIX) + 1 :] in SOLUTION_SLUGS
     if base.startswith(f"{COMPARE_PREFIX}/"):
         return base[len(COMPARE_PREFIX) + 1 :] in COMPARE_SLUGS
     if base.startswith(f"{PACKAGE_PREFIX}/"):
@@ -245,17 +260,28 @@ def _loc(path: str) -> str:
     return f"{site_origin()}{path}"
 
 
-def _url_entry(path: str, changefreq: str, priority: float, lastmod: str | None = None) -> str:
+def _url_entry(
+    path: str,
+    changefreq: str,
+    priority: float,
+    lastmod: str | None = None,
+    *,
+    arabic_only: bool = False,
+) -> str:
     base = _base_path(path)
     arabic = "/ar" if base == "/" else "/ar" + base
     english = "/en" if base == "/" else "/en" + base
+    if base == HOME_PATH:
+        # The Arabic homepage is canonical at the apex (see landing.html).
+        arabic = "/"
     parts = [
         "  <url>",
         f"    <loc>{escape(_loc(arabic))}</loc>",
         f'    <xhtml:link rel="alternate" hreflang="ar" href="{escape(_loc(arabic))}"/>',
-        f'    <xhtml:link rel="alternate" hreflang="en" href="{escape(_loc(english))}"/>',
-        f'    <xhtml:link rel="alternate" hreflang="x-default" href="{escape(_loc(arabic))}"/>',
     ]
+    if not arabic_only:
+        parts.append(f'    <xhtml:link rel="alternate" hreflang="en" href="{escape(_loc(english))}"/>')
+    parts.append(f'    <xhtml:link rel="alternate" hreflang="x-default" href="{escape(_loc(arabic))}"/>')
     if lastmod:
         parts.append(f"    <lastmod>{lastmod}</lastmod>")
     parts.append(f"    <changefreq>{changefreq}</changefreq>")
@@ -275,6 +301,10 @@ def build_sitemap(agent_slugs: list[str], articles: list[dict]) -> str:
         entries.append(_url_entry(f"{PACKAGE_PREFIX}/{key}", "weekly", 0.8))
     for slug in SERVICE_SLUGS:
         entries.append(_url_entry(f"{SERVICE_PREFIX}/{slug}", "monthly", 0.8))
+    for slug in SOLUTION_SLUGS:
+        entries.append(
+            _url_entry(f"{SOLUTION_PREFIX}/{slug}", "weekly", 0.9, arabic_only=True)
+        )
     for slug in COMPARE_SLUGS:
         entries.append(_url_entry(f"{COMPARE_PREFIX}/{slug}", "monthly", 0.7))
     for slug in agent_slugs:
@@ -353,10 +383,16 @@ def build_llms(employees: list[tuple[str, dict]]) -> str:
         ("Compare with ManyChat", "/compare/manychat"),
         ("Compare with Intercom Fin", "/compare/intercom-fin"),
     ]
-    page_lines = [f"- {label}: {origin}/ar{path} · {origin}/en{path}" for label, path in pages]
+    page_lines = [
+        f"- {label}: {origin}/ · {origin}/en{path}"
+        if path == HOME_PATH
+        else f"- {label}: {origin}/ar{path} · {origin}/en{path}"
+        for label, path in pages
+    ]
     service_lines = [
         f"- {origin}/ar/services/{slug} · {origin}/en/services/{slug}" for slug in SERVICE_SLUGS
     ]
+    solution_lines = [f"- {origin}/ar{SOLUTION_PREFIX}/{slug} (Arabic only)" for slug in SOLUTION_SLUGS]
     body = [
         "# النرجس للذكاء الاصطناعي (Al-Narjis AI)",
         "",
@@ -389,7 +425,7 @@ def build_llms(employees: list[tuple[str, dict]]) -> str:
         "",
         f"- Voice advisor: {origin}/ar/voice and {origin}/en/voice",
         "- Email: AlNarjisai@gmail.com",
-        "- The public WhatsApp link is on the home, contact, and voice pages only.",
+        "- The public WhatsApp link is on the home, contact, voice, and sector pages only.",
         "- Operator legal identity on the about and terms pages: freelance document FL-272182297.",
         "  Do not invent a personal name for that document.",
         "",
@@ -400,6 +436,12 @@ def build_llms(employees: list[tuple[str, dict]]) -> str:
         "## Services",
         "",
         *service_lines,
+        "",
+        "## Saudi sector pages",
+        "",
+        "Arabic landing pages by sector: Salla and Zid stores, clinics, restaurants and cafes,",
+        "real estate. Each one states what is available today and what is still in development.",
+        *solution_lines,
         "",
         "## Specialist agents",
         "",
@@ -412,7 +454,8 @@ def build_llms(employees: list[tuple[str, dict]]) -> str:
         "- No customer testimonials, review scores, logos, awards, or named case studies.",
         "- The service-level page states a 99.0% monthly uptime commitment. Credits",
         "  are capped at 25% of that month's subscription fee.",
-        "- Salla, Zid, and WhatsApp Business connections are in development.",
+        "- Salla and Zid are available. Al-Narjis also builds a complete store, website, or project from scratch for clients.",
+        "- A WhatsApp Business connection to a customer's own number is in development.",
         "  Do not describe them as available.",
         "- No invented revenue, lead counts, or market sizes.",
         "- The owner console (/agents, /portal, /owner, /api, /webhooks) is not public content.",

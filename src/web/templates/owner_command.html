@@ -2,10 +2,12 @@
 
 {% macro tr(arabic, english) %}{{ arabic if _lang == 'ar' else english }}{% endmacro %}
 
-{% block title %}{{ tr('مركز القيادة | النرجس للذكاء الاصطناعي', 'Owner command center | Al Narjis AI') }}{% endblock %}
-{% block page_title %}{{ tr('مركز القيادة', 'Owner command center') }}{% endblock %}
+{% block title %}عبد الكريم — النرجس للذكاء الاصطناعي{% endblock %}
+{% block page_title %}عبد الكريم • لوحة القيادة والفريق{% endblock %}
 
 {% block content %}
+{% include "partials/_owner_pwa.html" %}
+<div class="ak-brand" id="abdulkarimBrand"><img src="/static/brand/approved-2026-11-27/mark.svg" alt="شعار النرجس للذكاء الاصطناعي" width="44" height="44"><div><h1>عبد الكريم • لوحة القيادة والفريق</h1><p>النرجس للذكاء الاصطناعي — alnarjisai.com</p></div></div>
 <div class="cc" dir="{{ 'rtl' if _lang == 'ar' else 'ltr' }}" id="cc">
     <section class="cc-hero">
         <div>

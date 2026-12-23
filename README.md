@@ -33,7 +33,7 @@ Machine-readable status: [https://alnarjisai.com/api/status](https://alnarjisai.
 - **Bilingual public site** under `/ar` and `/en`, with sitemap, hreflang, and `llms.txt`.
 - **Voice advisor** at `/voice`. The provider key stays on the server.
 - **Workflows, schedules, and a queue** for the owner console.
-- **Salla, Zid, and WhatsApp Business** are in development. They are not offered as available connections.
+- **Salla and Zid** are available, and Al-Narjis also builds a complete store, website, or project from scratch for clients. **WhatsApp Business** for a customer's own number is in development and is not offered as an available connection.
 
 ## Quick start
 

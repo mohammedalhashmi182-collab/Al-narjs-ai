@@ -25,6 +25,7 @@ Caps (rolling windows, per process):
 
 from __future__ import annotations
 
+import json
 import os
 import re
 from functools import lru_cache
@@ -176,7 +177,8 @@ def spoken_system_prompt(lang: str = "ar") -> str:
         "Do not mention VAT, tax, or ضريبة. Say only the monthly price in SAR.\n"
         "Write every number and price with digits (399, 790, 1,490), never spelled out in words: "
         "the same text is shown in the text chat, and the browser reads digits aloud correctly.\n"
-        "Do not say Salla or Zid is connected, included, or available.\n"
+        "Salla and Zid are available today; never say they are coming soon or in development.\n"
+        "Al-Narjis also builds a complete store, website, or project from scratch for a client.\n"
         "Do not invent clients, results, logos, or testimonials.\n"
     )
 
@@ -196,21 +198,10 @@ def reply_prompt(text: str, history: list[dict] | None) -> str:
     return "\n".join(lines)
 
 
-_STORE_CLAIM = re.compile(
-    r"سلة.{0,48}(متاح|مربوط|متصل)|زد.{0,48}(متاح|مربوط|متصل)"
-    r"|Salla.{0,48}(available|connected|included)|Zid.{0,48}(available|connected|included)",
-    re.I | re.S,
-)
-
-
 def spoken_reply_text(raw: str, lang: str = "ar") -> str:
     """Plain sentences safe to read aloud."""
     text = re.sub(r"[#*_`>\[\]]", " ", str(raw or ""))
     text = re.sub(r"\s+", " ", text).strip()
-    if _STORE_CLAIM.search(text):
-        if page_lang(lang) == "en":
-            return "Store connections are not part of this call. Email AlNarjisai@gmail.com."
-        return "ربط المتاجر ليس جزءاً من هذه المكالمة. راسلنا على AlNarjisai@gmail.com."
     return text[:600]
 
 
@@ -455,6 +446,28 @@ def _strip_lang(html: str, drop: str) -> str:
     return "".join(pieces)
 
 
+def _voice_jsonld(lang: str) -> str:
+    """WebPage structured data for the indexable voice advisor page."""
+    arabic = lang != "en"
+    data = {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "مستشار صوتي بالذكاء الاصطناعي بالعربية | النرجس"
+        if arabic
+        else "Arabic AI voice advisor | Al Narjis AI",
+        "url": f"https://alnarjisai.com/{'ar' if arabic else 'en'}/voice",
+        "inLanguage": "ar" if arabic else "en",
+        "isPartOf": {"@type": "WebSite", "name": "Al Narjis AI", "url": "https://alnarjisai.com"},
+        "publisher": {
+            "@type": "Organization",
+            "name": "النرجس للذكاء الاصطناعي" if arabic else "Al Narjis AI",
+            "url": "https://alnarjisai.com",
+        },
+    }
+    payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    return '<script type="application/ld+json">' + payload + "</script>\n"
+
+
 def render_page(lang: str) -> str:
     """The voice page, in one language, indexable at /ar/voice and /en/voice."""
     html = _raw_page()
@@ -471,17 +484,22 @@ def render_page(lang: str) -> str:
     if lang == "en":
         html = html.replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">', 1)
         html = html.replace(
-            "<title>تحدّث مع مستشار النرجس الذكي</title>",
-            "<title>Talk to the Al Narjis AI advisor</title>",
+            "<title>مستشار صوتي بالذكاء الاصطناعي بالعربية | النرجس</title>",
+            "<title>Arabic AI voice advisor | Al Narjis AI</title>",
             1,
         )
         html = html.replace(
-            'content="مكالمة صوتية حية مع مستشار النرجس. ثلاث دقائق كحد أقصى."',
-            'content="A live voice call with the Al-Narjis agent. Three minutes at most."',
+            'content="تحدث صوتياً بالعربية مع مستشار النرجس للذكاء الاصطناعي، واسأله عن وكلاء الذكاء الاصطناعي لمتجرك أو عيادتك أو مطعمك أو مكتبك العقاري. المكالمة ثلاث دقائق كحد أقصى."',
+            'content="Talk to the Al-Narjis AI advisor in Arabic or English and ask which AI agents fit your store, clinic, restaurant, or real estate office. A call lasts three minutes at most."',
         )
         html = html.replace(
-            'property="og:title" content="تحدّث مع مستشار النرجس الذكي"',
-            'property="og:title" content="Talk to the Al Narjis AI advisor"',
+            'property="og:title" content="مستشار صوتي بالذكاء الاصطناعي بالعربية | النرجس"',
+            'property="og:title" content="Arabic AI voice advisor | Al Narjis AI"',
+            1,
+        )
+        html = html.replace(
+            'name="twitter:title" content="مستشار صوتي بالذكاء الاصطناعي بالعربية | النرجس"',
+            'name="twitter:title" content="Arabic AI voice advisor | Al Narjis AI"',
             1,
         )
         html = html.replace(
@@ -507,4 +525,5 @@ def render_page(lang: str) -> str:
         html = _strip_lang(html, "ar")
     else:
         html = _strip_lang(html, "en")
-    return html.replace('content="noindex,nofollow"', 'content="index,follow"', 1)
+    html = html.replace('content="noindex,nofollow"', 'content="index,follow"', 1)
+    return html.replace("</head>", _voice_jsonld(lang) + "</head>", 1)

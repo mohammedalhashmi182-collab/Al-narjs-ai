@@ -36,6 +36,10 @@
 <strong>{{ item.ar if ar else item.en }}</strong>
 <p>{{ item.summary_ar if ar else item.summary_en }}</p>
 <p data-role-current aria-live="polite"></p>
+{% if item.elite_track_ar %}<p class="mt-elite"><b>{{ tr('المسار: ','Track: ') }}</b>{{ item.elite_track_ar if ar else item.elite_track_en }}</p>
+<details class="mt-elite-detail"><summary>{{ tr('المهارات والمخرجات ومعايير الجودة','Skills, deliverables and quality standards') }}</summary>
+{% if ar %}<b>المهارات</b><ul>{% for s in item.skills_ar %}<li>{{ s }}</li>{% endfor %}</ul><b>المخرجات</b><ul>{% for s in item.deliverables_ar %}<li>{{ s }}</li>{% endfor %}</ul><b>معايير الجودة</b><ul>{% for s in item.quality_standards_ar %}<li>{{ s }}</li>{% endfor %}</ul>{% endif %}
+</details>{% endif %}
 {% if item.group == 'operations' %}<details><summary>{{ tr('تعليمات الدور والتسليم','Role and handoff instructions') }}</summary><p dir="rtl" lang="ar">{{ item.prompt }}</p></details>{% endif %}
 </article>{% endfor %}</div></details>
 <details class="mt-section" id="mtReport"><summary>{{ tr('تقرير آخر أسبوع مكتمل','Last closed week') }}</summary>

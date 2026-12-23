@@ -1,0 +1,32 @@
+/* «عبد الكريم» owner panel — approved Al Narjis client-facing identity:
+   clean luxury crystalline light palette (#F7F6FD), white glass cards, deep ink text,
+   soft violet crystal accent. No dark default palette. RTL Arabic first. */
+:root {
+  --ak-bg: #F7F6FD;
+  --ak-bg-2: #F1EFFA;
+  --ak-card: rgba(255, 255, 255, 0.86);
+  --ak-ink: #1B1830;
+  --ak-muted: #5F5A78;
+  --ak-line: rgba(88, 74, 160, 0.12);
+  --ak-accent: #6C5CE7;
+  --ak-accent-soft: rgba(108, 92, 231, 0.10);
+  --ak-shadow: 0 10px 36px rgba(64, 52, 130, 0.08), 0 2px 8px rgba(64, 52, 130, 0.05);
+}
+html body { background: radial-gradient(1200px 600px at 85% -10%, #ECE8FB 0%, rgba(236, 232, 251, 0) 60%), var(--ak-bg) !important; color: var(--ak-ink); }
+html body .n-sidebar, html body aside#sidebar { background: rgba(255, 255, 255, 0.78) !important; border-inline-end: 1px solid var(--ak-line) !important; backdrop-filter: blur(18px); }
+html body main, html body .main-bg { background: transparent !important; }
+#ownerStudio .rounded-2xl, #ownerStudio .rounded-xl, .nos .nos-card, .cc-card, .oc-card, .mt-register article {
+  background: var(--ak-card) !important;
+  border: 1px solid var(--ak-line) !important;
+  box-shadow: var(--ak-shadow);
+  backdrop-filter: blur(14px);
+}
+#ownerStudio, .nos, .cc { font-family: "IBM Plex Sans Arabic", "Cairo", system-ui, sans-serif; }
+.nos { --line: var(--ak-line); --tint: var(--ak-bg-2); --txt: var(--ak-ink); --mut: var(--ak-muted); }
+.nos .nos-btn { background: var(--ak-accent) !important; border-color: var(--ak-accent) !important; color: #fff !important; }
+.nos .nbd-me { background: var(--ak-accent) !important; }
+html body .n-sidebar nav a.active, html body aside#sidebar nav a.active { background: var(--ak-accent) !important; color: #fff !important; }
+.ak-brand { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
+.ak-brand img { width: 44px; height: 44px; object-fit: contain; }
+.ak-brand h1 { font-size: 1.35rem; font-weight: 700; color: var(--ak-ink); margin: 0; line-height: 1.3; }
+.ak-brand p { margin: 0; font-size: .8rem; color: var(--ak-muted); }

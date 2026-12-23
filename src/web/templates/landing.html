@@ -19,19 +19,23 @@
     <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
     <link rel="manifest" href="/static/site.webmanifest?v=20261204">
     <script src="/static/js/narjis-pwa.js?v=20261206" defer></script>
-    {% set _title = "النرجس للذكاء الاصطناعي | رئيس تنفيذي ذكي وفريق وكلاء لأتمتة أعمال الشركات" if ar else "Al Narjis AI | AI CEO and Agent Team for Business Automation" %}
-    {% set _desc = "النرجس للذكاء الاصطناعي من الرياض: اشرح احتياج شركتك لرئيس تنفيذي ذكي، واكتشف فريق الوكلاء المناسب وخطة لأتمتة المبيعات وخدمة العملاء والتسويق." if ar else "Al Narjis AI in Riyadh: describe your business need to an AI CEO, discover a specialist agent team, and explore a plan for sales, customer service and marketing automation." %}
+    {% set _title = ("النرجس للذكاء الاصطناعي | " ~ agent_count ~ " وكيل ذكاء اصطناعي للشركات السعودية") if ar else "Al Narjis AI | AI CEO and Agent Team for Business Automation" %}
+    {% set _desc = ("النرجس للذكاء الاصطناعي من الرياض: " ~ agent_count ~ " وكيل ذكاء اصطناعي في " ~ division_count ~ " أقسام لمتاجر سلة وزد والعيادات والمطاعم والعقار والشركات السعودية، بموظف ذكاء اصطناعي لخدمة العملاء والمبيعات على مدار الساعة.") if ar else "Al Narjis AI in Riyadh: describe your business need to an AI CEO, discover a specialist agent team, and explore a plan for sales, customer service and marketing automation." %}
     {% set _img_alt = "شعار النرجس — حلول الذكاء الاصطناعي من الرياض" if ar else "Al-Narjis logo — AI solutions from Riyadh" %}
     <title>{{ _title }}</title>
     <meta name="description" content="{{ _desc }}">
     <meta name="robots" content="{{ 'noindex,nofollow' if is_render_preview else 'index,follow' }}">
     {% if not is_render_preview %}<meta name="google-site-verification" content="HfORhUYzb2HPu9VQm7N8KzgVm6ZeIbpbYp0sXwtLBGU" />{% endif %}
+    {# Homepage canonical: the Arabic homepage is served at the bare apex and at /ar/home. Google already indexes the apex, so the apex is the single canonical, and /ar/home, the hreflang ar/x-default targets, and the sitemap all name it. #}
     {% if _path == '/' %}{% set _base_path = '/home' %}{% set _canon_path = '/' %}{% elif _path.startswith('/ar/') or _path.startswith('/en/') %}{% set _base_path = _path[3:] %}{% set _canon_path = '/' ~ _lang ~ _base_path %}{% else %}{% set _base_path = _path %}{% set _canon_path = '/' ~ _lang ~ _base_path %}{% endif %}
+    {% set _is_home = (_base_path == '/home') %}
+    {% if _is_home and _lang == 'ar' %}{% set _canon_path = '/' %}{% endif %}
+    {% set _ar_url = 'https://alnarjisai.com/' if _is_home else ('https://alnarjisai.com/ar' ~ _base_path) %}
     {% set _city = "الرياض" if ar else "Riyadh" %}
     <link rel="canonical" href="https://alnarjisai.com{{ _canon_path }}">
-    <link rel="alternate" hreflang="ar" href="https://alnarjisai.com/ar{{ _base_path }}">
+    <link rel="alternate" hreflang="ar" href="{{ _ar_url }}">
     <link rel="alternate" hreflang="en" href="https://alnarjisai.com/en{{ _base_path }}">
-    <link rel="alternate" hreflang="x-default" href="https://alnarjisai.com/ar{{ _base_path }}">
+    <link rel="alternate" hreflang="x-default" href="{{ _ar_url }}">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Al Narjis AI">
     <meta property="og:title" content="{{ _title }}">
@@ -54,6 +58,7 @@
       "alternateName": {{ ("Al Narjis AI" if ar else "النرجس للذكاء الاصطناعي") | tojson }},
       "url": "https://alnarjisai.com",
       "legalName": {{ ("النرجس" if ar else "Al-Narjis") | tojson }},
+      "email": "AlNarjisai@gmail.com",
       "foundingLocation": "Riyadh, Saudi Arabia",
       "address": {"@type": "PostalAddress", "addressLocality": {{ _city | tojson }}, "addressRegion": {{ _city | tojson }}, "addressCountry": "SA"}
     }
@@ -100,6 +105,41 @@
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": {{ ("النرجس للذكاء الاصطناعي" if ar else "Al Narjis AI") | tojson }},
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web",
+      "inLanguage": "{{ _lang }}",
+      "url": "https://alnarjisai.com{{ _canon_path }}",
+      "description": {{ _desc | tojson }},
+      "publisher": {"@type": "Organization", "name": {{ ("النرجس للذكاء الاصطناعي" if ar else "Al Narjis AI") | tojson }}, "url": "https://alnarjisai.com"},
+      "offers": [
+        {% for plan in plans %}
+        {"@type": "Offer", "name": {{ (plan.name if ar else plan.name_en) | tojson }}, "price": "{{ plan.price }}", "priceCurrency": "SAR", "url": "https://alnarjisai.com/{{ _lang }}/packages/{{ plan.key }}"}{% if not loop.last %},{% endif %}
+        {% endfor %}
+      ]
+    }
+    </script>
+    {% if ar %}
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "inLanguage": "ar",
+      "mainEntity": [
+        {"@type": "Question", "name": "ما هو النرجس للذكاء الاصطناعي؟", "acceptedAnswer": {"@type": "Answer", "text": "النرجس منصة من الرياض يستمع رئيسها التنفيذي الذكي إلى مشكلة عملك ويقترح فريقاً من وكلاء الذكاء الاصطناعي. تضم المنصة {{ agent_count }} وكيلاً بمن فيهم الرئيس التنفيذي الذكي، موزعين على {{ division_count }} أقسام."}},
+        {"@type": "Question", "name": "كم تكلفة باقات النرجس؟", "acceptedAnswer": {"@type": "Answer", "text": "{% for plan in plans %}{{ plan.name }}: {{ plan.price }} ريال شهرياً{% if not loop.last %}، {% endif %}{% endfor %}. الاشتراك السنوي متاح. الوكيل الإضافي {{ addon.price }} ريال شهرياً. الأسعار هي المبلغ الشهري النهائي بالريال السعودي."}},
+        {"@type": "Question", "name": "كيف يختار الرئيس التنفيذي الذكي وكلائي؟", "acceptedAnswer": {"@type": "Answer", "text": "تصف مشكلتك، فيربطها بالأقسام المعنية ويختار الوكلاء من الفريق الحالي ويوصي بأصغر باقة تغطي ذلك الفريق."}},
+        {"@type": "Question", "name": "هل يناسب النرجس متاجر سلة وزد والعيادات والمطاعم والعقار؟", "acceptedAnswer": {"@type": "Answer", "text": "لكل قطاع من هذه القطاعات صفحة توضح الوكلاء المناسبين وحدود الخدمة. سلة وزد متاحان حالياً، ونبني للعميل متجراً أو موقعاً أو مشروعاً كاملاً من الصفر. ربط واتساب للأعمال قيد التطوير حالياً، واليوم يجهز الوكلاء النصوص والردود والتقارير لتعتمدها."}},
+        {"@type": "Question", "name": "هل يمكنني الإلغاء؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم. الاشتراك شهري أو سنوي ويمكن إلغاؤه في أي وقت قبل التجديد. تصدر فاتورة التجديد قبل نهاية الفترة بعدة أيام، وتتوقف الاشتراكات غير المسددة بعد ثلاثة أيام من انتهائها. لا نعد بنتيجة معينة لطلبات الاسترجاع هنا، وتُراجع عبر قنوات التواصل."}},
+        {"@type": "Question", "name": "هل بياناتي آمنة؟", "acceptedAnswer": {"@type": "Answer", "text": "لا نبيع بياناتك، ويمكنك طلب حذفها في أي وقت عبر صفحة حذف البيانات."}}
+      ]
+    }
+    </script>
+    {% else %}
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
       "@type": "FAQPage",
       "mainEntity": [
         {"@type": "Question", "name": "What is Al Narjis AI?", "acceptedAnswer": {"@type": "Answer", "text": "Al Narjis AI is a Riyadh-based platform. Its AI CEO helps diagnose your business problem and proposes a team from a roster of {{ agent_count }} agents including the AI CEO, across {{ division_count }} departments."}},
@@ -110,6 +150,7 @@
       ]
     }
     </script>
+    {% endif %}
     {% if not is_render_preview %}{% include "partials/_analytics.html" %}{% endif %}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

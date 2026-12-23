@@ -161,6 +161,27 @@ class SourceSkip:
     reason: str
 
 
+# Owner, 22 Dec 2026: drop every opportunity priced in Indian Rupees; keep SAR, USD, EUR, GBP, AED, ...
+_INR = re.compile(
+    r"\u20b9|(?<![A-Za-z])INR(?![A-Za-z])|(?<![A-Za-z])Rs\.?(?=\s*\d|\s|$|[,/)])"
+    r"|\brupees?\b|\binr\b(?=\s*\d)|روبي[ةه]|\blakhs?\b(?=\s*(?:inr|rs))",
+    re.I,
+)
+
+
+def priced_in_inr(*values) -> bool:
+    """True when a budget dict or any text says the price is in Indian Rupees."""
+    for v in values:
+        if isinstance(v, dict):
+            code = str(v.get("currency") or "").strip().upper()
+            if code in {"INR", "RS", "RS."}:
+                return True
+            v = " ".join(str(x) for x in v.values() if isinstance(x, str))
+        if v and _INR.search(str(v)):
+            return True
+    return False
+
+
 @dataclass
 class Finding:
     source: str
@@ -709,7 +730,7 @@ async def hunt(session, *, sources: Optional[list[str]] = None, client: Optional
     sources = [s for s in (sources or enabled_sources()) if s in FETCHERS]
     own = client is None
     client = client or httpx.AsyncClient(timeout=TIMEOUT, headers={"User-Agent": UA}, follow_redirects=True)
-    report: dict = {"sources": {}, "new": 0, "qualified": [], "skipped_duplicates": 0}
+    report: dict = {"sources": {}, "new": 0, "qualified": [], "skipped_duplicates": 0, "skipped_inr": 0}
     try:
         results = await asyncio.gather(*(FETCHERS[s](client) for s in sources), return_exceptions=True)
     finally:
@@ -756,6 +777,8 @@ async def _revisit_services(session, report: dict) -> None:
         if not 0 <= now - ts <= 4 * 3600:
             continue
         body = item.summary.partition("] ")[2]
+        if priced_in_inr(item.title, body):
+            continue
         line = _ms.detect(f"{item.title}\n{body}")
         if line not in {"copy", "document", "web_design"} or not body or body in seen:
             continue
@@ -789,7 +812,12 @@ async def store(session, src: str, findings: list[Finding], report: dict) -> Non
     stats = report["sources"].setdefault(src, {"ok": True, "found": len(findings)})
     stats.setdefault("new", 0)
     stats.setdefault("qualified", 0)
+    stats.setdefault("skipped_inr", 0)
     for f in findings:
+        if priced_in_inr(f.budget, f.title, f.text):
+            stats["skipped_inr"] += 1
+            report["skipped_inr"] = report.get("skipped_inr", 0) + 1
+            continue
         exists = (await session.execute(select(MarketOpportunity.id).where(
             MarketOpportunity.dedupe_key == f.dedupe_key))).scalar_one_or_none()
         if exists is not None:

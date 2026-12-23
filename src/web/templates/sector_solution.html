@@ -1,0 +1,207 @@
+{# Saudi sector landing page. Server-rendered Arabic RTL. Palette: #F5F4F0 #FAFAF8 #D9DAE3 #BBCEDF #5163A3, a deep tone of #5163A3 for text, and white. Context comes from src/services/sector_pages.py. #}
+{% set _canon = page.url %}
+{% set _faq_entities = [] %}
+{% for q, a in page.faqs %}
+{% set _ = _faq_entities.append({"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}) %}
+{% endfor %}
+{% set _org = {"@type": "Organization", "name": "النرجس للذكاء الاصطناعي", "alternateName": "Al Narjis AI", "url": "https://alnarjisai.com", "logo": "https://alnarjisai.com/static/logo-512.png", "address": {"@type": "PostalAddress", "addressLocality": "الرياض", "addressCountry": "SA"}} %}
+{% set _ld_service = {"@context": "https://schema.org", "@type": "Service", "name": page.h1, "serviceType": page.name, "description": page.description, "url": _canon, "inLanguage": "ar", "provider": _org, "areaServed": {"@type": "Country", "name": "Saudi Arabia"}} %}
+{% set _ld_faq = {"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": "ar", "mainEntity": _faq_entities} %}
+{% set _ld_crumbs = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+  {"@type": "ListItem", "position": 1, "name": "النرجس للذكاء الاصطناعي", "item": "https://alnarjisai.com/"},
+  {"@type": "ListItem", "position": 2, "name": page.name, "item": _canon}]} %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F5F4F0">
+<title>{{ page.title }}</title>
+<meta name="description" content="{{ page.description }}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="{{ _canon }}">
+<link rel="alternate" hreflang="ar" href="{{ _canon }}">
+<link rel="alternate" hreflang="x-default" href="{{ _canon }}">
+<link rel="icon" href="/static/favicon.svg?v=20261204" type="image/svg+xml">
+<link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
+<link rel="manifest" href="/static/site.webmanifest?v=20261204">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Al Narjis AI">
+<meta property="og:title" content="{{ page.title }}">
+<meta property="og:description" content="{{ page.description }}">
+<meta property="og:url" content="{{ _canon }}">
+<meta property="og:locale" content="ar_SA">
+<meta property="og:image" content="https://alnarjisai.com/brand/og-image.jpg">
+<meta property="og:image:alt" content="شعار النرجس للذكاء الاصطناعي من الرياض">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ page.title }}">
+<meta name="twitter:description" content="{{ page.description }}">
+<meta name="twitter:image" content="https://alnarjisai.com/brand/og-image.jpg">
+<script type="application/ld+json">{{ _ld_service | tojson }}</script>
+<script type="application/ld+json">{{ _ld_faq | tojson }}</script>
+<script type="application/ld+json">{{ _ld_crumbs | tojson }}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #F5F4F0;
+  --card: #FAFAF8;
+  --line: #D9DAE3;
+  --mist: #BBCEDF;
+  --brand: #5163A3;
+  --ink: #2E3862;
+  --ink-soft: rgba(46, 56, 98, 0.78);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: "Cairo", "IBM Plex Sans Arabic", system-ui, sans-serif; background: var(--paper); color: var(--ink); line-height: 1.95; }
+a { color: var(--brand); }
+.wrap { max-width: 1040px; margin-inline: auto; padding-inline: 22px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.brand { font-weight: 800; font-size: 1.15rem; color: var(--brand); text-decoration: none; }
+.topbar nav { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .92rem; }
+.topbar nav a { color: var(--ink-soft); text-decoration: none; }
+.topbar nav a:hover { color: var(--brand); }
+.hero { background: var(--card); border: 1px solid var(--line); border-radius: 28px; padding: clamp(24px, 5vw, 56px); margin: 28px 0; box-shadow: 0 18px 48px rgba(81, 99, 163, 0.10); }
+.kicker { display: inline-block; background: var(--mist); color: var(--ink); border-radius: 999px; padding: 4px 16px; font-size: .86rem; font-weight: 700; }
+h1 { font-size: clamp(1.8rem, 5vw, 2.9rem); line-height: 1.35; margin: 18px 0 14px; font-weight: 800; }
+h2 { font-size: clamp(1.35rem, 3vw, 1.8rem); margin: 0 0 8px; font-weight: 800; }
+h3 { font-size: 1.05rem; margin: 0 0 6px; font-weight: 700; }
+.lead { color: var(--ink-soft); font-size: 1.1rem; max-width: 780px; margin: 0 0 22px; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 24px; border-radius: 16px; text-decoration: none; font-weight: 700; font-size: 1rem; border: 1px solid var(--brand); }
+.btn-primary { background: var(--brand); color: #FFFFFF; }
+.btn-ghost { background: var(--card); color: var(--brand); }
+section { margin: 46px 0; }
+.sub { color: var(--ink-soft); margin: 0 0 20px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px 22px; }
+.card p { margin: 0; color: var(--ink-soft); font-size: .95rem; }
+.agent { text-decoration: none; color: inherit; display: block; transition: border-color .2s ease, transform .2s ease; }
+.agent:hover { border-color: var(--brand); transform: translateY(-2px); }
+.agent .dept { font-size: .8rem; color: var(--brand); font-weight: 700; }
+.note { background: var(--mist); border-radius: 22px; padding: 22px 26px; }
+.note h2 { font-size: 1.2rem; }
+.note p { margin: 0; }
+.steps { counter-reset: step; display: grid; gap: 14px; padding: 0; list-style: none; }
+.steps li { counter-increment: step; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px 22px 18px 22px; }
+.steps li::before { content: counter(step); display: inline-flex; width: 32px; height: 32px; margin-inline-end: 12px; align-items: center; justify-content: center; border-radius: 50%; background: var(--brand); color: #FFFFFF; font-weight: 800; }
+details { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 22px; margin-bottom: 12px; }
+summary { cursor: pointer; font-weight: 700; }
+details p { margin: 10px 0 2px; color: var(--ink-soft); }
+.band { background: var(--brand); color: #FFFFFF; border-radius: 28px; padding: clamp(24px, 5vw, 48px); text-align: center; }
+.band h2 { color: #FFFFFF; }
+.band p { margin: 0 auto 20px; max-width: 640px; color: #FFFFFF; }
+.band .cta { justify-content: center; }
+.band .btn-primary { background: var(--card); color: var(--ink); border-color: var(--card); }
+.band .btn-ghost { background: transparent; color: #FFFFFF; border-color: #FFFFFF; }
+.links { display: flex; flex-wrap: wrap; gap: 10px; }
+.links a { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 16px; font-size: .9rem; text-decoration: none; }
+.links a:hover { border-color: var(--brand); }
+footer { border-top: 1px solid var(--line); margin-top: 48px; padding: 24px 0 44px; color: var(--ink-soft); font-size: .9rem; }
+footer a { color: var(--ink-soft); }
+@media (max-width: 560px) { .btn { width: 100%; } .topbar nav { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <a class="brand" href="/">النرجس للذكاء الاصطناعي</a>
+    <nav aria-label="روابط رئيسية">
+      <a href="/ar/home">الرئيسية</a>
+      <a href="/ar/pricing">الباقات</a>
+      <a href="/ar/ai-agents-saudi-businesses">وكلاء الذكاء الاصطناعي</a>
+      <a href="/ar/voice">تحدث مع المستشار</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="hero">
+      <span class="kicker">{{ page.kicker }}</span>
+      <h1>{{ page.h1 }}</h1>
+      <p class="lead">{{ page.lead }}</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="{{ page.demo_url }}">شاهد مثالاً توضيحياً</a>
+        <a class="btn btn-ghost" href="{{ page.whatsapp_url }}" target="_blank" rel="noopener noreferrer">تواصل واتساب <span dir="ltr">{{ page.whatsapp_display }}</span></a>
+      </div>
+    </div>
+
+    <section aria-labelledby="pains">
+      <h2 id="pains">{{ page.h2_pains }}</h2>
+      <p class="sub">وكلاء متخصصون يعالجون كل نقطة، من بين {{ page.agent_count }} وكيل ذكاء اصطناعي في {{ page.division_count }} أقسام.</p>
+      <div class="grid">
+        {% for title, text in page.pains %}
+        <article class="card"><h3>{{ title }}</h3><p>{{ text }}</p></article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section aria-labelledby="agents">
+      <h2 id="agents">الوكلاء المناسبون لنشاطك</h2>
+      <p class="sub">هذه أمثلة من فريق النرجس، وللاطلاع على صفحة أي وكيل اضغط على بطاقته.</p>
+      <div class="grid">
+        {% for agent in page.agents %}
+        <a class="card agent" href="/ar/ai-agent/{{ agent.slug }}">
+          <span class="dept">{{ agent.dept }}</span>
+          <h3>{{ agent.title }}</h3>
+          <p>{{ agent.intro }}</p>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section>
+      <div class="note">
+        <h2>{{ page.note_title }}</h2>
+        <p>{{ page.note }} <a href="/ar/partnerships">حالة التكاملات الحالية</a>.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="steps">
+      <h2 id="steps">كيف تبدأ مع النرجس</h2>
+      <ol class="steps">
+        <li>تصف لنا نشاطك وما يتعبك فيه، عبر <a href="/ar/voice">مستشار النرجس الصوتي</a> أو واتساب.</li>
+        <li>يقترح الرئيس التنفيذي الذكي أنسب الوكلاء لك من فريق مكوّن من {{ page.agent_count }} وكيلاً.</li>
+        <li>تختار <a href="/ar/pricing">الباقة المناسبة</a> وتستلم أعمال الوكلاء لتراجعها وتعتمدها.</li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="faq">
+      <h2 id="faq">أسئلة شائعة</h2>
+      {% for q, a in page.faqs %}
+      <details>
+        <summary>{{ q }}</summary>
+        <p>{{ a }}</p>
+      </details>
+      {% endfor %}
+    </section>
+
+    <section>
+      <div class="band">
+        <h2>ابدأ بخطوة واضحة</h2>
+        <p>شاهد مثالاً توضيحياً لما يجهزه الوكلاء، أو راسلنا مباشرة وسنرد عليك بما يناسب نشاطك.</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="{{ page.demo_url }}">شاهد مثالاً توضيحياً</a>
+          <a class="btn btn-ghost" href="{{ page.whatsapp_url }}" target="_blank" rel="noopener noreferrer">واتساب <span dir="ltr">{{ page.whatsapp_display }}</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="قطاعات أخرى">
+      <h2>قطاعات أخرى نخدمها</h2>
+      <div class="links">
+        {% for other in page.others %}<a href="{{ other.path }}">{{ other.name }}</a>{% endfor %}
+        <a href="/ar/ai-agents-saudi-businesses">كل وكلاء الذكاء الاصطناعي للأعمال السعودية</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>النرجس للذكاء الاصطناعي، الرياض، المملكة العربية السعودية. البريد: <a href="mailto:AlNarjisai@gmail.com">AlNarjisai@gmail.com</a>. واتساب: <a href="{{ page.whatsapp_url }}" target="_blank" rel="noopener noreferrer" dir="ltr">{{ page.whatsapp_display }}</a>.</p>
+    <p><a href="/ar/privacy">الخصوصية</a> · <a href="/ar/data-deletion">حذف البيانات</a> · <a href="/ar/terms">الشروط</a> · <a href="/ar/refund-policy">الاسترجاع</a></p>
+  </footer>
+</div>
+</body>
+</html>

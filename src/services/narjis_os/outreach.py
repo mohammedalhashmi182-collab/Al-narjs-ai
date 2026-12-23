@@ -47,6 +47,55 @@ def enabled() -> bool:
     return os.getenv("NARJIS_AUTOSEND", "1").strip().lower() not in ("0", "false", "no", "off")
 
 
+# Owner toggle in the Owner Panel (/owner/os). Stored as one ChannelSetting row so it survives
+# restarts and is shared by every instance. Default: on (owner rule 5 Dec 2026: only money waits
+# for the owner). "paused" holds every automatic first message; nothing is deleted.
+PANEL_KEY = "_outreach_auto"
+PANEL_ON = "on"
+PANEL_PAUSED = "paused"
+
+
+async def panel_paused(session) -> bool:
+    """True when the owner paused automatic outreach from the Owner Panel."""
+    try:
+        from src.models.automation import ChannelSetting
+
+        row = await session.get(ChannelSetting, PANEL_KEY, populate_existing=True)
+        return row is not None and row.mode == PANEL_PAUSED
+    except Exception:  # noqa: BLE001 - a broken read falls back to the env switch only
+        return False
+
+
+async def set_panel_paused(session, paused: bool) -> dict:
+    from uuid import uuid4
+
+    from src.models import Decision
+    from src.models.automation import ChannelSetting
+
+    mode = PANEL_PAUSED if paused else PANEL_ON
+    row = await session.get(ChannelSetting, PANEL_KEY, populate_existing=True)
+    if row is None:
+        session.add(ChannelSetting(channel=PANEL_KEY, mode=mode))
+    else:
+        row.mode = mode
+    session.add(Decision(id=uuid4(), actor="owner", status="executed",
+                         decision="outreach auto-send paused by owner" if paused else "outreach auto-send resumed by owner",
+                         evidence={"at": datetime.now(UTC).isoformat()}))
+    await session.flush()
+    return {"panel_paused": bool(paused)}
+
+
+async def sending_state(session) -> dict:
+    """Why automatic sending is on or off (env switch, panel toggle, email channel)."""
+    panel = await panel_paused(session)
+    env_on = enabled()
+    ready = channel_ready()
+    reason = "" if (env_on and not panel and ready) else (
+        "disabled" if not env_on else "owner_paused" if panel else "no_channel")
+    return {"env_enabled": env_on, "panel_paused": panel, "configured": ready,
+            "auto_send": not reason, "reason": reason}
+
+
 def channel_ready() -> bool:
     from src.services import email_service
 
@@ -254,6 +303,8 @@ async def attempt(session, card, opp, *, now: Optional[datetime] = None, sender=
     hold = None
     if not enabled():
         hold = "disabled"
+    elif await panel_paused(session):
+        hold = "owner_paused"
     elif channel == "email" and not channel_ready() and sender is None:
         hold = "no_channel"
     elif await leads.sent_today(session, now) >= daily_cap(now):

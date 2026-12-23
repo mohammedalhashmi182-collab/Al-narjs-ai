@@ -1,0 +1,62 @@
+{
+  "id": "/owner",
+  "name": "عبد الكريم — النرجس للذكاء الاصطناعي",
+  "short_name": "عبد الكريم",
+  "description": "عبد الكريم • لوحة القيادة والفريق — لوحة مالك النرجس للذكاء الاصطناعي.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/owner",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F7F6FD",
+  "theme_color": "#F7F6FD",
+  "categories": [
+    "business",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/static/brand/approved-2026-11-27/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/brand/approved-2026-11-27/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/brand/approved-2026-11-27/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "فريق الوكلاء",
+      "url": "/owner/os",
+      "icons": [
+        {
+          "src": "/static/brand/approved-2026-11-27/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "مركز القيادة",
+      "url": "/owner/command",
+      "icons": [
+        {
+          "src": "/static/brand/approved-2026-11-27/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

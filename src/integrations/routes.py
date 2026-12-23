@@ -4,6 +4,7 @@
 * PUT  /api/portal/projects/{pid}/store/policy
 * GET  /api/portal/projects/{pid}/stores/{platform}/install
 * DELETE /api/portal/projects/{pid}/stores/{platform}
+* GET  /webhooks/stores/zid/install
 * GET  /webhooks/stores/{platform}/callback
 * POST /webhooks/stores/{platform}
 
@@ -15,6 +16,8 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -151,6 +154,21 @@ async def uninstall_local(pid: str, platform: str, request: Request):
         project = await _active(session, pid, request)
         removed = await disconnect(session, project.id, platform)
         return {"disconnected": removed}
+
+
+_ZID_PUBLIC_REDIRECT_URI = "https://alnarjisai.com/webhooks/stores/zid/callback"
+
+
+@router.get("/webhooks/stores/zid/install")
+async def zid_public_install():
+    """Zid App Market install URL: send the merchant to Zid's OAuth consent page."""
+    client_id = os.getenv("ZID_PUBLIC_CLIENT_ID") or os.getenv("ZID_CLIENT_ID") or "9327"
+    query = urlencode({
+        "client_id": client_id.strip(),
+        "redirect_uri": _ZID_PUBLIC_REDIRECT_URI,
+        "response_type": "code",
+    })
+    return RedirectResponse(f"https://oauth.zid.sa/oauth/authorize?{query}", status_code=302)
 
 
 @router.get("/webhooks/stores/{platform}/callback", response_class=HTMLResponse)

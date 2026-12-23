@@ -1,7 +1,7 @@
 """Partnerships page content.
 
-Live rows are integrations the product actually runs. Planned rows are marked
-in development. This module never supplies a launch date.
+Live rows are integrations the product runs, including Salla and Zid (owner decision,
+21 Dec 2026). Planned rows are marked in development. This module never supplies a launch date.
 """
 
 from __future__ import annotations
@@ -32,6 +32,24 @@ def live_integrations() -> list[dict[str, Any]]:
             "badge_en": "Available" if moyasar_live else "Built into checkout",
         },
         {
+            "key": "salla",
+            "name": "Salla",
+            "status": "available",
+            "ar": "سلة متاحة. نخدم تجار سلة بالوكلاء والربط، ونبني متجراً كاملاً من الصفر لمن يحتاجه. ابدأ بالتواصل معنا.",
+            "en": "Salla is available. We serve Salla merchants with agents and the store connection, and we build a complete store from scratch for those who need one. Start by contacting us.",
+            "badge_ar": "متاح",
+            "badge_en": "Available",
+        },
+        {
+            "key": "zid",
+            "name": "Zid",
+            "status": "available",
+            "ar": "زد متاح. نخدم تجار زد بالوكلاء والربط، ونبني متجراً كاملاً من الصفر لمن يحتاجه. ابدأ بالتواصل معنا.",
+            "en": "Zid is available. We serve Zid merchants with agents and the store connection, and we build a complete store from scratch for those who need one. Start by contacting us.",
+            "badge_ar": "متاح",
+            "badge_en": "Available",
+        },
+        {
             "key": "voice",
             "name": "Voice advisor",
             "status": "available",
@@ -55,24 +73,6 @@ def live_integrations() -> list[dict[str, Any]]:
 def planned_integrations() -> list[dict[str, str]]:
     """Not offered. No dates. Do not describe these as available."""
     return [
-        {
-            "key": "salla",
-            "name": "Salla",
-            "status": "in_development",
-            "ar": "ربط سلة قيد التطوير. لا يمكن ربط متجر سلة من البوابة اليوم.",
-            "en": "A Salla connection is in development. A Salla store cannot be connected from the portal today.",
-            "badge_ar": "قيد التطوير",
-            "badge_en": "In development",
-        },
-        {
-            "key": "zid",
-            "name": "Zid",
-            "status": "in_development",
-            "ar": "ربط زد قيد التطوير. لا يمكن ربط متجر زد من البوابة اليوم.",
-            "en": "A Zid connection is in development. A Zid store cannot be connected from the portal today.",
-            "badge_ar": "قيد التطوير",
-            "badge_en": "In development",
-        },
         {
             "key": "whatsapp",
             "name": "WhatsApp",

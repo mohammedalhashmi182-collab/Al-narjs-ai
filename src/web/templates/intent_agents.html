@@ -98,6 +98,16 @@
         {% endfor %}
     </div>
 
+    {% if _lang == 'ar' %}
+    <h2>حلول حسب قطاعك</h2>
+    <div class="links">
+        <a href="/ar/solutions/salla-zid-stores">وكيل ذكاء اصطناعي لمتاجر سلة وزد</a>
+        <a href="/ar/solutions/riyadh-clinics">رد آلي واتساب للعيادات</a>
+        <a href="/ar/solutions/restaurants-cafes">أتمتة المطاعم والكافيهات</a>
+        <a href="/ar/solutions/real-estate">وكيل مبيعات للعقار</a>
+    </div>
+    {% endif %}
+
     <h2>{% if _lang == 'ar' %}وكلاء جاهزون للاستخدام{% else %}Agents ready to wake{% endif %}</h2>
     <div class="links">
         {% for a in agents %}<a href="/ai-agent/{{ a.slug }}">{{ a.no }} {{ a.title_ar if _lang == 'ar' else a.title_en }}</a>{% endfor %}

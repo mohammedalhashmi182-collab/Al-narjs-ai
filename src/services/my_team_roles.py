@@ -184,3 +184,17 @@ async def handle(session, work):
         return done("أعددت ملف المشروع ومعيار قبوله وأحلته للفوترة.", {"scope":prior["scope"], "acceptance":prior["acceptance"],
                     "scope_ref":prior.get("confirmed_engagement"), "payment_gateway":"moyasar"}, "BILL-IC3")
     raise ValueError("Unknown role")
+
+
+# Elite internal team map (owner request, 23 Dec 2026): the 11 internal roles cover
+# AI researchers, senior developers, IT & infrastructure engineers, top closers,
+# opportunity hunters and innovators. Details live on each role card
+# (elite_track_*, skills_ar, deliverables_ar, quality_standards_ar).
+def elite_team() -> list[dict]:
+    from src.services.owner_team_center import role_cards
+
+    return [{"id": c.get("id") or c.get("role"), "ar": c.get("ar"), "en": c.get("en"),
+             "elite_track_ar": c.get("elite_track_ar"), "elite_track_en": c.get("elite_track_en"),
+             "skills_ar": list(c.get("skills_ar") or []), "deliverables_ar": list(c.get("deliverables_ar") or []),
+             "quality_standards_ar": list(c.get("quality_standards_ar") or [])}
+            for c in role_cards()]

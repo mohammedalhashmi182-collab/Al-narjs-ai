@@ -4,8 +4,8 @@
    classic dashboard is removed: its content renders below via super(). #}
 {% set _lang = page_lang(request) %}
 {% set ar = _lang == 'ar' %}
-{% block title %}{% if ar %}لوحة المالك | النرجس{% else %}Owner studio | Al Narjis{% endif %}{% endblock %}
-{% block page_title %}{% if ar %}لوحة المالك{% else %}Owner studio{% endif %}{% endblock %}
+{% block title %}عبد الكريم — النرجس للذكاء الاصطناعي{% endblock %}
+{% block page_title %}عبد الكريم • لوحة القيادة والفريق{% endblock %}
 {% macro eyebrow(label) -%}
 <div class="mt-4"><span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-black/40 bg-black/[0.04]">{{ label }}</span></div>
 {%- endmacro %}
@@ -16,6 +16,8 @@
 <link rel="stylesheet" href="/static/css/owner-studio.css?v=20261130d">
 <link rel="stylesheet" href="/static/css/owner-team-desk.css">
 <div id="ownerStudio" class="ag-studio" data-lang="{{ _lang }}">
+{% include "partials/_owner_pwa.html" %}
+<div class="ak-brand" id="abdulkarimBrand"><img src="/static/brand/approved-2026-11-27/mark.svg" alt="شعار النرجس للذكاء الاصطناعي" width="44" height="44"><div><h1>عبد الكريم • لوحة القيادة والفريق</h1><p>النرجس للذكاء الاصطناعي — alnarjisai.com</p></div></div>
 <nav class="mb-6 flex flex-wrap gap-2" aria-label="{% if ar %}أقسام اللوحة{% else %}Sections{% endif %}">
   <a href="#my-team-desk" class="text-[11px] px-4 py-2 rounded-xl border border-black/10">{% if ar %}فريقي · مركز القيادة{% else %}My Team · Command centre{% endif %}</a>
   <a href="#command" class="text-[11px] px-4 py-2 rounded-xl bg-[#111] text-white hover:bg-[#333]">{% if ar %}مركز الأوامر{% else %}Command center{% endif %}</a>

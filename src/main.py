@@ -1318,7 +1318,18 @@ async def owner_entry(request: Request):
     from src.core.owner_auth import check_owner
     if not check_owner(request):
         return RedirectResponse("/login")
-    return RedirectResponse("/")
+    # «عبد الكريم» owner panel: the installed desktop app starts here (start_url "/owner").
+    report = None
+    factory = getattr(request.app.state, "session_factory", None)
+    if factory is not None:
+        try:
+            from src.services.pipeline_report import daily_report
+
+            async with factory() as session:
+                report = await daily_report(session)
+        except Exception:  # noqa: BLE001
+            report = None
+    return _owner_studio(request, report)
 
 
 async def _pricing_context() -> dict:
@@ -1683,6 +1694,17 @@ async def intent_page(request: Request):
             ],
         },
     )
+
+
+@app.get("/solutions/{slug}", response_class=HTMLResponse)
+async def sector_solution_page(request: Request, slug: str):
+    """Arabic sector landing page: /ar/solutions/<slug>. /en/ serves the same page and canonicalises to /ar/."""
+    from src.services import sector_pages
+
+    page = sector_pages.build_page(slug)
+    if page is None:
+        raise HTTPException(404, "Not Found")
+    return templates.TemplateResponse(request, "sector_solution.html", {"page": page})
 
 
 @app.get("/privacy", response_class=HTMLResponse)
@@ -2888,8 +2910,8 @@ async def _portal_run_agent(project_id: str, slug: str, request: PortalAnswers, 
 
         locale = http_request.cookies.get(_LOCALE_COOKIE, "ar")
         lang_instruction = (
-            "Respond in Modern Standard Arabic (اللغة العربية الفصحى) unless the user"
-            " explicitly asks otherwise. Structure your answer clearly with headings."
+            "Respond in natural, clear Saudi Arabic dialect (اللهجة السعودية البيضاء) unless the user"
+            " explicitly asks for formal Arabic (الفصحى). Structure your answer clearly with headings."
             if locale == "ar" else
             "Respond in clear, fluent business English. Use proper terminology and"
             " structure your answer clearly with headings."

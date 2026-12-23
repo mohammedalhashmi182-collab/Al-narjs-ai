@@ -15,6 +15,11 @@ POLICY_VERSION = "2026-10-24"
 REFUND_CONSENT_AR = "لا نعد هنا بنتيجة استرداد. أسئلة الاسترداد تُراجع عبر البريد AlNarjisai@gmail.com."
 REFUND_CONSENT_EN = "We do not promise a refund outcome here. Refund questions are reviewed by email at AlNarjisai@gmail.com."
 
+PLATFORM_FACTS_EN = (
+    "Salla (سلة) and Zid (زد) are AVAILABLE today: Al-Narjis serves Salla and Zid merchants. Never tell a client that either one is coming soon, in development, or unavailable."
+    " Al-Narjis also builds a complete store, website, or project for a client from scratch (نبني للعميل من الصفر بالكامل), not only a connection to an existing store: when a client needs something built, offer the build. Scope and price are agreed with the client; never invent a price."
+)
+
 POLICY_PROMPT = (
     "Al-Narjis policies (owner-approved, never contradict them):\n"
     f"- Refunds: do not promise a refund outcome. Before paying, the customer explicitly agrees to: «{REFUND_CONSENT_AR}». "
@@ -28,7 +33,7 @@ POLICY_PROMPT = (
     "cancellation conversations and files are kept 30 days, then deleted; invoices and payment records are retained "
     "as ZATCA requires; we delete on customer request except invoices; no selling and no marketing use without consent.\n"
     "- Web search, CSV/Excel uploads and the knowledge base are available; they are switched on for an account "
-    "during setup, on request. Salla/Zid store connection is coming soon and is not included today; never say it is available."
+    "during setup, on request.\n- " + PLATFORM_FACTS_EN
 )
 
 OWNER_FAQ_TITLE = "سياسات النرجس الرسمية"
@@ -45,7 +50,7 @@ OWNER_FAQ_AR = f"""سياسة الاسترداد: {REFUND_CONSENT_AR}
 
 الاحتفاظ بالبيانات بعد الإلغاء: نحتفظ بالمحادثات والملفات 30 يوماً بعد الإلغاء ثم نحذفها. الفواتير وسجلات الدفع نحتفظ فيها حسب متطلبات هيئة الزكاة والضريبة والجمارك. وتقدر تطلب حذف بياناتك في أي وقت ما عدا الفواتير.
 
-الأدوات: البحث في الويب، رفع ملفات CSV وExcel، وقاعدة المعرفة متاحة وتتفعّل لحسابك بالإعداد عند الطلب. ربط سلة أو زد «قريباً» وغير مشمول حالياً."""
+الأدوات: البحث في الويب، رفع ملفات CSV وExcel، وقاعدة المعرفة متاحة وتتفعّل لحسابك بالإعداد عند الطلب. سلة وزد متاحان حالياً. ونبني للعميل متجراً أو موقعاً أو مشروعاً كاملاً من الصفر، ولا نكتفي بربط متجر موجود."""
 
 
 async def seed_owner_faq(session: AsyncSession) -> bool:

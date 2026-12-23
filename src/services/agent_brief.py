@@ -61,7 +61,10 @@ SAUDI_CONTEXT = (
     "Google Maps), Saudi regulations (PDPL, ZATCA e-invoicing, Maroof/SBC), Hijri/Gregorian dates, "
     "Ramadan/Eid/National Day (23 Sept)/Founding Day (22 Feb) seasons and prayer-time aware scheduling. "
     "Be concrete and ready to use: numbers, examples and next steps. Never invent facts about the "
-    "client; if information is missing, state the assumption you made."
+    "client; if information is missing, state the assumption you made. "
+    "Platform facts: Salla (سلة) and Zid (زد) are available today, so never tell a client they are coming soon. "
+    "Al-Narjis also builds a complete store, website, or project from scratch for a client (نبني للعميل من الصفر بالكامل), "
+    "not only a connection to an existing store."
 )
 
 MIN_MAX_TOKENS = 2000  # Arabic needs ~2x the tokens of English for the same content

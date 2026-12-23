@@ -6,9 +6,8 @@ where every step is owned by one of the seven team roles in
 ``team_specialists``. Nothing here sends a message or touches a client
 system: it is a plan the owner reviews.
 
-Integration wording stays honest: Salla and Zid connections are listed as
-"coming soon" in the catalog, so their steps use exported data, not a live
-link.
+Salla and Zid are available (owner decision, 21 Dec 2026). The first step still
+asks for a product export so the team can start before the store link is set up.
 """
 from __future__ import annotations
 
@@ -80,11 +79,10 @@ def _steps(segment: str, system: str, plan_name_ar: str, plan_name_en: str) -> l
     ]
     if system in _STORE_SYSTEMS:
         name_ar, name_en = SYSTEMS[system]["ar"], SYSTEMS[system]["en"]
-        coming = system in ("salla", "zid")
         steps.append(_step(
             "support",
-            f"استلام ملف منتجات {name_ar} ومراجعته" + (" (الربط الآلي مع " + name_ar + " قريبًا)" if coming else ""),
-            f"Receive and check the {name_en} product file" + (f" (automatic {name_en} link coming soon)" if coming else ""),
+            f"استلام ملف منتجات {name_ar} ومراجعته",
+            f"Receive and check the {name_en} product file",
         ))
         steps.append(_step("execution", "كتابة ردود الشحن والاسترجاع وتوفر المنتجات من بيانات المتجر",
                            "Write shipping, returns and stock replies from the store data"))

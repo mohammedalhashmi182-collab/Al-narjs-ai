@@ -292,6 +292,30 @@ class OutreachMark(BaseModel):
     action: str = Field(pattern="^(sent|skip)$")
 
 
+class OutreachAutoIn(BaseModel):
+    paused: bool
+
+
+@router.get("/api/owner/os/outreach-auto", dependencies=[Depends(require_owner)])
+async def owner_os_outreach_auto_get(request: Request):
+    """Is automatic first-contact email on? (env switch, owner panel toggle, email channel)."""
+    from src.services.narjis_os import outreach
+
+    async with _factory(request)() as session:
+        return JSONResponse(await outreach.sending_state(session), headers=NO_STORE)
+
+
+@router.post("/api/owner/os/outreach-auto", dependencies=[Depends(require_owner)])
+async def owner_os_outreach_auto_set(body: OutreachAutoIn, request: Request):
+    """Owner toggle: pause or resume automatic outreach from the Owner Panel. Nothing is deleted."""
+    from src.services.narjis_os import outreach
+
+    async with _factory(request)() as session:
+        await outreach.set_panel_paused(session, body.paused)
+        await session.commit()
+        return JSONResponse(await outreach.sending_state(session), headers=NO_STORE)
+
+
 @router.post("/api/owner/os/outreach/{opp_id}", dependencies=[Depends(require_owner)])
 async def owner_os_outreach_mark(opp_id: str, body: OutreachMark, request: Request):
     """The owner sent a ready message himself (or drops it): the lead is never mailed again by the app."""

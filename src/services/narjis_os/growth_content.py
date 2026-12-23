@@ -1,4 +1,4 @@
-"""Riyadh daily calendar and one durable publishing claim per account/day."""
+"""Riyadh calendar for the daily 8-part suspense film and one durable claim per part/account."""
 
 import asyncio
 import base64
@@ -17,59 +17,109 @@ from src.services import social_publisher as social
 from src.services import social_video_channels as video
 
 from . import growth, leads
+from .growth_film import X_FINALE, HOOKS, PART_HOURS, PARTS, STORIES, part_at, slot_start
 
-SCENES = (
-    ("متجرك", "وين وصل طلبي؟", "اطلب رقم الطلب، وتحقّق من حالة الشحنة قبل الرد"),
-    ("عيادتك", "كيف أغيّر موعدي؟", "وضّح طريقة التعديل، وخلّ تأكيد الموعد لفريق الحجز"),
-    ("مطعمك", "عندكم توصيل لحيّنا؟", "اسأل عن الحي، وراجع نطاق التوصيل قبل التأكيد"),
-    ("مكتبك العقاري", "هل الشقة متاحة؟", "حدّد العقار المقصود، وراجع آخر تحديث للتوفّر"),
-    ("فريق التسويق", "وش أنسب خدمة لمشروعي؟", "اسأل عن النشاط والهدف قبل ما تقترح الخدمة"),
-    ("خدمة العملاء", "كيف أتابع بلاغي؟", "اطلب مرجع البلاغ، ووجّه العميل للفريق المسؤول"),
-    ("متجرك", "كيف أرجع المنتج؟", "ارجع لسياسة الاسترجاع، ووضّح خطوات تقديم الطلب"),
-)
-HOOKS = (
-    "وش ترد لو سألك عميل",
-    "تخيّل وصلك هالسؤال",
-    "جرّب تسأل فريقك",
-    "كيف تختصر الرد على سؤال",
-    "وش أول خطوة لو قال لك العميل",
-    "قبل ما تنشغل، جهّز ردك على سؤال",
-    "خلّنا نجرّب موقفًا بسيطًا",
-)
-TIPS = (
-    "إذا نقصت معلومة، حوّل السؤال لشخص من الفريق.",
-    "خلّ الخطوة الجاية واضحة للعميل.",
-    "راجع الرد مع فريقك قبل ما تعتمده.",
-    "لا تعطِ موعدًا إلا بعد التأكد.",
-    "اكتب الرد بلغة يفهمها العميل.",
-)
+# Kept for attribution: the ?idea= of each story link is its index in STORIES.
+SCENES = STORIES
+
 LOG = logging.getLogger(__name__)
 
 
-def plan(day, source, performance):
-    n = day.toordinal() + growth.CHANNELS.index(source)
-    winner = max(range(len(SCENES)), key=lambda i: performance[source, i])
-    idea = winner if n % 3 == 0 and performance[source, winner] else n % len(SCENES)
-    business, question, answer = SCENES[idea]
-    hook = HOOKS[(n // 7) % len(HOOKS)] + " «" + question + "»"
-    tip = TIPS[(n // 49 + n) % len(TIPS)]
-    cta = "شوف كيف يرد وكيل مشروعك. اكتب اسم المشروع ونشاطه وجرّب المحادثة بنفسك."
+CTA_FINAL = "كلّمنا واتساب 0540799266 أو زور alnarjisai.com"
+NEXT = "ترقّب البارت الجاي بعد 3 ساعات ⏳"
+FINALE = "خلصت القصة ✅ وبكرة قصة جديدة"
+
+
+def choose_story(day, learning=None):
+    """The day's film: rotate through the stories, unless reviews retired one or crowned a winner."""
+    learning = learning or {}
+    retired = set(learning.get("retired_stories", ()))
+    pool = [i for i in range(len(STORIES)) if i not in retired] or list(range(len(STORIES)))
+    idea = pool[day.toordinal() % len(pool)]
+    best = learning.get("best_story")
+    if best is not None and best in pool and day.toordinal() % 3 == 0:
+        idea = best
+    return idea
+
+
+def choose_hook(day, part, source, learning=None):
+    """Hook variant for this part/platform, skipping variants the review log flagged as weak."""
+    weak = set((learning or {}).get("weak_hooks", ()))
+    variant = (day.toordinal() + part + growth.CHANNELS.index(source)) % 2
+    if source in (learning or {}).get("weak_platforms", ()):
+        # A platform that keeps bringing nothing gets the other hook style for this part.
+        variant = 1 - variant
+    if f"{source}:{part}:{variant}" in weak and f"{source}:{part}:{1 - variant}" not in weak:
+        variant = 1 - variant
+    return variant
+
+
+def x_weight(text):
+    """X counts every link as 23 characters and emoji as 2."""
+    import re
+
+    total = 0
+    for piece in re.split(r"(https://\S+)", text):
+        if piece.startswith("https://"):
+            total += 23
+        else:
+            total += sum(2 if ord(ch) >= 0x2300 else 1 for ch in piece)
+    return total
+
+
+def plan(day, source, performance, part=1, learning=None, story=None):
+    part = min(max(int(part), 1), PARTS)
+    # story locks parts 2-8 to the film that opened the day in part 1.
+    idea = story if story is not None else choose_story(day, learning)
+    if story is None and performance and performance[source, idea] == 0:
+        ranked = sorted(range(len(STORIES)), key=lambda i: -performance[source, i])
+        if performance[source, ranked[0]] > 0 and day.toordinal() % 3 == 0:
+            idea = ranked[0]
+    story = STORIES[idea]
+    beat, cliff = story["parts"][part - 1]
+    variant = choose_hook(day, part, source, learning)
+    hook = HOOKS[part - 1][variant]
+    label = f"🎬 {story['title']} | البارت {part} من {PARTS}"
     url = f"{growth.SITE}/try-demo?src={source}&idea={idea}"
-    frames = [hook, f"في {business}، ابدأ بخطوة بسيطة. {answer}.", tip, cta]
-    text = "\n".join(frames) + "\n" + url
+    tail = FINALE if part == PARTS else NEXT
+    if part == PARTS:
+        frames = [label, beat, cliff, CTA_FINAL]
+        text = "\n".join([label, beat, cliff, story["keywords"], CTA_FINAL, tail]) + "\n" + url
+    else:
+        frames = [label, f"{hook} {beat}", cliff, tail]
+        text = "\n".join([label, f"{hook} {beat}", cliff, story["keywords"], tail]) + "\n" + url
     reply = ""
     if source == "x":
-        text = f"{hook}\n{answer}.\n{tip}\nجرّبها على مشروعك 👇\n{url}"
-        if n % 2:
-            reply = f"وش أكثر سؤال يتكرّر في {business}؟ جرّب تكتبه بطريقتين وشف كيف يختلف الرد.\n{cta}\n{url}"
+        head = f"🎬 البارت {part}/{PARTS} | {story['title']}"
+        if part == PARTS:
+            finale = X_FINALE[story["key"]]
+            text = f"{head}\n{finale}\n{CTA_FINAL}\n{url}"
+            if x_weight(text) > 280:
+                text = f"🎬 البارت {part}/{PARTS}\n{finale}\n{CTA_FINAL}\n{url}"
+            reply = f"{story['keywords']}\n{cliff}\nالنرجس: 39 وكيل في 9 أقسام."
+        else:
+            text = f"{head}\n{hook} {beat}\n{cliff}\n{NEXT}\n{url}"
+            for shorter in (
+                f"{head}\n{beat}\n{cliff}\n{NEXT}\n{url}",
+                f"🎬 البارت {part}/{PARTS}\n{beat}\n{cliff}\n{NEXT}\n{url}",
+                f"🎬 البارت {part}/{PARTS}\n{cliff}\n{beat}\n{url}",
+            ):
+                if x_weight(text) <= 280:
+                    break
+                text = shorter
+            reply = f"{story['keywords']}\nشوف كيف النرجس تحلها في آخر القصة 👇"
     return dict(
         source=source,
         idea=idea,
+        story=story["key"],
+        part=part,
+        parts=PARTS,
+        hook=variant,
         text=text,
         reply=reply,
         frames=frames,
         day=day.isoformat(),
-        hour=10 + 2 * growth.CHANNELS.index(source),
+        hour=PART_HOURS[part - 1],
         state="scheduled",
     )
 
@@ -87,7 +137,7 @@ def render(frames):
             draw = ImageDraw.Draw(img)
             draw.ellipse((430, -260, 960, 270), fill="#205467")
             draw.text(
-                (360, 185), "النرجس  /  دليل صاحب المشروع", font=small, anchor="mm", fill="#92EFE1"
+                (360, 185), "النرجس  /  فلم اليوم التشويقي", font=small, anchor="mm", fill="#92EFE1"
             )
             lines = [""]
             for word in text.split():
@@ -212,8 +262,158 @@ async def dispatch(factory, row_id):
         await s.commit()
 
 
+OPPORTUNITY_KINDS = ("click", "demo", "lead")
+WEAK_AFTER = 2  # a hook/story is swapped out after this many reviewed parts with no opportunity
+
+
+async def learning_state(session):
+    """What the review log learned: weak hooks, weak platforms, retired stories, best story."""
+    rows = (
+        await session.scalars(
+            select(Decision.evidence)
+            .where(Decision.actor == growth.ACTOR, Decision.status == "review")
+            .order_by(Decision.created_at.desc())
+            .limit(400)
+        )
+    ).all()
+    weak_hooks, platforms, stories = Counter(), Counter(), Counter()
+    story_hits = Counter()
+    for r in rows:
+        if r.get("underperforming_hook"):
+            weak_hooks[r["underperforming_hook"]] += 1
+        if r.get("underperforming_platform"):
+            platforms[r["underperforming_platform"]] += 1
+        story_hits[r["idea"]] += r.get("opportunities", 0)
+        if not r.get("opportunities"):
+            stories[r["idea"]] += 1
+    totals = Counter(story_hits)
+    totals.update(stories)
+    retired = [i for i, misses in stories.items() if misses >= WEAK_AFTER * PARTS and not story_hits[i]]
+    best = max(story_hits, key=story_hits.get) if story_hits and max(story_hits.values()) > 0 else None
+    return {
+        "weak_hooks": sorted(k for k, n in weak_hooks.items() if n >= 1),
+        "weak_platforms": sorted(k for k, n in platforms.items() if n >= WEAK_AFTER),
+        "retired_stories": retired,
+        "best_story": best,
+        "reviews": len(rows),
+    }
+
+
+async def _window_results(session, source, idea, start, end):
+    counts = Counter()
+    rows = await session.execute(
+        select(Decision.status, Decision.evidence).where(
+            Decision.actor == growth.ACTOR,
+            Decision.status.in_(OPPORTUNITY_KINDS),
+            Decision.created_at >= start,
+            Decision.created_at < end,
+        )
+    )
+    for kind, data in rows:
+        if data.get("source") == source and data.get("idea") in (None, idea):
+            counts[kind] += 1
+    return counts
+
+
+async def review_part(factory, day, part, now):
+    """Close the 3-hour window of one part: log results per platform and flag weak hooks."""
+    from datetime import UTC
+
+    start = slot_start(day, part)
+    end = start + timedelta(hours=3)
+    if now < end:
+        return []
+    written = []
+    for source in growth.CHANNELS:
+        identity = f"review/{day}/{part}/{source}"
+        async with factory() as s:
+            if await s.get(Decision, growth.key(identity)):
+                continue
+            row = await s.get(Decision, growth.key(f"{day}/{part}/{source}"))
+            if not row:
+                continue
+            post = row.evidence
+            # SQLite stores naive UTC; compare in UTC.
+            counts = await _window_results(
+                s, source, post["idea"], start.astimezone(UTC), end.astimezone(UTC)
+            )
+            opportunities = sum(counts.values())
+            leads_n = counts["lead"] + counts["demo"]
+            previous = (
+                await s.scalars(
+                    select(Decision.evidence).where(
+                        Decision.actor == growth.ACTOR, Decision.status == "review"
+                    )
+                )
+            ).all()
+            earlier = [
+                p for p in previous if p.get("source") == source and p.get("day") == str(day)
+            ]
+            before = sum(p.get("opportunities", 0) for p in earlier)
+            last = max(earlier, key=lambda p: p["part"], default=None)
+            # Only a part that really went out can be judged on its hook.
+            weak = opportunities == 0 and post.get("state") == "submitted"
+            hook_key = f"{source}:{part}:{post.get('hook', 0)}"
+            changed = []
+            if weak:
+                changed.append(f"الخطّاف {post.get('hook', 0) + 1} للبارت {part} على {source} ما جاب فرص؛ بينبدل في الدورة الجاية")
+            elif post.get("state") == "submitted":
+                changed.append(f"البارت {part} على {source} جاب {opportunities} فرصة؛ يثبت نفس الأسلوب")
+            if last is not None and last.get("hook") != post.get("hook", 0):
+                changed.append(
+                    f"الخطّاف تبدّل من {last.get('hook', 0) + 1} إلى {post.get('hook', 0) + 1} بعد مراجعة البارت السابق"
+                )
+            if post.get("state") != "submitted":
+                changed.append(f"حالة النشر: {post.get('state')}")
+            entry = {
+                "day": str(day),
+                "part": part,
+                "hour": PART_HOURS[part - 1],
+                "source": source,
+                "idea": post["idea"],
+                "story": post.get("story"),
+                "hook": post.get("hook", 0),
+                "state": post.get("state"),
+                "clicks": counts["click"],
+                "demos": counts["demo"],
+                "leads": counts["lead"],
+                "opportunities": opportunities,
+                "generated_opportunity": opportunities > 0,
+                "generated_lead": leads_n > 0,
+                "earlier_today_on_platform": before,
+                "changed": changed,
+                "underperforming_hook": hook_key if weak else None,
+                "underperforming_platform": source if weak else None,
+                "swap_next_cycle": bool(weak),
+                "reviewed_at": now.isoformat(),
+            }
+            s.add(growth.event("review", entry, identity))
+            try:
+                await s.commit()
+            except IntegrityError:
+                continue
+            written.append(entry)
+    return written
+
+
+async def review_due(factory, now):
+    """Review every part whose 3-hour window has closed (today's earlier parts and yesterday's)."""
+    out = []
+    today = now.date()
+    yesterday = today - timedelta(days=1)
+    for part in range(1, PARTS + 1):
+        out += await review_part(factory, yesterday, part, now)
+        if now >= slot_start(today, part) + timedelta(hours=3):
+            out += await review_part(factory, today, part, now)
+    return out
+
+
 async def tick(factory, now=None):
     now = now or datetime.now(leads.RIYADH)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=leads.RIYADH)
+    else:
+        now = now.astimezone(leads.RIYADH)
     async with factory() as s:
         settings = await s.get(Decision, growth.key("settings"))
         config = settings.evidence if settings else {}
@@ -226,13 +426,24 @@ async def tick(factory, now=None):
             )
         )
         await s.commit()
+    await review_due(factory, now)
+    async with factory() as s:
+        learning = await learning_state(s)
+    part = part_at(now.hour)
     channels = connected()
     for source in growth.CHANNELS:
-        identity = f"{now.date()}/{source}"
+        identity = f"{now.date()}/{part}/{source}"
         async with factory() as s:
             row = await s.get(Decision, growth.key(identity))
             if not row:
-                post = plan(now.date(), source, scores)
+                locked = None
+                if part > 1:
+                    for src in (source, "tiktok"):
+                        first = await s.get(Decision, growth.key(f"{now.date()}/1/{src}"))
+                        if first is not None:
+                            locked = first.evidence["idea"]
+                            break
+                post = plan(now.date(), source, scores, part, learning, locked)
                 recent = (
                     await s.scalars(
                         select(Decision.evidence).where(
@@ -242,12 +453,8 @@ async def tick(factory, now=None):
                         )
                     )
                 ).all()
-                if any(p["text"] == post["text"] for p in recent):
-                    post = plan(now.date(), source, Counter())
                 if any(p["reply"] and p["reply"] == post["reply"] for p in recent):
                     post["reply"] = ""
-                if any(p["text"] == post["text"] for p in recent):
-                    post["state"] = "duplicate"
                 row = growth.event("post", post, identity)
                 s.add(row)
                 try:
@@ -256,7 +463,8 @@ async def tick(factory, now=None):
                     continue
             else:
                 post = row.evidence
-        if config.get("publish") and channels[source]["configured"] and now.hour == post["hour"]:
+        live = slot_start(now.date(), part) <= now < slot_start(now.date(), part) + timedelta(hours=3)
+        if config.get("publish") and channels[source]["configured"] and live:
             await dispatch(factory, growth.key(identity))
     if config.get("hunt"):
         async with factory() as s:

@@ -341,6 +341,14 @@
         + (crm.failed ? tx(" محاولات الإرسال الفاشلة · ", " Failed attempts · ") + crm.failed + "." : "")
         + (holds[crm.hold] ? " " + holds[crm.hold] + "." : "");
     }
+    var snd = o.sending || {};
+    var tog = $("nosAutoToggle");
+    if (tog) {
+      tog.hidden = false;
+      tog.dataset.paused = snd.panel_paused ? "1" : "0";
+      tog.textContent = snd.panel_paused ? tx("شغّل الإرسال التلقائي", "Resume automatic sending") : tx("أوقف الإرسال التلقائي", "Pause automatic sending");
+      if (snd.panel_paused) $("nosSendStatus").textContent = tx("الإرسال التلقائي موقوف من لوحة المالك. الرسائل الجاهزة تنتظر وما ينحذف شي.", "Automatic sending is paused from the Owner Panel. Ready messages wait; nothing is deleted.");
+    }
     var box = $("nosCounts"); box.textContent = "";
     var tl = o.tools || {};
     $("nosSendStatus").textContent += tx(" الأدوات: البريد ", " Tools · Email ") + (tl.email ? tx("متصل", "connected") : tx("غير متصل (ينقصه SMTP على Render)", "disconnected (SMTP missing on Render)")) + tx(" · تنبيهات قوقل ", " · Google Alerts ") + (tl.rss_feeds || 0)
@@ -677,4 +685,13 @@
   loadHistory();
   loadKeys();
   load();
+  var autoBtn = $("nosAutoToggle");
+  if (autoBtn) autoBtn.addEventListener("click", function () {
+    var pause = autoBtn.dataset.paused !== "1";
+    autoBtn.disabled = true;
+    api("/api/owner/os/outreach-auto", { method: "POST", body: JSON.stringify({ paused: pause }) }).then(function () {
+      $("nosAutoMsg").textContent = pause ? tx("تم إيقاف الإرسال التلقائي.", "Automatic sending paused.") : tx("تم تشغيل الإرسال التلقائي.", "Automatic sending resumed.");
+      load();
+    }).catch(function (e) { $("nosAutoMsg").textContent = e.message; }).then(function () { autoBtn.disabled = false; });
+  });
 })();

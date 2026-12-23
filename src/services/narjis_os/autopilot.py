@@ -87,6 +87,11 @@ def cycle_summary(report: dict) -> str:
             reason_bits.append(f"{key}:{n}")
     codes = report.get("crm_issue_codes") if isinstance(report.get("crm_issue_codes"), dict) else {}
     crm_bits = [f"{k}:{_n(v)}" for k, v in sorted(codes.items()) if _SAFE_REASON.fullmatch(str(k)) and _n(v)]
+    def _reasons(name: str) -> str:
+        data = report.get(name) if isinstance(report.get(name), dict) else {}
+        bits = [f"{k}:{_n(v)}" for k, v in sorted(data.items()) if _SAFE_REASON.fullmatch(str(k)) and _n(v)]
+        return ",".join(bits) if bits else "-"
+
     status = str(report.get("status") or "")
     bid_error = str(report.get("bid_error") or "")
     fields = [
@@ -105,6 +110,9 @@ def cycle_summary(report: dict) -> str:
         f"bid_error={bid_error if _SAFE_BID_ERROR.fullmatch(bid_error) else '-'}",
         f"outreach_sent={_n(report.get('sent'))}",
         f"outreach_held={_n(report.get('held'))}",
+        f"outreach_skipped={_n(report.get('skipped'))}",
+        f"outreach_skip_reasons={_reasons('skip_reasons')}",
+        f"outreach_hold_reasons={_reasons('hold_reasons')}",
         f"errors={_n(report.get('errors'))}",
         f"crm_enriched={_n(report.get('enrich_checked'))}",
         f"crm_emails_found={_n(report.get('enrich_email'))}",
@@ -187,6 +195,20 @@ def _mission_need(opp) -> str:
     return f"{opp.title}. {opp.summary or ''}"[:600]
 
 
+def _inr_lead(title: str, summary: str, opp, budget=None) -> bool:
+    """Owner rule 22 Dec 2026: never contact leads priced in Indian Rupees.
+
+    Checks the title and summary text plus the budget saved on the lead card
+    (e.g. {"currency": "INR"}), which may not be repeated in the text.
+    """
+    try:
+        if hunter.priced_in_inr(budget, title, summary):
+            return True
+    except Exception:  # noqa: BLE001
+        return False
+    return False
+
+
 async def _process_lead(session_factory, provider, card_id, report: dict, *, reuse: Optional[tuple] = None) -> None:
     """One lead end to end. Failures stay inside this lead."""
     from src.models import Decision, WorkflowExecution
@@ -239,7 +261,15 @@ async def _process_lead(session_factory, provider, card_id, report: dict, *, reu
             msg = outreach.marketplace_draft(title, summary, lang)
         elif msg is None and status == "no_site":
             msg = outreach.compose(lang=lang, post_url=post_url, reasons=reasons, activity=need)
+        elif msg is None and site:
+            # The site run did not end "ready" (needs_review, awaiting_owner, failed...): the lead still
+            # publicly asked for what we build. Use the generic first message (our own demo, published
+            # prices, no personal proposal link) instead of silently dropping a reachable lead.
+            msg = outreach.compose(lang=lang, post_url=post_url, reasons=reasons, site=site, activity=need)
+            ev_fallback = True
         ev_changes: dict[str, Any] = {"state": "done", "result": status, "run_id": run_id, "contact_checked": True}
+        if locals().get("ev_fallback"):
+            ev_changes["message_kind"] = "generic_fallback"
         # Free public channels (owner rule, 5 Dec 2026): a published email, else the lead's own site.
         channel = "email" if (card.evidence or {}).get("email") else ""
         if not channel and msg is not None and msg.get("channel") != "freelancer" and site:
@@ -273,14 +303,23 @@ async def _process_lead(session_factory, provider, card_id, report: dict, *, reu
             ev_changes["followup_preview"] = {
                 "held": bool(followup.get("held")), "sent": False,
                 "score": (followup.get("review") or {}).get("score")}
+        if msg is None and opp.source != "hunter:freelancer":
+            ev_changes.setdefault("hold", "no_message")
         if msg is not None:
             verdict = await skills.critic_review(s, kind="outreach", message=msg, run_id=run_id)
             ev_changes["message_quality"] = verdict["score"]
             if verdict["passed"] and msg.get("channel") == "freelancer":
                 ev_changes.update(message=msg, outreach="freelancer_bid")
+            elif verdict["passed"] and channel and _inr_lead(title, summary, opp, ev.get("budget")):
+                ev_changes.update(message=msg, outreach="skipped", hold="currency_inr")
             elif verdict["passed"] and channel:
                 ev_changes.update(message=msg, outreach="ready", channel=channel)
                 report["ready"] += 1
+            elif verdict["passed"]:
+                # Quality passed but there is no free public channel: say why instead of leaving it blank.
+                ev_changes["message"] = msg
+                ev_changes["outreach"] = "no_channel"
+                ev_changes.setdefault("hold", "no_contact_found" if site else "no_email_published")
             elif not verdict["passed"]:
                 ev_changes["outreach"] = "skipped"
                 ev_changes["hold"] = "message_failed_quality"
@@ -289,6 +328,16 @@ async def _process_lead(session_factory, provider, card_id, report: dict, *, reu
                 await memory.remember(s, "رسالة تواصل توقفت عند الناقد: " + "، ".join(verdict["issues"][:5]),
                                       kind="outreach", role="critic")
         leads.update(card, **ev_changes)
+        final = dict(card.evidence or {})
+        if final.get("outreach") in (None, "", "none", "no_channel", "skipped") and final.get("outreach") != "freelancer_bid":
+            why = str(final.get("hold") or ("pipeline_" + str(status) if msg is None else "not_sendable"))
+            if final.get("outreach") == "skipped":
+                report["skipped"] = report.get("skipped", 0) + 1
+                report.setdefault("skip_reasons", {})[why] = report.setdefault("skip_reasons", {}).get(why, 0) + 1
+            else:
+                report.setdefault("hold_reasons", {})[why] = report.setdefault("hold_reasons", {}).get(why, 0) + 1
+            await audit.log(s, "ceo", f"لم تُرسل رسالة لهذه الفرصة: {opp.title[:80]}",
+                            reason=why, evidence={"opp": ev["opp"], "result": status}, status="skipped")
         await s.commit()
 
 
@@ -343,7 +392,8 @@ async def _run_cycle_locked(session_factory, provider: Any = None, *, force_hunt
     async with _LOCK:
         report: dict[str, Any] = {"status": "ok", "hunted": 0, "new": 0, "qualified": 0, "runs": 0, "ready": 0,
                                   "sent": 0, "held": 0, "errors": 0, "hunt_skipped": False,
-                                  "bids": 0, "bids_queued": 0, "bids_skipped": 0, "forms": 0, "backfilled": 0}
+                                  "bids": 0, "bids_queued": 0, "bids_skipped": 0, "forms": 0, "backfilled": 0,
+                                  "skipped": 0, "skip_reasons": {}, "hold_reasons": {}}
         now = datetime.now(UTC)
         async with session_factory() as s:
             last = await last_cycle(s)
@@ -425,12 +475,19 @@ async def _run_cycle_locked(session_factory, provider: Any = None, *, force_hunt
                     report["errors"] += 1
                     logger.warning("outreach failed: %s", type(exc).__name__)
                     continue
+                why = str((card.evidence or {}).get("hold") or "")
                 if res == "sent":
                     report["sent"] += 1
                     if (card.evidence or {}).get("outreach") == "form_sent":
                         report["forms"] += 1
                 elif res == "ready":
                     report["held"] += 1
+                    why = why or "held"
+                    report["hold_reasons"][why] = report["hold_reasons"].get(why, 0) + 1
+                elif res == "skipped":
+                    report["skipped"] += 1
+                    why = why or "skipped"
+                    report["skip_reasons"][why] = report["skip_reasons"].get(why, 0) + 1
             await s.commit()
             # CRM leads: find a public email or contact form for those without one, then send the first email
             # (quality gate, shared daily cap). Never raises.
@@ -599,7 +656,7 @@ async def today(session, now: Optional[datetime] = None) -> dict:
                    "bids_placed": len([b for b in bids if leads.is_today(b.get("sent_at"), now)]),
                    "bids_waiting": len(queue), "sent_total": await leads.sent_today(session, now)},
         "hunt_today": hunt_today,
-        "outreach": outreach.status(),
+        "outreach": {**outreach.status(), **{"sending": await outreach.sending_state(session)}},
     }
 
 
