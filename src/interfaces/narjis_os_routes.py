@@ -50,7 +50,8 @@ async def owner_os_page(request: Request):
 @router.get("/api/owner/os/overview", dependencies=[Depends(require_owner)])
 async def owner_os_overview(request: Request):
     from src.services.narjis_os import (audit, autopilot, bot_factory, funnel, hunter, llm, marketplace_services,
-                                        memory, money_gate, offers, opportunity_filter, orchestrator, team)
+                                        memory, money_gate, offers, opportunity_filter, orchestrator,
+                                        pricing_minimums, team)
 
     async with _factory(request)() as session:
         await marketplace_services.close_answered_price_asks(session)
@@ -75,6 +76,7 @@ async def owner_os_overview(request: Request):
             "demos": await bot_factory.list_demos(session, limit=12),
             "today": today,
             "sales": {**await funnel.funnel(session), "offer_table": offers.table()},
+            "pricing_minimums": pricing_minimums.table(),
             "config": {"model_ready": llm.ready(_provider(request)), "hunter_sources": hunter.enabled_sources(),
                        "pass_score": 90, "money_kinds": money_gate.MONEY_KINDS},
         }

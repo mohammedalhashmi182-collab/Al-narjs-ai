@@ -9,6 +9,9 @@ Prices are a money matter. Each line reads its starting price from a Render env 
 Owner delegated the starting prices on 5 Dec 2026, 22:03 Riyadh: store 1,500 SAR, content 350 SAR, ads 600 SAR.
 If a project's scope is larger than the pack below, the bid may go above that starting price; it never goes below.
 Until a var is set, matching projects wait with ``needs_price`` and one money request asks for it; nothing is invented.
+Update (owner approval, 23 Dec 2026): every line now has an approved minimum in ``pricing_minimums``
+(store 1,490, content 350, copy 350, ads 790, web design 1,490, document 299 SAR). The env var can only
+raise the starting price above that minimum, so projects no longer wait with ``needs_price``.
 """
 from __future__ import annotations
 
@@ -126,12 +129,23 @@ def detect(text: str) -> Optional[str]:
 
 
 def price_sar(key: str) -> Optional[int]:
+    """Starting price in SAR: the approved hunting minimum for the line (23 Dec 2026).
+
+    A Render env var may raise it, never lower it below the approved minimum, so no line waits
+    with ``needs_price`` any more.
+    """
+    from src.services.narjis_os import pricing_minimums as pm
+
+    floor = pm.MINIMUMS[key]["sar"] if key in pm.MINIMUMS else None
     raw = os.environ.get(LINES[key]["env"], "").strip()
     try:
         value = int(float(raw))
     except ValueError:
-        return None
-    return value if value > 0 else None
+        value = 0
+    value = value if value > 0 else 0
+    if floor is None:
+        return value or None
+    return max(value, int(floor))
 
 
 def status() -> list[dict]:

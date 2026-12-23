@@ -209,6 +209,17 @@ def _inr_lead(title: str, summary: str, opp, budget=None) -> bool:
     return False
 
 
+def _below_minimum(title: str, summary: str, budget=None) -> bool:
+    """Approved minimums (23 Dec 2026): True only when a posted budget is provably under the service minimum."""
+    try:
+        from src.services.narjis_os import pricing_minimums
+
+        text = re.sub(r"^\[\d+/100\]\s*", "", summary or "")
+        return pricing_minimums.evaluate(title=title or "", text=text, budget=budget)["verdict"] == "below_minimum"
+    except Exception:  # noqa: BLE001 - a price-test error never blocks a lead silently marked below
+        return False
+
+
 async def _process_lead(session_factory, provider, card_id, report: dict, *, reuse: Optional[tuple] = None) -> None:
     """One lead end to end. Failures stay inside this lead."""
     from src.models import Decision, WorkflowExecution
@@ -312,6 +323,9 @@ async def _process_lead(session_factory, provider, card_id, report: dict, *, reu
                 ev_changes.update(message=msg, outreach="freelancer_bid")
             elif verdict["passed"] and channel and _inr_lead(title, summary, opp, ev.get("budget")):
                 ev_changes.update(message=msg, outreach="skipped", hold="currency_inr")
+            elif verdict["passed"] and channel and _below_minimum(title, summary, ev.get("budget")):
+                # Approved minimums (23 Dec 2026): a posted budget under the service minimum is skipped.
+                ev_changes.update(message=msg, outreach="skipped", hold="below_minimum")
             elif verdict["passed"] and channel:
                 ev_changes.update(message=msg, outreach="ready", channel=channel)
                 report["ready"] += 1

@@ -12,6 +12,13 @@
     <article class="ak-card"><h3>إيقاع الشغل</h3><dl class="ak-cadence">{% for k, v in c.cadence %}<div><dt>{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl></article>
     <article class="ak-card"><h3>بوابات الجودة</h3><ul>{% for x in c.quality_gates %}<li>{{ x }}</li>{% endfor %}</ul></article>
   </div>
+  {% if c.pricing_minimums %}
+  <article class="ak-card" id="pricing-minimums"><h3>{{ c.pricing_minimums.title }}</h3><p class="ak-note">{{ c.pricing_minimums.note }}</p>
+    <div class="ak-scroll" tabindex="0" role="region" aria-label="{{ c.pricing_minimums.title }}"><table class="ak-matrix">
+      <thead><tr><th scope="col">الخدمة</th><th scope="col">الحد الأدنى</th><th scope="col">بالدولار تقريباً</th></tr></thead>
+      <tbody>{% for r in c.pricing_minimums.rows %}<tr data-min-line="{{ r.line }}"><th scope="row">{{ r.service }}</th><td data-label="الحد الأدنى">{{ "{:,}".format(r.minimum_sar) }} ريال{% if r.unit == "ساعة" %} / ساعة{% endif %}</td><td data-label="بالدولار تقريباً">{{ r.approx_usd }} دولار{% if r.unit == "ساعة" %} / ساعة{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div></article>
+  {% endif %}
   <article class="ak-card ak-escalate"><h3>يرجع لك في ثلاث حالات بس</h3><ul>{% for x in c.escalation %}<li>{{ x }}</li>{% endfor %}</ul></article>
 </section>
 <section id="delegation" class="ak-sec" data-tab="charter" dir="rtl" lang="ar" aria-labelledby="delegationT">

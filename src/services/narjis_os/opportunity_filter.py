@@ -26,6 +26,7 @@ REASONS_AR = {
     "own_site": "سجلات داخلية",
     "unfit": "خارج خدماتنا أو ملاءمتها ضعيفة",
     "old": "أقدم من 14 يوم",
+    "below_minimum": "ميزانيتها أقل من الحد الأدنى المعتمد للخدمة",
 }
 
 _JOB_TITLE = re.compile(
@@ -76,11 +77,16 @@ def reject_reason(*, source: str, title: str, text: str = "", url: str = "", bud
         # The marketplace always has a currency. A saved row without it cannot be proven rupee-free.
         if require_currency and not (budget or {}).get("currency"):
             return "currency_unknown"
-        return None
-    if src == "hn" and _HN_THREAD.search(title or ""):
-        return None if hunter._BUYER.search(text or "") else "news"
-    if _NEWS_TITLE.search(title or "") or not hunter._BUYER.search(f"{title} {text}"):
+    elif src == "hn" and _HN_THREAD.search(title or ""):
+        if not hunter._BUYER.search(text or ""):
+            return "news"
+    elif _NEWS_TITLE.search(title or "") or not hunter._BUYER.search(f"{title} {text}"):
         return "news"
+    # Approved minimums (23 Dec 2026): a posted budget below the service's minimum is left out.
+    from src.services.narjis_os import pricing_minimums
+
+    if pricing_minimums.evaluate(title=title or "", text=text or "", budget=budget)["verdict"] == "below_minimum":
+        return "below_minimum"
     return None
 
 

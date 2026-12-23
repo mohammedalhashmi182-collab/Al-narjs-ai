@@ -181,7 +181,9 @@ def test_fit_converts_the_price_with_the_projects_own_rate_and_never_bids_under_
     ({"upgrades": {"NDA": True}}, "restricted:NDA"),
     ({"hireme": True}, "restricted:hireme"),
     ({"nonpublic": True}, "restricted:nonpublic"),
-    ({"type": "hourly"}, "hourly_no_catalog_rate"),
+    # Approved 23 Dec 2026: hourly work is allowed from 75 SAR/hour; without a posted rate it is not guessed.
+    ({"type": "hourly", "budget": {}}, "hourly_no_rate"),
+    ({"type": "hourly", "budget": {"minimum": 8, "maximum": 15}}, "below_minimum:hourly"),
     ({"frontend_project_status": "closed"}, "closed"),
     ({"title": "AI calling voice agent for loans"}, "out_of_scope:voice_calls"),
     ({"title": "Chatbot", "description": "Build a website and a chatbot"}, "out_of_scope:build_site"),
@@ -536,7 +538,7 @@ def _mk_project(title, desc="", budget=(400, 1500)):
             "bid_stats": {"bid_count": 5}, "language": "en", "upgrades": {}}
 
 
-def test_marketplace_lines_need_the_owner_price_first_then_bid_at_it(monkeypatch):
+def test_marketplace_lines_use_approved_minimums_then_bid_at_them(monkeypatch):
     from src.services.narjis_os import freelancer_bid as f
     from src.services.narjis_os import marketplace_services as ms
 
@@ -545,9 +547,11 @@ def test_marketplace_lines_need_the_owner_price_first_then_bid_at_it(monkeypatch
     cases = {"Build a Shopify store for my perfume brand": "store",
              "Arabic content writer for Instagram posts and product descriptions": "content",
              "Saudi voice over for a restaurant video ad": "ads"}
+    floors = {"store": 1490, "content": 350, "ads": 790}
     for title, line in cases.items():
-        fit = f.assess(_mk_project(title))
-        assert fit["service"] == line and fit["reasons"] == [f"needs_price:{line}"], (title, fit)
+        fit = f.assess(_mk_project(title, budget=(20, 1500)))
+        assert fit["service"] == line and fit["ok"], (title, fit)
+        assert fit["base_sar"] == floors[line] and fit["amount"] == -(-floors[line] // 3.75), (title, fit)
     monkeypatch.setenv("NARJIS_PRICE_STORE_SAR", "1500")
     fit = f.assess(_mk_project("Build a Shopify store for my perfume brand"))
     assert fit["ok"] and fit["amount"] == 400  # 1500 SAR / 3.75, rounded up, never under
@@ -597,10 +601,11 @@ def test_marketplace_quote_goes_above_for_a_bigger_brief_and_never_below(monkeyp
     assert ms.quote("content", "10 Arabic Instagram posts")["sar"] == 350
     assert ms.quote("content", "Write 25 Arabic social posts")["sar"] == 1050
     assert ms.quote("content", "Translate 3,000 words into Arabic")["sar"] == 700
-    assert ms.quote("ads", "Saudi voice over for a 30 second restaurant video ad")["sar"] == 600
-    assert ms.quote("ads", "a 60-second Saudi restaurant video ad")["sar"] == 1200
-    assert ms.quote("ads", "3 videos with a Saudi voice")["sar"] == 1800
-    assert ms.quote("ads", "Saudi video ad, 4 revisions")["sar"] == 1200
+    # Approved minimum for ads is 790 SAR (23 Dec 2026); an env value of 600 cannot lower it.
+    assert ms.quote("ads", "Saudi voice over for a 30 second restaurant video ad")["sar"] == 790
+    assert ms.quote("ads", "a 60-second Saudi restaurant video ad")["sar"] == 1580
+    assert ms.quote("ads", "3 videos with a Saudi voice")["sar"] == 2370
+    assert ms.quote("ads", "Saudi video ad, 4 revisions")["sar"] == 1580
 
     fit = f.assess(_mk_project("Build a Shopify store for my perfume brand"))
     assert fit["ok"] and fit["amount"] == 400  # 1500 SAR / 3.75, never under

@@ -115,6 +115,14 @@ def out_of_scope(text: str, relax=frozenset()) -> Optional[str]:
     return None
 
 
+def _num(v) -> Optional[float]:
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) and f > 0 else None
+
+
 def price_in(project: dict) -> tuple[int, str, float]:
     """(our price in the project's currency, currency code, USD per unit). Rounded up: never under the real price."""
     from src.services import catalog
@@ -144,8 +152,12 @@ def assess(project: dict) -> dict[str, Any]:
     for up in RESTRICTED_UPGRADES:
         if ups.get(up):
             reasons.append("preferred_only" if up == "pf_only" else f"restricted:{up}")
-    if project.get("type") == "hourly":
-        reasons.append("hourly_no_catalog_rate")
+    hourly = project.get("type") == "hourly"
+    if hourly:
+        # Approved 23 Dec 2026: hourly work is bid at 75 SAR/hour ($20/hour) or the posted rate if higher.
+        hb = project.get("budget") or {}
+        if _num(hb.get("maximum")) is None and _num(hb.get("minimum")) is None:
+            reasons.append("hourly_no_rate")
     text = f"{project.get('title') or ''}\n{project.get('description') or project.get('preview_description') or ''}"
     from src.services.narjis_os import marketplace_services as ms
 
@@ -167,7 +179,7 @@ def assess(project: dict) -> dict[str, Any]:
             extras = quoted.get("extras") or []
     budget = project.get("budget") or {}
     bmax, bmin = budget.get("maximum"), budget.get("minimum")
-    if line in ("copy", "document", "web_design"):
+    if line in ("copy", "document", "web_design") and not hourly:
         if re.search(r"\s--\s*\d+\s*$", str(project.get("title") or "")):
             reasons.append("possible_repost")
         if (project.get("type") != "fixed" or project.get("frontend_project_status") != "open"
@@ -178,8 +190,24 @@ def assess(project: dict) -> dict[str, Any]:
         if line == "copy" and (project.get("language") != "en" or re.search(
                 r"\b(?:translation|translate|native|medical|legal|financial|multiple|weekly|daily|articles|blogs|per month)\b", text, re.I)):
             reasons.append("outside_copy_pack")
-    if not any(r.startswith("needs_price:") for r in reasons) and project.get("type") != "hourly" and bmax is not None and float(bmax) < amount:
+    from src.services.narjis_os import pricing_minimums as pm
+
+    if hourly and "hourly_no_rate" not in reasons:
+        # Hourly price test: the posted hourly rate (ceiling) must be at least 75 SAR/hour.
+        top = _num(bmax) or _num(bmin)
+        top_sar = pm.to_sar(top, code, rate) if top is not None else None
+        floor_rate = math.ceil(pm.minimum_sar("hourly") / SAR_PER_USD / rate - 1e-9)
+        amount = max(floor_rate, math.ceil(top - 1e-9)) if top is not None else floor_rate
+        if top_sar is not None and top_sar < pm.minimum_sar("hourly") - 1e-6:
+            reasons.append("below_minimum:hourly")
+    # Service-by-service price test against the approved minimums (23 Dec 2026). Our quote is never
+    # below the approved minimum, so a posted budget under our quote is also under the minimum.
+    if not hourly and not any(r.startswith("needs_price:") for r in reasons) and bmax is not None and float(bmax) < amount:
         reasons.append("under_price")
+        svc = line or ("chatbot" if chatbot else None)
+        top_sar = pm.to_sar(bmax, code, rate)
+        if svc in pm.MINIMUMS and top_sar is not None and top_sar < pm.minimum_sar(svc) - 1e-6:
+            reasons.append(f"below_minimum:{svc}")
     # A missing service price must still go to the owner. The fallback
     # chatbot amount is not a quote for that project.
     if bmin is not None and not reasons:
@@ -222,12 +250,30 @@ def assess(project: dict) -> dict[str, Any]:
         reasons.append("weak_fit")
     return {"ok": not reasons, "reasons": reasons, "fit": fit, "fast_cash": fast_cash, "amount": amount, "currency": code, "rate": rate,
             "period": ms.LINES[line]["period"] if line else PERIOD_DAYS, "service": line or "chatbot", "bids": bids, "budget_min": bmin, "budget_max": bmax,
-            "type": project.get("type"), "lang": project.get("language") or "en", "extras": extras,
+            "type": project.get("type"), "hourly": hourly, "lang": project.get("language") or "en", "extras": extras,
             "base_sar": (ms.quote(line, text) if line else {}).get("base_sar")}
+
+
+_HOURLY_WORDING = (
+    ("عطائي للشهر الأول", "عطائي بالساعة"), ("وهو بسعر الباقة المنشور أو فوقه،", "وهو بحدنا الأدنى المعتمد للعمل بالساعة أو فوقه."),
+    ("Mi oferta para el primer mes es", "Mi tarifa por hora es"),
+    ("My bid for the first month is", "My hourly rate is"),
+)
 
 
 def compose(project: dict, fit: dict) -> dict:
     """The bid text with our real price. No links or contact details (the marketplace forbids them)."""
+    msg = _compose(project, fit)
+    if fit.get("hourly"):
+        # Hourly projects are priced per hour (approved minimum 75 SAR/hour), never as a monthly plan.
+        body = msg["body"]
+        for a, b in _HOURLY_WORDING:
+            body = body.replace(a, b)
+        msg = {**msg, "body": body}
+    return msg
+
+
+def _compose(project: dict, fit: dict) -> dict:
     from src.services import catalog
 
     pkg = catalog.PACKAGES["bidaya"]

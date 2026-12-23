@@ -35,4 +35,8 @@ def role_brief(role: dict) -> str:
              "مهاراتك: " + "؛ ".join(role["skills_ar"]), "سلّم: " + "؛ ".join(role["deliverables_ar"]),
              f"فحص القبول: {role['qa_ar']}", "بوابات الجودة: " + "؛ ".join(c["quality_gates"]),
              f"طريقة التنفيذ: {c['execution_mode']}"]
+    pm = c.get("pricing_minimums")
+    if pm:
+        lines.append("الحدود الدنيا المعتمدة للفرص الخارجية (اختبر كل طلب على حد خدمته، ولا تخمّن): " + "؛ ".join(
+            f"{r['service']}: {r['minimum_sar']:,} ريال" + (" للساعة" if r["unit"] == "ساعة" else "") for r in pm["rows"]))
     return "\n".join(lines)

@@ -29,7 +29,10 @@ def test_reject_reason_drops_inr_jobs_news_and_keeps_real_requests():
                             budget={"currency": "INR", "minimum": 5000}) == "inr"
     assert of.reject_reason(source="freelancer", title="Website redesign - budget ₹20,000") == "inr"
     assert of.reject_reason(source="freelancer", title="Build a Shopify store",
-                            budget={"currency": "USD", "minimum": 250}) is None
+                            budget={"currency": "USD", "minimum": 450}) is None
+    # Approved store minimum 1,490 SAR (~397 USD): a 250 USD budget is below it.
+    assert of.reject_reason(source="freelancer", title="Build a Shopify store",
+                            budget={"currency": "USD", "minimum": 250}) == "below_minimum"
     assert of.reject_reason(source="hunter:remoteok", title="Senior Python developer") == "job"
     assert of.reject_reason(source="hunter:rss", title="AI startup raises $5M") == "news"
     assert of.reject_reason(source="hunter:mastodon", title="Show HN: my new side project") == "news"
