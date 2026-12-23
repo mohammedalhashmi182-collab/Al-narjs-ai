@@ -35,6 +35,11 @@ _JOB_TITLE = re.compile(
     r"|\bcommission[\s-]?(?:based|only)\b|\bbusiness\s+development\s+(?:partner|executive|manager)s?\b|\binternship\b|\bjob\s+(?:opening|vacancy)\b"
     r"|\bva\s+needed\b|\bconcierge\b|\bdata\s+entry\s+(?:operators?|clerks?|typists?)\b"
     r"|وظيفة شاغرة|وظائف شاغرة|دوام كامل|دوام جزئي|براتب", re.I)
+_JOB_POST = re.compile(
+    r"\bhiring\s*[:\-–|]|\bapplicants?\s+(?:welcome|wanted)\b|\bwe\s+are\s+hiring\b|\bjob\s+(?:description|type|responsibilities)\b"
+    r"|\b(?:employment|job)\s+(?:type|position)\b|\bcommission[\s-]?(?:based|only)\b|\ba\s+comisi[oó]n\b|\bsalary\b"
+    r"|\b(?:business\s+operations|executive|personal|administrative|virtual)\s+assistant\b|\bwork\s+from\s+home\s+job\b"
+    r"|مطلوب\s+موظف|راتب\s+شهري", re.I)
 _NEWS_TITLE = re.compile(r"^\s*(?:show|tell|launch)\s+hn\b|^\s*ask\s+hn\b|\b(?:announces?|introduces?|unveils?|launches|raises \$)\b", re.I)
 # Hacker News thread names ("Ask HN", "Show HN"): a comment's stored title is its thread's name,
 # so the thread name says nothing about whether the comment is a client request. Judge by the text.
@@ -65,7 +70,7 @@ def reject_reason(*, source: str, title: str, text: str = "", url: str = "", bud
         return "inr"
     if src in NEWS_SOURCES:
         return "news"
-    if src in JOB_SOURCES or _JOB_TITLE.search(title or ""):
+    if src in JOB_SOURCES or _JOB_TITLE.search(title or "") or _JOB_POST.search((title or "") + " " + (text or "")):
         return "job"
     if src in CLIENT_MARKETPLACES:
         # The marketplace always has a currency. A saved row without it cannot be proven rupee-free.

@@ -84,3 +84,22 @@ async def test_client_opportunities_are_clean_and_counted(maker):
     assert excluded.get("inr") == 1 and excluded.get("duplicate") == 1
     assert excluded.get("job") == 1 and excluded.get("news") == 1
     assert result["counts"]["valid"] == 2 and result["counts"]["scanned"] == 6
+
+
+def test_freelancer_job_posts_are_left_out_but_project_requests_stay():
+    usd = {"currency": "USD"}
+    jobs = [
+        ("Java Developer", "Hiring: Java Backend Developer | 100% Remote | Worldwide Applicants Welcome"),
+        ("Comercial autónomo a comisión (20 % recurrente) - servicios digitales", "Buscamos comercial"),
+        ("International BPO Sales Partner Needed", "Independent B2B Sales Partner (Commission-Based)"),
+        ("Business Operations Assistant", "We are looking for a reliable, organized assistant"),
+    ]
+    for title, text in jobs:
+        assert of.reject_reason(source="hunter:freelancer", title=title, text=text, budget=usd) == "job", title
+    projects = [
+        ("Build Multi-Agent B2B Outreach System", "Experienced AI Developer Required"),
+        ("Sales-Focused Shopify Dropshipping Manager", "Looking for a dropshipping specialist to build my store"),
+        ("Business Website Design Needed", "I need a professional business website"),
+    ]
+    for title, text in projects:
+        assert of.reject_reason(source="hunter:freelancer", title=title, text=text, budget=usd) is None, title
