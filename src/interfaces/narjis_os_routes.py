@@ -1,6 +1,6 @@
 """Al-Narjis OS routes: the owner's team page and APIs, public proposal pages, bot demos.
 
-Owner-only: ``/owner/os`` and ``/api/owner/os/*`` (owner session cookie).
+Owner-only: ``/api/owner/os/*`` (owner session cookie); ``/owner/os`` redirects to ``/owner``.
 Public, noindex, unguessable links: ``/proposal/<token>`` (+ ``.pdf``) only
 after the critic passed it and no money decision is pending, the labelled
 ``/proposal/sample``, and ``/demo/bot/<slug>`` demo bots.
@@ -43,30 +43,24 @@ def _templates():
 async def owner_os_page(request: Request):
     if not check_owner(request):
         return RedirectResponse("/login", headers={"Cache-Control": "no-store"})
-    from src.services.narjis_os import memory, team
-
-    growth = None
-    lessons: list = []
-    try:
-        async with _factory(request)() as session:
-            lessons = await memory.recall(session, limit=6)
-            from src.interfaces.growth_routes import dashboard
-            growth = await dashboard(session)
-    except Exception:  # noqa: BLE001 - the page still opens
-        lessons = []
-    return _templates().TemplateResponse(request, "owner_os.html",
-                                         {"team": team.team(), "teams": team.teams(), "lessons": lessons, "growth": growth},
-                                         headers=NO_STORE)
+    # One owner panel: this address only forwards to it.
+    return RedirectResponse("/owner", status_code=302, headers=NO_STORE)
 
 
 @router.get("/api/owner/os/overview", dependencies=[Depends(require_owner)])
 async def owner_os_overview(request: Request):
     from src.services.narjis_os import (audit, autopilot, bot_factory, funnel, hunter, llm, marketplace_services,
-                                        memory, money_gate, offers, orchestrator, team)
+                                        memory, money_gate, offers, opportunity_filter, orchestrator, team)
 
     async with _factory(request)() as session:
         await marketplace_services.close_answered_price_asks(session)
         await session.commit()
+        opportunities = await opportunity_filter.client_opportunities(session)
+        today = await autopilot.today(session)
+        # Same rule for today's list: no rupees, no jobs or news, no repeats.
+        today["leads"], _ = opportunity_filter.clean_items(today.get("leads") or [])
+        if isinstance(today.get("counts"), dict):
+            today["counts"]["leads"] = len(today["leads"])
         data = {
             "team": team.team(),
             "teams": team.teams(),
@@ -76,9 +70,10 @@ async def owner_os_overview(request: Request):
             "decided": [a for a in await money_gate.queue(session, include_decided=True, limit=20)
                         if a["status"] != money_gate.PENDING][:10],
             "audit": await audit.recent(session, limit=40),
-            "leads": await hunter.board(session),
+            "leads": opportunities["items"],
+            "opportunity_counts": opportunities["counts"],
             "demos": await bot_factory.list_demos(session, limit=12),
-            "today": await autopilot.today(session),
+            "today": today,
             "sales": {**await funnel.funnel(session), "offer_table": offers.table()},
             "config": {"model_ready": llm.ready(_provider(request)), "hunter_sources": hunter.enabled_sources(),
                        "pass_score": 90, "money_kinds": money_gate.MONEY_KINDS},

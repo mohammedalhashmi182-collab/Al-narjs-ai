@@ -255,10 +255,10 @@ def _model_ready() -> bool:
 
 
 def team_status() -> list[dict]:
-    """The seven owner-dashboard members: all on, all in approval mode.
+    """The seven owner-dashboard members: all on, all in autonomous mode.
 
-    A member never sends: anything it writes for a person becomes a pending draft in
-    this outbox. ``ready`` reflects whether an AI model key is configured."""
+    A member has no send button of its own: automatic channels and the outreach cycle send
+    after the quality check; anything queued by hand or held by a check stays in this outbox. ``ready`` reflects whether an AI model key is configured."""
     from src.services.team_specialists import DEPS, authoring
 
     roles = authoring()
@@ -268,7 +268,7 @@ def team_status() -> list[dict]:
         r = roles.get(key) or {}
         out.append({
             "key": key, "code": DEPS.get(key), "name": r.get("ar") or key, "name_en": r.get("en") or key,
-            "enabled": True, "mode": "approval", "mode_label": "شغّال · يرسل بموافقتك فقط",
+            "enabled": True, "mode": "autonomous", "mode_label": "شغّال · تنفيذ تلقائي بعد الفحص والجودة",
             "can_send_directly": False, "ready": ready,
             "state": "شغّال" if ready else "متوقف: لا يوجد مفتاح نموذج ذكاء",
         })

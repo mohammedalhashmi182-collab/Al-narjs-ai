@@ -196,5 +196,7 @@ def elite_team() -> list[dict]:
     return [{"id": c.get("id") or c.get("role"), "ar": c.get("ar"), "en": c.get("en"),
              "elite_track_ar": c.get("elite_track_ar"), "elite_track_en": c.get("elite_track_en"),
              "skills_ar": list(c.get("skills_ar") or []), "deliverables_ar": list(c.get("deliverables_ar") or []),
-             "quality_standards_ar": list(c.get("quality_standards_ar") or [])}
+             "quality_standards_ar": list(c.get("quality_standards_ar") or []),
+             **{k: c.get(k) for k in ("purpose_ar", "specialization_ar", "kpis_ar", "requests_ar", "trigger_ar", "qa_ar",
+                                      "autonomy_ar", "execution_mode_ar")}}
             for c in role_cards()]

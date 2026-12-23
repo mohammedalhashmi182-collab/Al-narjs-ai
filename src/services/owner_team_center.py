@@ -19,3 +19,20 @@ def role_cards():
     additions = json.loads((directory / "owner_team_roles.json").read_text(encoding="utf-8"))
     definitions = [{"id": DEPS[key], **record} for key, record in authoring().items()]
     return definitions + additions
+
+
+@lru_cache(maxsize=1)
+def charter():
+    """«عبد الكريم»: mission, authority, cadence, quality gates and the escalation boundary."""
+    path = Path(__file__).resolve().parents[1] / "web" / "owner_charter.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def role_brief(role: dict) -> str:
+    """The same purpose, skills and rules the owner sees, given to the model that plays the role."""
+    c = charter()
+    lines = [f"غرضك: {role['purpose_ar']}", f"تخصصك: {role['specialization_ar']}",
+             "مهاراتك: " + "؛ ".join(role["skills_ar"]), "سلّم: " + "؛ ".join(role["deliverables_ar"]),
+             f"فحص القبول: {role['qa_ar']}", "بوابات الجودة: " + "؛ ".join(c["quality_gates"]),
+             f"طريقة التنفيذ: {c['execution_mode']}"]
+    return "\n".join(lines)

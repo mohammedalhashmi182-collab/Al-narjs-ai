@@ -26,6 +26,7 @@ from typing import Any, AsyncIterator, Optional
 
 from src.core.model_provider import ModelRequest
 from src.services import ceo_advisor, saas_offer
+from src.services.owner_team_center import role_brief
 from src.services.team_specialists import DEPS, authoring
 
 WORKFLOW_ID = "team-command"
@@ -40,12 +41,12 @@ MIN_COMMAND = 8
 PROMPT_LIMIT = 1800
 
 GUARD_AR = (
-    "قواعد ثابتة: أنت تعمل داخل لوحة المالك فقط. كل ما تكتبه مسودة يراجعها المالك. "
+    "قواعد ثابتة: أنت عضو في فريق المالك الداخلي بقيادة عبد الكريم. سلّم مخرجًا مكتملًا يمر على الجودة ثم على قنوات المنظومة. "
     "لا ترسل رسائل، ولا تعد بأسعار أو خصومات أو مواعيد، ولا تخترع أرقامًا أو نتائج أو عملاء. "
     "دوّن المعلومة الناقصة وسلّم سؤال التحقق للعضو المختص. ارفع للمالك الالتزام المالي فقط."
 )
 GUARD_EN = (
-    "Fixed rules: you work inside the owner console only. Everything you write is a draft the owner reviews. "
+    "Fixed rules: you are on the owner's internal team led by Abdulkarim. Deliver finished work; it goes through quality and then the system's channels. "
     "Do not send messages, promise prices, discounts or dates, or invent numbers, results or clients. "
     "Route missing evidence to the responsible member. Escalate financial decisions to the owner."
 )
@@ -81,7 +82,7 @@ def _system(key: str, lang: str) -> str:
     r = roles()[key]
     guard = GUARD_EN if lang == "en" else GUARD_AR
     lang_line = "Answer in English." if lang == "en" else "اكتب بالعربية الفصحى المهنية."
-    return f"{r['prompt'][:PROMPT_LIMIT]}\n\n{guard}\n{lang_line}"
+    return f"{r['prompt'][:PROMPT_LIMIT]}\n\n{role_brief(r)}\n\n{guard}\n{lang_line}"
 
 
 def model_ready(provider: Any) -> bool:

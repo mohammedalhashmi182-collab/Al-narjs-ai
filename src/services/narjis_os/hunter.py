@@ -864,17 +864,7 @@ async def ingest(session, items: list[dict], *, source: str = "x") -> dict:
 
 
 async def board(session, limit: int = 40) -> list[dict]:
-    from sqlalchemy import select
+    """Real client requests only (see opportunity_filter); the raw archive stays in the table."""
+    from src.services.narjis_os import opportunity_filter
 
-    from src.models.orchestration import MarketOpportunity
-
-    rows = (await session.execute(select(MarketOpportunity).where(MarketOpportunity.source.like("hunter:%"))
-                                  .order_by(MarketOpportunity.created_at.desc()).limit(limit))).scalars().all()
-    out = []
-    for r in rows:
-        m = re.match(r"\[(\d+)/100\]\s*(.*)", r.summary or "", re.S)
-        out.append({"id": str(r.id), "source": r.source.split(":", 1)[-1], "title": r.title, "url": r.url,
-                    "state": r.state, "score": int(m.group(1)) if m else None,
-                    "snippet": (m.group(2) if m else (r.summary or ""))[:240],
-                    "created_at": r.created_at.isoformat() if r.created_at else None})
-    return out
+    return (await opportunity_filter.client_opportunities(session, limit=limit))["items"]

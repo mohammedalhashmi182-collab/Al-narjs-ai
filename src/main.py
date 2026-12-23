@@ -1199,26 +1199,25 @@ async def dashboard(request: Request):
             page.headers["Cache-Control"] = "private, no-store"
             return page
         return RedirectResponse("/ar/home", status_code=301, headers={"Cache-Control": "no-store"})
-    report = None
-    factory = getattr(request.app.state, "session_factory", None)
-    if factory is not None:
-        try:
-            from src.services.pipeline_report import daily_report
-
-            async with factory() as session:
-                report = await daily_report(session)
-        except Exception:
-            report = None
-    return _owner_studio(request, report)
+    return await _owner_panel(request)
 
 
-@app.get("/owner/classic", response_class=HTMLResponse)
-async def owner_classic_dashboard(request: Request):
-    """The previous owner dashboard, kept one click away from the studio."""
+def _to_owner_panel(request: Request):
+    """Older owner addresses forward to the one panel, so there is never a second one."""
     from src.core.owner_auth import check_owner
     if not check_owner(request):
         return RedirectResponse("/login", headers={"Cache-Control": "no-store"})
-    return templates.TemplateResponse(request, "dashboard.html", {"active": "classic"}, headers={"Cache-Control": "private, no-store"})
+    return RedirectResponse("/owner", status_code=302, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/owner/classic", include_in_schema=False)
+async def owner_classic_dashboard(request: Request):
+    return _to_owner_panel(request)
+
+
+@app.get("/owner/studio", include_in_schema=False)
+async def owner_studio_page(request: Request):
+    return _to_owner_panel(request)
 
 
 _STATUS_LABELS = {
@@ -1235,23 +1234,36 @@ _EVENT_LABELS = {
 _VARIANT_LABELS_EN = {"quote_followup": "Quote follow-up", "customer_reengage": "Past client", "cold_intro": "First intro"}
 
 
-def _owner_studio(request: Request, pipeline_report: dict | None = None):
-    """Owner studio: AGENTIC layout over the team, clients, prep and messaging."""
-    import json
+async def _owner_panel(request: Request):
+    """Load what the single panel shows from the database, then render it."""
+    lessons, growth = [], None
+    factory = getattr(request.app.state, "session_factory", None)
+    if factory is not None:
+        try:
+            from src.interfaces.growth_routes import dashboard as growth_dashboard
+            from src.services.narjis_os import memory
+
+            async with factory() as session:
+                lessons = await memory.recall(session, limit=6)
+                growth = await growth_dashboard(session)
+        except Exception:  # noqa: BLE001 - the panel still opens
+            pass
+    return _owner_studio(request, lessons=lessons, growth=growth)
+
+
+def _owner_studio(request: Request, *, lessons: list | None = None, growth: dict | None = None):
+    """«عبد الكريم»: the owner's one panel (charter, internal team, opportunities, operations, clients, finance)."""
     from src.services.client_prep import SEGMENT_LABELS_EN, SYSTEMS
     from src.services.lead_outreach import VARIANT_LABELS_AR
     from src.services.lead_segmentation import SEGMENT_LABELS_AR
-    from src.services.team_specialists import DEPS, authoring, preview
+    from src.services.team_specialists import DEPS, authoring
 
     ar = _page_lang(request) == "ar"
-    from src.services.owner_team_center import role_cards
+    from src.services.owner_team_center import charter, role_cards
     from src.services.owner_readiness import GATES
 
     definitions = authoring()
     specialists = [{"key": key, "role": DEPS[key], **role} for key, role in definitions.items()]
-    selected_key = request.query_params.get("specialist")
-    selected = definitions.get(selected_key)
-    result = preview(selected_key, selected["facts"]) if selected is not None else None
     segments = {k: {"ar": v, "en": SEGMENT_LABELS_EN.get(k, k)} for k, v in SEGMENT_LABELS_AR.items()}
     variants = VARIANT_LABELS_AR if ar else {k: _VARIANT_LABELS_EN.get(k, v) for k, v in VARIANT_LABELS_AR.items()}
     pick = 0 if ar else 1
@@ -1262,14 +1274,12 @@ def _owner_studio(request: Request, pipeline_report: dict | None = None):
         "events": {k: v[pick] for k, v in _EVENT_LABELS.items()},
         "variants": variants,
     }
-    return templates.TemplateResponse(request, "owner_studio.html", {
+    return templates.TemplateResponse(request, "owner_panel.html", {
+        "active": "owner", "ak_panel": True,
+        "owner_charter": charter(), "lessons": lessons or [], "growth": growth,
         "owner_specialists": specialists,
-        "selected_specialist": selected_key if selected is not None else None,
-        "specialist_result": result,
-        "specialist_json": json.dumps(result, ensure_ascii=False, indent=2) if result else None,
         "segments": segments, "systems": SYSTEMS, "variants": variants,
         "studio_data": studio_data,
-        "pipeline_report": pipeline_report,
         "owner_role_cards": role_cards(),
         "readiness_gates": GATES,
     }, headers={"Cache-Control": "private, no-store"})
@@ -1318,18 +1328,8 @@ async def owner_entry(request: Request):
     from src.core.owner_auth import check_owner
     if not check_owner(request):
         return RedirectResponse("/login")
-    # «عبد الكريم» owner panel: the installed desktop app starts here (start_url "/owner").
-    report = None
-    factory = getattr(request.app.state, "session_factory", None)
-    if factory is not None:
-        try:
-            from src.services.pipeline_report import daily_report
-
-            async with factory() as session:
-                report = await daily_report(session)
-        except Exception:  # noqa: BLE001
-            report = None
-    return _owner_studio(request, report)
+    # The installed desktop app starts here (start_url "/owner").
+    return await _owner_panel(request)
 
 
 async def _pricing_context() -> dict:
@@ -5131,15 +5131,9 @@ async def owner_summary(response: Response):
     return data
 
 
-@app.get("/owner/command", response_class=HTMLResponse)
+@app.get("/owner/command", include_in_schema=False)
 async def owner_command_center(request: Request):
-    from src.core.owner_auth import check_owner
-
-    if not check_owner(request):
-        return RedirectResponse("/login", headers={"Cache-Control": "no-store"})
-    return templates.TemplateResponse(
-        request, "owner_command.html", {}, headers={"Cache-Control": "no-store"},
-    )
+    return _to_owner_panel(request)
 
 
 @app.post("/api/owner/billing/backfill", dependencies=[Depends(require_owner_api)])

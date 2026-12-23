@@ -1,0 +1,174 @@
+"""What the owner sees as an opportunity: a real, current client request, once, never in rupees.
+
+The hunter keeps every public finding it reads (news, job boards, unqualified posts) so it does
+not read them twice. That archive is not a list of clients. This module decides which rows are
+shown in the owner panel and counts what was left out, by reason. Nothing is deleted.
+"""
+from __future__ import annotations
+
+import re
+from datetime import UTC, datetime, timedelta
+from typing import Any, Iterable, Optional
+
+FRESH_DAYS = 14          # an older public request is almost always closed
+OPEN_STATES = ("qualified", "contacted")
+# Sources that publish articles or vacancies, never a client brief.
+NEWS_SOURCES = frozenset({"rss"})
+JOB_SOURCES = frozenset({"remoteok", "remotive", "jobicy", "wwr", "himalayas", "workingnomads"})
+CLIENT_MARKETPLACES = frozenset({"freelancer"})
+
+REASONS_AR = {
+    "job": "إعلانات وظايف",
+    "news": "أخبار ومقالات ونقاشات",
+    "inr": "مسعّرة بالروبية الهندية",
+    "currency_unknown": "عملتها غير مذكورة",
+    "duplicate": "مكررة",
+    "own_site": "سجلات داخلية",
+    "unfit": "خارج خدماتنا أو ملاءمتها ضعيفة",
+    "old": "أقدم من 14 يوم",
+}
+
+_JOB_TITLE = re.compile(
+    r"\bwho(?:'s| is| wants to be)\s+hir|\b(?:full|part)[\s-]?time\b|\b(?:senior|junior|staff|principal)\s+\w+(?:\s+\w+)?\s+(?:engineer|developer|manager|designer|analyst)\b"
+    r"|\bvirtual\s+assistants?\b|\bcustomer\s+(?:service|support)\s+(?:va|agents?|reps?|representatives?|specialists?|executives?)\b"
+    r"|\bsales\s+(?:development\s+)?(?:executives?|reps?|representatives?|agents?|closers?)\b|\btele(?:callers?|marketers?|sales)\b"
+    r"|\bcommission[\s-]?(?:based|only)\b|\bbusiness\s+development\s+(?:partner|executive|manager)s?\b|\binternship\b|\bjob\s+(?:opening|vacancy)\b"
+    r"|\bva\s+needed\b|\bconcierge\b|\bdata\s+entry\s+(?:operators?|clerks?|typists?)\b"
+    r"|وظيفة شاغرة|وظائف شاغرة|دوام كامل|دوام جزئي|براتب", re.I)
+_NEWS_TITLE = re.compile(r"^\s*(?:show|tell|launch)\s+hn\b|^\s*ask\s+hn\b|\b(?:announces?|introduces?|unveils?|launches|raises \$)\b", re.I)
+# Hacker News thread names ("Ask HN", "Show HN"): a comment's stored title is its thread's name,
+# so the thread name says nothing about whether the comment is a client request. Judge by the text.
+_HN_THREAD = re.compile(r"^\s*(?:ask|show|tell|launch)\s+hn\b", re.I)
+_TRAILING_COPY = re.compile(r"\s*(?:--|—|–|-|#)\s*\d+\s*$")
+
+
+def normal_title(title: str) -> str:
+    """Same request reposted: ignore case, punctuation and the platform's «-- 2» suffix."""
+    base = _TRAILING_COPY.sub("", str(title or "").casefold())
+    return re.sub(r"[\W_]+", " ", base).strip()
+
+
+def normal_url(url: str) -> str:
+    base = re.split(r"[?#]", str(url or "").strip().casefold(), maxsplit=1)[0]
+    return re.sub(r"^https?://(?:www\.)?", "", base).rstrip("/")
+
+
+def reject_reason(*, source: str, title: str, text: str = "", url: str = "", budget: Optional[dict] = None,
+                  require_currency: bool = True) -> Optional[str]:
+    """None for a real client request, otherwise the reason key it is left out."""
+    from src.services.narjis_os import hunter
+
+    src = str(source or "").split(":", 1)[-1]
+    if "alnarjisai.com" in normal_url(url):
+        return "own_site"
+    if hunter.priced_in_inr(budget, title, text):
+        return "inr"
+    if src in NEWS_SOURCES:
+        return "news"
+    if src in JOB_SOURCES or _JOB_TITLE.search(title or ""):
+        return "job"
+    if src in CLIENT_MARKETPLACES:
+        # The marketplace always has a currency. A saved row without it cannot be proven rupee-free.
+        if require_currency and not (budget or {}).get("currency"):
+            return "currency_unknown"
+        return None
+    if src == "hn" and _HN_THREAD.search(title or ""):
+        return None if hunter._BUYER.search(text or "") else "news"
+    if _NEWS_TITLE.search(title or "") or not hunter._BUYER.search(f"{title} {text}"):
+        return "news"
+    return None
+
+
+class Deduper:
+    def __init__(self) -> None:
+        self._seen: set[str] = set()
+
+    def repeated(self, title: str, url: str) -> bool:
+        keys = {k for k in ("t:" + normal_title(title), "u:" + normal_url(url)) if len(k) > 2}
+        hit = bool(keys & self._seen)
+        self._seen |= keys
+        return hit
+
+
+def clean_items(items: Iterable[dict], *, source: str = "freelancer") -> tuple[list[dict], dict[str, int]]:
+    """Filter already-built dicts (title, url, budget, snippet). Order is kept."""
+    seen, kept, out = Deduper(), [], {}
+    for it in items:
+        why = reject_reason(source=it.get("source") or source, title=it.get("title") or "",
+                            text=it.get("snippet") or "", url=it.get("url") or "", budget=it.get("budget"),
+                            require_currency=False)
+        if why is None and seen.repeated(it.get("title") or "", it.get("url") or ""):
+            why = "duplicate"
+        if why:
+            out[why] = out.get(why, 0) + 1
+        else:
+            kept.append(it)
+    return kept, out
+
+
+async def _budgets(session, ids: list) -> dict[str, Any]:
+    from sqlalchemy import select
+
+    from src.models import Decision
+    from src.services.narjis_os import leads
+
+    found: dict[str, Any] = {}
+    for i in range(0, len(ids), 400):
+        chunk = [f"lead:{x}" for x in ids[i:i + 400]]
+        for key, ev in (await session.execute(select(Decision.decision, Decision.evidence).where(
+                Decision.actor == leads.ACTOR, Decision.decision.in_(chunk)))).all():
+            found[key[5:]] = (ev or {}).get("budget")
+    return found
+
+
+async def client_opportunities(session, *, limit: int = 40, now: Optional[datetime] = None) -> dict:
+    """{"items": [...], "counts": {...}} for the owner panel. Counts cover the whole archive."""
+    from sqlalchemy import func, select
+
+    from src.models.orchestration import MarketOpportunity as Opp
+
+    since = (now or datetime.now(UTC)) - timedelta(days=FRESH_DAYS)
+    hunted = Opp.source.like("hunter:%")
+    out: dict[str, int] = {}
+    total = 0
+
+    def drop(why: str, n: int = 1) -> None:
+        out[why] = out.get(why, 0) + int(n)
+
+    # Jobs, news and unqualified rows are counted in the database, never loaded.
+    for source, state, n in (await session.execute(
+            select(Opp.source, Opp.state, func.count()).where(hunted).group_by(Opp.source, Opp.state))).all():
+        total += int(n)
+        src = source.split(":", 1)[-1]
+        if src in NEWS_SOURCES:
+            drop("news", n)
+        elif src in JOB_SOURCES:
+            drop("job", n)
+        elif state not in OPEN_STATES:
+            drop("unfit", n)
+    closed = [f"hunter:{s}" for s in NEWS_SOURCES | JOB_SOURCES]
+    base = (hunted, Opp.source.not_in(closed), Opp.state.in_(OPEN_STATES))
+    drop("old", (await session.execute(select(func.count()).select_from(Opp).where(*base, Opp.created_at < since))).scalar() or 0)
+    rows = (await session.execute(select(Opp).where(*base, Opp.created_at >= since)
+                                  .order_by(Opp.created_at.desc()))).scalars().all()
+    budgets = await _budgets(session, [r.id for r in rows])
+    seen, items = Deduper(), []
+    for r in rows:
+        m = re.match(r"\[(\d+)/100\]\s*(.*)", r.summary or "", re.S)
+        text = m.group(2) if m else (r.summary or "")
+        budget = budgets.get(str(r.id))
+        why = reject_reason(source=r.source, title=r.title, text=text, url=r.url or "", budget=budget)
+        if why is None and seen.repeated(r.title, r.url or ""):
+            why = "duplicate"
+        if why:
+            drop(why)
+            continue
+        items.append({"id": str(r.id), "source": r.source.split(":", 1)[-1], "title": r.title, "url": r.url,
+                      "state": r.state, "score": int(m.group(1)) if m else None, "snippet": text[:240],
+                      "budget": budget, "created_at": r.created_at.isoformat() if r.created_at else None})
+    excluded = {k: v for k, v in out.items() if v}
+    return {"items": items[:limit], "counts": {
+        "valid": len(items), "shown": min(len(items), limit), "scanned": total, "excluded_total": sum(excluded.values()),
+        "excluded": [{"key": k, "label_ar": REASONS_AR[k], "count": v}
+                     for k, v in sorted(excluded.items(), key=lambda x: -x[1])],
+        "window_days": FRESH_DAYS}}

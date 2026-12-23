@@ -79,12 +79,24 @@ async def list_opportunities(
 
     query = select(MarketOpportunity)
     if for_team_order:
+        from src.services.narjis_os.opportunity_filter import Deduper, reject_reason
+
         query = query.where(MarketOpportunity.state.in_(TEAM_ORDER_STATES)).order_by(
             MarketOpportunity.updated_at.desc(), MarketOpportunity.id
-        ).limit(50)
+        ).limit(400)
     else:
         query = query.order_by(MarketOpportunity.created_at)
     rows = (await session.scalars(query)).all()
+    if for_team_order:
+        # The panel's picker shows client requests, not the raw archive.
+        seen, kept = Deduper(), []
+        for row in rows:
+            if (row.source or "").startswith("hunter:") and reject_reason(
+                    source=row.source, title=row.title, text=row.summary or "", url=row.url or "", require_currency=False):
+                continue
+            if not seen.repeated(row.title, row.url or ""):
+                kept.append(row)
+        rows = kept[:50]
     return {
         "opportunities": [
             {"id": str(row.id), "dedupe_key": row.dedupe_key, "source": row.source,
