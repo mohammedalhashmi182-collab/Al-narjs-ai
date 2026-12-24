@@ -204,6 +204,8 @@ def test_homepage_metadata_uses_saudi_terms_and_valid_jsonld(client: TestClient)
     assert [offer["price"] for offer in offers] == [catalog.PACKAGES[k]["price"] for k in catalog.PACKAGE_ORDER]
     assert all(offer["priceCurrency"] == "SAR" for offer in offers)
     assert "aggregateRating" not in html
+    assert by_type["Organization"]["telephone"] == "+966540799266"
+    assert by_type["ProfessionalService"]["telephone"] == "+966540799266"
     faq = by_type["FAQPage"]
     assert faq["inLanguage"] == "ar"
     assert all(ARABIC.search(item["name"]) for item in faq["mainEntity"])

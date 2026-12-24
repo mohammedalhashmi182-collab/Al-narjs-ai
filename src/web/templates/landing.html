@@ -59,6 +59,7 @@
       "url": "https://alnarjisai.com",
       "legalName": {{ ("النرجس" if ar else "Al-Narjis") | tojson }},
       "email": "AlNarjisai@gmail.com",
+      "telephone": "+966540799266",
       "foundingLocation": "Riyadh, Saudi Arabia",
       "address": {"@type": "PostalAddress", "addressLocality": {{ _city | tojson }}, "addressRegion": {{ _city | tojson }}, "addressCountry": "SA"}
     }
@@ -78,6 +79,7 @@
       "alternateName": {{ ("Al Narjis AI" if ar else "النرجس للذكاء الاصطناعي") | tojson }},
       "legalName": {{ ("النرجس" if ar else "Al-Narjis") | tojson }},
       "url": "https://alnarjisai.com",
+      "telephone": "+966540799266",
       "description": {% if ar %}"منظومة من {{ agent_count }} وكيلاً بمن فيهم الرئيس التنفيذي الذكي، الذي يقترح فريقك من {{ division_count }} أقسام متخصصة."{% else %}"The AI CEO diagnoses your business problem and proposes a team. The platform has {{ agent_count }} agents including the AI CEO, across {{ division_count }} departments."{% endif %},
       "inLanguage": "{{ _lang }}",
       "image": "{{ glass_asset_origin }}/brand/og-image.jpg",
@@ -243,7 +245,7 @@
       {{ px("px-a") }}
       {{ eyebrow("الرئيس التنفيذي الذكي" if ar else "AI CEO") }}
       <h2 class="mt-5 text-4xl md:text-5xl lg:text-6xl font-light tracking-tight leading-[1.05]" data-ag-words>{{ words("ناقش هدفك.|نقترح فريقك." if ar else "Tell us the goal.|We propose the team.") }}</h2>
-      <p class="mt-6 text-base text-black/40 leading-relaxed max-w-sm">{% if ar %}اختر نشاطك أو اشرح احتياجك، ويرشّح لك الرئيس التنفيذي الذكي الوكلاء والباقة المناسبة من أسعارنا الفعلية. عرض مبدئي غير ملزم، ولا تنفيذ قبل موافقتك.{% else %}Pick your business or describe the need. The AI CEO proposes the agents and the plan, from our real prices. A non-binding initial offer: nothing runs until you approve.{% endif %}</p>
+      <p class="mt-6 text-base text-black/40 leading-relaxed max-w-sm">{% if ar %}اختر نشاطك أو اشرح احتياجك، ويرشّح لك الرئيس التنفيذي الذكي وكلاء الذكاء الاصطناعي والباقة المناسبة من أسعارنا الفعلية. عرض مبدئي غير ملزم، ولا تنفيذ قبل موافقتك.{% else %}Pick your business or describe the need. The AI CEO proposes the agents and the plan, from our real prices. A non-binding initial offer: nothing runs until you approve.{% endif %}</p>
       <div class="mt-8 flex flex-wrap gap-2">
         <a href="#free-demo" class="text-[11px] px-4 py-2.5 rounded-xl bg-[#111] text-white hover:bg-[#333] transition-all duration-200 tracking-wide font-medium">{% if ar %}اطلب عرضك التجريبي المجاني{% else %}Request your free demo{% endif %}</a>
         <a id="heroWhatsapp" href="{{ wa }}" target="_blank" rel="noopener noreferrer" class="text-[11px] px-4 py-2.5 rounded-xl border border-black/10 text-black/60 hover:text-black hover:border-black/20 hover:bg-black/[0.03] transition-all duration-200 tracking-wide">{% if ar %}تواصل معنا عبر واتساب{% else %}Chat with us on WhatsApp{% endif %}</a>
@@ -254,7 +256,7 @@
       <div class="ngc" id="ngConcierge" data-brand-mark="{{ glass_mark }}" data-wa-href="{{ wa }}">
         <div class="flex items-center justify-between">
           <div class="ngc-who">
-            <img src="{{ glass_mark }}" alt="" width="40" height="40">
+            <img src="{{ glass_mark }}" alt="{% if ar %}شعار النرجس للذكاء الاصطناعي{% else %}Al Narjis AI logo{% endif %}" width="40" height="40">
             <div><b>{% if ar %}{{ ceo.title_ar }}{% else %}{{ ceo.title_en }}{% endif %}</b><span><i class="ngc-online" aria-hidden="true"></i>{% if ar %}تشخيص احتياجك واقتراح خطة{% else %}Diagnoses your needs and proposes a plan{% endif %}</span></div>
           </div>
           <span class="hidden sm:inline-flex items-center px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-black/40 bg-black/[0.04]">{% if ar %}مباشر{% else %}LIVE{% endif %}</span>
@@ -305,14 +307,14 @@
         <div class="relative z-10">
           <div class="w-10 h-10 rounded-xl border border-black/10 bg-white/60 flex items-center justify-center mb-6" style="backdrop-filter:blur(8px)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path><path d="m4.93 4.93 2.12 2.12M16.95 16.95l2.12 2.12M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"></path></svg></div>
           <h3 class="text-xl font-light mb-3">{% if ar %}رئيس تنفيذي ذكي يدير الفريق{% else %}An AI CEO runs the team{% endif %}</h3>
-          <p class="text-sm text-black/45 leading-relaxed max-w-sm">{% if ar %}يفهم هدفك، ويوزّع العمل على {{ agent_count }} وكيلًا في {{ division_count }} أقسام، ويتابع النتيجة. بلا برمجة، وبلا فريق إضافي.{% else %}It reads your goal, routes the work across {{ agent_count }} agents in {{ division_count }} departments, and follows up. No code, no extra hires.{% endif %}</p>
+          <p class="text-sm text-black/45 leading-relaxed max-w-sm">{% if ar %}يفهم هدفك، ويتولى أتمتة العمل عبر {{ agent_count }} وكيلًا في {{ division_count }} أقسام، ويتابع النتيجة. بلا برمجة، وبلا فريق إضافي.{% else %}It reads your goal, routes the work across {{ agent_count }} agents in {{ division_count }} departments, and follows up. No code, no extra hires.{% endif %}</p>
         </div>
       </div>
       <div class="ag-card group relative rounded-2xl border border-black/[0.07] bg-white overflow-hidden transition-all duration-700 hover:border-black/[0.15] hover:bg-[#fafaf8] col-span-12 md:col-span-4 p-8 min-h-[200px]" data-ag-card style="--d:120ms">
         <div class="ag-glow pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
         <div class="w-10 h-10 rounded-xl border border-black/10 flex items-center justify-center mb-5"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg></div>
         <h3 class="text-lg font-light mb-2">{% if ar %}خدمة عملاء على واتساب{% else %}WhatsApp customer care{% endif %}</h3>
-        <p class="text-sm text-black/45 leading-relaxed">{% if ar %}ردود فورية بالعربي وباللهجة السعودية، على مدار الساعة.{% else %}Instant replies in Arabic and the Saudi dialect, around the clock.{% endif %}</p>
+        <p class="text-sm text-black/45 leading-relaxed">{% if ar %}رد آلي فوري بالعربي وباللهجة السعودية، على مدار الساعة.{% else %}Instant replies in Arabic and the Saudi dialect, around the clock.{% endif %}</p>
       </div>
       <div class="ag-card group relative rounded-2xl border border-black/[0.07] bg-white overflow-hidden transition-all duration-700 hover:border-black/[0.15] hover:bg-[#fafaf8] col-span-12 md:col-span-4 p-8 min-h-[200px]" data-ag-card style="--d:160ms">
         <div class="ag-glow pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
@@ -341,7 +343,7 @@
         {{ eyebrow("أقسام الوكلاء" if ar else "AGENT TYPES") }}
         <h2 class="mt-5 text-4xl md:text-5xl font-light tracking-tight leading-[1.05]" style="display:block;overflow:hidden" data-ag-words>{{ words("وكلاء جاهزون|للعمل في متجرك." if ar else "Plug-and-play agents|ready for your store.") }}</h2>
       </div>
-      <p class="text-sm text-black/45 leading-relaxed max-w-xs">{% if ar %}{{ agent_count }} وكيلًا في {{ division_count }} أقسام. هذه الأقسام الأقرب للتجارة الإلكترونية، ويختار الرئيس التنفيذي منها ما يناسب هدفك.{% else %}{{ agent_count }} agents across {{ division_count }} departments. These are the ones closest to e-commerce; the AI CEO picks what fits your goal.{% endif %}</p>
+      <p class="text-sm text-black/45 leading-relaxed max-w-xs">{% if ar %}{{ agent_count }} وكيلًا في {{ division_count }} أقسام. هذه الأقسام الأقرب لمتاجر إلكترونية، ويختار الرئيس التنفيذي منها ما يناسب هدفك.{% else %}{{ agent_count }} agents across {{ division_count }} departments. These are the ones closest to e-commerce; the AI CEO picks what fits your goal.{% endif %}</p>
     </div>
     <div class="flex flex-col" style="perspective:1400px;perspective-origin:50% 0%">
       {% set shown = namespace(i=0) %}
@@ -349,8 +351,8 @@
       <div class="sticky mb-4" style="top:{{ 80 + shown.i * 16 }}px;z-index:{{ 10 + shown.i }}" data-ag-stack>
         <div style="transform-origin:top center;transition:transform 0.3s cubic-bezier(0.16,1,0.3,1);will-change:transform" data-ag-stack-inner>
           <div class="group relative bg-[#faf9f7] rounded-2xl border border-black/[0.07] overflow-hidden">
-            <div class="relative w-full h-52 pointer-events-none md:hidden"><img src="{{ blob }}/{{ ag_imgs[shown.i] }}.png" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover object-center" style="mask-image:linear-gradient(to bottom, black 0%, black 35%, transparent 85%);-webkit-mask-image:linear-gradient(to bottom, black 0%, black 35%, transparent 85%)"></div>
-            <div class="hidden md:block absolute inset-y-0 {{ 'left-0' if ar else 'right-0' }} w-1/2 pointer-events-none"><img src="{{ blob }}/{{ ag_imgs[shown.i] }}.png" alt="" loading="lazy" class="w-full h-full object-cover object-center"><div class="absolute inset-0" style="background:linear-gradient(to {{ 'left' if ar else 'right' }}, #faf9f7 0%, transparent 55%)"></div></div>
+            <div class="relative w-full h-52 pointer-events-none md:hidden"><img src="{{ blob }}/{{ ag_imgs[shown.i] }}.png" alt="{% if ar %}وكلاء {{ d.name_ar }}{% else %}{{ d.name_en }} agents{% endif %}" loading="lazy" class="absolute inset-0 w-full h-full object-cover object-center" style="mask-image:linear-gradient(to bottom, black 0%, black 35%, transparent 85%);-webkit-mask-image:linear-gradient(to bottom, black 0%, black 35%, transparent 85%)"></div>
+            <div class="hidden md:block absolute inset-y-0 {{ 'left-0' if ar else 'right-0' }} w-1/2 pointer-events-none"><img src="{{ blob }}/{{ ag_imgs[shown.i] }}.png" alt="{% if ar %}وكلاء {{ d.name_ar }}{% else %}{{ d.name_en }} agents{% endif %}" loading="lazy" class="w-full h-full object-cover object-center"><div class="absolute inset-0" style="background:linear-gradient(to {{ 'left' if ar else 'right' }}, #faf9f7 0%, transparent 55%)"></div></div>
             <div class="relative z-10 p-8">
               <div class="md:max-w-[60%]">
                 <div class="flex items-start justify-between mb-6"><span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-black/40 bg-black/[0.04]">{{ d.name_ar if ar else d.name_en|upper }}</span></div>
@@ -389,7 +391,7 @@
       {% for t, body in wf %}
       <div class="ag-card group relative rounded-2xl border border-black/[0.07] bg-white overflow-hidden transition-all duration-700 hover:border-black/[0.15] hover:bg-[#fafaf8] flex flex-col min-h-[320px]" data-ag-card style="--d:{{ [0,80,140,200][loop.index0] }}ms">
         <div class="ag-glow pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-        <div class="absolute inset-x-0 top-0 h-56 pointer-events-none"><img src="{{ blob }}/{{ wf_imgs[loop.index0] }}.png" alt="" loading="lazy" class="w-full h-full object-cover object-top" style="mask-image:linear-gradient(to bottom, black 0%, black 30%, transparent 80%);-webkit-mask-image:linear-gradient(to bottom, black 0%, black 30%, transparent 80%)"></div>
+        <div class="absolute inset-x-0 top-0 h-56 pointer-events-none"><img src="{{ blob }}/{{ wf_imgs[loop.index0] }}.png" alt="{% if ar %}خطوة {{ t }}{% else %}{{ t }} step{% endif %}" loading="lazy" class="w-full h-full object-cover object-top" style="mask-image:linear-gradient(to bottom, black 0%, black 30%, transparent 80%);-webkit-mask-image:linear-gradient(to bottom, black 0%, black 30%, transparent 80%)"></div>
         <div class="relative z-10 p-7"><span class="font-pixel text-[11px] text-black/20 tracking-widest block">0{{ loop.index }}</span></div>
         <div class="relative z-10 px-7 pb-7 mt-auto pt-16"><h3 class="text-2xl font-light mb-3">{{ t }}</h3><p class="text-sm text-black/45 leading-relaxed">{{ body }}</p></div>
       </div>
@@ -407,7 +409,7 @@
         {{ eyebrow("التكاملات" if ar else "INTEGRATIONS") }}
         <h2 class="mt-5 text-4xl md:text-5xl font-light tracking-tight leading-[1.05]" style="display:block;overflow:hidden" data-ag-words>{{ words("اربط قنواتك.|وتحكم بكل شيء." if ar else "Connect your channels.|Control everything.") }}</h2>
       </div>
-      <p class="text-sm text-black/45 leading-relaxed max-w-xs">{% if ar %}واتساب وموقعك. نبدأ من الأدوات التي يستخدمها متجرك اليوم، ونربط ما يمكن ربطه.{% else %}WhatsApp and your website. We start from the tools your store already uses and connect what can be connected.{% endif %}</p>
+      <p class="text-sm text-black/45 leading-relaxed max-w-xs">{% if ar %}بوتات واتساب ومواقع متاجر إلكترونية. نبدأ من الأدوات التي يستخدمها متجرك اليوم، ونربط ما يمكن ربطه.{% else %}WhatsApp and your website. We start from the tools your store already uses and connect what can be connected.{% endif %}</p>
     </div>
     <div class="ag-card rounded-2xl overflow-hidden border border-black/[0.07] flex flex-col md:block md:relative" data-ag-card>
       <div class="relative w-full h-[280px] md:h-[480px] shrink-0"><img src="{{ blob }}/Org%20Arc%20-%20Upscaled-Sk90jShfu7nltLnhoQbaMJC1YaQKuU.png" alt="{% if ar %}مخطط تنسيق الوكلاء{% else %}Agent orchestration architecture{% endif %}" loading="lazy" class="absolute inset-0 w-full h-full object-cover object-center"></div>
@@ -536,7 +538,7 @@
         {{ px("px-b") }}
         {{ eyebrow("يعمل الآن" if ar else "ALWAYS ON") }}
         <h2 class="mt-5 text-4xl md:text-5xl lg:text-6xl font-light tracking-tight leading-[1.05]" style="display:block;overflow:hidden" data-ag-words>{{ words("وكلاء يعملون|٢٤ / ٧، بلا توقف." if ar else "Agents working|24 / 7, autonomously.") }}</h2>
-        <p class="mt-6 text-base text-black/40 leading-relaxed max-w-sm">{% if ar %}فريقك لا ينام: يرد على العملاء، ويتابع الطلبات، ويكتب المحتوى، ويرفع لك ما يحتاج قرارك.{% else %}Your team never sleeps: it answers customers, follows up orders, writes content, and escalates what needs your decision.{% endif %}</p>
+        <p class="mt-6 text-base text-black/40 leading-relaxed max-w-sm">{% if ar %}فريقك لا ينام: خدمة رد آلي للعملاء، ومتابعة الطلبات، وكتابة المحتوى، ورفع ما يحتاج قرارك.{% else %}Your team never sleeps: it answers customers, follows up orders, writes content, and escalates what needs your decision.{% endif %}</p>
         <div class="mt-10 flex items-end gap-2"><span class="ag-num" style="font-family:monospace;font-size:clamp(3rem, 6vw, 5rem);font-weight:300;color:rgba(0,0,0,0.85);line-height:1;letter-spacing:-0.02em">{{ agent_count }}</span><span class="text-black/30 text-sm mb-1 tracking-wide">{% if ar %}وكيلًا متخصصًا في المنظومة{% else %}specialist agents in the system{% endif %}</span></div>
       </div>
       <div class="relative">
@@ -627,7 +629,7 @@
   <div class="absolute inset-0 pointer-events-none" style="background:linear-gradient(to top, rgb(245,244,240) 0%, rgba(245,244,240,0.92) 18%, rgba(245,244,240,0.55) 35%, transparent 55%)"></div>
   <div class="relative z-10 max-w-2xl mx-auto text-center">
     <h2 class="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight leading-[1.05] mb-6">{% if ar %}ابدأ بناء <br>فريق وكلائك.{% else %}Start building your <br>agent workforce.{% endif %}</h2>
-    <p class="text-sm text-black/45 leading-relaxed mb-10">{% if ar %}فريق يعمل على مدار الساعة لمتجرك، يبدأ بمحادثة واحدة مع الرئيس التنفيذي الذكي.{% else %}A team that works around the clock for your store, starting with one conversation with the AI CEO.{% endif %}</p>
+    <p class="text-sm text-black/45 leading-relaxed mb-10">{% if ar %}فريق الذكاء الاصطناعي يعمل على مدار الساعة لمتجرك، يبدأ بمحادثة واحدة مع الرئيس التنفيذي الذكي.{% else %}A team that works around the clock for your store, starting with one conversation with the AI CEO.{% endif %}</p>
     <div class="flex flex-col sm:flex-row gap-2 max-w-2xl mx-auto">
       <a href="#free-demo" class="flex-1 px-8 py-3 bg-[#111] text-white text-sm rounded-xl hover:bg-[#333] transition-colors tracking-wide font-medium">{% if ar %}اطلب عرضك التجريبي المجاني{% else %}Request your free demo{% endif %}</a>
       <a href="#start-ceo" class="flex-1 bg-white border border-black/10 rounded-xl px-4 py-3 text-sm text-black/60 hover:text-black hover:border-black/25 transition-colors">{% if ar %}ناقش هدفك مع الرئيس التنفيذي{% else %}Talk to the AI CEO{% endif %}</a>
