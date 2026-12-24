@@ -41,6 +41,13 @@ def desk(browser):
             }
         )
         page.set_content(_owner_studio(request).body.decode())
+        # The single owner panel opens on Home and hides every other tab with
+        # `#akPanel[data-open="home"] [data-tab]:not([data-tab="home"])`. Contact
+        # tools live on the Clients tab, so the desk has to open that tab first.
+        page.evaluate("""() => {
+            const panel = document.getElementById('akPanel');
+            if (panel) panel.setAttribute('data-open', 'clients');
+        }""")
         page.evaluate(
             """([channel, connected, result, lang, optedOut, whatsappAllowed, emailAllowed]) => {
             window.posts = [];

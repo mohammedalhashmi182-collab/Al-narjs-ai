@@ -12,11 +12,13 @@ logger = get_logger(__name__)
 _DEMO_DIR = Path(__file__).resolve().parents[2] / "content" / "demo"
 
 
-@lru_cache(maxsize=None)
-def _load(package_key: str) -> dict | None:
+_LABEL_AR = "نموذج توضيحي — بيانات تجريبية لأغراض العرض فقط"
+_LABEL_EN = "Illustrative sample — demo data for display purposes only"
+
+
+def _read_demo_file(package_key: str) -> dict | None:
     path = _DEMO_DIR / f"{package_key}.json"
     if not path.is_file():
-        logger.warning("Demo content missing for package '%s' at %s", package_key, path)
         return None
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -29,12 +31,58 @@ def _load(package_key: str) -> dict | None:
     return data
 
 
+def _fallback_employee(slug: str) -> dict:
+    emp = catalog.get_employee(slug) or {}
+    intro_ar = (emp.get("intro_ar") or emp.get("title_ar") or slug).strip()
+    intro_en = (emp.get("intro_en") or emp.get("title_en") or slug).strip()
+    return {
+        "steps_ar": ["قراءة الطلب", "تحليل الاحتياج", "إعداد المسودة", "مراجعة الوضوح"],
+        "steps_en": ["Reading the request", "Analysing the need", "Drafting the output", "Reviewing clarity"],
+        "sample_ar": f"{intro_ar}\n\n{_LABEL_AR}",
+        "sample_en": f"{intro_en}\n\n{_LABEL_EN}",
+    }
+
+
+def _compose_package_demo(package_key: str) -> dict | None:
+    """Build a pricing-tier demo from the existing domain files plus catalog intros."""
+    if package_key not in catalog.PACKAGES:
+        return None
+    employees: dict[str, dict] = {}
+    for domain_key in catalog.DOMAINS:
+        data = _read_demo_file(domain_key) or {}
+        for slug, entry in (data.get("employees") or {}).items():
+            if isinstance(entry, dict) and slug not in employees:
+                employees[slug] = entry
+    team = {}
+    for slug in catalog.get_team(package_key):
+        team[slug] = employees.get(slug) or _fallback_employee(slug)
+    return {
+        "demo": True,
+        "package": package_key,
+        "label_ar": _LABEL_AR,
+        "label_en": _LABEL_EN,
+        "employees": team,
+    }
+
+
+@lru_cache(maxsize=None)
+def _load(package_key: str) -> dict | None:
+    data = _read_demo_file(package_key)
+    if data is not None:
+        return data
+    composed = _compose_package_demo(package_key)
+    if composed is not None:
+        return composed
+    logger.warning("Demo content missing for package '%s' at %s", package_key, _DEMO_DIR / f"{package_key}.json")
+    return None
+
+
 def clear_cache() -> None:
     _load.cache_clear()
 
 
 def get_package_demo(package_key: str) -> dict | None:
-    if package_key not in catalog.DOMAINS:
+    if package_key not in catalog.DOMAINS and package_key not in catalog.PACKAGES:
         return None
     return _load(package_key)
 

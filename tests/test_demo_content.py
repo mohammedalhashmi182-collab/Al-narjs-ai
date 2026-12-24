@@ -10,6 +10,7 @@ from src.services.demo_content import (
 )
 
 PACKAGE_KEYS = ["social", "ecommerce", "content", "growth"]
+PLAN_KEYS = ["bidaya", "numuw", "sharikat"]
 
 
 @pytest.fixture(autouse=True)
@@ -51,6 +52,24 @@ def test_package_detail_shape(key):
         assert emp["no"].startswith("AG-")
         assert emp["title_ar"]
         assert emp["title_en"]
+
+
+@pytest.mark.parametrize("key", PLAN_KEYS)
+def test_pricing_plan_demo_file_loads_and_covers_the_team(key):
+    data = get_package_demo(key)
+    assert data is not None, f"missing demo content for {key}"
+    assert data["demo"] is True
+    assert data["package"] == key
+    detail = get_package_detail(key)
+    assert detail is not None
+    assert detail["team_size"] == len(catalog.get_team(key))
+    for slug in catalog.get_team(key):
+        demo = get_employee_demo(key, slug)
+        assert demo is not None, f"{key}/{slug} has no demo entry"
+        assert demo["steps_ar"] and demo["steps_en"]
+        assert demo["sample_ar"].strip() and demo["sample_en"].strip()
+        assert "مجاناً" not in demo["sample_ar"]
+        assert "تجربة مجانية" not in demo["sample_ar"]
 
 
 def test_unknown_package_returns_none():
