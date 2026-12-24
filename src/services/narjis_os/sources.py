@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-BLOCKED = ("mostaql", "upwork", "fiverr")  # owner rule: no Mostaql, no selfie/ID platforms
+BLOCKED = ("mostaql", "khamsat", "upwork", "fiverr")  # owner: no Hsoub (مستقل/خمسات), no selfie/ID platforms
 
 
 @dataclass(frozen=True)
@@ -28,6 +28,8 @@ class Source:
 
 REGISTRY: dict[str, Source] = {s.key: s for s in (
     Source("freelancer", "marketplace", buyer_by_nature=True, note="official public projects API; bids stay on the platform"),
+    Source("peopleperhour", "marketplace", buyer_by_nature=True,
+           note="public freelance-jobs listings; 15 free proposals/month is platform metadata only; no login, no auto-bid"),
     Source("hn_freelance", "forum", note="monthly Seeking freelancer thread"),
     Source("hn", "forum", note="Algolia public search"),
     Source("reddit", "forum", note="off unless NARJIS_REDDIT=1; public JSON read only, no replies or DMs"),

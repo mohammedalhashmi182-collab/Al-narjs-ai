@@ -98,9 +98,9 @@ async def test_keys_endpoint_is_owner_only_and_yes_no(maker, monkeypatch):
 def test_new_free_sources_are_registered_and_on_by_default(monkeypatch):
     monkeypatch.delenv("NARJIS_HUNTER_SOURCES", raising=False)
     on = hunter.enabled_sources()
-    assert {"freelancer", "himalayas", "workingnomads"} <= set(on)
+    assert {"freelancer", "himalayas", "workingnomads", "peopleperhour"} <= set(on)
     assert sources.allowed("linkedin") and "linkedin" in hunter.INGEST_SOURCES
-    assert not sources.allowed("mostaql")
+    assert not sources.allowed("mostaql") and not sources.allowed("khamsat")
 
 
 async def test_himalayas_and_workingnomads_keep_only_ai_roles():
