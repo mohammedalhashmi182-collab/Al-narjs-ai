@@ -140,7 +140,10 @@ class Settings(BaseSettings):
     # with META_PIXEL_ID per environment.
     meta_pixel_id: str | None = Field(default="1097204086820069", alias="META_PIXEL_ID")
     meta_ad_account_id: str | None = Field(default=None, alias="META_AD_ACCOUNT_ID")
-    gtag_id: str | None = Field(default=None, alias="GTAG_ID")
+    # GA4 Measurement ID is a public client-side identifier (it appears in page
+    # HTML by design), not a secret. Keep the production default so visits cannot
+    # silently stop when GTAG_ID is missing; override with GTAG_ID per environment.
+    gtag_id: str | None = Field(default="G-2GDNF3WEP5", alias="GTAG_ID")
 
     # VAT as a fraction 0..1 (e.g. 0.15). 0 = not VAT-registered; out-of-range values are ignored (0).
     vat_rate: float = Field(default=0.0, alias="VAT_RATE")  # 0 = operator not VAT-registered

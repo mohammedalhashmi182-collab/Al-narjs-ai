@@ -32,6 +32,17 @@
         gtag('config', '{{ settings.gtag_id }}');
         {% endif %}
     }
+    window.narjsTrackLead = function (extra) {
+        try {
+            if (window.fbq) {
+                if (extra) fbq('track', 'Lead', extra);
+                else fbq('track', 'Lead');
+            }
+        } catch (e) {}
+        try {
+            if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', extra || {});
+        } catch (e) {}
+    };
     window.narjsConsent = { read: read, set: function (v) { store(v); if (v === 'granted') load(); } };
     if (read() === 'granted') load();
 })();

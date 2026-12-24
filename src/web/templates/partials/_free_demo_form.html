@@ -92,6 +92,7 @@
             document.getElementById('freeDemoNext').hidden = false;
             msg.focus();
             try { if (window.fbq) fbq('track', 'Lead'); } catch (_) {}
+            try { if (typeof gtag === 'function') gtag('event', 'generate_lead'); } catch (_) {}
         }).catch(function () {
             btn.disabled = false;
             show(false, ar ? 'تعذّر تأكيد طلبك. راجع رقم الجوال وحاول مجددًا، أو راسلنا على AlNarjisai@gmail.com.'

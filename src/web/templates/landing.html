@@ -697,7 +697,11 @@
     function render(r, opts) {
         var offer = r && r.offer !== false;
         if (!(opts && opts.quiet)) { var c = document.getElementById('start-ceo'); if (c) c.scrollIntoView({ block: 'nearest' }); }
-        if (offer && window.fbq && r.plan) fbq('track', 'Lead', { content_name: 'ceo_consult', content_category: r.plan.key });
+        if (offer && r.plan) {
+            var lead = { content_name: 'ceo_consult', content_category: r.plan.key };
+            if (window.fbq) fbq('track', 'Lead', { content_name: 'ceo_consult', content_category: r.plan.key });
+            if (typeof gtag === 'function') gtag('event', 'generate_lead', lead);
+        }
     }
     window.NarjisCEO = { render: render };
 })();

@@ -224,6 +224,7 @@
         }).then(function (res) {
             if (!res) return;
             if (window.fbq) fbq('track', 'Lead');
+            if (typeof gtag === 'function') gtag('event', 'generate_lead');
             msg.className = 'msg ok';
             msg.textContent = 'تم تفعيل وصولك المبكر! نرسل لك ترحيب وتفاصيل الفريق على بريدك.';
             form.remove();
