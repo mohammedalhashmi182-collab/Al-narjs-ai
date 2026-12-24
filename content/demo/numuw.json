@@ -1,0 +1,264 @@
+{
+  "demo": true,
+  "package": "numuw",
+  "label_ar": "نموذج توضيحي — بيانات تجريبية لأغراض العرض فقط",
+  "label_en": "Illustrative sample — demo data for display purposes only",
+  "employees": {
+    "orchestrator": {
+      "steps_ar": [
+        "قراءة الطلب",
+        "تحليل الاحتياج",
+        "إعداد المسودة",
+        "مراجعة الوضوح"
+      ],
+      "steps_en": [
+        "Reading the request",
+        "Analysing the need",
+        "Drafting the output",
+        "Reviewing clarity"
+      ],
+      "sample_ar": "أنا الرئيس التنفيذي الافتراضي. أعمل مستشاراً تنفيذياً خاصاً لمالك المشروع: تقارير دورية، تحليلات يومية، ونصائح استراتيجية مبنية على الأرقام.\n\nنموذج توضيحي — بيانات تجريبية لأغراض العرض فقط",
+      "sample_en": "I'm your virtual Chief Executive. I act as a private executive advisor to the owner — periodic reports, daily analytics, and strategic advice built on numbers.\n\nIllustrative sample — demo data for display purposes only"
+    },
+    "social_media": {
+      "steps_ar": [
+        "قراءة بيانات حسابك المُدخلة",
+        "تحليل الجمهور والمنافسين على المنصة",
+        "بناء محاور المحتوى والجدول الأسبوعي",
+        "صياغة خطة ٣٠ يوماً مع مؤشرات القياس"
+      ],
+      "steps_en": [
+        "Reading your account inputs",
+        "Analyzing audience and competitors on the platform",
+        "Building content pillars and the weekly schedule",
+        "Drafting a 30-day plan with KPIs"
+      ],
+      "sample_ar": "تدقيق الحساب\n- قوة: هوية بصرية واضحة وتفاعل جيد مع القصص.\n- ضعف: تكرار المحاور، وغياب دعوة واضحة للإجراء.\n\nمحاور المحتوى\n1. تعليمي: ٣ منشورات أسبوعياً.\n2. خلف الكواليس: منشور واحد.\n3. شهادة عميل: منشور واحد.\n\nالجدول المقترح\n- الأحد والثلاثاء والخميس: منشور تعليمي.\n- الاثنين: ريلز خلف الكواليس.\n- الأربعاء: شهادة عميل.\n\nخطة ٣٠ يوماً\n- الأسبوع ١: ضبط الملف الشخصي والنبذة.\n- الأسبوع ٢: تشغيل المحاور الجديدة.\n- الأسبوع ٣: اختبار صيغ مختلفة للإعلان.\n- الأسبوع ٤: مراجعة الأرقام ومضاعفة الأفضل أداءً.\n\nمؤشرات القياس\n- نسبة الوصول، نسبة الحفظ، والاستفسارات الواردة.",
+      "sample_en": "Account audit\n- Strength: clear visual identity and solid story engagement.\n- Weakness: repeated themes, and no clear call to action.\n\nContent pillars\n1. Educational: 3 posts per week.\n2. Behind the scenes: 1 post.\n3. Customer testimonial: 1 post.\n\nRecommended schedule\n- Sun / Tue / Thu: educational post.\n- Mon: behind-the-scenes reel.\n- Wed: customer testimonial.\n\n30-day plan\n- Week 1: tighten profile and bio.\n- Week 2: run the new pillars.\n- Week 3: test different ad formats.\n- Week 4: review numbers and double down on top performers.\n\nKPIs\n- Reach, save rate, and inbound enquiries."
+    },
+    "ad_writer": {
+      "steps_ar": [
+        "تحديد الجمهور والمنصة",
+        "استخلاص أهم المزايا",
+        "كتابة ٣ نسخ إعلانية بمزايا مختلفة",
+        "ضبط دعوة الإجراء حسب الهدف"
+      ],
+      "steps_en": [
+        "Identifying audience and platform",
+        "Extracting the top features",
+        "Writing 3 ad variants with different angles",
+        "Tuning the call to action to the goal"
+      ],
+      "sample_ar": "النسخة ١ — الزاوية العاطفية\nالعنوان: دفء يليق ببيتك\nالنص: تفاصيل صغيرة تصنع فرقاً كبيراً في إحساسك اليومي. اخترت لك ما يبقى.\nدعوة الإجراء: اطلب الآن.\n\nالنسخة ٢ — الزاوية العملية\nالعنوان: ٣ أسباب تجعله الأكثر طلباً\nالنص: خامة متينة، استخدام يومي، وسعر يستحق. ببساطة.\nدعوة الإجراء: تعرّف على المنتج.\n\nالنسخة ٣ — الزاوية الاجتماعية\nالعنوان: الأكثر تكراراً في السلة\nالنص: إذا كان الجميع يضيفه، فالسبب واضح. جرّبه بنفسك.\nدعوة الإجراء: اشترِ اليوم.",
+      "sample_en": "Variant 1 — emotional angle\nHeadline: Warmth your home deserves\nBody: Small details make a big difference to your everyday feel. Chosen to last.\nCTA: Order now.\n\nVariant 2 — practical angle\nHeadline: 3 reasons it's the most requested\nBody: Durable material, daily use, and a fair price. Simple.\nCTA: View the product.\n\nVariant 3 — social proof angle\nHeadline: The most repeated cart item\nBody: If everyone keeps adding it, the reason is obvious. Try it yourself.\nCTA: Buy today."
+    },
+    "content_ideas": {
+      "steps_ar": [
+        "قراءة نشاطك التجاري ومجالك",
+        "مطابقة الأفكار مع محاور المحتوى",
+        "ترتيب بنك أفكار لمدة أسبوعين",
+        "ربط كل فكرة بهدف واضح"
+      ],
+      "steps_en": [
+        "Reading your business and industry",
+        "Matching ideas to your content pillars",
+        "Ordering a two-week idea bank",
+        "Tying each idea to a clear goal"
+      ],
+      "sample_ar": "بنك أفكار (أسبوعان)\n1. خطأ شائع يرتكبه العملاء قبل الشراء — هدف: تعليمي.\n2. مقارنة سريعة بين الخيارين الأكثر طلباً — هدف: إقناع.\n3. سؤال وجواب من رسائل العملاء — هدف: ثقة.\n4. جولة ٣٠ ثانية في طريقة التحضير — هدف: Behind the scenes.\n5. قصة عميل قبل/بعد — هدف: شهادة.\n6. أسئلة تحتاج إجابة قبل الطلب — هدف: إزالة عوائق.\n7. ترند حالي وإعادة توظيفه بمنتجك — هدف: وصول.\n8. نصيحة سريعة في ١٥ ثانية — هدف: تفاعل.",
+      "sample_en": "Idea bank (two weeks)\n1. A common mistake buyers make before purchase — goal: educational.\n2. Quick comparison of the two most-requested options — goal: persuasion.\n3. Q&A from customer messages — goal: trust.\n4. A 30-second walkthrough of how it's prepared — goal: behind the scenes.\n5. A before/after customer story — goal: testimonial.\n6. Questions to answer before ordering — goal: remove friction.\n7. A current trend reworked around your product — goal: reach.\n8. A 15-second quick tip — goal: engagement."
+    },
+    "marketing_agent": {
+      "steps_ar": [
+        "قراءة الوضع الحالي والأهداف",
+        "توزيع الميزانية على القنوات",
+        "بناء مسار التحويل",
+        "تحديد مؤشرات القياس لكل قناة"
+      ],
+      "steps_en": [
+        "Reading current situation and goals",
+        "Allocating budget across channels",
+        "Building the conversion path",
+        "Setting KPIs per channel"
+      ],
+      "sample_ar": "الهدف: عملاء جدد خلال ٦٠ يوماً.\n\nتوزيع الميزانية\n- إعلانات مباشرة: النصف.\n- محتوى عضوي: ٢٥٪.\n- تحسين الظهور في البحث: ١٥٪.\n- احتياطي للاختبار: ١٠٪.\n\nمسار التحويل\nإعلان ← صفحة هبوط ← استفسار عبر الموقع ← طلب.\n\nمؤشرات القياس\n- تكلفة الاستفسار، نسبة التحويل، وقيمة العميل المتوسطة.\n\nأول أسبوعين\n- تشغيل اختبارين إعلانيين بجمهورين مختلفين، وقياس الأفضل قبل التوسع.",
+      "sample_en": "Goal: new customers within 60 days.\n\nBudget allocation\n- Direct ads: half the budget.\n- Organic content: 25%.\n- Search visibility: 15%.\n- Testing reserve: 10%.\n\nConversion path\nAd → landing page → site enquiry → order.\n\nKPIs\n- Cost per enquiry, conversion rate, average customer value.\n\nFirst two weeks\n- Run two ad tests against different audiences, measure the winner, then scale."
+    },
+    "text_improver": {
+      "steps_ar": [
+        "قراءة النص الأصلي",
+        "إزالة الحشو والغموض",
+        "تقوية الفعل ووضوح الجملة",
+        "إعادة الصياغة مع الحفاظ على المعنى"
+      ],
+      "steps_en": [
+        "Reading the original text",
+        "Removing filler and ambiguity",
+        "Strengthening verbs and sentence clarity",
+        "Rewriting while preserving meaning"
+      ],
+      "sample_ar": "النص الأصلي\nنحن نقوم بتقديم خدماتنا المميزة التي من خلالها يمكنكم الحصول على أفضل النتائج الممكنة بإذن الله.\n\nالنص بعد التحسين\nنساعدك على الوصول إلى نتيجة أفضل، بخطوات واضحة.\n\nملاحظات\n- حذف التكرار: «نقوم بتقديم» ← «نقدّم».\n- استبدال العبارات الفضفاضة بفعل قابل للقياس.\n- تقصير الجملة من ١٨ كلمة إلى ٨ مع الحفاظ على المعنى.",
+      "sample_en": "Original\nWe are currently providing our distinguished services through which you can obtain the best possible results.\n\nImproved\nWe help you reach a better outcome, in clear steps.\n\nNotes\n- Removed redundancy: \"we are currently providing\" → \"we deliver\".\n- Replaced vague phrasing with a measurable verb.\n- Shortened from 17 words to 9 without losing meaning."
+    },
+    "product_describer": {
+      "steps_ar": [
+        "قراءة مواصفات المنتج",
+        "تحديد الجمهور والكلمات المفتاحية",
+        "كتابة وصف يجمع الفائدة بمحرك البحث",
+        "إضافة مواصفات مختصرة قابلة للقراءة السريعة"
+      ],
+      "steps_en": [
+        "Reading the product specs",
+        "Identifying audience and keywords",
+        "Writing copy that serves both reader and search engine",
+        "Adding scannable short specifications"
+      ],
+      "sample_ar": "العنوان\nمحضّر القهوة المقطّرة — نكهة صافية بخطوات أقل\n\nالوصف\nاستمتع بقهوة أوضح طعماً في كل صباح. المصمم ليمنحك استخلاصاً متوازناً بمجهود أقل، فتبدأ يومك بفنجان تعرفه مسبقاً.\n\nأبرز المزايا\n- استخلاص متوازن للنكهة.\n- تنظيف سريع لأجزاء قابلة للفصل.\n- حجم مناسب للمطبخ الصغير.\n\nالمواصفات\n- السعة: ٤ أكواب.\n- المادة: زجاج مقاوم للحرارة.\n- مناسب لمختلف أنواع البن.\n\nالكلمات المفتاحية المستهدفة\nمحضّر قهوة مقطّرة، أداة قهوة، قهوة مختصة.",
+      "sample_en": "Title\nPour-over coffee maker — clean flavor with fewer steps\n\nDescription\nEnjoy a clearer-tasting cup every morning. Designed to give you balanced extraction with less effort, so you start the day with a cup you can rely on.\n\nHighlights\n- Balanced flavor extraction.\n- Fast cleaning with removable parts.\n- Compact footprint for small kitchens.\n\nSpecifications\n- Capacity: 4 cups.\n- Material: heat-resistant glass.\n- Compatible with all bean types.\n\nTarget keywords\npour-over maker, coffee tool, specialty coffee."
+    },
+    "store_manager": {
+      "steps_ar": [
+        "قراءة بيانات المتجر والمنتجات",
+        "تدقيق صفحة المنتج ومسار الشراء",
+        "رصد نقاط التسرب في السلة",
+        "بناء قائمة تحسينات مرتبة بحسب الأثر"
+      ],
+      "steps_en": [
+        "Reading store and product data",
+        "Auditing the product page and buying path",
+        "Spotting drop-off points in the cart",
+        "Building a list of fixes ordered by impact"
+      ],
+      "sample_ar": "تدقيق المتجر\n- الصفحة الرئيسية: يحتاج التصنيف إلى إعادة ترتيب حسب الأكثر مبيعاً.\n- صفحة المنتج: صور بمقاسات غير موحدة، وغياب معلومات الشحن.\n- السلة: خطوة إضافية غير ضرورية قبل الدفع.\n\nأثر متوقع (وصف نوعي، وليس نتائج فعلية)\n- تقليل خطوات الدفع يرفع إتمام الطلب.\n- إظهار تكلفة الشحن مبكراً يقلل التخلي عن السلة.\n\nخطة التنفيذ\n1. توحيد مقاسات الصور.\n2. إضافة تكلفة الشحن في صفحة المنتج.\n3. تقليل خطوات الدفع إلى خطوتين.\n4. ترتيب التصنيفات حسب الأكثر مبيعاً.",
+      "sample_en": "Store audit\n- Homepage: categories need reordering by best-sellers.\n- Product page: inconsistent image sizes, no shipping info.\n- Cart: one unnecessary step before checkout.\n\nExpected impact (qualitative, not actual results)\n- Fewer checkout steps improve completion.\n- Showing shipping cost early reduces cart abandonment.\n\nAction plan\n1. Standardize image sizes.\n2. Add shipping cost to the product page.\n3. Reduce checkout to two steps.\n4. Order categories by best-sellers."
+    },
+    "customer_service": {
+      "steps_ar": [
+        "قراءة رسالة العميل",
+        "تحديد نوع الطلب والحالة",
+        "صياغة رد يحلّ المشكلة من أول مرة",
+        "اقتراح خطوة متابعة"
+      ],
+      "steps_en": [
+        "Reading the customer message",
+        "Classifying the request and status",
+        "Drafting a first-contact resolution",
+        "Suggesting a follow-up step"
+      ],
+      "sample_ar": "ملخص الطلب\n- النوع: استفسار عن موعد التوصيل.\n- الأولوية: عادية.\n- الحالة: لم يُحدد الموعد بعد.\n\nالرد المقترح\n«أهلاً بك، وشكراً لتواصلك. طلبك قيد التجهيز، وسيصل خلال ٢ إلى ٤ أيام عمل. سأرسل لك رقم التتبع فور خروجه من المستودع.»\n\nخطوة المتابعة\n- إشعار آلي برقم التتبع عند الشحن.\n- سؤال بعد التسليم عن رضا العميل.",
+      "sample_en": "Request summary\n- Type: delivery date enquiry.\n- Priority: normal.\n- Status: date not yet confirmed.\n\nSuggested reply\n\"Hello, and thanks for reaching out. Your order is being prepared and will arrive within 2-4 business days. I'll send the tracking number as soon as it leaves the warehouse.\"\n\nFollow-up step\n- Automated tracking number notification at dispatch.\n- A satisfaction check after delivery."
+    },
+    "customer_manager": {
+      "steps_ar": [
+        "قراءة تاريخ التعاملات",
+        "تصنيف العميل ومرحلة العلاقة",
+        "بناء جدول تفاعل مناسب",
+        "تحديد لحظة العرض المناسبة"
+      ],
+      "steps_en": [
+        "Reading interaction history",
+        "Classifying the customer and relationship stage",
+        "Building a suitable engagement schedule",
+        "Identifying the right moment for an offer"
+      ],
+      "sample_ar": "تصنيف العميل\n- عميل متكرر، متوسط قيمة الطلب.\n- أخر تواصل قبل ٤٥ يوماً (مرشح لإعادة تنشيط).\n\nجدول التفاعل\n- اليوم ٣: رسالة قيمة بلا بيع (دليل استخدام).\n- اليوم ١٠: عرض محدود مناسب لسلوكه السابق.\n- اليوم ٢١: سؤال عن الرضا وتجربة المنتج.\n\nالرسالة المقترحة (اليوم ٣)\n«لاحظنا أنك تستخدم المنتج بانتظام — أعددنا لك دليلاً مختصراً يوفّر وقتك.»\n\nملاحظة\n- العرض في اليوم ١٠ يبدأ برسالة توضيح بعد «التقدير» وبعد موافقة المالك.",
+      "sample_en": "Customer class\n- Repeat customer, mid average order value.\n- Last contact 45 days ago (reactivation candidate).\n\nEngagement schedule\n- Day 3: value message, no selling (usage guide).\n- Day 10: limited offer matching past behavior.\n- Day 21: satisfaction and product-experience check.\n\nSuggested message (Day 3)\n\"We noticed you use the product regularly — we prepared a short guide to save you time.\"\n\nNote\n- The Day 10 offer is positioned as an acknowledgement and requires owner approval."
+    },
+    "email_writer": {
+      "steps_ar": [
+        "تحديد الغرض والمستلم",
+        "ترتيب الرسالة حول فكرة واحدة",
+        "كتابة العنوان والنص والدعوة",
+        "إضافة نسخة متابعة"
+      ],
+      "steps_en": [
+        "Defining purpose and recipient",
+        "Structuring the email around one idea",
+        "Writing subject, body, and call to action",
+        "Adding a follow-up variant"
+      ],
+      "sample_ar": "الرسالة الأساسية\nالموضوع: تحسين بسيط يوفر وقتك هذا الشهر\n\nمرحباً {{الاسم}}،\n\nلاحظنا أنك تستخدم خدمتنا أسبوعياً. أعددنا لك خطوة واحدة مختصرة توفّر عليك وقت المتابعة اليدوية.\n\nإن رغبت، أرسل لك الشرح في ٣ أسطر.\n\nتحية طيبة،\nالفريق\n\nنسخة المتابعة (بعد ٣ أيام)\nالموضوع: تذكير سريع بشأن الحفظ الآلي\n\nمرحباً {{الاسم}}، مجرد تذكير قصير — الشرح جاهز إن أردته.",
+      "sample_en": "Primary email\nSubject: One simple tweak that saves you time this month\n\nHi {{name}},\n\nWe noticed you use our service weekly. We put together one short step that removes manual follow-up.\n\nIf useful, I can send the explanation in 3 lines.\n\nBest,\nThe team\n\nFollow-up variant (after 3 days)\nSubject: Quick reminder about automated saving\n\nHi {{name}}, just a short reminder — the explanation is ready whenever you want it."
+    },
+    "content_writer": {
+      "steps_ar": [
+        "قراءة الموضوع والمنصة",
+        "تحديد الزاوية والرسالة الأساسية",
+        "كتابة المسودة وفق نبرة العلامة",
+        "تنقيح الطول والوضوح"
+      ],
+      "steps_en": [
+        "Reading topic and platform",
+        "Defining the angle and core message",
+        "Drafting in the brand tone",
+        "Editing for length and clarity"
+      ],
+      "sample_ar": "المنصة: إنستغرام | النبرة: واثقة وودّية | الطول: قصير\n\nالعنوان\nثلاث علامات تخبرك أن وقت التغيير اقترب\n\nالنص\n① تلاحظ أن طريقتك الحالية لم تعد تعطيك النتيجة نفسها.\n② تكرر نفس الحل وتتوقع نتيجة مختلفة.\n③ تستشير أكثر مما تجرّب.\n\nإن انطبقت عليك واحدة منها، فالتغيير ليس خياراً — بل خطوة عملية.\n\nدعوة الإجراء\nاكتب لنا كلمة «خطة» وسنرسل لك نقطة البداية.",
+      "sample_en": "Platform: Instagram | Tone: confident and friendly | Length: short\n\nHeadline\nThree signs it's time for a change\n\nBody\n1. Your current approach no longer delivers the same result.\n2. You repeat the same fix and expect a different outcome.\n3. You consult more than you experiment.\n\nIf any of these fit, change isn't optional — it's the practical next step.\n\nCTA\nSend us the word \"plan\" and we'll share the starting point."
+    },
+    "article_writer": {
+      "steps_ar": [
+        "قراءة موضوع المقال والزاوية",
+        "بناء هيكل بعناوين واضحة",
+        "كتابة المحتوى مع أمثلة عملية",
+        "إضافة ملخص قابل للاقتباس"
+      ],
+      "steps_en": [
+        "Reading topic and angle",
+        "Building a structure with clear headings",
+        "Writing with practical examples",
+        "Adding a quotable summary"
+      ],
+      "sample_ar": "العنوان\nكيف تختار قناة تسويق واحدة وتبدأ منها\n\nالهيكل\n1. المقدمة: خطأ توزيع الجهد على كل القنوات.\n2. لماذا قناة واحدة أولاً.\n3. كيف تختار القناة: ٣ أسئلة.\n4. خطة تنفيذ لـ٤ أسابيع.\n5. أخطاء شائعة.\n\nمقتطف\n«لا تفشل لأنك اخترت القناة الخطأ، بل لأنك اخترت كل القنوات في وقت واحد. القناة الواحدة تُعلّمك أسرع مما تعلّمك العشر.»\n\nخلاصة\nاختر قناة واحدة، ثبّت جهدك ٣٠ يوماً، ثم قِس قبل أن تضيف الثانية.",
+      "sample_en": "Title\nHow to pick one marketing channel and start there\n\nStructure\n1. Intro: the mistake of spreading across every channel.\n2. Why one channel first.\n3. How to choose: 3 questions.\n4. A 4-week execution plan.\n5. Common mistakes.\n\nPull quote\n\"You don't fail because you picked the wrong channel — you fail because you picked every channel at once. One channel teaches you faster than ten.\"\n\nSummary\nPick one channel, hold your effort for 30 days, then measure before adding the second."
+    },
+    "content_manager": {
+      "steps_ar": [
+        "قراءة المنصات والمحاور",
+        "بناء التقويم الأسبوعي",
+        "توزيع الصيغ على الأيام",
+        "إدراج المناسبات والمواعيد"
+      ],
+      "steps_en": [
+        "Reading platforms and pillars",
+        "Building the weekly calendar",
+        "Distributing formats across days",
+        "Inserting occasions and dates"
+      ],
+      "sample_ar": "التقويم الأسبوعي\n\nالأحد — محور تعليمي — صورة + نص (إنستغرام، X)\nالاثنين — خلف الكواليس — ريلز (إنستغرام)\nالثلاثاء — محور إقناع — كاروسيل (إنستغرام، لينكدإن)\nالأربعاء — سؤال وجواب — حكاية (إنستغرام)\nالخميس — شهادة عميل — صورة (إنستغرام، X)\n\nالمناسبات\n- اليوم الوطني: محتوى مناسب مخصص.\n- إطلاق منتج: حملة أسبوع كامل.\n\nملاحظة\n- ٥ منشورات أسبوعياً كبداية، مع إمكانية التوسع بعد مراجعة الأرقام.",
+      "sample_en": "Weekly calendar\n\nSun — educational pillar — image + copy (Instagram, X)\nMon — behind the scenes — reel (Instagram)\nTue — persuasion pillar — carousel (Instagram, LinkedIn)\nWed — Q&A — story (Instagram)\nThu — customer testimonial — image (Instagram, X)\n\nOccasions\n- National Day: dedicated relevant content.\n- Product launch: a full-week campaign.\n\nNote\n- 5 posts per week to start, expandable after reviewing numbers."
+    },
+    "market_analyst": {
+      "steps_ar": [
+        "قراءة القطاع والمنافسين",
+        "رصد الاتجاهات الحالية",
+        "تلخيص الفرص والمخاطر",
+        "ترجمة الرؤى إلى قرارات"
+      ],
+      "steps_en": [
+        "Reading the sector and competitors",
+        "Tracking current trends",
+        "Summarizing opportunities and risks",
+        "Translating insights into decisions"
+      ],
+      "sample_ar": "ملخص السوق\n- الطلب ينمو على الحلول الجاهزة قصيرة التنفيذ.\n- حساسية السعر مرتفعة في الشريحة المبتدئة.\n- الثقة تُبنى بالمحتوى التعليمي أكثر من الإعلان.\n\nالفرص\n1. حزمة دخول منخفضة التكلفة بأثر سريع.\n2. محتوى تعليمي يُبنى عليه لاحقاً عرض بيع.\n\nالمخاطر\n- تقليد العرض سريعاً من المنافسين.\n- اعتماد مفرط على قناة واحدة.\n\nالتوصية\nابدأ بحزمة دخول واضحة، وثبّت محتوى تعليمي ٦ أسابيع قبل التوسع الإعلاني.",
+      "sample_en": "Market summary\n- Demand is growing for ready-made, fast-to-deploy solutions.\n- Price sensitivity is high in the entry segment.\n- Trust is built through educational content more than advertising.\n\nOpportunities\n1. A low-cost entry bundle with fast impact.\n2. Educational content that later carries a sales offer.\n\nRisks\n- Competitors copying the offer quickly.\n- Over-reliance on a single channel.\n\nRecommendation\nLaunch a clear entry bundle, and hold educational content for 6 weeks before scaling ads."
+    },
+    "competitor_analyst": {
+      "steps_ar": [
+        "قراءة بيانات المنافسين",
+        "تحليل العرض والسعر والرسالة",
+        "تحديد نقاط القوة والضعف",
+        "اقتراح زوايا تفوق"
+      ],
+      "steps_en": [
+        "Reading competitor data",
+        "Analyzing offer, price, and messaging",
+        "Identifying strengths and weaknesses",
+        "Proposing angles to outperform"
+      ],
+      "sample_ar": "مصفوفة مقارنة (وصفية)\n\nالمنافس أ\n- قوة: حضور اجتماعي قوي.\n- ضعف: رسالة عامة وغير واضحة.\n\nالمنافس ب\n- قوة: سعر منخفض.\n- ضعف: غياب خدمة ما بعد البيع.\n\nأين تتفوق\n1. رسالة محددة تحل مشكلة واحدة بوضوح.\n2. توضيح ما بعد البيع منذ البداية.\n3. إثبات عملي بدل وعود عامة.\n\nملاحظة\n- لا يمكن الجزم بأرقام المنافسين من دون بياناتهم الرسمية.",
+      "sample_en": "Comparison matrix (qualitative)\n\nCompetitor A\n- Strength: strong social presence.\n- Weakness: generic, unclear message.\n\nCompetitor B\n- Strength: low price.\n- Weakness: no after-sales service.\n\nWhere you win\n1. A specific message that clearly solves one problem.\n2. Making after-sales clear from the start.\n3. Practical proof instead of generic promises.\n\nNote\n- Competitor numbers can't be asserted without their official data."
+    }
+  }
+}

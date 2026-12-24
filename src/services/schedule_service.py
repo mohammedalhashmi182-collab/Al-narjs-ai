@@ -66,7 +66,7 @@ async def execute_schedule(session, schedule_id) -> dict:
         result = {"status": "error", "message": str(e)[:300]}
     await _alert_if_failed(session, sched, target_type, result)
     try:
-        await _touch_run(session, sched)
+        await _touch_run(session, sched, result)
     except Exception as e:  # noqa: BLE001 - the job result still has to be returned
         logger.exception("Schedule run stamp failed: %s", type(e).__name__)
     return result
@@ -90,12 +90,18 @@ async def _alert_if_failed(session, sched, target_type: str, result) -> None:
         logger.warning("failure alert could not be raised: %s", type(e).__name__)
 
 
-async def _touch_run(session, sched) -> None:
+async def _touch_run(session, sched, result=None) -> None:
     """Record that the live dispatcher ran. The duplicate in services/__init__ never did."""
     await session.refresh(sched)
     sched.run_count = int(sched.run_count or 0) + 1
     sched.last_run_at = datetime.now(UTC)
     if sched.max_runs and sched.run_count >= sched.max_runs:
+        sched.is_active = False
+    # One-shot DateTrigger jobs never fire again; leaving them active made every
+    # restart re-register months-old lead follow-ups.
+    status = (result or {}).get("status") if isinstance(result, dict) else None
+    oneshot = bool(sched.run_once_at) and not sched.cron_expression and not sched.interval_seconds
+    if oneshot and status not in FAILED_STATUSES:
         sched.is_active = False
     await session.commit()
 
@@ -124,7 +130,11 @@ async def _run_narjis_autopilot() -> dict:
         return {"status": "error", "message": "cycle_timeout"}
     try:
         if report.get("status") != "busy":
+            from src.services.memory_release import release_memory
             from src.services.narjis_os.growth_content import tick
+
+            # Hunt/cycle objects must leave RSS before the 3-hour film encode.
+            release_memory()
             try:
                 await asyncio.wait_for(tick(factory), timeout=480)
             except Exception as exc:

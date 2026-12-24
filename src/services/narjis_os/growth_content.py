@@ -162,6 +162,9 @@ def render(frames):
             )
             draw.rectangle((65, 1160, 65 + 147 * (i + 1), 1167), fill="#92EFE1")
             img.save(Path(temp) / f"{i}.png")
+        # Keep the encode inside the 512Mi web instance. The old ``-vf fps=25``
+        # filter buffered frames and pushed the ffmpeg child alone to ~458MiB;
+        # ``-r 25`` writes the same 25fps slideshow without that buffer.
         subprocess.run(
             [
                 imageio_ffmpeg.get_ffmpeg_exe(),
@@ -171,12 +174,20 @@ def render(frames):
                 "1/6",
                 "-i",
                 "%d.png",
-                "-vf",
-                "fps=25",
+                "-r",
+                "25",
                 "-c:v",
                 "libx264",
+                "-preset",
+                "ultrafast",
+                "-tune",
+                "stillimage",
                 "-threads",
-                "2",
+                "1",
+                "-x264-params",
+                "ref=1:bframes=0:rc-lookahead=0:sync-lookahead=0",
+                "-crf",
+                "28",
                 "-pix_fmt",
                 "yuv420p",
                 "-movflags",
@@ -241,8 +252,9 @@ async def dispatch(factory, row_id):
         row.evidence = {**post, "state": "publishing"}
         await s.commit()
     state = "failed"
+    clip = None
+    media = None
     try:
-        media = None
         if post["source"] not in {"facebook", "x"}:
             clip = await asyncio.to_thread(render, post["frames"])
             async with factory() as s:
@@ -254,8 +266,14 @@ async def dispatch(factory, row_id):
         result = await publish(post, media)
         if result.get("success"):
             state = "submitted"
+        media = None
+        clip = None
     except Exception as exc:
         LOG.warning("Growth publishing failed (%s)", type(exc).__name__)
+    finally:
+        from src.services.memory_release import release_memory
+
+        release_memory()
     async with factory() as s:
         row = await s.get(Decision, row_id)
         row.evidence = {**post, "state": state}
@@ -341,9 +359,10 @@ async def review_part(factory, day, part, now):
             leads_n = counts["lead"] + counts["demo"]
             previous = (
                 await s.scalars(
-                    select(Decision.evidence).where(
-                        Decision.actor == growth.ACTOR, Decision.status == "review"
-                    )
+                    select(Decision.evidence)
+                    .where(Decision.actor == growth.ACTOR, Decision.status == "review")
+                    .order_by(Decision.created_at.desc())
+                    .limit(400)
                 )
             ).all()
             earlier = [
