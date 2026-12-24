@@ -2,15 +2,16 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Callable, Optional
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
-from apscheduler.triggers.interval import IntervalTrigger
 from apscheduler.triggers.date import DateTrigger
+from apscheduler.triggers.interval import IntervalTrigger
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.utils.logger import get_logger
@@ -18,6 +19,35 @@ from src.utils.logger import get_logger
 logger = get_logger(__name__)
 
 _running_scheduler: Optional["AgentScheduler"] = None
+# Matches the misfire_grace_time on registered jobs: a one-shot still inside
+# this window is retried once after a restart; anything older is retired.
+ONESHOT_MISFIRE_GRACE = timedelta(hours=6)
+
+
+def oneshot_run_at(schedule) -> Optional[datetime]:
+    """Aware UTC instant for a one-shot schedule, or None if it is recurring."""
+    if getattr(schedule, "cron_expression", None) or getattr(schedule, "interval_seconds", None):
+        return None
+    when = getattr(schedule, "run_once_at", None)
+    if when is None:
+        return None
+    if when.tzinfo is None:
+        tz_name = getattr(schedule, "timezone", None) or "UTC"
+        try:
+            when = when.replace(tzinfo=ZoneInfo(tz_name))
+        except Exception:  # noqa: BLE001 - unknown zone falls back to UTC
+            when = when.replace(tzinfo=UTC)
+    return when.astimezone(UTC)
+
+
+def oneshot_is_expired(schedule, now: Optional[datetime] = None) -> bool:
+    run_at = oneshot_run_at(schedule)
+    if run_at is None:
+        return False
+    current = now or datetime.now(UTC)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=UTC)
+    return run_at + ONESHOT_MISFIRE_GRACE < current.astimezone(UTC)
 
 
 async def run_scheduled_task(schedule_id: UUID):
@@ -102,18 +132,34 @@ class AgentScheduler:
 
                 from sqlalchemy import select
                 result = await session.execute(select(Schedule).where(Schedule.is_active == True))
+                expired_ids = []
                 for schedule in result.scalars():
                     try:
+                        if oneshot_is_expired(schedule):
+                            schedule.is_active = False
+                            expired_ids.append(str(schedule.id))
+                            continue
                         if threaded or self.offload_jobstore:
                             await asyncio.to_thread(self._add_schedule_job, schedule)
                         else:
                             self._add_schedule_job(schedule)
                     except Exception as e:
                         logger.warning(f"Skipping malformed schedule {getattr(schedule, 'id', '?')}: {e}")
+                if expired_ids:
+                    await session.commit()
+                    for job_id in expired_ids:
+                        if threaded or self.offload_jobstore:
+                            await asyncio.to_thread(self._remove_job_quiet, job_id)
+                        else:
+                            self._remove_job_quiet(job_id)
+                    logger.info("Retired %s expired one-shot schedules", len(expired_ids))
         except Exception as e:
             logger.warning(f"Failed to load schedules from DB: {e}")
 
     def _add_schedule_job(self, schedule):
+        if oneshot_is_expired(schedule):
+            logger.info("Skipping expired one-shot schedule %s", getattr(schedule, "id", "?"))
+            return
         try:
             trigger = self._build_trigger(schedule)
         except Exception as e:

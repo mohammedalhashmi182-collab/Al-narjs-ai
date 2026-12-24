@@ -44,7 +44,18 @@ def context(browser):
             cookie = req.header_value('cookie')
             if cookie:
                 headers['cookie'] = cookie
-            response = client.request(req.method, target, content=req.post_data_buffer, headers=headers)
+            # Follow redirects here and keep the owner cookie on every hop.
+            # TestClient drops a forwarded Cookie header when it follows /owner/os → /owner.
+            response = client.request(
+                req.method, target, content=req.post_data_buffer, headers=headers, follow_redirects=False
+            )
+            hops = 0
+            while response.is_redirect and hops < 5:
+                location = response.headers.get('location') or '/'
+                redirected = urlsplit(location)
+                target = (redirected.path or '/') + (('?' + redirected.query) if redirected.query else '')
+                response = client.request('GET', target, headers=headers, follow_redirects=False)
+                hops += 1
             route.fulfill(status=response.status_code, body=response.content,
                           headers={'content-type': response.headers.get('content-type', 'text/plain')})
         # Keep browser checks offline too (pytest-socket only covers Python).
