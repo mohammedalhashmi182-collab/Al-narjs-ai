@@ -136,6 +136,43 @@ def test_no_rating_is_invented(client: TestClient) -> None:
     assert "review" not in json.dumps(entity).lower()
 
 
+def test_organization_and_local_entity_publish_the_official_phone(
+    client: TestClient,
+) -> None:
+    """NAP: the public WhatsApp number belongs on the business entities."""
+    html = client.get("/ar/home").text
+    blocks = {b.get("@type"): b for b in json_ld_blocks(html)}
+    for kind in ("Organization", "ProfessionalService"):
+        assert blocks[kind].get("telephone") == "+966540799266", kind
+        assert "sameAs" not in blocks[kind]
+        assert "aggregateRating" not in blocks[kind]
+    assert "0552978753" not in html
+    assert "0540799266" not in html
+
+
+def test_homepage_keeps_decorative_images_silent_and_labels_content_images(
+    client: TestClient,
+) -> None:
+    html = client.get("/ar/home").text
+    imgs = re.findall(r"<img\b[^>]*>", html, flags=re.I)
+    assert imgs, "homepage rendered no images"
+    decorative = 0
+    labelled = 0
+    for tag in imgs:
+        alt_match = re.search(r'\balt="([^"]*)"', tag)
+        alt = alt_match.group(1) if alt_match else None
+        hidden = 'aria-hidden="true"' in tag
+        if hidden:
+            assert alt == "", tag
+            decorative += 1
+            continue
+        assert alt, f"meaningful image missing Arabic alt: {tag}"
+        labelled += 1
+    assert decorative >= 1
+    assert labelled >= 1
+    assert "شعار النرجس للذكاء الاصطناعي" in html
+
+
 @pytest.mark.parametrize("lang", ["ar", "en"])
 def test_structured_data_does_not_publish_a_founder_or_unsupported_credentials(client, lang):
     blocks = json_ld_blocks(client.get(f"/{lang}/home").text)
