@@ -215,7 +215,7 @@ def _below_minimum(title: str, summary: str, budget=None) -> bool:
         from src.services.narjis_os import pricing_minimums
 
         text = re.sub(r"^\[\d+/100\]\s*", "", summary or "")
-        return pricing_minimums.evaluate(title=title or "", text=text, budget=budget)["verdict"] == "below_minimum"
+        return pricing_minimums.evaluate(title=title or "", text=text, budget=budget)["verdict"] == "below_minimum"  # «تسعير الطلبات الخارجية»
     except Exception:  # noqa: BLE001 - a price-test error never blocks a lead silently marked below
         return False
 

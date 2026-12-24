@@ -200,7 +200,7 @@ def assess(project: dict) -> dict[str, Any]:
         amount = max(floor_rate, math.ceil(top - 1e-9)) if top is not None else floor_rate
         if top_sar is not None and top_sar < pm.minimum_sar("hourly") - 1e-6:
             reasons.append("below_minimum:hourly")
-    # Service-by-service price test against the approved minimums (23 Dec 2026). Our quote is never
+    # Service-by-service price test against «تسعير الطلبات الخارجية» (23 Dec 2026). Our quote is never
     # below the approved minimum, so a posted budget under our quote is also under the minimum.
     if not hourly and not any(r.startswith("needs_price:") for r in reasons) and bmax is not None and float(bmax) < amount:
         reasons.append("under_price")

@@ -346,8 +346,8 @@ def test_hunter_sources_are_free_and_env_controlled(monkeypatch):
     monkeypatch.delenv("NARJIS_HUNTER_SOURCES", raising=False)
     assert hunter.enabled_sources()[:3] == ["freelancer", "hn_freelance", "hn"]
     assert "reddit" in hunter.enabled_sources()  # owner 9 Dec 2026: read-only Reddit hunting on by default
-    assert {"remotive", "jobicy", "wwr", "mastodon"} <= set(hunter.enabled_sources())
-    monkeypatch.setenv("NARJIS_HUNTER_SOURCES", "reddit,unknown,mostaql")
+    assert {"remotive", "jobicy", "wwr", "mastodon", "peopleperhour"} <= set(hunter.enabled_sources())
+    monkeypatch.setenv("NARJIS_HUNTER_SOURCES", "reddit,unknown,mostaql,khamsat")
     assert hunter.enabled_sources() == ["reddit"]
     monkeypatch.setenv("NARJIS_REDDIT", "0")
     assert hunter.enabled_sources() == []

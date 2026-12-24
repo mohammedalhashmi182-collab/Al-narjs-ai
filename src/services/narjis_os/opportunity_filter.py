@@ -15,7 +15,7 @@ OPEN_STATES = ("qualified", "contacted")
 # Sources that publish articles or vacancies, never a client brief.
 NEWS_SOURCES = frozenset({"rss"})
 JOB_SOURCES = frozenset({"remoteok", "remotive", "jobicy", "wwr", "himalayas", "workingnomads"})
-CLIENT_MARKETPLACES = frozenset({"freelancer"})
+CLIENT_MARKETPLACES = frozenset({"freelancer", "peopleperhour"})
 
 REASONS_AR = {
     "job": "إعلانات وظايف",
@@ -26,7 +26,8 @@ REASONS_AR = {
     "own_site": "سجلات داخلية",
     "unfit": "خارج خدماتنا أو ملاءمتها ضعيفة",
     "old": "أقدم من 14 يوم",
-    "below_minimum": "ميزانيتها أقل من الحد الأدنى المعتمد للخدمة",
+    "below_minimum": "ميزانيتها أقل من تسعير الطلبات الخارجية",
+    "hsoub": "منصات حسوب (خمسات ومستقل)",
 }
 
 _JOB_TITLE = re.compile(
@@ -69,20 +70,25 @@ def reject_reason(*, source: str, title: str, text: str = "", url: str = "", bud
         return "own_site"
     if hunter.priced_in_inr(budget, title, text):
         return "inr"
+    if hunter.from_hsoub(src, url, title, text):
+        return "hsoub"
     if src in NEWS_SOURCES:
         return "news"
     if src in JOB_SOURCES or _JOB_TITLE.search(title or "") or _JOB_POST.search((title or "") + " " + (text or "")):
         return "job"
     if src in CLIENT_MARKETPLACES:
-        # The marketplace always has a currency. A saved row without it cannot be proven rupee-free.
-        if require_currency and not (budget or {}).get("currency"):
+        # Freelancer always posts a currency. A saved row without it cannot be proven rupee-free.
+        # PeoplePerHour may omit the amount: no posted budget is not judged on price or currency.
+        if require_currency and src == "freelancer" and not (budget or {}).get("currency"):
+            return "currency_unknown"
+        if require_currency and src == "peopleperhour" and budget and not budget.get("currency"):
             return "currency_unknown"
     elif src == "hn" and _HN_THREAD.search(title or ""):
         if not hunter._BUYER.search(text or ""):
             return "news"
     elif _NEWS_TITLE.search(title or "") or not hunter._BUYER.search(f"{title} {text}"):
         return "news"
-    # Approved minimums (23 Dec 2026): a posted budget below the service's minimum is left out.
+    # «تسعير الطلبات الخارجية» (23 Dec 2026): a posted budget below the service's minimum is left out.
     from src.services.narjis_os import pricing_minimums
 
     if pricing_minimums.evaluate(title=title or "", text=text or "", budget=budget)["verdict"] == "below_minimum":

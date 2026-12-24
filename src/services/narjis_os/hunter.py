@@ -6,6 +6,7 @@ login). Each is optional and listed in ``NARJIS_HUNTER_SOURCES``
 unless ``NARJIS_REDDIT=1``):
 
 * ``freelancer`` - active public buyer projects for every hunt query, deduped by project id
+* ``peopleperhour`` - public PeoplePerHour freelance-job listing pages (no login, no bidding)
 * ``hn_freelance`` - the monthly "Ask HN: Freelancer? Seeking freelancer?" thread: people
   who publicly ask for work to be done and leave a contact (best fit, default)
 * ``hn``       - Hacker News via the Algolia search API (comments and stories)
@@ -42,7 +43,7 @@ TIMEOUT = httpx.Timeout(10.0, connect=5.0)
 MAX_PER_SOURCE = 25
 THREAD_MAX_AGE_DAYS = 45
 POLITE_GAP = 1.0  # seconds between requests to one source
-DEFAULT_SOURCES = "freelancer,hn_freelance,hn,remoteok,remotive,jobicy,wwr,himalayas,workingnomads,mastodon,rss"
+DEFAULT_SOURCES = "freelancer,hn_freelance,hn,peopleperhour,remoteok,remotive,jobicy,wwr,himalayas,workingnomads,mastodon,rss"
 QUERIES = ("chatbot developer", "whatsapp bot", "AI customer support", "AI automation agency",
            "need a chatbot", "AI agent for my business")
 
@@ -182,6 +183,34 @@ def priced_in_inr(*values) -> bool:
     return False
 
 
+# Owner: Hsoub platforms (خمسات / مستقل) stay excluded. Match hosts and platform names,
+# not the ordinary Arabic word «مستقل» when it only means freelance work.
+_HSOUB_HOST = re.compile(r"(?:^|\.)(?:khamsat|mostaql)\.com\b", re.I)
+_HSOUB_NAME = re.compile(
+    r"\b(?:khamsat|mostaql)\b|خمسات|(?:منصة|على|في)\s*مستقل|\bmostaql\.com\b|\bkhamsat\.com\b",
+    re.I,
+)
+
+
+def from_hsoub(*values) -> bool:
+    """True when a source, URL or text is a Hsoub platform (Khamsat / Mostaql)."""
+    for v in values:
+        if isinstance(v, dict):
+            v = " ".join(str(x) for x in v.values() if isinstance(x, str))
+        text = str(v or "")
+        if not text:
+            continue
+        host = _host(text) if "://" in text or text.startswith("www.") else ""
+        if host and _HSOUB_HOST.search(host):
+            return True
+        if _HSOUB_HOST.search(text) or _HSOUB_NAME.search(text):
+            return True
+        key = text.strip().lower().split(":")[-1]
+        if key in {"mostaql", "khamsat", "hsoub"}:
+            return True
+    return False
+
+
 @dataclass
 class Finding:
     source: str
@@ -243,8 +272,8 @@ def score(f: Finding, now: Optional[float] = None) -> tuple[int, list[str]]:
     from src.services.narjis_os import sources as registry
 
     by_nature = bool(getattr(registry.REGISTRY.get(f.source), "buyer_by_nature", False))
-    if f.source == "freelancer":
-        # This adapter only returns active, open buyer projects.
+    if f.source in {"freelancer", "peopleperhour"}:
+        # These adapters only return active, open buyer projects.
         intent = 30
         from src.services.narjis_os import marketplace_services
 
@@ -395,6 +424,48 @@ async def fetch_freelancer(client: httpx.AsyncClient) -> list[Finding]:
 
     buckets = await _query_loop(FREELANCER_QUERIES, one, fail_as="freelancer_search_unavailable")
     return _interleave(buckets, FREELANCER_MAX)
+
+
+async def fetch_peopleperhour(client: httpx.AsyncClient) -> list[Finding] | SourceSkip:
+    """Public PeoplePerHour listing pages. A 403/Cloudflare block skips quietly."""
+    from src.services.narjis_os import peopleperhour as pph
+
+    findings: list[Finding] = []
+    seen: set[str] = set()
+    errors = 0
+    blocked = False
+    for i, url in enumerate(pph.LISTING_URLS):
+        if i:
+            await asyncio.sleep(POLITE_GAP)
+        try:
+            response = await client.get(url)
+        except httpx.HTTPError:
+            errors += 1
+            continue
+        body = response.text or ""
+        if pph.looks_blocked(response.status_code, body):
+            blocked = True
+            break
+        if response.status_code >= 400:
+            errors += 1
+            continue
+        for row in pph.parse_listings(body):
+            if row["id"] in seen:
+                continue
+            seen.add(row["id"])
+            findings.append(Finding(
+                pph.SOURCE, row["id"], clean(row["title"], 200), clean(row["text"], 1200),
+                row["url"], float(row.get("created_ts") or 0), budget=row.get("budget"),
+            ))
+            if len(findings) >= pph.MAX_FINDINGS:
+                return findings
+    if findings:
+        return findings
+    if blocked:
+        return SourceSkip("peopleperhour_blocked")
+    if errors:
+        return SourceSkip("peopleperhour_unavailable")
+    return []
 
 
 REMOTE_TERMS = ("chatbot", "ai", "automation", "support", "llm", "whatsapp",
@@ -713,7 +784,8 @@ async def fetch_hn_freelance(client: httpx.AsyncClient) -> list[Finding]:
     return out[:MAX_PER_SOURCE * 4]
 
 
-FETCHERS = {"freelancer": fetch_freelancer, "hn_freelance": fetch_hn_freelance, "hn": fetch_hn, "remoteok": fetch_remoteok,
+FETCHERS = {"freelancer": fetch_freelancer, "peopleperhour": fetch_peopleperhour,
+            "hn_freelance": fetch_hn_freelance, "hn": fetch_hn, "remoteok": fetch_remoteok,
             "reddit": fetch_reddit, "remotive": fetch_remotive, "jobicy": fetch_jobicy, "wwr": fetch_wwr,
             "mastodon": fetch_mastodon, "rss": fetch_rss, "himalayas": fetch_himalayas,
             "workingnomads": fetch_workingnomads}
@@ -813,10 +885,15 @@ async def store(session, src: str, findings: list[Finding], report: dict) -> Non
     stats.setdefault("new", 0)
     stats.setdefault("qualified", 0)
     stats.setdefault("skipped_inr", 0)
+    stats.setdefault("skipped_hsoub", 0)
     for f in findings:
         if priced_in_inr(f.budget, f.title, f.text):
             stats["skipped_inr"] += 1
             report["skipped_inr"] = report.get("skipped_inr", 0) + 1
+            continue
+        if from_hsoub(f.source, f.url, f.title, f.text):
+            stats["skipped_hsoub"] += 1
+            report["skipped_hsoub"] = report.get("skipped_hsoub", 0) + 1
             continue
         exists = (await session.execute(select(MarketOpportunity.id).where(
             MarketOpportunity.dedupe_key == f.dedupe_key))).scalar_one_or_none()

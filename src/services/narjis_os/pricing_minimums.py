@@ -1,13 +1,17 @@
-"""Approved minimum prices for proactive client hunting (owner approval, 23 Dec 2026).
+"""«تسعير الطلبات الخارجية» — approved minimum prices for external client requests.
 
-Every discovered request is tested service by service against this table, so automation decides
-"apply" or "skip" from an explicit rule instead of guessing. A request is skipped only when its
-posted budget is provably below the minimum of the service it asks for. A request with no posted
-budget is not judged on price.
+Owner approval, 23 Dec 2026. Mohammed Alhashmi's preferred name for this table is
+«تسعير الطلبات الخارجية». Every discovered request is tested service by service
+against this table, so automation decides "apply" or "skip" from an explicit rule
+instead of guessing. A request is skipped only when its posted budget is provably
+below the minimum of the service it asks for. A request with no posted budget is
+not judged on price.
 
-These are hunting floors for external requests. They are NOT the official package prices of
-alnarjisai.com, which stay in ``src/services/catalog.py`` and are never changed or discounted here.
-Indian Rupee (INR) leads stay rejected before any price test.
+These are hunting floors for external requests. They are NOT the official package
+prices of alnarjisai.com (البداية 399، النمو 790، الشركات 1,490 ريال شهرياً),
+which stay in ``src/services/catalog.py`` and are never changed or discounted here.
+Indian Rupee (INR) leads and Hsoub platforms (خمسات / مستقل) stay rejected before
+any price test.
 """
 from __future__ import annotations
 
@@ -16,6 +20,7 @@ import re
 from typing import Any, Optional
 
 SAR_PER_USD = 3.75  # the riyal's official peg
+TABLE_TITLE_AR = "تسعير الطلبات الخارجية"
 
 # Units of the currency per 1 USD. Used only when a request carries no live exchange rate
 # (Freelancer sends its own rate, which is preferred). Gulf currencies are officially pegged.
@@ -28,11 +33,11 @@ PER_USD: dict[str, float] = {
 
 MINIMUMS: dict[str, dict[str, Any]] = {
     "chatbot": {"key": "agents", "sar": 399, "unit": "project",
-                "name_ar": "وكلاء الذكاء الاصطناعي والأتمتة والبوتات", "name_en": "AI agents / automation / bots"},
+                "name_ar": "وكلاء الذكاء الاصطناعي والأتمتة / البوتات", "name_en": "AI agents / automation / bots"},
     "store": {"key": "store", "sar": 1490, "unit": "project",
-              "name_ar": "بناء المتاجر (سلة / زد / Shopify)", "name_en": "Store build (Salla / Zid / Shopify)"},
+              "name_ar": "بناء المتاجر (سلة / زد / شوبيفاي)", "name_en": "Store build (Salla / Zid / Shopify)"},
     "web_design": {"key": "web_design", "sar": 1490, "unit": "project",
-                   "name_ar": "تصميم موقع خدمات (صفحة هبوط أو موقع شركة حتى 5 صفحات)",
+                   "name_ar": "تصميم موقع خدمات (صفحة هبوط أو موقع تعريفي حتى 5 صفحات)",
                    "name_en": "Service website design (landing page or corporate site up to 5 pages)"},
     "ads": {"key": "ads", "sar": 790, "unit": "project",
             "name_ar": "التسويق والإعلانات (بدون فيديو)", "name_en": "Marketing & ads (non-video)"},
@@ -45,7 +50,7 @@ MINIMUMS: dict[str, dict[str, Any]] = {
                  "name_ar": "تنسيق المستندات والعروض (حتى 15 شريحة)",
                  "name_en": "Document & presentation formatting (deck up to 15 slides)"},
     "hourly": {"key": "hourly", "sar": 75, "unit": "hour",
-               "name_ar": "العمل بالساعة", "name_en": "Hourly work"},
+               "name_ar": "الأعمال بالساعة", "name_en": "Hourly work"},
 }
 ORDER = ("chatbot", "store", "web_design", "ads", "content", "copy", "document", "hourly")
 
@@ -61,7 +66,7 @@ def minimum_sar(line: str) -> int:
 
 
 def table() -> list[dict[str, Any]]:
-    """The approved table, for the owner panel, the charter and the agents' briefs."""
+    """«تسعير الطلبات الخارجية»: the approved table for the owner panel, charter and briefs."""
     out = []
     for line in ORDER:
         m = MINIMUMS[line]

@@ -37,6 +37,6 @@ def role_brief(role: dict) -> str:
              f"طريقة التنفيذ: {c['execution_mode']}"]
     pm = c.get("pricing_minimums")
     if pm:
-        lines.append("الحدود الدنيا المعتمدة للفرص الخارجية (اختبر كل طلب على حد خدمته، ولا تخمّن): " + "؛ ".join(
+        lines.append("تسعير الطلبات الخارجية (اختبر كل طلب على حد خدمته، ولا تخمّن، ولا تحكم بالسعر إن لم تُعلن ميزانية): " + "؛ ".join(
             f"{r['service']}: {r['minimum_sar']:,} ريال" + (" للساعة" if r["unit"] == "ساعة" else "") for r in pm["rows"]))
     return "\n".join(lines)

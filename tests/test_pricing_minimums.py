@@ -160,8 +160,27 @@ def test_official_catalog_package_prices_are_unchanged():
 
 def test_charter_and_role_briefs_carry_the_table():
     c = charter()
+    assert c["pricing_minimums"]["title"] == "تسعير الطلبات الخارجية"
+    assert pm.TABLE_TITLE_AR == "تسعير الطلبات الخارجية"
     rows = {r["line"]: r["minimum_sar"] for r in c["pricing_minimums"]["rows"]}
     assert rows == {"agents": 399, "store": 1490, "web_design": 1490, "ads": 790,
                     "content": 350, "copy": 350, "document": 299, "hourly": 75}
     brief = role_brief({"purpose_ar": "", "specialization_ar": "", "skills_ar": [], "deliverables_ar": [], "qa_ar": ""})
+    assert "تسعير الطلبات الخارجية" in brief
     assert "1,490" in brief and "75" in brief
+
+
+def test_hsoub_platforms_are_excluded():
+    assert hunter_from_hsoub("https://mostaql.com/project/1")
+    assert hunter_from_hsoub("https://khamsat.com/service/1")
+    assert of.reject_reason(source="hunter:rss", title="Need a chatbot",
+                            url="https://mostaql.com/project/99") == "hsoub"
+    assert of.reject_reason(source="khamsat", title="تصميم متجر",
+                            url="https://khamsat.com/x") == "hsoub"
+    # Ordinary Arabic «عمل مستقل» is freelance work, not the Hsoub platform.
+    assert not hunter_from_hsoub("مطلوب مطور لعمل مستقل على بوت واتساب")
+
+
+def hunter_from_hsoub(value):
+    from src.services.narjis_os import hunter
+    return hunter.from_hsoub(value)

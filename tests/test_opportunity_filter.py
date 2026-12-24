@@ -37,6 +37,11 @@ def test_reject_reason_drops_inr_jobs_news_and_keeps_real_requests():
     assert of.reject_reason(source="hunter:rss", title="AI startup raises $5M") == "news"
     assert of.reject_reason(source="hunter:mastodon", title="Show HN: my new side project") == "news"
     assert of.reject_reason(source="hunter:x", title="Our shop", url="https://alnarjisai.com/x") == "own_site"
+    assert of.reject_reason(source="peopleperhour", title="Build a Shopify store",
+                            url="https://www.peopleperhour.com/freelance-jobs/x-1",
+                            budget={"currency": "USD", "minimum": 450}) is None
+    assert of.reject_reason(source="hunter:rss", title="Need a chatbot",
+                            url="https://khamsat.com/service/1") == "hsoub"
 
 
 def test_hn_thread_name_does_not_hide_a_real_buyer_comment():
