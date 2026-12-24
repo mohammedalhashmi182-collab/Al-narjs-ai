@@ -42,6 +42,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/narjis.css">
     <link rel="stylesheet" href="/static/css/narjis-luxury.css">
+    {% include "partials/_analytics.html" %}
     <style>
         body { font-family: "Cairo", sans-serif; background: #f2f3f5; color: #111; line-height: 2; }
         .wrap { max-width: 760px; margin-inline: auto; padding-inline: 22px; }
@@ -125,8 +126,15 @@
         <a href="/dpa">{% if _lang == 'ar' %}اتفاقية معالجة البيانات{% else %}DPA{% endif %}</a>
         <a href="/subprocessors">{% if _lang == 'ar' %}المعالجون الفرعيون{% else %}Subprocessors{% endif %}</a>
         <a href="/contact">{% if _lang == 'ar' %}تواصل معنا{% else %}Contact{% endif %}</a>
+        · <button type="button" id="footerCookieManage">{% if _lang == 'ar' %}إدارة الموافقة{% else %}Manage consent{% endif %}</button>
     </footer>
 </div>
 {% include "partials/_voice_launcher.html" %}
+<script>
+(function () {
+    var manage = document.getElementById('footerCookieManage');
+    if (manage) manage.addEventListener('click', function () { if (window.narjsConsent && window.narjsConsent.open) window.narjsConsent.open(); });
+})();
+</script>
 </body>
 </html>

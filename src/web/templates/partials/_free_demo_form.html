@@ -91,7 +91,7 @@
             show(true, ar ? 'شكرًا لك، استلمنا طلب العرض التجريبي.' : 'Thank you. We received your demo request.');
             document.getElementById('freeDemoNext').hidden = false;
             msg.focus();
-            try { if (window.fbq) fbq('track', 'Lead'); } catch (_) {}
+            try { if (typeof window.narjsTrackLead === 'function') window.narjsTrackLead({ content_name: 'free_demo' }); } catch (_) {}
         }).catch(function () {
             btn.disabled = false;
             show(false, ar ? 'تعذّر تأكيد طلبك. راجع رقم الجوال وحاول مجددًا، أو راسلنا على AlNarjisai@gmail.com.'

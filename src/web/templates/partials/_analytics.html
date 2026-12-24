@@ -1,16 +1,39 @@
 {#
-  Consent-gated analytics. Nothing non-essential (Meta pixel, Google tag) loads
-  unless a stored ``narjs_consent=granted`` preference already exists. A
-  refusal (``denied``) is remembered and nothing is loaded. Essential cookies
-  (language, session) are not affected. Page code already guards calls with
-  ``if (window.fbq)``.
+  Consent-gated analytics. Meta Pixel and GA4 stay unloaded until the visitor
+  explicitly accepts. Consent Mode defaults stay denied until that choice.
+  A refusal is remembered and nothing non-essential is loaded. Essential
+  cookies (language, session) are not affected.
 #}
 {% if settings.meta_pixel_id or settings.gtag_id %}
 <script>
 (function () {
     var NAME = 'narjs_consent';
-    function read() { var m = document.cookie.match(/(?:^|; )narjs_consent=(granted|denied)/); return m ? m[1] : null; }
-    function store(v) { document.cookie = NAME + '=' + v + '; Max-Age=15552000; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); }
+    var CONSENT_DENIED = { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied' };
+    var CONSENT_GRANTED = { ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted', analytics_storage: 'granted' };
+    function readCookie() { var m = document.cookie.match(/(?:^|; )narjs_consent=(granted|denied)/); return m ? m[1] : null; }
+    function read() {
+        var cookie = readCookie();
+        if (cookie) return cookie;
+        try { var stored = localStorage.getItem(NAME); if (stored === 'granted' || stored === 'denied') return stored; } catch (e) {}
+        return null;
+    }
+    function store(v) {
+        document.cookie = NAME + '=' + v + '; Max-Age=15552000; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+        try { localStorage.setItem(NAME, v); } catch (e) {}
+    }
+    function ensureGtag() {
+        window.dataLayer = window.dataLayer || [];
+        if (typeof window.gtag !== 'function') window.gtag = function () { dataLayer.push(arguments); };
+    }
+    function applyConsent(state) {
+        try {
+            ensureGtag();
+            gtag('consent', state === 'granted' ? 'update' : 'default', state === 'granted' ? CONSENT_GRANTED : CONSENT_DENIED);
+        } catch (e) {}
+        try {
+            if (typeof window.fbq === 'function') window.fbq('consent', state === 'granted' ? 'grant' : 'revoke');
+        } catch (e) {}
+    }
     function load() {
         if (window.__narjsTrackers) return; window.__narjsTrackers = true;
         {% if settings.meta_pixel_id %}
@@ -19,21 +42,52 @@
         n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
         t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
         document,'script','https://connect.facebook.net/en_US/fbevents.js');
+        fbq('consent', 'grant');
         fbq('init', '{{ settings.meta_pixel_id }}');
         fbq('track', 'PageView');
         {% endif %}
         {% if settings.gtag_id %}
+        ensureGtag();
+        gtag('consent', 'update', CONSENT_GRANTED);
         var g = document.createElement('script'); g.async = true;
         g.src = 'https://www.googletagmanager.com/gtag/js?id={{ settings.gtag_id }}';
         document.head.appendChild(g);
-        window.dataLayer = window.dataLayer || [];
-        window.gtag = function () { dataLayer.push(arguments); };
         gtag('js', new Date());
         gtag('config', '{{ settings.gtag_id }}');
         {% endif %}
     }
-    window.narjsConsent = { read: read, set: function (v) { store(v); if (v === 'granted') load(); } };
-    if (read() === 'granted') load();
+    function allowed() { return read() === 'granted'; }
+    window.narjsTrackLead = function (extra) {
+        if (!allowed()) return;
+        try {
+            if (window.fbq) {
+                if (extra) fbq('track', 'Lead', extra);
+                else fbq('track', 'Lead');
+            }
+        } catch (e) {}
+        try {
+            if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', extra || {});
+        } catch (e) {}
+    };
+    window.narjsTrackContact = function (extra) {
+        if (!allowed()) return;
+        try { if (window.fbq) fbq('track', 'Contact', extra || {}); } catch (e) {}
+        try { if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', extra || { content_name: 'contact' }); } catch (e) {}
+    };
+    window.narjsConsent = {
+        read: read,
+        set: function (v) {
+            if (v !== 'granted' && v !== 'denied') return;
+            store(v);
+            applyConsent(v);
+            if (v === 'granted') load();
+        }
+    };
+    ensureGtag();
+    gtag('consent', 'default', CONSENT_DENIED);
+    if (read() === 'granted') { applyConsent('granted'); load(); }
+    else if (read() === 'denied') applyConsent('denied');
 })();
 </script>
+{% include "partials/_consent_banner.html" %}
 {% endif %}

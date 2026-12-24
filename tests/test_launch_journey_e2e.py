@@ -62,9 +62,9 @@ async def test_full_launch_journey_activates_exactly_once(maker, monkeypatch):
 
     async def call(method, path, body=None):
         req = (
-            httpx.Request(method, f"http://test{path}", json=body)
+            httpx.Request(method, f"http://test{path}", json=body, headers={"Cookie": "narjs_consent=granted"})
             if body is not None
-            else httpx.Request(method, f"http://test{path}")
+            else httpx.Request(method, f"http://test{path}", headers={"Cookie": "narjs_consent=granted"})
         )
         resp = await transport.handle_async_request(req)
         await resp.aread()

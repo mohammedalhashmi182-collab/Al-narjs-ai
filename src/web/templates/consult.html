@@ -2,8 +2,8 @@
 {% set _lang = page_lang(request) %}
 {% set _path = request.url.path %}
 {% if _path.startswith('/ar/') or _path.startswith('/en/') %}{% set _base_path = _path[3:] %}{% else %}{% set _base_path = _path %}{% endif %}
-{% set _title = "المستشار الذكي | النرجس للذكاء الاصطناعي" if _lang == 'ar' else "Smart Consultant | Al Narjis AI" %}
-{% set _desc = "تحدث بحرية عن عملك وأسلوبك وبيئتك، ويرشدك المستشار الذكي للنرجس لأفضل الحلول والوكلاء المناسبين." if _lang == 'ar' else "Talk freely about your business, style and environment. The Al-Narjis Smart Consultant guides you to the right solutions and agents." %}
+{% set _title = "المستشار الذكي | النرجس للذكاء الاصطناعي" if _lang == 'ar' else "AI Consultant for Saudi Businesses | Al Narjis AI" %}
+{% set _desc = "تحدث بحرية عن عملك وأسلوبك وبيئتك، ويرشدك المستشار الذكي للنرجس لأفضل الحلول والوكلاء المناسبين." if _lang == 'ar' else "Describe your Saudi business and get a matching agent plan. Monthly packages start at 399, 790, and 1,490 SAR." %}
 {% set _img_alt = "شعار النرجس — حلول الذكاء الاصطناعي من الرياض" if _lang == 'ar' else "Al-Narjis logo — AI solutions from Riyadh" %}
 <html lang="{{ _lang }}" dir="{{ 'rtl' if _lang == 'ar' else 'ltr' }}">
 <head>
@@ -37,6 +37,7 @@
     <link rel="stylesheet" href="/static/css/narjis.css">
     <link rel="stylesheet" href="/static/css/narjis-luxury.css">
     <link rel="stylesheet" href="/static/css/consult-thread.css">
+    {% include "partials/_analytics.html" %}
 </head>
 <body data-lang="{{ _lang }}" class="luxury consult-thread" data-copy="{% if _lang == 'ar' %}نسخ{% else %}Copy{% endif %}" data-copied="{% if _lang == 'ar' %}تم النسخ{% else %}Copied{% endif %}">
     <header class="ct-top">
@@ -114,6 +115,8 @@
                 <a href="/refund-policy">{% if _lang == 'ar' %}سياسة الاسترداد{% else %}Refund policy{% endif %}</a>
                 ·
                 <a href="/about">{% if _lang == 'ar' %}من نحن{% else %}About{% endif %}</a>
+                ·
+                <button type="button" id="footerCookieManage">{% if _lang == 'ar' %}إدارة الموافقة{% else %}Manage consent{% endif %}</button>
             </p>
         </div>
     </div>
@@ -340,6 +343,10 @@
                     if (data.reply) {
                         append('ai', data.reply);
                         history.push({ role: 'assistant', content: data.reply });
+                        if (!window.__narjsConsultLead) {
+                            window.__narjsConsultLead = true;
+                            try { if (typeof window.narjsTrackLead === 'function') window.narjsTrackLead({ content_name: 'consult' }); } catch (e) {}
+                        }
                     } else {
                         append('ai', isAr() ? 'حدث خطأ، حاول مجدداً.' : 'Something went wrong. Please try again.');
                     }
@@ -372,6 +379,8 @@
             window.addEventListener('resize', placeVoice);
             document.querySelectorAll('[data-hot="whatsapp"]').forEach(link => {
                 link.addEventListener('click', () => {
+                    try { if (typeof window.narjsTrackContact === 'function') window.narjsTrackContact({ content_name: 'whatsapp' }); } catch (e) {}
+                    if (/(?:^|; )narjs_consent=denied/.test(document.cookie)) return;
                     const payload = JSON.stringify({
                         kind: 'whatsapp_click',
                         page: location.pathname,
@@ -386,6 +395,8 @@
                     } catch (e) { /* the WhatsApp tab still opens */ }
                 });
             });
+            var manage = document.getElementById('footerCookieManage');
+            if (manage) manage.addEventListener('click', function () { if (window.narjsConsent && window.narjsConsent.open) window.narjsConsent.open(); });
         })();
     </script>
 

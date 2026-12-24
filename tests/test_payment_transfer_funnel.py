@@ -603,9 +603,10 @@ class TestTemplates:
 
     def test_a_captured_lead_fires_the_lead_event(self):
         for name in ("early_access.html", "guide.html"):
-            assert "fbq('track', 'Lead')" in self._read(name)
+            assert "narjsTrackLead" in self._read(name)
         # the v2 landing fires Lead when the CEO returns a recommendation
-        assert "fbq('track', 'Lead', { content_name: 'ceo_consult'" in self._read("landing.html")
+        assert "narjsTrackLead" in self._read("landing.html")
+        assert "content_name: 'ceo_consult'" in self._read("landing.html")
 
 
 class TestTransferModule:

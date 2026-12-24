@@ -752,13 +752,16 @@
                         $('step-team').classList.add('hidden');
                         $('step-checkout').classList.remove('hidden');
                         syncCheckoutIdentity();
-                        if (window.fbq && window.NARJIS_CO) {
-                            fbq('track', 'InitiateCheckout', {
+                        if (window.NARJIS_CO && !window.__narjsCheckout) {
+                            window.__narjsCheckout = true;
+                            var checkout = {
                                 content_ids: [coPkg.key],
                                 content_type: 'product',
                                 value: window.NARJIS_CO.total,
                                 currency: 'SAR'
-                            });
+                            };
+                            try { if (window.fbq) fbq('track', 'InitiateCheckout', checkout); } catch (e) {}
+                            try { if (typeof gtag === 'function') gtag('event', 'begin_checkout', checkout); } catch (e) {}
                         }
                     }).catch(() => {
                         $('coMethods').innerHTML = '';

@@ -56,6 +56,7 @@
                 <a href="/changelog">{% if ar %}ما الجديد{% else %}What's new{% endif %}</a> ·
                 <a href="/sla">{% if ar %}مستوى الخدمة{% else %}Service level{% endif %}</a> ·
                 <a href="/partnerships">{% if ar %}الشراكات{% else %}Partnerships{% endif %}</a> ·
+                <button type="button" id="footerCookieManage">{% if ar %}إدارة الموافقة{% else %}Manage consent{% endif %}</button> ·
                 <a href="/compare/tidio">{% if ar %}مقارنة مع Tidio{% else %}Compare with Tidio{% endif %}</a> ·
                 <a href="/compare/manychat">{% if ar %}مقارنة مع ManyChat{% else %}Compare with ManyChat{% endif %}</a> ·
                 <a href="/compare/intercom-fin">{% if ar %}مقارنة مع Intercom Fin{% else %}Compare with Intercom Fin{% endif %}</a>
@@ -63,5 +64,11 @@
         </div>
     </div>
 {% include "partials/_voice_launcher.html" %}
+<script>
+(function () {
+    var manage = document.getElementById('footerCookieManage');
+    if (manage) manage.addEventListener('click', function () { if (window.narjsConsent && window.narjsConsent.open) window.narjsConsent.open(); });
+})();
+</script>
 </body>
 </html>

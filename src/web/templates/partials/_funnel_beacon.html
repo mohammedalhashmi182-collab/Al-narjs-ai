@@ -6,7 +6,7 @@
     function narjsBeacon(name) {
         try {
             if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl) return;
-            if (/(?:^|; )narjs_consent=denied/.test(document.cookie)) return;
+            if (!/(?:^|; )narjs_consent=granted/.test(document.cookie)) return;
             var body = JSON.stringify({ event: name, props: { lang: document.documentElement.lang === 'ar' ? 'ar' : 'en', page: location.pathname.slice(0, 80) } });
             if (navigator.sendBeacon && navigator.sendBeacon('/api/events', new Blob([body], { type: 'application/json' }))) return;
             fetch('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }).catch(function () {});
