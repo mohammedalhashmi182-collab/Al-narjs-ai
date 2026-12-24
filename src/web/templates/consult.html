@@ -115,6 +115,8 @@
                 <a href="/refund-policy">{% if _lang == 'ar' %}سياسة الاسترداد{% else %}Refund policy{% endif %}</a>
                 ·
                 <a href="/about">{% if _lang == 'ar' %}من نحن{% else %}About{% endif %}</a>
+                ·
+                <button type="button" id="footerCookieManage">{% if _lang == 'ar' %}إدارة الموافقة{% else %}Manage consent{% endif %}</button>
             </p>
         </div>
     </div>
@@ -341,6 +343,10 @@
                     if (data.reply) {
                         append('ai', data.reply);
                         history.push({ role: 'assistant', content: data.reply });
+                        if (!window.__narjsConsultLead) {
+                            window.__narjsConsultLead = true;
+                            try { if (typeof window.narjsTrackLead === 'function') window.narjsTrackLead({ content_name: 'consult' }); } catch (e) {}
+                        }
                     } else {
                         append('ai', isAr() ? 'حدث خطأ، حاول مجدداً.' : 'Something went wrong. Please try again.');
                     }
@@ -373,6 +379,8 @@
             window.addEventListener('resize', placeVoice);
             document.querySelectorAll('[data-hot="whatsapp"]').forEach(link => {
                 link.addEventListener('click', () => {
+                    try { if (typeof window.narjsTrackContact === 'function') window.narjsTrackContact({ content_name: 'whatsapp' }); } catch (e) {}
+                    if (/(?:^|; )narjs_consent=denied/.test(document.cookie)) return;
                     const payload = JSON.stringify({
                         kind: 'whatsapp_click',
                         page: location.pathname,
@@ -387,6 +395,8 @@
                     } catch (e) { /* the WhatsApp tab still opens */ }
                 });
             });
+            var manage = document.getElementById('footerCookieManage');
+            if (manage) manage.addEventListener('click', function () { if (window.narjsConsent && window.narjsConsent.open) window.narjsConsent.open(); });
         })();
     </script>
 

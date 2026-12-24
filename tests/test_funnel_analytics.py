@@ -59,17 +59,19 @@ def test_props_allow_list():
 
 async def test_beacon_stores_only_allowed_client_events(api):
     client, maker, _ = api
+    granted = {"Cookie": "narjs_consent=granted"}
     r = await client.post(
         "/api/events",
         json={
             "event": "landing_view",
             "props": {"lang": "ar", "page": "/ar/home", "message": "hi 0500000000"},
         },
+        headers=granted,
     )
     assert r.status_code == 204
     # Server-only and unknown events are ignored from the browser.
     for name in ("payment_succeeded", "project_activated", "evil"):
-        assert (await client.post("/api/events", json={"event": name})).status_code == 204
+        assert (await client.post("/api/events", json={"event": name}, headers=granted)).status_code == 204
     # Garbage input never errors.
     assert (await client.post("/api/events", content=b"{not json")).status_code == 204
     evs = await _events(maker)
@@ -121,12 +123,14 @@ async def test_db_failure_never_breaks_the_journey(api, monkeypatch):
 
 async def test_server_side_consult_and_portal_events(api):
     client, maker, _ = api
+    granted = {"Cookie": "narjs_consent=granted"}
     r = await client.post(
         "/api/ceo/consult",
         json={"problem": "متجري على سلة مبيعاته ضعيفة والعملاء يسألون كثيرا", "lang": "ar"},
+        headers=granted,
     )
     assert r.status_code == 200
-    assert (await client.get("/portal")).status_code == 200
+    assert (await client.get("/portal", headers=granted)).status_code == 200
     evs = await _events(maker)
     names = [e.event for e in evs]
     assert "ceo_problem_submitted" in names and "portal_opened" in names
@@ -195,4 +199,4 @@ def test_landing_has_beacon_without_text():
         assert (templates / page).read_text(encoding="utf-8").count('include "partials/_funnel_beacon.html"') == 1
     html = (templates / "partials/_funnel_beacon.html").read_text(encoding="utf-8")
     assert "narjsBeacon('landing_view')" in html and "narjsBeacon('ceo_consult_open')" in html
-    assert "doNotTrack" in html and "narjs_consent=denied" in html
+    assert "doNotTrack" in html and "narjs_consent=granted" in html

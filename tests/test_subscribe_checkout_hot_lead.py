@@ -214,7 +214,7 @@ async def test_whatsapp_click_alerts_without_inventing_a_lead(monkeypatch) -> No
                 "kind": "whatsapp_click",
                 "page": "/consult",
                 "message": "السلام عليكم، أبغى استشارة عن النرجس",
-            })
+            }, headers={"Cookie": "narjs_consent=granted"})
         async with maker() as session:
             count = (await session.execute(select(func.count()).select_from(AcquisitionLead))).scalar_one()
     finally:

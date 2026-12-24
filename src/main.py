@@ -3953,6 +3953,8 @@ async def hot_lead_signal(request: Request, body: HotLeadSignal, background_task
     from src.utils.net import client_ip
 
     kind = body.kind if body.kind in {"whatsapp_click", "trial"} else "whatsapp_click"
+    if request.cookies.get("narjs_consent") == "denied":
+        return {"ok": True, "alerted": False, "lead_id": None, "hot": False}
     if not allow_public_signal(client_ip(request)):
         return {"ok": True, "alerted": False, "lead_id": None, "hot": False}
     message = (body.message or "").strip()[:500]

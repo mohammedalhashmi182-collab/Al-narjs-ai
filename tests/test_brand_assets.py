@@ -124,7 +124,8 @@ def test_render_glass_preview_does_not_index_or_track_but_keeps_canonical(client
         assert marker not in preview.text
         assert marker in primary.text
     assert "cookieConsent" not in preview.text
-    assert "cookieConsent" not in primary.text
+    assert 'id="cookieConsent"' in primary.text
+    assert 'id="cookieAccept"' in primary.text and 'id="cookieReject"' in primary.text
 
 
 

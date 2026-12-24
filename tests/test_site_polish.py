@@ -132,10 +132,16 @@ def test_trackers_wait_for_consent(client, monkeypatch):
     monkeypatch.setattr(templates.env.globals["settings"], "meta_pixel_id", "1234567890123")
     html = client.get("/home").text
     assert "narjs_consent" in html
-    assert "cookieAccept" not in html and "cookieReject" not in html and "cookieConsent" not in html
+    # The banner is required now: visitors must be able to accept or reject
+    # measurement. The old assertion forbade these IDs because no banner existed.
+    assert 'id="cookieConsent"' in html
+    assert 'id="cookieAccept"' in html and 'id="cookieReject"' in html
+    assert 'role="dialog"' in html
     # the pixel bootstrap sits inside load(), which only runs on granted consent
-    load = html[html.index("function load()"):html.index("window.narjsConsent")]
+    load = html[html.index("function load()"):html.index("window.narjsTrackLead")]
     assert "fbevents.js" in load
+    assert "fbq('consent', 'grant')" in load
+    assert "gtag('consent', 'default'" in html
     assert "<noscript><img" not in html
 
 

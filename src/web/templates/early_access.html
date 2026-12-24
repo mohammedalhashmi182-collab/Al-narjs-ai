@@ -223,8 +223,7 @@
             return r.json().catch(function () { return {}; });
         }).then(function (res) {
             if (!res) return;
-            if (window.fbq) fbq('track', 'Lead');
-            if (typeof gtag === 'function') gtag('event', 'generate_lead');
+            if (typeof window.narjsTrackLead === 'function') window.narjsTrackLead({ content_name: 'early_access' });
             msg.className = 'msg ok';
             msg.textContent = 'تم تفعيل وصولك المبكر! نرسل لك ترحيب وتفاصيل الفريق على بريدك.';
             form.remove();

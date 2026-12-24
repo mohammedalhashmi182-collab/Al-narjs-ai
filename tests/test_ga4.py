@@ -12,7 +12,6 @@ import re
 
 import pytest
 from fastapi.testclient import TestClient
-
 from src.main import app
 
 GA4_ID = "G-2GDNF3WEP5"
@@ -74,12 +73,15 @@ class TestLeadEvents:
 
         root = Path(__file__).resolve().parents[1] / "src" / "web" / "templates"
         landing = (root / "landing.html").read_text(encoding="utf-8")
-        assert "fbq('track', 'Lead', { content_name: 'ceo_consult'" in landing
-        assert "gtag('event', 'generate_lead'" in landing
+        assert "narjsTrackLead" in landing
+        assert "content_name: 'ceo_consult'" in landing
+        assert "__narjsCeoLead" in landing
         for name in ("early_access.html", "guide.html", "partials/_free_demo_form.html"):
             text = (root / name).read_text(encoding="utf-8")
-            assert "fbq('track', 'Lead')" in text, name
-            assert "gtag('event', 'generate_lead')" in text, name
+            assert "narjsTrackLead" in text, name
+        partial = (root / "partials" / "_analytics.html").read_text(encoding="utf-8")
+        assert "fbq('track', 'Lead'" in partial
+        assert "generate_lead" in partial
 
 
 class TestSharpenedMetadata:

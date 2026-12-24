@@ -126,8 +126,15 @@
         <a href="/dpa">{% if _lang == 'ar' %}اتفاقية معالجة البيانات{% else %}DPA{% endif %}</a>
         <a href="/subprocessors">{% if _lang == 'ar' %}المعالجون الفرعيون{% else %}Subprocessors{% endif %}</a>
         <a href="/contact">{% if _lang == 'ar' %}تواصل معنا{% else %}Contact{% endif %}</a>
+        · <button type="button" id="footerCookieManage">{% if _lang == 'ar' %}إدارة الموافقة{% else %}Manage consent{% endif %}</button>
     </footer>
 </div>
 {% include "partials/_voice_launcher.html" %}
+<script>
+(function () {
+    var manage = document.getElementById('footerCookieManage');
+    if (manage) manage.addEventListener('click', function () { if (window.narjsConsent && window.narjsConsent.open) window.narjsConsent.open(); });
+})();
+</script>
 </body>
 </html>

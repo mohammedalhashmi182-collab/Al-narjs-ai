@@ -1,0 +1,49 @@
+{# Minimal bilingual measurement banner. Cookie narjs_consent is the source of truth. #}
+<style>
+#cookieConsent { position:fixed; inset-inline:12px; bottom:12px; z-index:80; max-width:420px; margin-inline-start:auto; background:#fff; color:#111; border:1px solid rgba(17,17,17,.12); border-radius:16px; padding:14px 16px; box-shadow:0 10px 30px rgba(17,17,17,.12); font:14px/1.6 Cairo,sans-serif; }
+#cookieConsent[hidden], #cookieManage[hidden] { display:none !important; }
+#cookieConsent p { margin:0 0 10px; }
+#cookieConsent .cookie-actions { display:flex; flex-wrap:wrap; gap:8px; }
+#cookieConsent button, #cookieManage { font:inherit; cursor:pointer; }
+#cookieAccept, #cookieReject { border-radius:10px; padding:8px 12px; border:1px solid rgba(17,17,17,.16); background:#fff; }
+#cookieAccept { background:#111; color:#fff; border-color:#111; }
+#cookieManage { position:fixed; inset-inline-start:12px; bottom:12px; z-index:79; border:0; background:transparent; color:rgba(17,17,17,.62); text-decoration:underline; padding:4px; }
+@media (prefers-reduced-motion: reduce) { #cookieConsent { transition:none; } }
+</style>
+<div id="cookieConsent" role="dialog" aria-modal="false" aria-labelledby="cookieConsentTitle" hidden>
+    <p id="cookieConsentTitle">{% if page_lang(request) == 'ar' %}نستخدم قياس الزيارات فقط بعد موافقتك. يمكنك القبول أو الرفض.{% else %}We use visit measurement only after you agree. You can accept or reject.{% endif %}</p>
+    <div class="cookie-actions">
+        <button type="button" id="cookieAccept">{% if page_lang(request) == 'ar' %}موافق{% else %}Accept{% endif %}</button>
+        <button type="button" id="cookieReject">{% if page_lang(request) == 'ar' %}رفض{% else %}Reject{% endif %}</button>
+    </div>
+</div>
+<button type="button" id="cookieManage" hidden>{% if page_lang(request) == 'ar' %}إدارة الموافقة{% else %}Manage consent{% endif %}</button>
+<script>
+(function () {
+    var banner = document.getElementById('cookieConsent');
+    var manage = document.getElementById('cookieManage');
+    if (!banner || !window.narjsConsent) return;
+    function sync() {
+        var choice = window.narjsConsent.read();
+        banner.hidden = choice === 'granted' || choice === 'denied';
+        manage.hidden = choice !== 'granted' && choice !== 'denied';
+    }
+    function choose(v) { window.narjsConsent.set(v); sync(); }
+    var accept = document.getElementById('cookieAccept');
+    var reject = document.getElementById('cookieReject');
+    if (accept) accept.addEventListener('click', function () { choose('granted'); });
+    if (reject) reject.addEventListener('click', function () { choose('denied'); });
+    manage.addEventListener('click', function () { banner.hidden = false; manage.hidden = true; });
+    window.narjsConsent.open = function () { banner.hidden = false; manage.hidden = true; };
+    if (document.body && banner.parentNode !== document.body) {
+        document.body.appendChild(banner);
+        document.body.appendChild(manage);
+    } else {
+        document.addEventListener('DOMContentLoaded', function () {
+            if (banner.parentNode !== document.body) document.body.appendChild(banner);
+            if (manage.parentNode !== document.body) document.body.appendChild(manage);
+        });
+    }
+    sync();
+})();
+</script>

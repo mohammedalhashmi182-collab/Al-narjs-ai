@@ -6,7 +6,7 @@ text, names, phones, emails, raw IPs, user agents, tokens or payment data.
 
 The session hash is HMAC(SECRET_KEY, ip|user-agent|UTC day), truncated, so it
 rotates daily and cannot be reversed to an address. Do-Not-Track / Sec-GPC and
-a refused measurement preference (``narjs_consent=denied``) disable tracking entirely.
+measurement stays off until ``narjs_consent=granted``. A refusal or a missing choice disables tracking.
 
 ``track`` never raises and never blocks the journey for long: any failure is
 logged as one line without the payload.
@@ -71,7 +71,7 @@ def tracking_allowed(request: Any) -> bool:
         headers = request.headers
         if headers.get("dnt") == "1" or headers.get("sec-gpc") == "1":
             return False
-        if request.cookies.get("narjs_consent") == "denied":
+        if request.cookies.get("narjs_consent") != "granted":
             return False
     except Exception:  # noqa: BLE001
         return False

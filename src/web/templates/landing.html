@@ -667,6 +667,7 @@
       <a href="/compare/manychat" class="text-xs text-black/25 hover:text-black/55 transition-colors tracking-widest">{% if ar %}مقارنة مع ManyChat{% else %}vs ManyChat{% endif %}</a>
       <a href="/compare/intercom-fin" class="text-xs text-black/25 hover:text-black/55 transition-colors tracking-widest">{% if ar %}مقارنة مع Intercom Fin{% else %}vs Intercom Fin{% endif %}</a>
       <a href="/blog" class="text-xs text-black/25 hover:text-black/55 transition-colors tracking-widest">{% if ar %}المدوّنة{% else %}Blog{% endif %}</a>
+      <button type="button" id="footerCookieManage" class="text-xs text-black/25 hover:text-black/55 transition-colors tracking-widest">{% if ar %}إدارة الموافقة{% else %}Manage consent{% endif %}</button>
       <a href="/changelog" class="text-xs text-black/25 hover:text-black/55 transition-colors tracking-widest">{% if ar %}ما الجديد{% else %}What's new{% endif %}</a>
       <a href="/sla" class="text-xs text-black/25 hover:text-black/55 transition-colors tracking-widest">{% if ar %}مستوى الخدمة{% else %}Service level{% endif %}</a>
       <a href="/partnerships" class="text-xs text-black/25 hover:text-black/55 transition-colors tracking-widest">{% if ar %}برنامج الشركاء{% else %}Partner program{% endif %}</a>
@@ -686,6 +687,17 @@
 {% include "partials/_funnel_beacon.html" %}
 <script>
 (function () {
+    function contact() { try { if (typeof window.narjsTrackContact === 'function') window.narjsTrackContact({ content_name: 'whatsapp' }); } catch (e) {} }
+    ['heroWhatsapp', 'mbarWhatsapp'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('click', contact);
+    });
+    var manage = document.getElementById('footerCookieManage');
+    if (manage) manage.addEventListener('click', function () { if (window.narjsConsent && window.narjsConsent.open) window.narjsConsent.open(); });
+})();
+</script>
+<script>
+(function () {
     var AR = document.body.dataset.lang === 'ar';
     document.querySelectorAll('a[href="#start-ceo"]').forEach(function (link) {
         link.addEventListener('click', function (event) {
@@ -697,10 +709,12 @@
     function render(r, opts) {
         var offer = r && r.offer !== false;
         if (!(opts && opts.quiet)) { var c = document.getElementById('start-ceo'); if (c) c.scrollIntoView({ block: 'nearest' }); }
-        if (offer && r.plan) {
-            var lead = { content_name: 'ceo_consult', content_category: r.plan.key };
-            if (window.fbq) fbq('track', 'Lead', { content_name: 'ceo_consult', content_category: r.plan.key });
-            if (typeof gtag === 'function') gtag('event', 'generate_lead', lead);
+        if (offer && r.plan && !window.__narjsCeoLead) {
+            window.__narjsCeoLead = true;
+            var lead = { content_name: 'ceo_consult', content_category: r.plan.key, currency: 'SAR' };
+            var price = Number(r.plan.monthly_price || r.plan.price);
+            if (isFinite(price) && price > 0) lead.value = price;
+            if (typeof window.narjsTrackLead === 'function') window.narjsTrackLead(lead);
         }
     }
     window.NarjisCEO = { render: render };
