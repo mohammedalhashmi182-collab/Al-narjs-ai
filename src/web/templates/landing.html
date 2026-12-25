@@ -9,7 +9,7 @@
 {% set glass_mark = glass_brand ~ '/mark.svg?v=20261204' %}
 {% set is_render_preview = (request.url.hostname or '').endswith('.onrender.com') %}
 {% set glass_asset_origin = ('https://' ~ request.url.hostname) if is_render_preview else 'https://alnarjisai.com' %}
-<html lang="{{ _lang }}" dir="{{ 'rtl' if ar else 'ltr' }}">
+<html lang="{{ _lang }}" dir="{{ 'rtl' if ar else 'ltr' }}" data-season="christmas">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -159,6 +159,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400&family=IBM+Plex+Sans:wght@300&family=IBM+Plex+Sans+Arabic:wght@300;400&family=Courier+Prime:wght@400;700&display=swap">
     <link rel="stylesheet" href="/static/css/agentic.css?v=20261129">
     <link rel="stylesheet" href="/static/css/narjis-portfolio.css">
+    <link rel="stylesheet" href="/static/css/christmas-theme.css?v=20261225">
 </head>
 {# Headline words reveal one by one, as in the template. "|" breaks the line. #}
 {% macro words(text) -%}
@@ -226,6 +227,10 @@
   <div class="absolute inset-x-0 bottom-0 z-10 pointer-events-none" style="height:20%;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);mask-image:linear-gradient(to top, black 0%, transparent 100%);-webkit-mask-image:linear-gradient(to top, black 0%, transparent 100%)"></div>
   <div class="absolute inset-x-0 bottom-0 z-10 pointer-events-none" style="height:38%;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);mask-image:linear-gradient(to top, black 0%, transparent 100%);-webkit-mask-image:linear-gradient(to top, black 0%, transparent 100%)"></div>
   <div class="absolute inset-x-0 bottom-0 z-10 pointer-events-none" style="height:55%;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);mask-image:linear-gradient(to top, black 0%, transparent 100%);-webkit-mask-image:linear-gradient(to top, black 0%, transparent 100%)"></div>
+  <figure class="narjis-xmas-emblem" aria-hidden="true">
+    <video autoplay loop muted playsinline preload="metadata" poster="/static/season/santa-nai-poster.jpg?v=20261225" width="480" height="480" src="/static/season/alnarjis-santa-nai-web.mp4?v=20261225"></video>
+    <img class="narjis-xmas-poster" src="/static/season/santa-nai-poster.jpg?v=20261225" alt="" aria-hidden="true" width="720" height="720">
+  </figure>
   <div class="h-20"></div>
   <div class="absolute inset-x-0 bottom-0 z-30 flex flex-col px-6 md:px-12 pb-12 max-w-3xl">
     <h1 class="ag-display ag-hero-in text-6xl sm:text-7xl md:text-8xl font-light text-[#111] leading-[1.0] tracking-tight mb-10">{% if ar %}أتمت متجرك <br>بوكلاء ذكاء <br>يعملون وأنت <br>نائم.{% else %}Run your store <br>with AI agents <br>while you <br>sleep.{% endif %}</h1>
@@ -722,5 +727,6 @@
 </script>
 <script src="/static/js/narjis-agentic-home.js?v=20261129" defer></script>
 <script src="/static/js/narjis-ceo-concierge.js" defer></script>
+<script src="/static/js/christmas-theme.js?v=20261225" defer></script>
 </body>
 </html>

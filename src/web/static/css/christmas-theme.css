@@ -1,0 +1,190 @@
+/* Al-Narjis AI — light mirror-glass Christmas overlay.
+   Scoped to html[data-season="christmas"].
+   Remove that attribute (or call NarjisSeason.disable()) and the site is unchanged.
+   Decorative layers use pointer-events: none and never shift layout. */
+
+html[data-season="christmas"] {
+  --nj-xmas-gold: #d4b36a;
+  --nj-xmas-ice: #9fd4e0;
+  --nj-xmas-pearl: #ffffff;
+  --nj-xmas-pine: #6f8f86;
+  --nj-xmas-berry: #b4233a;
+  --nj-xmas-slate: #2b3448;
+}
+
+/* Airy frosted-ice light strand. No dark strip. */
+html[data-season="christmas"] body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 22px;
+  z-index: 9998;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12px 10px, #fffdf6 0 2px, #e2c27a 3px, rgba(226,194,122,0) 6.4px),
+    radial-gradient(circle at 36px 12px, #ffffff 0 2px, #a9dce6 3px, rgba(169,220,230,0) 6.2px),
+    radial-gradient(circle at 60px 10px, #ffffff 0 2.1px, #f3f6fb 3.1px, rgba(210,220,232,0) 6.2px),
+    radial-gradient(circle at 84px 12px, #ffe8ea 0 1.8px, #d46574 2.8px, rgba(212,101,116,0) 5.8px),
+    linear-gradient(180deg, rgba(255,255,255,0.55), rgba(255,255,255,0));
+  background-size: 96px 22px, 96px 22px, 96px 22px, 96px 22px, 100% 22px;
+  background-repeat: repeat-x;
+  filter: drop-shadow(0 0 3px rgba(180, 210, 220, 0.45));
+  animation: nj-xmas-twinkle 3.8s ease-in-out infinite;
+}
+
+/* Delicate silver pine accent line */
+html[data-season="christmas"] body::after {
+  content: "";
+  position: fixed;
+  top: 16px;
+  left: 0;
+  right: 0;
+  height: 5px;
+  z-index: 9998;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 8px 0, rgba(168, 184, 190, 0.7) 0 4.5px, transparent 5.5px),
+    radial-gradient(ellipse at 22px 1px, rgba(186, 206, 204, 0.55) 0 3.6px, transparent 4.6px);
+  background-size: 30px 5px;
+  opacity: 0.8;
+}
+
+@keyframes nj-xmas-twinkle {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+/* Mirror / iridescent prism rim on the floating frosted navbar */
+html[data-season="christmas"] nav[aria-label] {
+  box-shadow:
+    0 8px 28px rgba(43, 52, 72, 0.06),
+    0 0 0 1px rgba(255, 255, 255, 0.85),
+    0 0 0 2px rgba(168, 206, 220, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(186, 168, 220, 0.18) !important;
+  background:
+    linear-gradient(135deg, rgba(255,255,255,0.72), rgba(236,244,248,0.42) 48%, rgba(255,255,255,0.62)) !important;
+}
+
+html[data-season="christmas"] a[href="#start-ceo"] {
+  border-color: rgba(159, 212, 224, 0.7) !important;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.7),
+    0 0 16px rgba(169, 220, 230, 0.45),
+    0 0 10px rgba(212, 179, 106, 0.18);
+}
+
+/* Light mirror-glass Christmas mark beside the wordmark */
+html[data-season="christmas"] .narjis-logo-christmas {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+html[data-season="christmas"] .narjis-logo-christmas > img.narjis-xmas-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #f4f6fa;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.95),
+    0 0 0 2px rgba(176, 206, 220, 0.45),
+    0 2px 8px rgba(43, 52, 72, 0.08);
+  flex: 0 0 auto;
+}
+
+/* Light silver-pearl and ice-blue snow */
+html[data-season="christmas"] .narjis-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 9997;
+  pointer-events: none;
+  overflow: hidden;
+}
+html[data-season="christmas"] .narjis-snow i {
+  position: absolute;
+  top: -12px;
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,0.98) 0 38%, rgba(176, 214, 226, 0.9) 66%, rgba(150, 180, 196, 0) 76%);
+  box-shadow: 0 0 2px rgba(120, 150, 170, 0.55), 0 0 6px rgba(186, 214, 226, 0.45);
+  opacity: 0.8;
+  animation-name: nj-xmas-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  pointer-events: none;
+}
+@keyframes nj-xmas-fall {
+  0% { transform: translate3d(0, -10px, 0); }
+  100% { transform: translate3d(12px, 105vh, 0); }
+}
+
+/* Hero Santa NAi emblem: hidden unless the seasonal attribute is present. */
+.narjis-xmas-emblem {
+  display: none;
+}
+html[data-season="christmas"] .narjis-xmas-emblem {
+  display: block;
+  position: absolute;
+  z-index: 20;
+  left: clamp(20px, 6vw, 88px);
+  top: clamp(108px, 18vh, 168px);
+  width: min(220px, 22vw);
+  aspect-ratio: 1 / 1;
+  margin: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: 28px;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.62), rgba(236, 244, 248, 0.28) 52%, rgba(255, 255, 255, 0.5));
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 14px 40px rgba(43, 52, 72, 0.1),
+    0 0 0 1px rgba(168, 206, 220, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(186, 168, 220, 0.16);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+html[data-season="christmas"] .narjis-xmas-emblem video,
+html[data-season="christmas"] .narjis-xmas-emblem .narjis-xmas-poster {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: transparent;
+}
+html[data-season="christmas"] .narjis-xmas-emblem .narjis-xmas-poster {
+  display: none;
+}
+html[dir="ltr"][data-season="christmas"] .narjis-xmas-emblem {
+  left: auto;
+  right: clamp(20px, 6vw, 88px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-season="christmas"] body::before { animation: none; opacity: 0.95; }
+  html[data-season="christmas"] .narjis-snow { display: none; }
+  html[data-season="christmas"] .narjis-xmas-emblem video { display: none; }
+  html[data-season="christmas"] .narjis-xmas-emblem .narjis-xmas-poster { display: block; }
+}
+
+@media (max-width: 640px) {
+  html[data-season="christmas"] .narjis-logo-christmas > img.narjis-xmas-mark {
+    width: 32px;
+    height: 32px;
+  }
+  html[data-season="christmas"] .narjis-xmas-emblem,
+  html[dir="ltr"][data-season="christmas"] .narjis-xmas-emblem {
+    left: 50%;
+    right: auto;
+    top: 92px;
+    width: 128px;
+    border-radius: 22px;
+    transform: translateX(-50%);
+  }
+}

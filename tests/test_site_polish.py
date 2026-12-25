@@ -89,7 +89,8 @@ def test_security_headers(client):
 
 def test_english_home_is_english(client):
     html = client.get("/en/home").text
-    assert '<html lang="en" dir="ltr">' in html
+    assert '<html lang="en" dir="ltr"' in html
+    assert 'data-season="christmas"' in html
     assert "رئيسك التنفيذي الذكي" not in html
     headings = re.findall(r"<h1\b[^>]*>(.*?)</h1>", html, re.S)
     assert len(headings) == 1
