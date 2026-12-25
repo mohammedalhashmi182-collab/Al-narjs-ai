@@ -103,7 +103,8 @@ def test_landing_links_to_localized_license_options(
     client: TestClient, lang: str, direction: str,
 ) -> None:
     page = client.get(f"/{lang}/home").text
-    assert f'<html lang="{lang}" dir="{direction}">' in page
+    assert f'<html lang="{lang}" dir="{direction}"' in page
+    assert 'data-season="christmas"' in page
     assert f'href="/{lang}/partnerships#white-label-offer"' in page
     details = client.get(f"/{lang}/partnerships")
     assert details.status_code == HTTPStatus.OK
