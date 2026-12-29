@@ -1,6 +1,30 @@
 {% extends "partials/_simple_page.html" %}
-{% block title %}{% if ar %}تواصل معنا | النرجس للذكاء الاصطناعي{% else %}Contact us | Al Narjis AI{% endif %}{% endblock %}
-{% block description %}{% if ar %}تحدث مع مستشار النرجس الصوتي، أو راسلنا على البريد الإلكتروني.{% else %}Talk to the Al-Narjis voice agent, or email us.{% endif %}{% endblock %}
+{% block title %}{% if ar %}تواصل معنا | النرجس للذكاء الاصطناعي — بوت واتساب ووكلاء ذكاء اصطناعي بالرياض{% else %}Contact Al Narjis AI | Saudi AI Agents & WhatsApp Automation in Riyadh{% endif %}{% endblock %}
+{% block description %}{% if ar %}تواصل مع النرجس للذكاء الاصطناعي في الرياض عبر واتساب أو المستشار الصوتي أو البريد لطلب 39 وكيل ذكاء اصطناعي وأتمتة متاجر سلة وزد.{% else %}Contact Al Narjis AI in Riyadh via WhatsApp, voice advisor, or email for 39 AI agents, WhatsApp chatbots, and Salla, Zid & Shopify automation.{% endif %}{% endblock %}
+{% block schema %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ContactPage",
+  "name": {{ ("تواصل مع النرجس للذكاء الاصطناعي" if ar else "Contact Al Narjis AI") | tojson }},
+  "url": "https://alnarjisai.com/{{ 'ar' if ar else 'en' }}/contact",
+  "mainEntity": {
+    "@type": "ProfessionalService",
+    "name": {{ ("النرجس للذكاء الاصطناعي" if ar else "Al Narjis AI") | tojson }},
+    "url": "https://alnarjisai.com",
+    "email": "AlNarjisai@gmail.com",
+    "contactPoint": {"@type": "ContactPoint", "contactType": "customer service", "email": "AlNarjisai@gmail.com", "url": "https://wa.me/966540799266"},
+    "priceRange": "SAR 399 - SAR 1,490",
+    "areaServed": "SA",
+    "address": {
+      "@type": "PostalAddress",
+      "addressLocality": {{ ("الرياض" if ar else "Riyadh") | tojson }},
+      "addressCountry": "SA"
+    }
+  }
+}
+</script>
+{% endblock %}
 {% block h1 %}{% if ar %}تواصل معنا{% else %}Contact us{% endif %}{% endblock %}
 {% block body %}
 {% if ar %}

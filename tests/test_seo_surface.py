@@ -347,3 +347,10 @@ def test_google_site_verification_meta_on_homepage(client: TestClient) -> None:
     html = client.get("/ar/home").text
     assert 'name="google-site-verification"' in html
     assert f'content="{GOOGLE_SITE_VERIFICATION_CONTENT}"' in html
+
+
+def test_head_requests_return_200_instead_of_405(client) -> None:
+    for path in ("/", "/ar/pricing", "/ar/contact", "/en/home", "/brand/og-image.jpg"):
+        r = client.head(path, follow_redirects=False)
+        assert r.status_code == 200, f"HEAD {path} returned {r.status_code}"
+        assert r.content == b"", f"HEAD {path} returned non-empty body"

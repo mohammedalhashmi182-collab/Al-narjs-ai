@@ -14,10 +14,10 @@
     {% set _from = plans[0].price|int %}
     {% if ar %}
     <title>الباقات والأسعار | النرجس للذكاء الاصطناعي — وكلاء ذكاء اصطناعي لعملك</title>
-    <meta name="description" content="أسعار النرجس للذكاء الاصطناعي: {% for p in plans %}{{ p.name }} {{ '{:,}'.format(p.price|int) }} ر.س شهرياً{% if not loop.last %}، {% endif %}{% endfor %}. رسوم إعداد واضحة، إضافات حسب الحاجة. الأسعار شهرية ونهائية بالريال السعودي.">
+    <meta name="description" content="باقات النرجس لوكلاء الذكاء الاصطناعي وبوت واتساب ومتاجر سلة وزد: {% for p in plans %}{{ p.name }} {{ '{:,}'.format(p.price|int) }} ر.س{% if not loop.last %}، {% endif %}{% endfor %} شهرياً بالريال السعودي.">
     {% else %}
     <title>Pricing | Al Narjis AI — AI agent teams for your business</title>
-    <meta name="description" content="Al Narjis AI pricing: {% for p in plans %}{{ p.name_en }} SAR {{ '{:,}'.format(p.price|int) }}/month{% if not loop.last %}, {% endif %}{% endfor %}. Clear setup fees, add-ons as you need them. Prices are the final monthly amount in SAR.">
+    <meta name="description" content="Al Narjis AI pricing for 39 AI agents, WhatsApp chatbots & Salla/Zid automation: {% for p in plans %}{{ p.name_en }} SAR {{ '{:,}'.format(p.price|int) }}{% if not loop.last %}, {% endif %}{% endfor %}/month.">
     {% endif %}
     <meta name="robots" content="index,follow">
     <link rel="canonical" href="https://alnarjisai.com/{{ _lang }}{{ _base_path }}">
@@ -45,6 +45,18 @@
       ]
     }
     </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "inLanguage": {{ ("ar" if ar else "en") | tojson }},
+      "mainEntity": [
+        {"@type": "Question", "name": {{ ("كم أسعار باقات النرجس للذكاء الاصطناعي؟" if ar else "What are Al Narjis AI monthly package prices?") | tojson }}, "acceptedAnswer": {"@type": "Answer", "text": {{ ("تبدأ الباقات من 399 ريال شهرياً لباقة البداية، و790 ريال شهرياً لباقة النمو، و1,490 ريال شهرياً لباقة الشركات، بالريال السعودي." if ar else "Packages start at SAR 399/month for Starter, SAR 790/month for Growth, and SAR 1,490/month for Enterprise.") | tojson }}},
+        {"@type": "Question", "name": {{ ("هل تدعم النرجس متاجر سلة وزد وبوت واتساب؟" if ar else "Does Al Narjis AI support Salla, Zid, Shopify, and WhatsApp?") | tojson }}, "acceptedAnswer": {"@type": "Answer", "text": {{ ("نعم، تضم النرجس 39 وكيل ذكاء اصطناعي لأتمتة خدمة العملاء على واتساب وربط متاجر سلة وزد وشوبيفاي وإدارة المبيعات والمحتوى بالعربي والإنجليزي." if ar else "Yes. Al Narjis AI provides 39 specialized AI agents for WhatsApp customer service, Salla, Zid, and Shopify automation, sales, and Arabic/English content.") | tojson }}},
+        {"@type": "Question", "name": {{ ("هل يمكن إلغاء الاشتراك في أي وقت؟" if ar else "Can I cancel my subscription anytime?") | tojson }}, "acceptedAnswer": {"@type": "Answer", "text": {{ ("نعم، الاشتراك شهري بالريال السعودي ويمكنك الإلغاء في أي وقت قبل موعد التجديد." if ar else "Yes, subscriptions are monthly in SAR and can be canceled any time before renewal.") | tojson }}}
+      ]
+    }
+    </script>
     {% include "partials/_analytics.html" %}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -69,7 +81,7 @@
 <section class="sec" style="padding-bottom:0"><div class="wrap"><h1 style="text-align:center">{% if ar %}الباقات والأسعار{% else %}Plans and pricing{% endif %}</h1></div></section>
 {% include "partials/_pricing_section.html" %}
 <section class="sec" style="padding-top:0"><div class="wrap">
-    <p style="text-align:center;margin:0 0 24px"><a class="btn btn-primary" href="/{{ 'ar' if ar else 'en' }}/home#free-demo">{% if ar %}اطلب عرضك التجريبي المجاني{% else %}Request your free demo{% endif %}</a></p>
+    <p style="text-align:center;margin:0 0 24px"><a class="btn btn-primary" href="https://wa.me/966540799266" target="_blank" rel="noopener noreferrer">{% if ar %}تواصل عبر واتساب لاختيار الباقة المناسبة{% else %}Message us on WhatsApp to choose your plan{% endif %}</a></p>
     <p class="addon-note">{% if ar %}الأسعار شهرية ونهائية بالريال السعودي، والإلغاء في أي وقت قبل التجديد. تفاصيل الاسترداد في <a href="/refund-policy">سياسة الاسترداد</a> و<a href="/terms">الشروط</a>، وأي سؤال راسلنا على <a href="mailto:AlNarjisai@gmail.com" dir="ltr" style="unicode-bidi:isolate">AlNarjisai@gmail.com</a>.{% else %}Prices are final monthly amounts in SAR, and you can cancel any time before renewal. Refund details are in the <a href="/refund-policy">refund policy</a> and <a href="/terms">terms</a>; for any question, email us at <a href="mailto:AlNarjisai@gmail.com">AlNarjisai@gmail.com</a>.{% endif %}</p>
 </div></section>
 </main>

@@ -572,6 +572,29 @@ class LocaleMiddleware:
 
         await self.app(scope, receive, send_wrapper)
 
+class HeadRequestMiddleware:
+    """Serve HEAD on any GET route with full headers and an empty body instead of 405."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http" or scope.get("method") != "HEAD":
+            await self.app(scope, receive, send)
+            return
+
+        get_scope = dict(scope, method="GET")
+
+        async def send_no_body(message):
+            if message.get("type") == "http.response.body":
+                await send({"type": "http.response.body", "body": b"", "more_body": False})
+            else:
+                await send(message)
+
+        await self.app(get_scope, receive, send_no_body)
+
+
+app.add_middleware(HeadRequestMiddleware)
 app.add_middleware(LocaleMiddleware)
 
 from src.services.ops_monitor import OpsAlertMiddleware  # noqa: E402
