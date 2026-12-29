@@ -306,6 +306,16 @@ async def owner_os_outreach_census(request: Request):
     return JSONResponse(data, headers=NO_STORE)
 
 
+@router.get("/api/owner/os/contact-finder", dependencies=[Depends(require_owner)])
+async def owner_os_contact_finder(request: Request):
+    """Read-only diagnostics for published-contact discovery (no addresses)."""
+    from src.services.narjis_os import contact_finder
+
+    async with _factory(request)() as session:
+        data = await contact_finder.diagnose(session)
+    return JSONResponse(data, headers=NO_STORE)
+
+
 @router.get("/api/owner/os/outreach-auto", dependencies=[Depends(require_owner)])
 async def owner_os_outreach_auto_get(request: Request):
     """Is automatic first-contact email on? (env switch, owner panel toggle, email channel)."""
