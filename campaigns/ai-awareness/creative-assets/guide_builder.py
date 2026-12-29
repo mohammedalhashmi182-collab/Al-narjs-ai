@@ -1,20 +1,19 @@
 # -*- coding: utf-8 -*-
 """
-Al-Narjis lead magnet — "خطة 30 يوماً" (30-Day AI Quick-Start).
-Renders 12 branded 1080x1350 pages (RTL, shaped Arabic) and outputs:
-  * guide PDF (multi-page, Pillow → PDF, no extra deps)
-  * carousel PNG set (ready for Meta/LinkedIn carousel ads)
+Al-Narjis guide — "خطة 30 يوماً" (30-Day AI Quick-Start).
+Renders 12 branded 1080x1350 pages (RTL Arabic) and outputs a PDF and PNG set.
+Pillow's Raqm layout shapes the original Arabic text directly.
 """
 import os
+import shutil
 import sys
 
-import arabic_reshaper
-from bidi.algorithm import get_display as disp
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, features
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONTS = os.path.join(HERE, "fonts")
 OUT = os.path.join(HERE, "guide")
+PUBLIC = os.path.abspath(os.path.join(HERE, "..", "..", "..", "src", "web", "static", "guide"))
 GOLD = (230, 198, 101)
 INK = (10, 11, 14)
 PAPER = (250, 248, 242)
@@ -23,28 +22,54 @@ MUTED = (150, 144, 130)
 
 W, H = 1080, 1350
 MARGIN = 96
+RIGHT = W - MARGIN
 
-
-def shape(t):
-    return disp(arabic_reshaper.reshape(t))
+PRICING_URL = "https://alnarjisai.com/ar/pricing"
+CONTACT_URL = "https://alnarjisai.com/ar/contact"
+PRICES = [
+    ("البداية", "399"),
+    ("النمو", "790"),
+    ("الشركات", "1,490"),
+]
 
 
 def font(name, size):
-    return ImageFont.truetype(os.path.join(FONTS, name + ".ttf"), size)
+    if not features.check("raqm"):
+        raise RuntimeError("Raqm is required to render Arabic correctly")
+    return ImageFont.truetype(os.path.join(FONTS, name + ".ttf"), size, layout_engine=ImageFont.Layout.RAQM)
+
+
+def direction(text):
+    return "rtl" if any("\u0600" <= c <= "\u06ff" for c in text) else "ltr"
+
+
+def width(text, f):
+    return f.getlength(text, direction=direction(text))
+
+
+def draw_text(d, xy, text, f, fill, align="right"):
+    # Use a middle vertical anchor for consistent placement.
+    anchor = {"right": "rm", "center": "mm", "left": "lm"}[align]
+    d.text(xy, text, font=f, fill=fill, anchor=anchor, direction=direction(text))
+    box = d.textbbox(xy, text, font=f, anchor=anchor, direction=direction(text))
+    if box[0] < 50 or box[2] > W - 50 or box[1] < 0 or box[3] > H:
+        raise ValueError(f"Text outside page bounds: {text!r} {box}")
+    return box
 
 
 def wrap(text, f, max_w):
     words = text.split()
-    lines, cur = [], []
+    lines = []
+    cur = ""
     for w in words:
-        trial = " ".join(cur + [w])
-        if cur and f.getbbox(shape(trial))[2] > max_w:
-            lines.append(" ".join(cur))
-            cur = [w]
+        trial = (cur + " " + w).strip()
+        if not cur or width(trial, f) <= max_w:
+            cur = trial
         else:
-            cur.append(w)
+            lines.append(cur)
+            cur = w
     if cur:
-        lines.append(" ".join(cur))
+        lines.append(cur)
     return lines
 
 
@@ -58,162 +83,198 @@ def new_canvas(color=PAPER):
 
 
 def footer(d, page, total, accent=GREEN):
-    d.text((MARGIN, H - 72), shape("النرجس للذكاء الاصطناعي  •  alnarjisai.com"), font=font("Tajawal-Bold", 30), fill=accent, anchor="ld")
-    d.text((W - MARGIN, H - 72), shape(f"{page:02d} / {total}"), font=font("Tajawal-Regular", 30), fill=MUTED, anchor="rd")
+    draw_text(d, (MARGIN, H - 88), "النرجس للذكاء الاصطناعي  •  alnarjisai.com",
+              font("Tajawal-Bold", 30), accent, "left")
+    draw_text(d, (RIGHT, H - 88), f"{page:02d} / {total:02d}",
+              font("Tajawal-Regular", 30), MUTED, "right")
 
 
 def kicker(d, text):
-    d.text((MARGIN, 70), shape(text), font=font("Tajawal-Bold", 40), fill=GREEN, anchor="ld")
-    d.line((MARGIN, 120, MARGIN + 210, 120), fill=GOLD, width=6)
+    draw_text(d, (RIGHT, 70), text, font("Tajawal-Bold", 40), GREEN)
+    d.line((RIGHT - 170, 120, RIGHT, 120), fill=GOLD, width=4)
 
 
-def title(d, text, size=74):
-    f = font("Tajawal-Black", size)
-    d.text((MARGIN, 170), shape(text), font=f, fill=INK, anchor="la")
+def title(d, text):
+    f = font("Tajawal-Black", 74)
+    lines = wrap(text, f, W - 2 * MARGIN)
+    if len(lines) > 1:
+        f = font("Tajawal-Black", 60)
+        lines = wrap(text, f, W - 2 * MARGIN)
+    for i, line in enumerate(lines):
+        draw_text(d, (RIGHT, 215 + i * 85), line, f, INK)
 
 
-def bullets(d, items, start_y=380, gap=118, size=44):
+def bullets(d, items, start_y=420, size=44):
     f = font("Tajawal-Regular", size)
     y = start_y
     for it in items:
-        for ln in wrap(it, f, W - 2 * MARGIN - 70):
-            d.ellipse((MARGIN + 8, y + 22, MARGIN + 8 + 16, y + 22 + 16), fill=GOLD)
-            d.text((MARGIN + 60, y), shape(ln), font=f, fill=(40, 36, 30), anchor="la")
+        d.ellipse((RIGHT - 17, y - 7, RIGHT - 3, y + 7), fill=GOLD)
+        for ln in wrap(it, f, W - 2 * MARGIN - 60):
+            draw_text(d, (RIGHT - 48, y), ln, f, (40, 36, 30))
             y += int(size * 1.55)
-    return y
+        y += 40
+    if y > H - 110:
+        raise ValueError(f"Bullets overlap footer: {items}")
 
 
-def cta_page(d, page, total):
-    img, draw = new_canvas(INK)
-    d = draw
-    kicker2 = shape("ابدأ الآن")
-    f = font("Tajawal-Black", 96)
-    d.text((W // 2, 300), shape("جاهز تبدأ خطوتك الأولى؟"), font=f, fill=(255, 255, 244), anchor="mm")
-    d.text((W // 2, 500), shape("ادخل من الآن — دقيقة واحدة وتكون بفريقك الرقمي."), font=font("Tajawal-Regular", 48), fill=(214, 210, 200), anchor="mm")
-    code = shape("جرّب مجاناً")
-    f2 = font("Tajawal-Bold", 60)
-    bw = f2.getbbox(code)[2] + 90
-    d.rounded_rectangle((W // 2 - bw / 2, 720, W // 2 + bw / 2, 850), radius=62, outline=GOLD, width=4)
-    d.text((W // 2, 785), code, font=f2, fill=GOLD, anchor="mm")
-    d.text((W // 2, 950), shape("alnarjisai.com"), font=font("Tajawal-Bold", 72), fill=GOLD, anchor="mm")
-    d.text((W // 2, 1080), shape("ما تحتاجه قوة ذكية... والدفعة التالية قرارك أنت."), font=font("Tajawal-Regular", 40), fill=(214, 210, 200), anchor="mm")
-    footer(d, page, total, accent=GOLD)
+def cta_page(total):
+    img, d = new_canvas(INK)
+    draw_text(d, (W // 2, 145), "جاهز تبدأ خطوتك الأولى؟", font("Tajawal-Black", 76), (255, 255, 244), "center")
+    draw_text(d, (W // 2, 250), "اختر الباقة اللي تناسب مشروعك", font("Tajawal-Regular", 44), (214, 210, 200), "center")
+
+    for i, (name, price) in enumerate(PRICES):
+        top = 330 + i * 170
+        d.rounded_rectangle((MARGIN, top, RIGHT, top + 140), radius=28, outline=GOLD, width=3)
+        draw_text(d, (RIGHT - 48, top + 70), "باقة " + name, font("Tajawal-Bold", 48), (255, 255, 244))
+        draw_text(d, (MARGIN + 48, top + 70), price + " ريال شهرياً", font("Tajawal-Bold", 48), GOLD, "left")
+
+    draw_text(d, (W // 2, 895), "شوف تفاصيل الباقات", font("Tajawal-Bold", 38), (255, 255, 244), "center")
+    draw_text(d, (W // 2, 950), PRICING_URL, font("Tajawal-Regular", 36), GOLD, "center")
+    draw_text(d, (W // 2, 1045), "اطلب عرض سعر أو تواصل معنا", font("Tajawal-Bold", 38), (255, 255, 244), "center")
+    draw_text(d, (W // 2, 1100), CONTACT_URL, font("Tajawal-Regular", 36), GOLD, "center")
+    draw_text(d, (W // 2, 1180), "https://alnarjisai.com", font("Tajawal-Bold", 34), GOLD, "center")
+    footer(d, total, total, accent=GOLD)
     return img
 
 
 PAGES = [
-    # cover
     {
         "cover": True,
-        "kicker": "دليل مجاني — برعاية النرجس للذكاء الاصطناعي",
         "title": "خطة 30 يوماً",
-        "sub": "لأصحاب المشاريع الصغيرة: كيف تحوّل أعمالك بالذكاء الاصطناعي — خطوة بخطوة وبالعربي.",
-        "cta": "خالية من التعقيد • تطبق من اليوم الأول",
+        "sub": "طوّر أعمالك بالذكاء الاصطناعي، خطوة بخطوة وبالعربي.",
+        "cta": "خطة واضحة تطبقها من اليوم الأول",
     },
     {
         "kicker": "لماذا الآن",
-        "title": "الذكاء الاصطناعي ما عاد ترفاً",
+        "title": "ابدأ باستخدام الذكاء الاصطناعي",
         "bullets": [
-            "المنافسين الأصغر صاروا ينجزون أعمال 3 موظفين بأدوات متاحة من الجوال.",
-            "المحتوى المتكرر، الردود الليلية، واقتراحات المتجر — كلها صارت آليّة.",
-            "كل تأخير = مكسب يذهب لمنافسك. التغيير يبدأ بقرار صغير اليوم.",
+            "تقدر تستخدم الذكاء الاصطناعي في مهام مشروعك اليومية من الجوال.",
+            "يساعدك في تجهيز المحتوى المتكرر، والرد على العملاء، وكتابة وصف المنتجات.",
+            "ابدأ بخطوة صغيرة اليوم، وراجع النتيجة قبل ما توسّع استخدامك.",
         ],
     },
     {
         "kicker": "فريقك الرقمي",
-        "title": "الباقة تغطي المحتوى والردود والمتجر والتسويق",
+        "title": "وكيل لكل مهمة في مشروعك",
         "bullets": [
-            "إيجنت سوشيال: يخطط وينشر محتواك على المواعيد.",
-            "إيجنت متاجر: يرفع المنتجات ويحدّث الأسعار والكوبونات.",
-            "إيجنت تسويق: يدير الحملات الإعلانية والخصومات.",
-            "إيجنت محتوى: يصنع نصوصاً وردوداً بعلامتك التجارية.",
+            "وكيل التواصل الاجتماعي: يخطط لمحتواك ويجدول نشره.",
+            "وكيل المتاجر: يساعدك في رفع المنتجات وتحديث بياناتها.",
+            "وكيل التسويق: يساعدك في تخطيط الحملات الإعلانية ومتابعتها.",
+            "وكيل المحتوى: يكتب نصوصاً وردوداً بأسلوب علامتك التجارية.",
         ],
     },
     {
         "kicker": "قبل البدء",
-        "title": "ماذا تحتاج فعلاً؟",
+        "title": "وش تحتاج عشان تبدأ؟",
         "bullets": [
-            "حساب واحد على النرجس + منصاتك الحالية (يمكن استعمال واحدة فقط).",
-            "خطة الأسبوع: ضع هدفاً واحداً واضحاً (محتوى، ردود، أو مبيعات).",
-            "لا تحتاج برمجة ولا شراء أدوات إضافية في البداية.",
-            "مجموع الوقت المطلوب يومياً: أقل من 20 دقيقة.",
+            "حساب على النرجس، والمنصات اللي تستخدمها في مشروعك.",
+            "هدف واحد واضح لكل أسبوع، مثل المحتوى أو الردود أو المبيعات.",
+            "ما تحتاج تعرف البرمجة عشان تبدأ.",
+            "خصّص وقتاً يومياً لمراجعة النتائج، وابدأ بمهمة واحدة.",
         ],
     },
     {
         "kicker": "الأسبوع الأول",
-        "title": "1) فريقك يستفيق",
+        "title": "1) ابدأ تشغيل فريقك",
         "bullets": [
-            "اليوم 1–2: أنشئ حسابك وفعّل إيجنت المحتوى.",
-            "اليوم 3: اربط منصتك وأعطِ الإيجنت نغمة علامتك التجارية.",
-            "اليوم 4–5: راجع 3 منشورات مجدولة — صحّح وأعجب بما ينتجه.",
-            "اليوم 6–7: انشر أول أسبوع آلي، ولاحظ كم ثلاثين دقيقة توفرت.",
+            "اليومان 1 و2: أنشئ حسابك وفعّل وكيل المحتوى.",
+            "اليوم 3: عرّف الوكيل على مشروعك وأسلوب علامتك التجارية.",
+            "الأيام 4 و5: راجع ثلاثة منشورات، وعدّل عليها قبل نشرها.",
+            "اليومان 6 و7: جهّز جدول الأسبوع، وسجّل الوقت اللي وفّرته.",
         ],
     },
     {
         "kicker": "الأسبوع الثاني",
-        "title": "2) ردود وخدمة عملاء",
+        "title": "2) الردود وخدمة العملاء",
         "bullets": [
-            "فعّل الرد الآلي على الرسائل الشائعة (سعر، المواعيد، التوصيل).",
-            "أضف إجاباتك الخاصة ليقلدها الإيجنت بنفس أسلوبك.",
-            "خفّف ضغط الموظفين: لا شيء يترك عميلاً ينتظر.",
-            "حدد ساعات العمل الآلي ليتناسب مع عطلتك أو دوامك.",
+            "جهّز ردوداً على الأسئلة الشائعة عن الأسعار والمواعيد والتوصيل.",
+            "أضف إجاباتك الخاصة عشان يرد الوكيل بنفس أسلوبك.",
+            "حدّد الحالات اللي يحوّل فيها الوكيل العميل إلى أحد الموظفين.",
+            "اضبط أوقات العمل بما يناسب دوامك وأيام إجازتك.",
         ],
     },
     {
         "kicker": "الأسبوع الثالث",
-        "title": "3) متجر وأسعار ذكية",
+        "title": "3) تنظيم المتجر والمنتجات",
         "bullets": [
-            "ارفع منتجاتك عبر إيجنت المتاجر دفعة واحدة.",
-            "فعّل تحديث الأسعار اليومي حسب سياسة التخفيضات لديك.",
-            "طبّق كوبون الشكر التلقائي بعد كل شراء.",
-            "راقب أبرز المنتجات وضاعف ترتيبها في خلاصتك.",
+            "جهّز بيانات منتجاتك وراجع أوصافها قبل نشرها.",
+            "رتّب تحديث بيانات المنتجات حسب سياسة متجرك.",
+            "اكتب رسالة شكر للعميل بعد إتمام عملية الشراء.",
+            "تابع المنتجات الأكثر طلباً، وراجع ترتيبها في متجرك.",
         ],
     },
     {
         "kicker": "الأسبوع الرابع",
         "title": "4) القياس والتحسين",
         "bullets": [
-            "راجع لوحة النتائج: منشورات، ردود، زيارات، مبيعات.",
-            "احتفظ بما عمل وعدّل ما لم يعمل — قرارات بيانات لا تخمين.",
-            "ارفع سقف المهام إلى الإيجنتات تدريجياً.",
-            "احجز أسبوعاً خامساً: أضف إيجنت تسويق الحملات.",
+            "راجع نتائج المنشورات والردود والزيارات والمبيعات.",
+            "استمر في الأشياء اللي نجحت، وعدّل اللي ما أعطتك النتيجة المطلوبة.",
+            "زد مهام الوكلاء بالتدريج بعد مراجعة جودة عملهم.",
+            "حدّد هدفك للشهر القادم بناءً على نتائج هذا الشهر.",
         ],
     },
     {
         "kicker": "قواعد النجاح",
-        "title": "5 عادات لمنشأة تتفوق",
+        "title": "5 عادات لتحسين شغلك",
         "bullets": [
-            "الاستمرارية: 5 أيام خفيفة أفضل من يوم حماسي واحد.",
-            "القياس أسبوعياً بنفس المقياس (لا تغيّره كل مرة).",
-            "استعمل ميزة الردود لغرس صوتك، ثم حرر الوقت للجودة.",
-            "كل 500 ريال تدخرها من الجهد التشغيلي = نمو + 500 ريال تسويق.",
-            "صحّح الأخطاء بسرعة، ولا تنتظر الكمال — أطلق اليوم، حسن غداً.",
+            "الاستمرارية: العمل المنتظم أفضل من الحماس ليوم واحد.",
+            "القياس: تابع نتائجك أسبوعياً بنفس المقياس.",
+            "الوضوح: راجع الردود وتأكد إنها تعبّر عن أسلوبك.",
+            "الوقت: خصّص الوقت اللي توفّره لتطوير مشروعك.",
+            "التحسين: صحّح الأخطاء بسرعة، ولا تنتظر الكمال.",
         ],
     },
     {
-        "kicker": "خريطة 30 يوم",
+        "kicker": "خريطة 30 يوماً",
         "title": "الجدول السريع",
         "bullets": [
-            "أسبوع 1: محتوى آلي + أول 3 منشورات.",
-            "أسبوع 2: ردود آلية + نغمة صوت موحدة.",
-            "أسبوع 3: متجر وآسعار وكوبونات تلقائية.",
-            "أسبوع 4: تحسين بالبيانات + إيجنت تسويق.",
-            "النتيجة: فريق رقمي يعمل بينما تنتقل شركتك نحو الهدف التالي.",
+            "الأسبوع الأول: تجهيز المحتوى ونشر أول ثلاثة منشورات.",
+            "الأسبوع الثاني: ردود آلية بأسلوب واحد يمثل مشروعك.",
+            "الأسبوع الثالث: تنظيم بيانات المتجر والمنتجات.",
+            "الأسبوع الرابع: تحسين العمل بناءً على النتائج.",
+            "النهاية: قارن النتائج، واختر المهمة التالية اللي تبي تطوّرها.",
         ],
     },
     {
-        "kicker": "أين كل هذا؟",
-        "title": "منصة واحدة تكفي",
+        "kicker": "وين تحصل كل هذا؟",
+        "title": "كل فريقك في منصة واحدة",
         "bullets": [
-            "كل الإيجنتات تدار من لوحة واحدة بالعربي.",
-            "جدولة تلقائية بأوقات الرياض، وعمل يتوقف إذا طلبت.",
-            "سياساتك تحكم: لا رد خارج نطاقك، ولا نشر بدون موافقة.",
-            "قابل للتوسع: من مشروع صغير إلى فريق متكامل بنفس الحساب.",
+            "تقدر تدير وكلاءك من لوحة واحدة بالعربي.",
+            "جدول مهامك بتوقيت الرياض، وأوقف العمل متى ما احتجت.",
+            "ضع قواعد واضحة لفريقك: وش يرد عليه، ومتى يحتاج موافقتك.",
+            "وسّع فريقك تدريجياً حسب احتياج مشروعك.",
         ],
     },
 ]
 
-TOTAL = len(PAGES) + 1  # + back cover CTA
+TOTAL = len(PAGES) + 1
+
+
+def add_links(pdf):
+    from pypdf import PdfReader, PdfWriter
+    from pypdf.annotations import Link
+
+    reader = PdfReader(pdf)
+    writer = PdfWriter()
+    writer.clone_document_from_reader(reader)
+    page = writer.pages[TOTAL - 1]
+    sx = float(page.mediabox.width) / W
+    sy = float(page.mediabox.height) / H
+
+    def link(box, url):
+        x0, top, x1, bottom = box
+        rect = (x0 * sx, (H - bottom) * sy, x1 * sx, (H - top) * sy)
+        writer.add_annotation(page_number=TOTAL - 1, annotation=Link(rect=rect, url=url))
+
+    for i in range(len(PRICES)):
+        top = 330 + i * 170
+        link((MARGIN, top, RIGHT, top + 140), PRICING_URL)
+    link((MARGIN, 860, RIGHT, 985), PRICING_URL)
+    link((MARGIN, 1010, RIGHT, 1135), CONTACT_URL)
+    link((MARGIN, 1150, RIGHT, 1210), "https://alnarjisai.com")
+    writer.add_metadata({"/Title": "خطة 30 يوماً للذكاء الاصطناعي — النرجس للذكاء الاصطناعي"})
+    with open(pdf, "wb") as fh:
+        writer.write(fh)
 
 
 def build():
@@ -222,41 +283,38 @@ def build():
     for i, p in enumerate(PAGES, start=1):
         if p.get("cover"):
             img, d = new_canvas(INK)
-            d.text((W // 2, 240), shape("النرجس للذكاء الاصطناعي"), font=font("Tajawal-Bold", 58), fill=GOLD, anchor="mm")
-            d.text((W // 2, 330), shape("AL-NARJIS AI • RIYADH"), font=font("Tajawal-Regular", 34), fill=(214, 210, 200), anchor="mm")
-            d.rectangle((MARGIN, 560, W - MARGIN, 568), fill=GOLD)
-            d.text((W // 2, 720), shape(p["title"]), font=font("Tajawal-Black", 150), fill=(255, 255, 244), anchor="mm")
+            draw_text(d, (W // 2, 240), "النرجس للذكاء الاصطناعي", font("Tajawal-Bold", 58), GOLD, "center")
+            draw_text(d, (W // 2, 330), "AL-NARJIS AI • RIYADH", font("Tajawal-Regular", 34), (214, 210, 200), "center")
+            d.rectangle((MARGIN, 560, RIGHT, 568), fill=GOLD)
+            draw_text(d, (W // 2, 720), p["title"], font("Tajawal-Black", 132), (255, 255, 244), "center")
             subf = font("Tajawal-Regular", 48)
-            for ln in wrap(p["sub"], subf, W - 2 * MARGIN - 60):
-                d.text((W // 2, 1020), shape(ln), font=subf, fill=(214, 210, 200), anchor="mm")
-                pass
-            d.text((W // 2, 1180), shape(p["cta"]), font=font("Tajawal-Bold", 44), fill=GOLD, anchor="mm")
+            lines = wrap(p["sub"], subf, W - 2 * MARGIN - 60)
+            for j, ln in enumerate(lines):
+                draw_text(d, (W // 2, 940 + j * 78), ln, subf, (214, 210, 200), "center")
+            draw_text(d, (W // 2, 1180), p["cta"], font("Tajawal-Bold", 44), GOLD, "center")
             footer(d, 1, TOTAL, accent=GOLD)
         else:
             img, d = new_canvas(PAPER)
             kicker(d, p["kicker"])
-            for ln in wrap(p["title"], font("Tajawal-Black", 74), W - 2 * MARGIN):
-                pass
-            f = font("Tajawal-Black", 74) if len(p["title"]) <= 28 else font("Tajawal-Black", 60)
-            d.text((MARGIN, 190), shape(p["title"]), font=f, fill=INK, anchor="la")
-            bullets(d, p.get("bullets", []), start_y=420, size=44)
+            title(d, p["title"])
+            bullets(d, p.get("bullets", []))
             footer(d, i, TOTAL)
         out = os.path.join(OUT, f"page_{i:02d}.png")
         img.save(out, "PNG")
         imgs.append(img.convert("RGB"))
-        print("[ok]", os.path.basename(out))
 
-    # back cover = CTA
-    back = cta_page(d, TOTAL, TOTAL)
-    back_path = os.path.join(OUT, f"page_{TOTAL:02d}.png")
-    back.save(back_path, "PNG")
+    back = cta_page(TOTAL)
+    back.save(os.path.join(OUT, f"page_{TOTAL:02d}.png"), "PNG")
     imgs.append(back.convert("RGB"))
-    print("[ok]", os.path.basename(back_path))
 
     pdf = os.path.join(OUT, "narjis-30day-ai-guide.pdf")
     imgs[0].save(pdf, "PDF", save_all=True, append_images=imgs[1:], resolution=150)
-    print("[ok]", pdf, os.path.getsize(pdf) // 1024, "KB")
-    print(f"Slides: {TOTAL} pages → carousel ads / PDF lead magnet")
+    add_links(pdf)
+
+    os.makedirs(PUBLIC, exist_ok=True)
+    for name in [f"page_{i:02d}.png" for i in range(1, TOTAL + 1)] + ["narjis-30day-ai-guide.pdf"]:
+        shutil.copyfile(os.path.join(OUT, name), os.path.join(PUBLIC, name))
+    print(f"Slides: {TOTAL} pages → {pdf}")
 
 
 if __name__ == "__main__":

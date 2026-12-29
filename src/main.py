@@ -640,6 +640,8 @@ def _static_cache_control(path: str) -> str:
     to an old shell.
     """
     lowered = path.lower()
+    if lowered.startswith("/static/guide/"):
+        return ", ".join(sorted(_STATIC_REVALIDATE))
     if lowered.endswith(_STATIC_REVALIDATE_FILES):
         return ", ".join(sorted(_STATIC_REVALIDATE))
     if lowered.endswith(_STATIC_REVALIDATE_SUFFIXES):

@@ -17,7 +17,7 @@
     <meta name="description" content="باقات النرجس لوكلاء الذكاء الاصطناعي وبوت واتساب ومتاجر سلة وزد: {% for p in plans %}{{ p.name }} {{ '{:,}'.format(p.price|int) }} ر.س{% if not loop.last %}، {% endif %}{% endfor %} شهرياً بالريال السعودي.">
     {% else %}
     <title>Pricing | Al Narjis AI — AI agent teams for your business</title>
-    <meta name="description" content="Al Narjis AI pricing for 39 AI agents, WhatsApp chatbots & Salla/Zid automation: {% for p in plans %}{{ p.name_en }} SAR {{ '{:,}'.format(p.price|int) }}{% if not loop.last %}, {% endif %}{% endfor %}/month.">
+    <meta name="description" content="Al Narjis AI pricing for 39 AI agents, WhatsApp chatbots & automation for Salla and Zid stores: {% for p in plans %}{{ p.name_en }} SAR {{ '{:,}'.format(p.price|int) }}{% if not loop.last %}, {% endif %}{% endfor %}/month.">
     {% endif %}
     <meta name="robots" content="index,follow">
     <link rel="canonical" href="https://alnarjisai.com/{{ _lang }}{{ _base_path }}">
@@ -52,7 +52,7 @@
       "inLanguage": {{ ("ar" if ar else "en") | tojson }},
       "mainEntity": [
         {"@type": "Question", "name": {{ ("كم أسعار باقات النرجس للذكاء الاصطناعي؟" if ar else "What are Al Narjis AI monthly package prices?") | tojson }}, "acceptedAnswer": {"@type": "Answer", "text": {{ ("تبدأ الباقات من 399 ريال شهرياً لباقة البداية، و790 ريال شهرياً لباقة النمو، و1,490 ريال شهرياً لباقة الشركات، بالريال السعودي." if ar else "Packages start at SAR 399/month for Starter, SAR 790/month for Growth, and SAR 1,490/month for Enterprise.") | tojson }}},
-        {"@type": "Question", "name": {{ ("هل تدعم النرجس متاجر سلة وزد وبوت واتساب؟" if ar else "Does Al Narjis AI support Salla, Zid, Shopify, and WhatsApp?") | tojson }}, "acceptedAnswer": {"@type": "Answer", "text": {{ ("نعم، تضم النرجس 39 وكيل ذكاء اصطناعي لأتمتة خدمة العملاء على واتساب وربط متاجر سلة وزد وشوبيفاي وإدارة المبيعات والمحتوى بالعربي والإنجليزي." if ar else "Yes. Al Narjis AI provides 39 specialized AI agents for WhatsApp customer service, Salla, Zid, and Shopify automation, sales, and Arabic/English content.") | tojson }}},
+        {"@type": "Question", "name": {{ ("هل تدعم النرجس متاجر سلة وزد وبوت واتساب؟" if ar else "Does Al Narjis AI support Salla and Zid stores, Shopify, and WhatsApp?") | tojson }}, "acceptedAnswer": {"@type": "Answer", "text": {{ ("نعم، تضم النرجس 39 وكيل ذكاء اصطناعي لأتمتة خدمة العملاء على واتساب وربط متاجر سلة وزد وشوبيفاي وإدارة المبيعات والمحتوى بالعربي والإنجليزي." if ar else "Yes. Al Narjis AI provides 39 specialized AI agents for WhatsApp customer service, automation for Salla and Zid stores and Shopify, sales, and Arabic/English content.") | tojson }}},
         {"@type": "Question", "name": {{ ("هل يمكن إلغاء الاشتراك في أي وقت؟" if ar else "Can I cancel my subscription anytime?") | tojson }}, "acceptedAnswer": {"@type": "Answer", "text": {{ ("نعم، الاشتراك شهري بالريال السعودي ويمكنك الإلغاء في أي وقت قبل موعد التجديد." if ar else "Yes, subscriptions are monthly in SAR and can be canceled any time before renewal.") | tojson }}}
       ]
     }

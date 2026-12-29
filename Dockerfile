@@ -16,6 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpango-1.0-0 \
     libpangoft2-1.0-0 \
     libharfbuzz-subset0 \
+    libfribidi0 \
     libcairo2 \
     libgdk-pixbuf-2.0-0 \
     shared-mime-info \
@@ -25,6 +26,9 @@ COPY pyproject.toml .
 RUN pip install --no-cache-dir -e .
 
 COPY . .
+
+# Regenerate the public guide with the current approved copy and prices.
+RUN python campaigns/ai-awareness/creative-assets/guide_builder.py
 
 RUN mkdir -p /app/data/logs /app/data/outputs /app/data/db
 

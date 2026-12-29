@@ -23,7 +23,7 @@
 <meta property="og:title" content="{% if ar %}خطة 30 يوماً للذكاء الاصطناعي — دليل{% else %}30-Day AI Plan — Guide{% endif %}">
 <meta property="og:description" content="{% if ar %}دليل 30 يوماً بالعربي. الباقات المنشورة تختلف بحدود الاستخدام، لا بعدد الوكلاء.{% else %}A 30-day guide in Arabic. The published plans differ by usage limits, not by the number of agents.{% endif %}">
 <meta property="og:url" content="https://alnarjisai.com/{{ _lang }}{{ _base_path }}">
-<meta property="og:image" content="https://alnarjisai.com/static/guide/page_01.png">
+<meta property="og:image" content="https://alnarjisai.com/static/guide/page_01.png?v=20261229">
 <meta property="og:locale" content="{{ 'ar_SA' if ar else 'en_US' }}">
 <meta property="og:locale:alternate" content="{{ 'en_US' if ar else 'ar_SA' }}">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -139,7 +139,7 @@ footer b { color:var(--gold-b); }
     </section>
 
     <section class="cover">
-        <div class="mock"><img src="/static/guide/page_01.png" alt="{% if ar %}خطة 30 يوماً — غلاف الدليل{% else %}30-day plan — guide cover{% endif %}"></div>
+        <div class="mock"><img src="/static/guide/page_01.png?v=20261229" alt="{% if ar %}خطة 30 يوماً — غلاف الدليل{% else %}30-day plan — guide cover{% endif %}"></div>
         <div class="cta-card">
             <h2>{% if ar %}حمّل الدليل{% else %}Download the guide{% endif %}</h2>
             <p>{% if ar %}أدخل بياناتك ونرسل لك ملف PDF. الأسعار الحالية في <a href="/pricing">صفحة الباقات</a>. بدون رسائل مزعجة.{% else %}Enter your details and we will send you the PDF (in Arabic). Current prices are on the <a href="/pricing">plans page</a>. No spam.{% endif %}</p>
@@ -152,8 +152,8 @@ footer b { color:var(--gold-b); }
             </form>
             <div class="msg" id="guideMsg"></div>
             <div class="dl-wrap" id="dlWrap">
-                <a class="big" href="/static/guide/narjis-30day-ai-guide.pdf" download onclick="this.style.opacity=.8"><i class="fas fa-download"></i> {% if ar %}تحميل الدليل PDF{% else %}Download the PDF guide{% endif %}</a>
-                <span class="alt">{% if ar %}أو تصفح <a href="/static/guide/page_01.png" target="_blank">صفحة الغلاف</a> · <a href="/pricing">الأسعار</a>{% else %}Or browse the <a href="/static/guide/page_01.png" target="_blank">cover page</a> · <a href="/pricing">Prices</a>{% endif %}</span>
+                <a class="big" href="/static/guide/narjis-30day-ai-guide.pdf?v=20261229" download onclick="this.style.opacity=.8"><i class="fas fa-download"></i> {% if ar %}تحميل الدليل PDF{% else %}Download the PDF guide{% endif %}</a>
+                <span class="alt">{% if ar %}أو تصفح <a href="/static/guide/page_01.png?v=20261229" target="_blank">صفحة الغلاف</a> · <a href="/pricing">الأسعار</a>{% else %}Or browse the <a href="/static/guide/page_01.png?v=20261229" target="_blank">cover page</a> · <a href="/pricing">Prices</a>{% endif %}</span>
             </div>
         </div>
     </section>

@@ -72,6 +72,7 @@ def _public_files():
 # exists, such as «تكامل سلة» or «Salla integration», is still caught.
 _SEARCH_TERMS = (
     "متاجر سلة وزد",
+    "Salla and Zid stores",
     "سلة وزد متاحان حالياً",
     "ربط سلة وزد وواتساب للأعمال قيد التطوير",
     "/ar/solutions/salla-zid-stores",
