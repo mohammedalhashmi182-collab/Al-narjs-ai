@@ -241,6 +241,9 @@ async def _process_lead(session_factory, provider, card_id, report: dict, *, reu
     status = "no_site"
     if reuse:
         run_id, status = reuse
+    elif site and hunter.is_aggregator_site(site):
+        site = ""
+        status = "aggregator_site"
     elif site:
         run_id = await orchestrator.start(session_factory, provider, url=site, need=need, opportunity_id=ev["opp"],
                                           background=False, trigger="autopilot")

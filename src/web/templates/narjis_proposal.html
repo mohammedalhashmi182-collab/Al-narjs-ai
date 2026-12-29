@@ -20,8 +20,8 @@
 @page { size: A4; margin: 14mm 13mm 16mm 13mm; }
 {% endif %}
 :root {
-  --bg: #fafaf8; --surface: #ffffff; --ink: rgba(0,0,0,.86); --ink-2: rgba(0,0,0,.55); --ink-3: rgba(0,0,0,.35);
-  --line: rgba(0,0,0,.07); --line-2: rgba(0,0,0,.12); --tint: #F5F4F0; --btn: #155dfc; --btn-ink: #ffffff;
+  --bg: #F2F5FB; --surface: #ffffff; --navy: #0F2D6B; --navy-2: #173F8E; --ink: #122743; --ink-2: #3E587D; --ink-3: #647CA0;
+  --line: rgba(15,45,107,.10); --line-2: rgba(15,45,107,.18); --tint: #EDF2FA; --btn: #155dfc; --btn-ink: #ffffff;
   --sans: {% if pdf %}"NarjisPdf", {% endif %}"IBM Plex Sans Arabic", "Geist", system-ui, sans-serif;
   --mono: "Geist Mono", ui-monospace, monospace;
 }
@@ -40,7 +40,10 @@ a { color: inherit; }
   font-size: 13px; color: var(--ink-2); }
 .np-eyebrow { display: inline-block; margin-top: 44px; padding: 4px 12px; border-radius: 999px; background: rgba(0,0,0,.04);
   font-size: 11px; letter-spacing: {{ '0' if ar else '.18em' }}; color: var(--ink-2); font-family: {{ 'var(--sans)' if ar else 'var(--mono)' }}; }
-h1 { font-size: {{ '30px' if pdf else 'clamp(2rem, 4.6vw, 3.1rem)' }}; font-weight: 300; line-height: 1.2; margin: 18px 0 14px; letter-spacing: -.01em; }
+h1 { font-size: {{ '28px' if pdf else 'clamp(2rem, 4.4vw, 3rem)' }}; font-weight: 700; line-height: 1.2; margin: 14px 0 14px; letter-spacing: -.01em; color: #FFFFFF; }
+.np-hero-slide { margin-top: 22px; padding: {{ '24px' if pdf else '38px 34px' }}; border-radius: 24px; background: linear-gradient(135deg, #0F2D6B 0%, #173F8E 60%, #155DFC 100%); color: #FFFFFF; }
+.np-hero-slide .np-eyebrow { margin-top: 0; background: rgba(255,255,255,.16); color: #FFFFFF; font-weight: 600; }
+.np-hero-slide .np-lead { color: rgba(255,255,255,.88); }
 h2 { font-size: 20px; font-weight: 400; margin: 0 0 14px; }
 .np-lead { font-size: 17px; color: var(--ink-2); max-width: 720px; margin: 0; }
 section { margin-top: 26px; padding: 26px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
@@ -134,7 +137,7 @@ section { padding: 18px; margin-top: 16px; }
     <div class="np-demo">
       <div>
         <div class="np-label">{{ t('تجربة حيّة', 'Live demo') }}</div>
-        <h2 id="demoT" style="margin:0">{{ t('جرّبوا وكيلكم قبل أي التزام', 'Try your agent before any commitment') }}</h2>
+        <h2 id="demoT" style="margin:0">{{ t('جرّبوا وكيلكم قبل أي التزام', 'Tailored interactive preview for your brand') }}</h2>
         <p class="np-note" style="margin-top:6px">{{ t('بنيناه من صفحات موقعكم العامة، ويجيب من محتواكم فقط.', 'Built from your public pages; it answers from your content only.') }}</p>
       </div>
       <a class="np-btn primary" href="{{ p.demo_url if p.demo_url.startswith('http') else site ~ p.demo_url }}" target="_blank" rel="noopener">{{ t('افتح التجربة', 'Open the demo') }}</a>

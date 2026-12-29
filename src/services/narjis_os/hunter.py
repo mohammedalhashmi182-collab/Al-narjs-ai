@@ -116,6 +116,30 @@ OWN_DOMAINS = ("alnarjisai.com", "gmail.com.invalid")
 NOT_A_SITE = NOT_A_SITE + (".".join(("t", "me")), ".".join(("wa", "me")))
 
 
+AGGREGATOR_HOSTS = frozenset({
+    "weworkremotely.com", "remoteok.com", "remotive.com", "jobicy.com",
+    "himalayas.app", "workingnomads.com", "news.ycombinator.com",
+    "reddit.com", "old.reddit.com", "mastodon.social",
+})
+BID_SOURCES = frozenset({"freelancer", "peopleperhour"})
+
+
+def is_aggregator_site(url: str) -> bool:
+    host = _host(url)
+    return bool(host) and any(host == h or host.endswith("." + h) for h in AGGREGATOR_HOSTS)
+
+
+def has_usable_contact(f: "Finding") -> bool:
+    """Approved rule: keep only leads with a usable contact channel (email, non-aggregator site, or platform bid)."""
+    if f.contact:
+        return True
+    if f.source in BID_SOURCES:
+        return True
+    if f.site and not is_aggregator_site(f.site):
+        return True
+    return False
+
+
 def _host(url: str) -> str:
     m = re.match(r"https?://([^/:?#]+)", url or "", re.I)
     return (m.group(1) if m else "").lower().removeprefix("www.")
@@ -906,11 +930,16 @@ async def store(session, src: str, findings: list[Finding], report: dict) -> Non
         report["new"] += 1
         stats["new"] += 1
         if fit >= QUALIFY_AT:
+            if not has_usable_contact(f):
+                stats["skipped_no_contact"] = stats.get("skipped_no_contact", 0) + 1
+                report["skipped_no_contact"] = report.get("skipped_no_contact", 0) + 1
+                continue
+            clean_site = "" if is_aggregator_site(f.site) else f.site
             await transition(session, row, "qualified", note=f"تقييم الملاءمة {fit}/100: {', '.join(reasons)}")
-            await leads.create(session, row.id, email=f.contact, site=f.site, reasons=reasons, score=fit, budget=f.budget)
+            await leads.create(session, row.id, email=f.contact, site=clean_site, reasons=reasons, score=fit, budget=f.budget)
             stats["qualified"] += 1
             report["qualified"].append({"id": str(row.id), "title": row.title, "url": row.url, "score": fit,
-                                        "has_contact": bool(f.contact), "has_site": bool(f.site), "source": f.source})
+                                        "has_contact": bool(f.contact), "has_site": bool(clean_site), "source": f.source})
 
 
 INGEST_SOURCES = ("x", "linkedin", "rss", "mastodon")

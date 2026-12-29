@@ -1,4 +1,4 @@
-{#- Live demo of a Bot Factory agent built from one client's public pages. Noindex. -#}
+{#- Live interactive client demo presentation — WPS Office Templates agency-grade multi-slide deck styled in the client's own theme. Noindex. -#}
 {% set en = demo.lang == 'en' %}
 {% macro t(ar, eng) %}{{ eng if en else ar }}{% endmacro %}
 <!DOCTYPE html>
@@ -7,70 +7,185 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>{{ t('تجربة وكيل', 'Agent demo for') }} {{ demo.company }} | {{ t('النرجس للذكاء الاصطناعي', 'Al Narjis AI') }}</title>
+<title>{{ t('عرض وتجربة تفاعلية', 'Interactive AI deck for') }} {{ demo.company }} | {{ t('النرجس للذكاء الاصطناعي', 'Al Narjis AI') }}</title>
 <link rel="icon" href="/brand/favicon.png?v=20261204" type="image/png" sizes="48x48">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400&family=IBM+Plex+Sans+Arabic:wght@300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/narjis-os.css?v=sector2">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/narjis-os.css?v=wps20261230">
 <style>:root{--accent:{{ demo.brand.color }};--on-accent:{{ demo.brand.ink }}}</style>
-{% if demo.growth %}
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;700&display=swap">
-<style>.nbd-body{font-family:Cairo,sans-serif}.nbd{overflow-wrap:anywhere}</style>
-{% endif %}
 </head>
 <body class="nbd-body">
-<main class="nbd" id="nbd" data-slug="{{ demo.slug }}">
+<main class="nbd nbd-deck" id="nbd" data-slug="{{ demo.slug }}">
   <header class="nbd-bar">
     <a class="nbd-brand" href="/{{ demo.lang }}/home" aria-label="{{ t('النرجس للذكاء الاصطناعي', 'Al Narjis AI') }}">
-      <img src="/static/brand/approved-2026-11-27/mark.svg?v=20261204" alt="{{ t('شعار النرجس', 'Al Narjis logo') }}" width="34" height="34">
-      <span class="nbd-word">AL-NARJIS</span>
+      <img src="/static/brand/approved-2026-11-27/mark.svg?v=20261204" alt="{{ t('شعار النرجس', 'Al Narjis logo') }}" width="36" height="36">
+      <span class="nbd-word">AL-NARJIS AI</span>
     </a>
-    <a class="nbd-link" href="/{{ demo.lang }}/voice">{{ t('تحدّث مع وكيلنا الصوتي', 'Talk to our voice advisor') }}</a>
+    <nav class="nbd-slides-nav" aria-label="{{ t('شرائح العرض', 'Presentation slides') }}">
+      <a href="#slide-cover">01 · {{ t('الغلاف', 'Cover') }}</a>
+      <a href="#slide-brief">02 · {{ t('التحدي والحل', 'Strategy') }}</a>
+      <a href="#slide-team">03 · {{ t('فريق الوكلاء', 'AI Team') }}</a>
+      <a href="#live">04 · {{ t('التجربة', 'Live Demo') }}</a>
+      <a href="#slide-plans">05 · {{ t('الباقات', 'Plans') }}</a>
+    </nav>
+    <a class="nbd-link" href="/{{ demo.lang }}/voice">{{ t('المستشار الصوتي', 'Voice advisor') }}</a>
   </header>
-  <section class="nbd-cover">
-    {% if demo.brand.logo_url %}<img src="{{ demo.brand.logo_url }}" alt="{{ demo.company }}" referrerpolicy="no-referrer" width="84" height="84">{% endif %}
-    <div>
-      <small>{{ t('تصوّر لفريق العمل الذكي', 'Your AI team proposal') }}</small>
-      <h1 class="nbd-h1">{{ demo.company }}</h1>
-      <p>{{ demo.label if en or demo.source_url else 'نموذج توضيحي للنشاط يعتمد على معلومات عامة.' }}</p>
-      <a href="#live">{{ t('ابدأ المحادثة', 'Start a conversation') }}</a>
+
+  {# SLIDE 01: WPS Agency Hero Cover Slide #}
+  <section class="nbd-slide nbd-cover-wps" id="slide-cover">
+    <div class="nbd-cover-top">
+      <span class="nbd-slide-tag">SLIDE 01 / 05 · {{ t('عرض تفاعلي مخصص بهوية مشروعك', 'TAILORED AI PRESENTATION DECK') }}</span>
+      <span class="nbd-client-pill">{{ demo.company }}</span>
+    </div>
+    <div class="nbd-cover-grid">
+      <div class="nbd-cover-copy">
+        <small class="nbd-kicker">{{ t('تصوّر تنفيذي لفريق الذكاء الاصطناعي', 'EXECUTIVE AI TEAM PROPOSAL') }}</small>
+        <h1 class="nbd-h1">{{ demo.company }}</h1>
+        <p class="nbd-subtitle">{{ demo.label if en or demo.source_url else 'تصور تفاعلي مصمم بهوية نشاطكم ومبني من المعلومات العامة المنشورة لموقعكم.' }}</p>
+        <div class="nbd-cover-actions">
+          <a class="nbd-cta-primary" href="#live">{{ t('ابدأ المحادثة التفاعلية', 'Launch interactive preview') }}</a>
+          <a class="nbd-cta-ghost" href="#slide-plans">{{ t('الباقات الرسمية', 'Official packages') }}</a>
+        </div>
+      </div>
+      <div class="nbd-cover-visual">
+        <div class="nbd-brand-showcase">
+          {% if demo.brand.logo_url %}
+          <img class="nbd-client-logo" src="{{ demo.brand.logo_url }}" alt="{{ demo.company }}" referrerpolicy="no-referrer" width="96" height="96">
+          {% else %}
+          <div class="nbd-client-monogram">{{ demo.company[:2] }}</div>
+          {% endif %}
+          <div class="nbd-brand-meta">
+            <strong>{{ demo.company }}</strong>
+            <span>{{ t('مبني عبر منظومة النرجس السحابية', 'Powered by Al Narjis Cloud') }}</span>
+          </div>
+          <div class="nbd-spec-row">
+            <div><b>24/7</b><small>{{ t('جاهزية الرد', 'Availability') }}</small></div>
+            <div><b>39</b><small>{{ t('وكيل متخصص', 'AI Agents') }}</small></div>
+            <div><b>100%</b><small>{{ t('بهوية عميلك', 'Brand-Matched') }}</small></div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
-  {% if not en %}
-  <h2>التحدي والحل</h2>
-  <div class="nbd-grid">
-    <article><h3>التحدي</h3><p>{{ demo.fit.challenge }}</p></article>
-    <article><h3>الحل المقترح</h3><p>{{ demo.fit.topic }}</p></article>
-  </div>
-  {% endif %}
-  <h2>{{ t('الوكلاء المرشحون لنشاطك', 'Recommended agents') }}</h2>
-  <div class="nbd-grid">
-    {% for agent in demo.fit.team() %}
-    <article><h3>{{ agent.title_en if en else agent.title }}</h3>{% if not en %}<p>{{ agent.role }}.</p>{% endif %}</article>
-    {% endfor %}
-  </div>
-  <h2 id="live">{{ t('التجربة التفاعلية', 'Interactive demo') }}</h2>
-  <section class="nbd-chat" aria-label="{{ t('المحادثة التجريبية', 'Demo conversation') }}">
-    <div class="nbd-log" id="nbdLog" aria-live="polite"></div>
-    <div class="nbd-examples" id="nbdExamples">
-      {% for e in demo.examples %}<button type="button" class="nbd-ex" data-q="{{ e }}">{{ e }}</button>{% endfor %}
+
+  {# SLIDE 02: Challenge & Solution Executive Slide #}
+  <section class="nbd-slide" id="slide-brief">
+    <div class="nbd-slide-head">
+      <span class="nbd-slide-num">02</span>
+      <div>
+        <small>{{ t('تحليل النشاط والفرصة', 'EXECUTIVE BRIEF') }}</small>
+        <h2>{{ t('التحدي والحل المقترح', 'Challenge & Proposed Solution') }}</h2>
+      </div>
     </div>
-    <form class="nbd-form" id="nbdForm">
-      <label class="nbd-sr" for="nbdText">{{ t('اكتب سؤالك', 'Your question') }}</label>
-      <input id="nbdText" type="text" maxlength="500" autocomplete="off" placeholder="{{ t('اسأل عن الخدمات، الأوقات، التواصل…', 'Ask about services, hours or contact details…') }}" required>
-      <button type="submit" class="nbd-send">{{ t('إرسال', 'Send') }}</button>
-    </form>
+    <div class="nbd-grid nbd-grid-2">
+      <article class="nbd-card nbd-card-accent">
+        <span class="nbd-card-badge">01 · {{ t('التحدي الحالي', 'CURRENT CHALLENGE') }}</span>
+        <h3>{{ t('تحليل الفجوة: ما الذي ينقص موقعك حالياً؟', 'Gap Analysis: What is missing today?') }}</h3>
+        <p>{{ demo.fit.challenge if not en else 'Visitors ask repetitive questions about services, availability, and contact details outside working hours.' }}</p>
+      </article>
+      <article class="nbd-card nbd-card-navy">
+        <span class="nbd-card-badge">02 · {{ t('الحل المقترح من النرجس', 'AL NARJIS SOLUTION') }}</span>
+        <h3>{{ demo.fit.topic if not en else 'Grounded AI team trained on your public pages' }}</h3>
+        <p>{{ t('تجهيز وكلاء متخصصين بهوية منشأتكم يردون بدقة من محتوى موقعكم الرسمي ويوجهون الطلبات المؤهلة مباشرة لفريقكم.', 'Dedicated AI agents styled in your brand identity that answer accurately from your published pages and route qualified inquiries to your team.') }}</p>
+      </article>
+    </div>
+    <div class="nbd-pillars">
+      <div><strong>{{ t('مستند لمحتواكم فقط', 'Grounded in your content') }}</strong><span>{{ t('كل إجابة مبنية على صفحاتكم المنشورة بدون تخمين.', 'Every reply stays grounded in your published pages.') }}</span></div>
+      <div><strong>{{ t('هوية وثيم مشروعكم', 'Your own brand identity') }}</strong><span>{{ t('ألوان وشعار وتجربة مخصصة باسم نشاطكم.', 'Styled in your colors, logo, and tone of voice.') }}</span></div>
+      <div><strong>{{ t('تنفيذ سحابي سريع', 'Cloud-ready deployment') }}</strong><span>{{ t('جاهز للربط مع الموقع وقنوات التواصل الرسمية.', 'Ready to connect with your website and channels.') }}</span></div>
+    </div>
   </section>
-  <footer class="nbd-foot">
-    <p>{{ t('مصدر الإجابات', 'Source of answers') }}{% if demo.source_url %} · <span dir="ltr">{{ demo.source_url }}</span>{% endif %}. {{ t('هذه تجربة بلا دفع أو حجز حقيقي.', 'Payments and bookings are disabled in this demo.') }}</p>
-    <h2>{{ t('تواصل مع النرجس', 'Contact Al Narjis') }}</h2>
-    <p class="nbd-cta">
-      <a class="nbd-btn" href="https://alnarjisai.com">alnarjisai.com</a>
-      <a class="nbd-btn" href="https://wa.me/966540799266">{{ t('واتساب', 'WhatsApp') }} · <bdi>0540799266</bdi></a>
-      <a class="nbd-btn" href="/{{ demo.lang }}/voice">{{ t('المستشار الصوتي', 'Voice advisor') }}</a>
-      <a class="nbd-btn" href="/{{ demo.lang }}/contact">{{ t('تواصل معنا', 'Contact us') }}</a>
-{% if demo.growth %}<a class="nbd-btn" href="/ar/pricing">اختر الباقة المناسبة</a>{% else %}      <a class="nbd-btn" href="mailto:AlNarjisai@gmail.com" dir="ltr">AlNarjisai@gmail.com</a>{% endif %}
-    </p>
-  </footer>
+
+  {# SLIDE 03: Tailored AI Team from the 39 Agents #}
+  <section class="nbd-slide" id="slide-team">
+    <div class="nbd-slide-head">
+      <span class="nbd-slide-num">03</span>
+      <div>
+        <small>{{ t('من منظومة النرجس (39 وكيلاً متخصصاً)', 'SELECTED FROM AL NARJIS 39 AGENTS') }}</small>
+        <h2>{{ t('الوكلاء المرشحون لنشاطك', 'Recommended AI Agents for Your Business') }}</h2>
+      </div>
+    </div>
+    <div class="nbd-grid nbd-grid-team">
+      {% for agent in demo.fit.team() %}
+      <article class="nbd-agent-card">
+        <div class="nbd-agent-top">
+          <span class="nbd-agent-idx">AG-0{{ loop.index }}</span>
+          <span class="nbd-agent-dot"></span>
+        </div>
+        <h3>{{ agent.title_en if en else agent.title }}</h3>
+        <p>{{ agent.role if not en else 'Tailored to handle inquiries, organize requests, and support your team from your published content.' }}.</p>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  {# SLIDE 04: Interactive Live Demo Console #}
+  <section class="nbd-slide" id="live">
+    <div class="nbd-slide-head">
+      <span class="nbd-slide-num">04</span>
+      <div>
+        <small>{{ t('معاينة حية من صفحاتكم العامة', 'LIVE INTERACTIVE CONSOLE') }}</small>
+        <h2>{{ t('التجربة التفاعلية', 'Interactive Demo') }}</h2>
+      </div>
+    </div>
+    <section class="nbd-chat" aria-label="{{ t('المحادثة التجريبية', 'Demo conversation') }}">
+      <div class="nbd-chat-head">
+        <div class="nbd-chat-id">
+          <span class="nbd-live-dot"></span>
+          <strong>{{ demo.company }}</strong>
+          <small>{{ t('مساعد ذكي تجريبي · مستند لصفحاتكم', 'Live preview agent · grounded in your pages') }}</small>
+        </div>
+        <span class="nbd-chat-tag">alnarjisai.com</span>
+      </div>
+      <div class="nbd-log" id="nbdLog" aria-live="polite"></div>
+      <div class="nbd-examples" id="nbdExamples">
+        {% for e in demo.examples %}<button type="button" class="nbd-ex" data-q="{{ e }}">{{ e }}</button>{% endfor %}
+      </div>
+      <form class="nbd-form" id="nbdForm">
+        <label class="nbd-sr" for="nbdText">{{ t('اكتب سؤالك', 'Your question') }}</label>
+        <input id="nbdText" type="text" maxlength="500" autocomplete="off" placeholder="{{ t('اسأل عن الخدمات، الأوقات، التواصل…', 'Ask about services, hours or contact details…') }}" required>
+        <button type="submit" class="nbd-send">{{ t('إرسال', 'Send') }}</button>
+      </form>
+    </section>
+  </section>
+
+  {# SLIDE 05: Official Packages & Direct Contact #}
+  <section class="nbd-slide nbd-slide-plans" id="slide-plans">
+    <div class="nbd-slide-head">
+      <span class="nbd-slide-num">05</span>
+      <div>
+        <small>{{ t('الأسعار الرسمية المعتمدة · alnarjisai.com', 'OFFICIAL PACKAGES · ALNARJISAI.COM') }}</small>
+        <h2>{{ t('باقات النرجس الرسمية والتواصل المباشر', 'Official Packages & Direct Contact') }}</h2>
+      </div>
+    </div>
+    <div class="nbd-plans-grid">
+      <article class="nbd-plan">
+        <span class="nbd-plan-name">{{ t('باقة البداية', 'Starter') }}</span>
+        <div class="nbd-plan-price"><strong>399</strong><small>{{ t('ريال / شهرياً', 'SAR / mo') }}</small></div>
+        <p>{{ t('مثالية للبدء بتشغيل وكيل ذكي مخصص للرد على عملائك.', 'Ideal for launching a dedicated AI reply agent.') }}</p>
+      </article>
+      <article class="nbd-plan nbd-plan-featured">
+        <span class="nbd-plan-name">{{ t('باقة النمو', 'Growth') }}</span>
+        <div class="nbd-plan-price"><strong>790</strong><small>{{ t('ريال / شهرياً', 'SAR / mo') }}</small></div>
+        <p>{{ t('الأنسب لنمو المبيعات وتوسيع فريق الوكلاء عبر القنوات.', 'Best for growing sales and multi-channel AI teams.') }}</p>
+      </article>
+      <article class="nbd-plan">
+        <span class="nbd-plan-name">{{ t('باقة الشركات', 'Business') }}</span>
+        <div class="nbd-plan-price"><strong>1,490</strong><small>{{ t('ريال / شهرياً', 'SAR / mo') }}</small></div>
+        <p>{{ t('تغطية متكاملة للشركات والمتاجر ذات الطلبات العالية.', 'Full coverage for high-volume stores and enterprises.') }}</p>
+      </article>
+    </div>
+    <footer class="nbd-foot">
+      <p>{{ t('مصدر الإجابات', 'Source of answers') }}{% if demo.source_url %} · <span dir="ltr">{{ demo.source_url }}</span>{% endif %}. {{ t('هذه تجربة بلا دفع أو حجز حقيقي.', 'Payments and bookings are disabled in this demo.') }}</p>
+      <div class="nbd-cta">
+        <a class="nbd-btn nbd-btn-primary" href="/{{ demo.lang }}/pricing">{{ t('اختر الباقة المناسبة', 'Choose your plan') }}</a>
+        <a class="nbd-btn" href="https://alnarjisai.com">alnarjisai.com</a>
+        <a class="nbd-btn" href="https://wa.me/966540799266">{{ t('واتساب', 'WhatsApp') }} · <bdi>0540799266</bdi></a>
+        <a class="nbd-btn" href="/{{ demo.lang }}/voice">{{ t('المستشار الصوتي', 'Voice advisor') }}</a>
+        <a class="nbd-btn" href="/{{ demo.lang }}/contact">{{ t('تواصل معنا', 'Contact us') }}</a>
+        {% if not demo.growth %}<a class="nbd-btn" href="mailto:AlNarjisai@gmail.com" dir="ltr">AlNarjisai@gmail.com</a>{% endif %}
+      </div>
+    </footer>
+  </section>
 </main>
 <script src="/static/js/narjis-bot-demo.js?v=sector2" defer></script>
 </body>

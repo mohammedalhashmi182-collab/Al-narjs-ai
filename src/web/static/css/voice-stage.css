@@ -234,3 +234,23 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .caption { transform: none; }
 }
+
+/* ---------- 3D Holographic Glassy Avatar stage ---------- */
+#wave.holo-stage {
+  position: relative;
+  width: min(320px, 74vw);
+  height: min(320px, 74vw);
+  margin: 0 auto 14px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, rgba(56,189,248,.18), rgba(21,93,252,.10) 58%, transparent 74%);
+  box-shadow: 0 24px 64px rgba(15,45,107,.16), inset 0 0 36px rgba(255,255,255,.55);
+}
+#wave.holo-stage .holo-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 50%;
+  filter: drop-shadow(0 14px 34px rgba(21,93,252,.32));
+}

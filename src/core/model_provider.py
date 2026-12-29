@@ -32,6 +32,7 @@ class ModelProviderType(str, Enum):
     GEMINI = "gemini"
     MOONSHOT = "moonshot"
     OPENROUTER = "openrouter"
+    XAI = "xai"
     CODE_EXECUTOR = "code_executor"
 
 
@@ -793,6 +794,12 @@ class ModelProvider:
                 "default_model": self.settings.moonshot_default_model,
             })
 
+        if ModelProviderType.XAI in self._clients:
+            gemini_chain.append(ModelSpec(
+                provider=ModelProviderType.XAI,
+                model_name=os.getenv("XAI_CHAT_MODEL", "grok-3-mini-fast"),
+                priority=22,
+            ))
         if getattr(self.settings, "openrouter_api_key", None):
             referer = getattr(self.settings, "domain", "alnarjisai.com")
             self._clients[ModelProviderType.OPENROUTER] = OpenRouterClient({
@@ -801,6 +808,15 @@ class ModelProvider:
                 "default_model": getattr(self.settings, "openrouter_default_model", "openai/gpt-4o-mini"),
                 "referer": f"https://{referer}",
                 "app_title": "Al-Narjis AI",
+            })
+
+        xai_key = getattr(self.settings, "xai_api_key", None) or os.getenv("XAI_API_KEY", "").strip()
+        if xai_key:
+            self._clients[ModelProviderType.XAI] = OpenAICompatibleClient({
+                "api_key": xai_key,
+                "base_url": os.getenv("XAI_BASE_URL", "https://api.x.ai/v1"),
+                "default_model": os.getenv("XAI_CHAT_MODEL", "grok-3-mini-fast"),
+                "timeout": 45.0,
             })
 
         self._clients[ModelProviderType.CODE_EXECUTOR] = CodeExecutorClient({
@@ -818,7 +834,7 @@ class ModelProvider:
             ))
             # Same key, other free model: Groq counts quota per model, so a 429 on
             # the first one does not stop this one. Override with GROQ_FALLBACK_MODELS.
-            for i, extra in enumerate(_env_models("GROQ_FALLBACK_MODELS", "openai/gpt-oss-20b")):
+            for i, extra in enumerate(_env_models("GROQ_FALLBACK_MODELS", "llama-3.3-70b-versatile,llama-3.1-8b-instant,openai/gpt-oss-20b,meta-llama/llama-4-scout-17b-16e-instruct")):
                 if extra != self.settings.groq_default_model:
                     gemini_chain.append(ModelSpec(
                         provider=ModelProviderType.GROQ, model_name=extra, priority=6 + i * 0.01))
