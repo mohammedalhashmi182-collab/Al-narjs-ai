@@ -40,7 +40,8 @@ a { color: inherit; }
   font-size: 13px; color: var(--ink-2); }
 .np-eyebrow { display: inline-block; margin-top: 44px; padding: 4px 12px; border-radius: 999px; background: rgba(0,0,0,.04);
   font-size: 11px; letter-spacing: {{ '0' if ar else '.18em' }}; color: var(--ink-2); font-family: {{ 'var(--sans)' if ar else 'var(--mono)' }}; }
-h1 { font-size: {{ '28px' if pdf else 'clamp(2rem, 4.4vw, 3rem)' }}; font-weight: 700; line-height: 1.2; margin: 14px 0 14px; letter-spacing: -.01em; color: #FFFFFF; }
+h1 { font-size: {{ '28px' if pdf else 'clamp(2rem, 4.4vw, 3rem)' }}; font-weight: 700; line-height: 1.2; margin: 14px 0 14px; letter-spacing: -.01em; color: #0F2D6B; }
+.np-hero-slide h1 { color: #FFFFFF; }
 .np-hero-slide { margin-top: 22px; padding: {{ '24px' if pdf else '38px 34px' }}; border-radius: 24px; background: linear-gradient(135deg, #0F2D6B 0%, #173F8E 60%, #155DFC 100%); color: #FFFFFF; }
 .np-hero-slide .np-eyebrow { margin-top: 0; background: rgba(255,255,255,.16); color: #FFFFFF; font-weight: 600; }
 .np-hero-slide .np-lead { color: rgba(255,255,255,.88); }

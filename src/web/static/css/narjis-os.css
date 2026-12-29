@@ -210,3 +210,12 @@
   .nbd-bar {flex-wrap:wrap}
   .nbd .nbd-send {padding-inline:12px}
 }
+
+/* High-specificity WPS deck overrides */
+.nbd-deck .nbd-cover-wps .nbd-h1 { color: #FFFFFF !important; }
+.nbd-deck .nbd-cover-wps .nbd-subtitle { color: rgba(255,255,255,.90) !important; }
+.nbd-deck .nbd-grid .nbd-card-navy { background: linear-gradient(135deg,#0F2D6B 0%,#173F8E 100%) !important; color: #FFFFFF !important; border: 0 !important; }
+.nbd-deck .nbd-grid .nbd-card-navy h3,
+.nbd-deck .nbd-grid .nbd-card-navy p { color: #FFFFFF !important; }
+.nbd-deck .nbd-grid .nbd-card-accent { background: #F8FAFE !important; border: 1px solid rgba(15,45,107,.12) !important; border-inline-start: 6px solid var(--accent,#155DFC) !important; }
+.nbd-deck .nbd-grid .nbd-agent-card { background: #F8FAFE !important; border: 1px solid rgba(15,45,107,.12) !important; border-top: 4px solid var(--accent,#155DFC) !important; }
