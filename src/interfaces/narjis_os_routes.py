@@ -312,7 +312,7 @@ async def owner_os_contact_finder(request: Request):
     from src.services.narjis_os import contact_finder
 
     async with _factory(request)() as session:
-        data = await contact_finder.diagnose(session)
+        data = await contact_finder.status(session)
     return JSONResponse(data, headers=NO_STORE)
 
 

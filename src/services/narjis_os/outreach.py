@@ -27,13 +27,29 @@ from src.services.narjis_os import audit, leads
 DAILY_CAP = 25            # owner decision 5 Dec 2026, 03:21 Riyadh
 DAILY_CAP_LATER = 40      # automatically from CAP_RAISE_ON (7 days later), same quality rules
 CAP_RAISE_ON = date(2026, 12, 12)
+DAILY_PACED_CAP = 300
 _RIYADH = ZoneInfo("Asia/Riyadh")
 
 
 def daily_cap(now: Optional[datetime] = None) -> int:
     """Owner decision 9 Dec 2026: no daily email cap. Only the email provider's own limits apply; when it
     rate-limits, outgoing email pauses and retries later (see email_service.rate_limited)."""
-    return 10 ** 9
+    # 29 Dec 2026: outreach to all collected opportunities is paced at about 300 messages a day
+    # across all channels, so the sending account is not flagged.
+    try:
+        return max(0, int(os.getenv("NARJIS_OUTREACH_DAILY_CAP", "") or DAILY_PACED_CAP))
+    except ValueError:
+        return DAILY_PACED_CAP
+
+
+PER_CYCLE_CAP = 6  # spread the day's messages over the 20-minute cycles instead of one burst
+
+
+def per_cycle_cap() -> int:
+    try:
+        return max(1, int(os.getenv("NARJIS_OUTREACH_PER_CYCLE", "") or PER_CYCLE_CAP))
+    except ValueError:
+        return PER_CYCLE_CAP
 
 SITE = "https://alnarjisai.com"
 MIN_QUALITY = 90
@@ -160,7 +176,11 @@ def compose(*, lang: str, post_url: str, reasons: list[str], site: str = "", com
                 lines += [f"الباقة المقترحة: {plan_name}، {monthly_sar:,} ر.س شهرياً (الأسعار المنشورة: {pricing}).", ""]
         else:
             lines += [f"هذا بوت تجريبي مبني من موقعنا نفسه: {self_demo}",
-                      "أرسلوا لنا رابط موقعكم ونبني لكم نسخة من محتواكم.", f"الأسعار المنشورة: {pricing}", ""]
+                      "إذا ودكم تعرفون أكثر، كلمونا ونشرح لكم وش يناسب نشاطكم.",
+                      f"أسعار باقاتنا الشهرية: البداية 399 ريال، النمو 790 ريال، والشركات 1,490 ريال ({pricing}).",
+                      "وللتواصل عبر واتساب: 0540799266", ""]
+        if personal:
+            lines += ["وللتواصل عبر واتساب: 0540799266", ""]
         lines += ["لإيقاف التواصل، يكفي الرد بكلمة «إيقاف». هذه رسالتنا الوحيدة.", "",
                   "فريق النرجس للذكاء الاصطناعي", "alnarjisai.com"]
     else:
@@ -177,7 +197,12 @@ def compose(*, lang: str, post_url: str, reasons: list[str], site: str = "", com
                 lines += [f"Suggested plan: {plan_name}, {monthly_sar:,} SAR per month (published prices: {pricing}).", ""]
         else:
             lines += [f"Here is a demo bot built from our own site: {self_demo}",
-                      "Send us your website link and we will build one from your content.", f"Published prices: {pricing}", ""]
+                      "If you would like to know more, reply here and we will explain what fits your business.",
+                      "Our published monthly plans: Starter 399 SAR, Growth 790 SAR, Enterprise 1,490 SAR "
+                      f"({pricing}).",
+                      "WhatsApp: 0540799266", ""]
+        if personal:
+            lines += ["WhatsApp: 0540799266", ""]
         lines += ["If this is not for you, reply \"stop\" and we will not write again. This is our only message.", "",
                   "Al Narjis AI", "alnarjisai.com"]
     return {"subject": subject, "body": "\n".join(lines), "lang": lang, "personal": personal}

@@ -83,7 +83,7 @@ SENT_STATES = ("sent", "form_sent", "bid_placed")
 
 async def sent_today(session, now: Optional[datetime] = None) -> int:
     """Everything the team sent today on any channel: emails, contact forms and Freelancer bids."""
-    n = sum(1 for c in await all_cards(session, 500)
+    n = sum(1 for c in await all_cards(session, 20000)
             if (c.evidence or {}).get("outreach") in SENT_STATES and is_today((c.evidence or {}).get("sent_at"), now))
     try:  # the CRM autopilot's emails share the same daily cap
         from src.services import crm_autopilot

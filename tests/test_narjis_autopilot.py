@@ -239,9 +239,12 @@ async def test_public_contact_form_is_used_when_no_email_is_published(maker, mon
         assert (await autopilot.today(s))["sent"][0]["to"].startswith("نموذج التواصل")
 
 
-def test_daily_cap_removed_by_owner_9_dec():
+def test_daily_cap_paced_at_300_from_29_dec(monkeypatch):
+    # 29 Dec 2026: outreach to all collected opportunities is paced at about 300 a day.
+    monkeypatch.delenv("NARJIS_OUTREACH_DAILY_CAP", raising=False)
     riyadh = timezone(timedelta(hours=3))
-    assert outreach.daily_cap(datetime(2026, 12, 5, 3, 30, tzinfo=riyadh)) >= 10 ** 9
+    assert outreach.daily_cap(datetime(2026, 12, 5, 3, 30, tzinfo=riyadh)) == 300
+    assert outreach.per_cycle_cap() >= 1
 
 
 async def test_daily_cap_reached_and_the_rest_wait_for_tomorrow(maker, monkeypatch):

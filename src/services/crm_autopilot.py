@@ -333,6 +333,22 @@ def compose_email(message: str) -> str:
     if lines and re.match(r"^[—\-–]\s", lines[-1].strip()):
         sig = lines.pop().strip()
     body = "\n".join(lines).rstrip()
+    # 29 Dec 2026 message rules: official package prices only, site and WhatsApp, opt-out line.
+    body = body.replace("هل يناسبكم أن نرسل لكم نموذجًا يوضح طريقة العمل؟",
+                        "إذا ودكم تعرفون أكثر، كلمونا ونشرح لكم وش يناسب نشاطكم.")
+    body = body.replace(
+        "If it would help, we can prepare a short trial tailored to your business and send it to you. "
+        "Would that suit you?",
+        "If you would like to know more, reply here and we will explain what fits your business.")
+    if "399" not in body:
+        if len(re.findall(r"[\u0600-\u06FF]", body)) >= 12:
+            body += ("\n\nأسعار باقاتنا الشهرية المنشورة: البداية 399 ريال، النمو 790 ريال، والشركات 1,490 ريال."
+                     "\nموقعنا: https://alnarjisai.com"
+                     "\nوللتواصل عبر واتساب: 0540799266")
+        else:
+            body += ("\n\nOur published monthly plans: Starter 399 SAR, Growth 790 SAR, Enterprise 1,490 SAR."
+                     "\nWebsite: https://alnarjisai.com"
+                     "\nWhatsApp: 0540799266")
     out = f"{body}\n\n{OPT_OUT_AR}"
     if sig:
         out += f"\n\n{sig}"
@@ -397,7 +413,8 @@ async def send_ready(session_factory: Any, provider: Any = None, *, now: Optiona
         return out
     now = now or datetime.now(UTC)
     # Owner decision 9 Dec 2026: no per-cycle (5) and no daily cap. Only the provider's own limits apply.
-    per_cycle = _env_int("NARJIS_CRM_SENDS_PER_CYCLE", 0) if limit is None else limit  # 0 = unlimited
+    # 29 Dec 2026: paced, about 300 a day across all channels (shared daily cap).
+    per_cycle = _env_int("NARJIS_CRM_SENDS_PER_CYCLE", 5) if limit is None else limit
     if email_service.rate_limited():
         out["crm_hold_reason"] = "provider_rate_limited"
         return out

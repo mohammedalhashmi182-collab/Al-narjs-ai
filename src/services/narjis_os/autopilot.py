@@ -476,13 +476,16 @@ async def _run_cycle_locked(session_factory, provider: Any = None, *, force_hunt
                 logger.warning("autopilot backfill failed: %s", type(exc).__name__)
         # Outreach: oldest ready first, until the daily cap.
         async with session_factory() as s:
-            for card in reversed(await leads.all_cards(s, 300)):
+            cycle_sent = 0
+            for card in reversed(await leads.all_cards(s, 5000)):
                 ev = card.evidence or {}
                 if ev.get("outreach") != "ready":
                     continue
                 opp = (await s.execute(select(MarketOpportunity).where(MarketOpportunity.id == UUID(ev["opp"])))).scalar_one_or_none()
                 if opp is None:
                     continue
+                if cycle_sent >= outreach.per_cycle_cap():
+                    break  # paced: the next cycle continues
                 try:
                     res = await outreach.attempt(s, card, opp, sender=sender)
                 except Exception as exc:  # noqa: BLE001
@@ -492,6 +495,7 @@ async def _run_cycle_locked(session_factory, provider: Any = None, *, force_hunt
                 why = str((card.evidence or {}).get("hold") or "")
                 if res == "sent":
                     report["sent"] += 1
+                    cycle_sent += 1
                     if (card.evidence or {}).get("outreach") == "form_sent":
                         report["forms"] += 1
                 elif res == "ready":
@@ -514,6 +518,21 @@ async def _run_cycle_locked(session_factory, provider: Any = None, *, force_hunt
             except Exception as exc:  # noqa: BLE001 - the CRM step must not stop the cycle
                 report["errors"] += 1
                 logger.warning("crm autopilot failed: %s", type(exc).__name__)
+            # Published-contact discovery for stored leads without a contact (29 Dec 2026), then the CRM
+            # sender again so a newly found email goes out in the same cycle (one message per lead, cap).
+            try:
+                from src.services.narjis_os import contact_finder
+
+                found = await contact_finder.run_batch(session_factory)
+                report.update({k: v for k, v in found.items() if k.startswith("finder_")})
+                if found.get("finder_email"):
+                    from src.services import crm_autopilot
+
+                    again = await crm_autopilot.send_ready(session_factory, provider, now=now)
+                    report["sent"] += _n(again.get("crm_sent"))
+            except Exception as exc:  # noqa: BLE001 - discovery must not stop the cycle
+                report["errors"] += 1
+                logger.warning("contact finder failed: %s", type(exc).__name__)
             # Freelancer: live re-check, then the best fits are bid on through the official API.
             # process_queue only looks up the opportunities of queued lead cards, so load just those
             # (same source filter) instead of every Freelancer row ever hunted.
