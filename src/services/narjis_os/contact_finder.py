@@ -474,7 +474,7 @@ async def recheck_found(session_factory, site_client, out) -> None:
         for lead in rows:
             raw = lead.raw_data if isinstance(lead.raw_data, dict) else {}
             cf = raw.get("contact_finder")
-            if not isinstance(cf, dict) or not cf.get("email_found") or cf.get("rechecked"):
+            if not isinstance(cf, dict) or not cf.get("email_found") or int(cf.get("rechecked") or 0) >= 2:
                 continue
             if lead.last_contacted_at is not None or (lead.outreach_status or "") in ("CONTACTED", "SENT"):
                 continue
@@ -485,10 +485,10 @@ async def recheck_found(session_factory, site_client, out) -> None:
             elif cf.get("verified_by") == "name" and cf.get("site"):
                 page = await _page_text(site_client, cf["site"])
                 phone = lead.phone or lead.phone_raw or ""
-                if page and not (phone and phone_on_page(phone, page)) and not saudi_signal(cf["site"], page):
+                if not (phone and phone_on_page(phone, page)) and not saudi_signal(cf["site"], page):
                     bad = "site_not_confirmed_saudi"
             cf = dict(cf)
-            cf["rechecked"] = True
+            cf["rechecked"] = 2
             if bad:
                 cf["rejected"] = bad
                 cf["email_found"] = False
