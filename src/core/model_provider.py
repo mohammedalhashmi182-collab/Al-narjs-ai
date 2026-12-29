@@ -794,12 +794,6 @@ class ModelProvider:
                 "default_model": self.settings.moonshot_default_model,
             })
 
-        if ModelProviderType.XAI in self._clients:
-            gemini_chain.append(ModelSpec(
-                provider=ModelProviderType.XAI,
-                model_name=os.getenv("XAI_CHAT_MODEL", "grok-3-mini-fast"),
-                priority=22,
-            ))
         if getattr(self.settings, "openrouter_api_key", None):
             referer = getattr(self.settings, "domain", "alnarjisai.com")
             self._clients[ModelProviderType.OPENROUTER] = OpenRouterClient({
@@ -817,7 +811,7 @@ class ModelProvider:
                 "base_url": os.getenv("XAI_BASE_URL", "https://api.x.ai/v1"),
                 "default_model": os.getenv("XAI_CHAT_MODEL", "grok-3-mini-fast"),
                 "timeout": 45.0,
-            })
+            }, ModelProviderType.XAI)
 
         self._clients[ModelProviderType.CODE_EXECUTOR] = CodeExecutorClient({
             "default_timeout": self.settings.code_executor_timeout,
@@ -855,6 +849,12 @@ class ModelProvider:
                 provider=ModelProviderType.MOONSHOT,
                 model_name=self.settings.moonshot_default_model,
                 priority=20,
+            ))
+        if ModelProviderType.XAI in self._clients:
+            gemini_chain.append(ModelSpec(
+                provider=ModelProviderType.XAI,
+                model_name=os.getenv("XAI_CHAT_MODEL", "grok-3-mini-fast"),
+                priority=22,
             ))
         if getattr(self.settings, "openrouter_api_key", None):
             gemini_chain.append(ModelSpec(
