@@ -134,11 +134,29 @@ def business_email_ok(email: str) -> bool:
     if not re.match(r"^[\w.+-]+@[\w-]+(\.[\w-]+)+$", e):
         return False
     dom = e.split("@", 1)[1]
+    if not dom.rsplit(".", 1)[-1].isalpha() or len(dom.rsplit(".", 1)[-1]) < 2:
+        return False  # script tokens such as intl-segmenter@11.7.10 are not addresses
     if dom in PERSONAL_MAIL or dom.endswith("alnarjisai.com"):
         return False
     if re.search(r"noreply|no-reply|example|sentry|wixpress|domain\.com", e):
         return False
     return True
+
+
+_SAUDI = re.compile(r"السعوديه|السعودية|الرياض|جده|جدة|الدمام|الخبر|مكه|مكه المكرمه|المدينه المنوره|ksa|saudi|riyadh|jeddah|dammam|khobar|\+966|00966|\b9665", re.I)
+_FOREIGN = re.compile(r"bangkok|thailand|dubai|abu dhabi|kuwait|qatar|bahrain|oman|egypt|cairo|london|united kingdom|usa\b|new york|india\b|pakistan", re.I)
+
+
+def saudi_signal(site: str, page: str) -> bool:
+    """The site is Saudi: a .sa domain, or the page names a Saudi place or a +966 number, and is not
+    clearly a business in another country."""
+    host = _host(site)
+    text = re.sub(r"<[^>]+>", " ", page or "")
+    if host.endswith(".sa"):
+        return True
+    if _SAUDI.search(_norm(text)) or _SAUDI.search(text):
+        return True
+    return False
 
 
 def firecrawl_key() -> str:
@@ -205,6 +223,10 @@ async def find_for(name: str, phone: str, *, client: httpx.AsyncClient, site_cli
         if not page:
             continue
         verified = "phone" if phone and phone_on_page(phone, page) else ("name" if name_on_page(tokens, page) else "")
+        if verified == "name" and not saudi_signal(site, page):
+            # A name alone is not enough: the same brand name exists abroad (live 29 Dec: "PRALINE CAFE"
+            # matched a Bangkok restaurant). Without the lead's phone on the page, the site must show it is Saudi.
+            verified = ""
         if not verified:
             continue
         try:
@@ -265,6 +287,7 @@ async def run_batch(session_factory, *, limit: Optional[int] = None, budget_s: f
                 out["finder_stop"] = "credit_reserve"
                 return out
         do_search = searcher or search
+        await recheck_found(session_factory, site_client, out)
 
         async with session_factory() as s:
             rows = (await s.scalars(crm._new_prospects().where(
@@ -438,6 +461,43 @@ async def _check_card(session_factory, card_id, site_client, discover, out) -> N
         out["finder_opps_checked"] += 1
         out["finder_email"] += int(bool(found_email))
         out["finder_form"] += int(bool(found_form) and not found_email)
+
+
+async def recheck_found(session_factory, site_client, out) -> None:
+    """Undo finder results that fail the stricter checks, if nothing was delivered to them."""
+    from src.models.crm import AcquisitionLead
+    from src.services import crm_autopilot as crm
+
+    async with session_factory() as s:
+        rows = (await s.scalars(select(AcquisitionLead).where(AcquisitionLead.email.is_not(None),
+                                                             AcquisitionLead.email != ""))).all()
+        for lead in rows:
+            raw = lead.raw_data if isinstance(lead.raw_data, dict) else {}
+            cf = raw.get("contact_finder")
+            if not isinstance(cf, dict) or not cf.get("email_found") or cf.get("rechecked"):
+                continue
+            if lead.last_contacted_at is not None or (lead.outreach_status or "") in ("CONTACTED", "SENT"):
+                continue
+            email = (lead.email or "").strip().lower()
+            bad = ""
+            if not business_email_ok(email):
+                bad = "not_a_business_address"
+            elif cf.get("verified_by") == "name" and cf.get("site"):
+                page = await _page_text(site_client, cf["site"])
+                phone = lead.phone or lead.phone_raw or ""
+                if page and not (phone and phone_on_page(phone, page)) and not saudi_signal(cf["site"], page):
+                    bad = "site_not_confirmed_saudi"
+            cf = dict(cf)
+            cf["rechecked"] = True
+            if bad:
+                cf["rejected"] = bad
+                cf["email_found"] = False
+                lead.email = None
+                out["finder_rejected"] = out.get("finder_rejected", 0) + 1
+            raw = dict(raw)
+            raw["contact_finder"] = cf
+            lead.raw_data = raw
+        await s.commit()
 
 
 async def status(session) -> dict[str, Any]:

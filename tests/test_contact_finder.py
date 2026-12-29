@@ -35,7 +35,7 @@ def test_name_and_phone_verification():
 
 
 async def test_find_for_uses_only_a_verified_site():
-    pages = {"https://camelstep.com": "<html>خطوة جمل للقهوة المختصة</html>",
+    pages = {"https://camelstep.com": "<html>خطوة جمل للقهوة المختصة - الرياض</html>",
              "https://other.sa": "<html>شركة مختلفة تماما</html>"}
 
     async def fake_search(client, q, limit=6):
@@ -77,3 +77,13 @@ def test_crm_email_carries_prices_site_whatsapp_and_opt_out():
         assert needle in body
     assert "نموذجًا" not in body
     assert "مجان" not in body and "خصم" not in body
+
+
+def test_junk_addresses_are_rejected():
+    assert not cf.business_email_ok("intl-segmenter@11.7.10")
+
+
+def test_same_brand_abroad_is_not_accepted_on_name_alone():
+    assert not cf.saudi_signal("https://www.pralinegroup.com/", "PRALINE GROUP · BANGKOK · EST . 2012")
+    assert cf.saudi_signal("https://itqanfood.sa/", "")
+    assert cf.saudi_signal("https://example.com/", "فروعنا في الرياض وجدة")

@@ -164,7 +164,12 @@ async def send_email(
             rate_limit_hit(status)
             logger.warning("email provider rate-limited (status=%s): pausing outgoing email for a while", status)
         else:
-            logger.error("Email failed: %s", type(e).__name__)
+            detail = ""
+            if isinstance(e, smtplib.SMTPResponseException):
+                detail = f" smtp_code={e.smtp_code} {bytes(e.smtp_error or b'')[:160]!r}"
+            elif status:
+                detail = f" status={status}"
+            logger.error("Email failed: %s%s", type(e).__name__, detail)
         return False
 
 
