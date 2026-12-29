@@ -296,6 +296,16 @@ class OutreachAutoIn(BaseModel):
     paused: bool
 
 
+@router.get("/api/owner/os/outreach-census", dependencies=[Depends(require_owner)])
+async def owner_os_outreach_census(request: Request):
+    """Read-only counts of contactable opportunities and prospects (no addresses)."""
+    from src.services.narjis_os import outreach_census
+
+    async with _factory(request)() as session:
+        data = await outreach_census.census(session)
+    return JSONResponse(data, headers=NO_STORE)
+
+
 @router.get("/api/owner/os/outreach-auto", dependencies=[Depends(require_owner)])
 async def owner_os_outreach_auto_get(request: Request):
     """Is automatic first-contact email on? (env switch, owner panel toggle, email channel)."""
