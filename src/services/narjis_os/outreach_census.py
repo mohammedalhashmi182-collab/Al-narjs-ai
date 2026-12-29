@@ -129,6 +129,12 @@ async def census(session) -> dict[str, Any]:
     # cards outreach state distribution
     states = Counter(f"{ev.get('outreach')}|{ev.get('hold')}" for ev in evs)
     with_email = sum(1 for ev in evs if ev.get("email"))
+    email_cards = Counter(
+        f"{ev.get('outreach')}|{ev.get('hold')}|suppressed={is_suppressed(_clean(ev.get('email')))}|bounced={_clean(ev.get('email')) in BOUNCED}"
+        for ev in evs if ev.get("email"))
+    site_cards = Counter(
+        f"{ev.get('outreach')}|{ev.get('hold')}|src={((opps.get(ev.get('opp') or '') or None) and opps[ev['opp']].source)}"
+        for ev in evs if ev.get("site") and not ev.get("email"))
     with_form = sum(1 for ev in evs if isinstance(ev.get("form"), dict) and ev.get("form"))
 
     # ---- prospects
@@ -184,6 +190,9 @@ async def census(session) -> dict[str, Any]:
         "opportunity_cards": dict(out_o),
         "cards_with_email": with_email,
         "cards_with_form": with_form,
+        "cards_with_site_no_email": sum(site_cards.values()),
+        "email_card_states": dict(email_cards),
+        "site_card_states": dict(site_cards.most_common(30)),
         "card_states": dict(states.most_common(40)),
         "opportunity_candidates": dict(by_source.most_common(60)),
         "prospects": dict(out_p),
