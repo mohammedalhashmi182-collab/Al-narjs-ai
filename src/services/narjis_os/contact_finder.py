@@ -5,6 +5,7 @@ business publishes itself (its own site, its contact page, its OpenStreetMap lis
 """
 from __future__ import annotations
 
+import json
 import re
 from collections import Counter
 from typing import Any
@@ -93,5 +94,30 @@ async def diagnose(session) -> dict[str, Any]:
         if len(psamples) < 25 and name:
             psamples.append({"name": lead.company_name, "lookup": name, "en": {k: en.get(k) for k in ("site", "email_source", "has_form")} if en else None,
                              "sheet": lead.source_sheet, "segment": lead.segment})
-    return {"opportunity_cards_without_contact": dict(c.most_common(80)), "opp_samples": samples,
+        cols = Counter()
+    colvals: dict[str, list] = {}
+    for lead in rows:
+        raw = lead.raw_data if isinstance(lead.raw_data, dict) else {}
+        rws = raw.get("rows")
+        if isinstance(rws, list):
+            for rw in rws[:3]:
+                if isinstance(rw, dict):
+                    for k, v in rw.items():
+                        if v not in (None, ""):
+                            cols[k] += 1
+                            lst = colvals.setdefault(k, [])
+                            sv = str(v)[:60]
+                            if len(lst) < 3 and sv not in lst:
+                                lst.append(sv)
+        elif isinstance(rws, dict):
+            for k, v in rws.items():
+                cols[k] += 1
+    sheets = Counter()
+    for lead in rows:
+        raw = lead.raw_data if isinstance(lead.raw_data, dict) else {}
+        sh = raw.get("sheets")
+        sheets[json.dumps(sh, ensure_ascii=False)[:120]] += 1
+    return {"prospect_row_columns": dict(cols.most_common(60)), "prospect_row_values": colvals,
+            "prospect_sheets": dict(sheets.most_common(10)),
+            "opportunity_cards_without_contact": dict(c.most_common(80)), "opp_samples": samples,
             "prospects_without_email": dict(p.most_common(40)), "prospect_samples": psamples}
