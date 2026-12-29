@@ -213,7 +213,7 @@ async def test_website_demo_request_to_whatsapp(maker, api, wa_sent, monkeypatch
         await s.commit()
     form = {
         "request_type": "free_demo", "name": "Example", "phone": WA_SENDER,
-        "message": "طلب عرض تجريبي مجاني — القطاع: عيادة",
+        "message": "طلب عرض سعر — القطاع: عيادة",
     }
     for invalid in (form, dict(form, consent=True, phone="")):
         assert (await api.post("/api/leads", json=invalid)).status_code == 400

@@ -22,7 +22,8 @@ def client():
 def test_spoken_prompt_keeps_prices_and_drops_vat_and_store_claims() -> None:
     prompt = voice_live.spoken_system_prompt("ar")
     assert "مستشار النرجس الذكي" in prompt
-    assert "The initial diagnosis is free" in prompt
+    assert "The initial diagnosis is free" not in prompt
+    assert "Never promise any service at no cost" in prompt
     assert "Do not present private trials as public offers" in prompt
     assert "399 SAR per month" in prompt
     assert "790 SAR per month" in prompt

@@ -27,8 +27,8 @@ REPEAT_SECONDS = 15 * 60
 # No customer identifiers are passed to WhatsApp. These are the two messages
 # a visitor can choose to send after requesting a demo on the website.
 DEMO_REQUESTS = {
-    "ar": "مرحبًا، طلبت عرضًا تجريبيًا مجانيًا من موقع النرجس. هل يمكنكم عرض المثال ومساعدتي في اختيار الباقة المناسبة؟",
-    "en": "Hi, I requested a free demo on the Al-Narjis website. Could you show me the demo and help me choose a plan?",
+    "ar": "مرحبًا، طلبت عرض سعر من موقع النرجس. ممكن تعطوني تفاصيل الأسعار وتساعدوني أختار الباقة المناسبة؟",
+    "en": "Hi, I requested a quote on the Al-Narjis website. Could you share the pricing details and help me choose a plan?",
 }
 _REASON = {
     "trial": "ساخن: طلب تجربة ١٥ دقيقة",

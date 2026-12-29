@@ -239,7 +239,7 @@
       <div class="ag-hero-in" style="--d:200ms"><div class="ag-display ag-num text-3xl sm:text-4xl text-[#111] font-light tracking-tight">{{ division_count }}</div><div class="ag-display text-xs text-black/40 tracking-widest uppercase mt-1">{% if ar %}أقسام{% else %}Departments{% endif %}</div></div>
       <div class="ag-hero-in" style="--d:280ms"><div class="ag-display ag-num text-3xl sm:text-4xl text-[#111] font-light tracking-tight">24/7</div><div class="ag-display text-xs text-black/40 tracking-widest uppercase mt-1">{% if ar %}تشغيل{% else %}Always on{% endif %}</div></div>
     </div>
-    <div class="ag-hero-in mt-8" style="--d:360ms"><a href="#free-demo" class="inline-block px-6 py-3 bg-[#111] text-white text-sm rounded-xl hover:bg-[#333] transition-colors tracking-wide font-medium">{% if ar %}اطلب عرضك التجريبي المجاني{% else %}Request your free demo{% endif %}</a></div>
+    <div class="ag-hero-in mt-8" style="--d:360ms"><a href="#free-demo" class="inline-block px-6 py-3 bg-[#111] text-white text-sm rounded-xl hover:bg-[#333] transition-colors tracking-wide font-medium">{% if ar %}اطلب عرض سعر{% else %}Request a quote{% endif %}</a></div>
   </div>
 </section>
 
@@ -252,7 +252,7 @@
       <h2 class="mt-5 text-4xl md:text-5xl lg:text-6xl font-light tracking-tight leading-[1.05]" data-ag-words>{{ words("ناقش هدفك.|نقترح فريقك." if ar else "Tell us the goal.|We propose the team.") }}</h2>
       <p class="mt-6 text-base text-black/40 leading-relaxed max-w-sm">{% if ar %}اختر نشاطك أو اشرح احتياجك، ويرشّح لك الرئيس التنفيذي الذكي وكلاء الذكاء الاصطناعي والباقة المناسبة من أسعارنا الفعلية. عرض مبدئي غير ملزم، ولا تنفيذ قبل موافقتك.{% else %}Pick your business or describe the need. The AI CEO proposes the agents and the plan, from our real prices. A non-binding initial offer: nothing runs until you approve.{% endif %}</p>
       <div class="mt-8 flex flex-wrap gap-2">
-        <a href="#free-demo" class="text-[11px] px-4 py-2.5 rounded-xl bg-[#111] text-white hover:bg-[#333] transition-all duration-200 tracking-wide font-medium">{% if ar %}اطلب عرضك التجريبي المجاني{% else %}Request your free demo{% endif %}</a>
+        <a href="#free-demo" class="text-[11px] px-4 py-2.5 rounded-xl bg-[#111] text-white hover:bg-[#333] transition-all duration-200 tracking-wide font-medium">{% if ar %}اطلب عرض سعر{% else %}Request a quote{% endif %}</a>
         <a id="heroWhatsapp" href="{{ wa }}" target="_blank" rel="noopener noreferrer" class="text-[11px] px-4 py-2.5 rounded-xl border border-black/10 text-black/60 hover:text-black hover:border-black/20 hover:bg-black/[0.03] transition-all duration-200 tracking-wide">{% if ar %}تواصل معنا عبر واتساب{% else %}Chat with us on WhatsApp{% endif %}</a>
         <a href="/{{ 'ar' if ar else 'en' }}/voice" class="text-[11px] px-4 py-2.5 rounded-xl border border-black/10 text-black/60 hover:text-black hover:border-black/20 hover:bg-black/[0.03] transition-all duration-200 tracking-wide">{% if ar %}تحدث بالصوت مع النرجس{% else %}TALK TO AL-NARJIS{% endif %}</a>
       </div>
@@ -636,7 +636,7 @@
     <h2 class="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight leading-[1.05] mb-6">{% if ar %}ابدأ بناء <br>فريق وكلائك.{% else %}Start building your <br>agent workforce.{% endif %}</h2>
     <p class="text-sm text-black/45 leading-relaxed mb-10">{% if ar %}فريق الذكاء الاصطناعي يعمل على مدار الساعة لمتجرك، يبدأ بمحادثة واحدة مع الرئيس التنفيذي الذكي.{% else %}A team that works around the clock for your store, starting with one conversation with the AI CEO.{% endif %}</p>
     <div class="flex flex-col sm:flex-row gap-2 max-w-2xl mx-auto">
-      <a href="#free-demo" class="flex-1 px-8 py-3 bg-[#111] text-white text-sm rounded-xl hover:bg-[#333] transition-colors tracking-wide font-medium">{% if ar %}اطلب عرضك التجريبي المجاني{% else %}Request your free demo{% endif %}</a>
+      <a href="#free-demo" class="flex-1 px-8 py-3 bg-[#111] text-white text-sm rounded-xl hover:bg-[#333] transition-colors tracking-wide font-medium">{% if ar %}اطلب عرض سعر{% else %}Request a quote{% endif %}</a>
       <a href="#start-ceo" class="flex-1 bg-white border border-black/10 rounded-xl px-4 py-3 text-sm text-black/60 hover:text-black hover:border-black/25 transition-colors">{% if ar %}ناقش هدفك مع الرئيس التنفيذي{% else %}Talk to the AI CEO{% endif %}</a>
       <a id="mbarWhatsapp" href="{{ wa }}" target="_blank" rel="noopener noreferrer" class="px-8 py-3 bg-white border border-black/10 text-black/60 text-sm rounded-xl hover:text-black hover:border-black/25 transition-colors tracking-widest font-medium">{% if ar %}واتساب{% else %}WHATSAPP{% endif %}</a>
     </div>

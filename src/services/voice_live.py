@@ -266,7 +266,7 @@ def session_instructions(lang: str = "ar") -> str:
         "After that line, answer the caller's question directly.\n"
         "Quote a price only when the caller asks about price.\n"
         f"{approved_monthly_price_rules()}"
-        "The initial diagnosis is free. Do not present private trials as public offers. "
+        "Never promise any service at no cost; invite the caller to request a quote or contact the team. Do not present private trials as public offers. "
         "Do not advertise a three-day, seven-day, or SAR 399 trial as a standard offer. "
         "Do not invent discounts, coupons, fees or prices. For setup fees, annual billing, "
         "or taxes, use the official /pricing page; never guess.\n"

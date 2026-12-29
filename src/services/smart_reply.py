@@ -141,6 +141,13 @@ def website_demo_reply(text: str) -> str | None:
     """Answer a visitor who sent the site's WhatsApp prompt, in its original language."""
     from src.services.hot_lead import DEMO_REQUESTS
 
+    # Recognize messages opened before the quote wording was published.
+    legacy = {
+        "مرحبًا، طلبت عرضًا تجريبيًا مجانيًا من موقع النرجس. هل يمكنكم عرض المثال ومساعدتي في اختيار الباقة المناسبة؟": DEMO_REQUESTS["ar"],
+        "Hi, I requested a free demo on the Al-Narjis website. Could you show me the demo and help me choose a plan?": DEMO_REQUESTS["en"],
+    }
+    text = legacy.get(text, text)
+
     if text == DEMO_REQUESTS["ar"]:
         return (
             "أهلًا بك في النرجس! جرّب أمثلة من أعمالنا هنا https://alnarjisai.com/ar/samples\n\n"

@@ -1,11 +1,11 @@
-{#- Free sector demo. Keep the sector in the canonical message for the sales team.
+{#- Quote request by sector. Keep the sector in the canonical message for the sales team.
     Contact permission covers only this request. Needs: ar, wa. -#}
-<!-- ==================== FREE DEMO ==================== -->
-<section id="free-demo" class="py-32 px-6 md:px-12 lg:px-20 border-t border-black/[0.06]" aria-label="{% if ar %}اطلب عرضك التجريبي المجاني{% else %}Request your free demo{% endif %}">
+<!-- ==================== QUOTE REQUEST ==================== -->
+<section id="free-demo" class="py-32 px-6 md:px-12 lg:px-20 border-t border-black/[0.06]" aria-label="{% if ar %}اطلب عرض سعر{% else %}Request a quote{% endif %}">
   <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
     <div>
-      <h2 class="text-4xl md:text-5xl font-light tracking-tight leading-[1.15]">{% if ar %}شوف النرجس يشتغل على نشاطك — قبل ما تدفع{% else %}See Al-Narjis work on your business — before you pay{% endif %}</h2>
-      <p class="mt-6 text-base text-black/45 leading-relaxed max-w-md">{% if ar %}اطلب عرضًا تجريبيًا مجانيًا من فريق النرجس عبر واتساب. اختر قطاعك لنجهّز مثالًا يناسب نشاطك، أو اتركه فارغًا لعرض عام. بدون دفع أو التزام.{% else %}Request a free demo from Al-Narjis on WhatsApp. Choose your sector for a tailored example or leave it unspecified for a general demo. No payment or commitment required.{% endif %}</p>
+      <h2 class="text-4xl md:text-5xl font-light tracking-tight leading-[1.15]">{% if ar %}خلّنا نساعدك تختار الحل المناسب لنشاطك{% else %}Let us help you choose the right solution for your business{% endif %}</h2>
+      <p class="mt-6 text-base text-black/45 leading-relaxed max-w-md">{% if ar %}اطلب عرض سعر من فريق النرجس، واختار قطاعك إذا تبغى. بيتواصل معك فريقنا عشان يعرف وش يحتاج نشاطك ويعطيك التفاصيل.{% else %}Request a quote from the Al-Narjis team so we can understand your business needs. Choose your sector, or leave it unspecified, and our team will contact you with the details.{% endif %}</p>
     </div>
     <div class="ag-card relative rounded-2xl border border-black/[0.07] bg-white overflow-hidden p-6 md:p-8" data-ag-card>
       <form id="freeDemoForm">
@@ -30,9 +30,9 @@
         </div>
         <label for="freeDemoConsent" class="flex items-start gap-3 text-sm text-black/55 leading-relaxed mb-6 cursor-pointer">
           <input type="checkbox" id="freeDemoConsent" name="consent" required class="mt-1 shrink-0">
-          <span>{% if ar %}أوافق على تواصل فريق النرجس للذكاء الاصطناعي معي بخصوص العرض التجريبي{% else %}I agree that the alnarjisai team may contact me about the free demo{% endif %}</span>
+          <span>{% if ar %}أوافق على تواصل فريق النرجس للذكاء الاصطناعي معي بخصوص طلب عرض السعر{% else %}I agree that the alnarjisai team may contact me about the quote request{% endif %}</span>
         </label>
-        <button type="submit" id="freeDemoSubmit" class="block text-center w-full py-3 rounded-xl text-sm tracking-wide transition-all duration-200 bg-[#111] text-white hover:bg-[#333] font-medium disabled:opacity-50 disabled:cursor-not-allowed">{% if ar %}اطلب عرضك التجريبي المجاني{% else %}Request your free demo{% endif %}</button>
+        <button type="submit" id="freeDemoSubmit" class="block text-center w-full py-3 rounded-xl text-sm tracking-wide transition-all duration-200 bg-[#111] text-white hover:bg-[#333] font-medium disabled:opacity-50 disabled:cursor-not-allowed">{% if ar %}اطلب عرض سعر{% else %}Request a quote{% endif %}</button>
       </form>
       <div id="freeDemoMsg" role="status" aria-live="polite" tabindex="-1" class="hidden text-sm leading-relaxed rounded-xl px-4 py-3"></div>
       <div id="freeDemoNext" hidden>
@@ -67,7 +67,7 @@
         var consent = document.getElementById('freeDemoConsent').checked;
         if (!name || !phone || !consent) {
             show(false, ar ? 'عبّ اسم المنشأة ورقم الجوال ووافق على التواصل عشان نرسل لك العرض.'
-                           : 'Please add your business name and mobile number and agree to be contacted so we can send your demo.');
+                           : 'Please add your business name and mobile number and agree to be contacted so we can send your quote.');
             return;
         }
         btn.disabled = true;
@@ -80,7 +80,7 @@
                 phone: phone,
                 request_type: 'free_demo',
                 consent: true,
-                message: 'طلب عرض تجريبي مجاني — القطاع: ' + sector
+                message: 'طلب عرض سعر — القطاع: ' + sector
             })
         }).then(function (r) {
             if (!r.ok) throw new Error('lead failed');
@@ -88,7 +88,7 @@
         }).then(function (result) {
             if (!result || result.success !== true || !result.lead_id) throw new Error('unconfirmed lead');
             form.style.display = 'none';
-            show(true, ar ? 'شكرًا لك، استلمنا طلب العرض التجريبي.' : 'Thank you. We received your demo request.');
+            show(true, ar ? 'شكرًا لك، استلمنا طلب عرض السعر.' : 'Thank you. We received your quote request.');
             document.getElementById('freeDemoNext').hidden = false;
             msg.focus();
             try { if (typeof window.narjsTrackLead === 'function') window.narjsTrackLead({ content_name: 'free_demo' }); } catch (_) {}

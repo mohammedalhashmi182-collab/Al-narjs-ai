@@ -71,6 +71,37 @@ async def test_public_pages_have_no_free_or_discount_offers(path: str) -> None:
         assert phrase not in html, f"{path} still contains {phrase!r}"
 
 
+@pytest.mark.parametrize("path", PUBLIC_PATHS + ("/",))
+async def test_public_pages_have_no_free_demo_or_trial_calls_to_action(path: str) -> None:
+    import re
+    from urllib.parse import unquote
+
+    response = await _get(path)
+    assert response.status_code == 200, path
+    text = unquote(response.text)
+    # Internal anchors and element identifiers preserve existing links.
+    text = re.sub(r"free[-_]demo|freeDemo\w*", "", text, flags=re.I)
+    text = re.sub(r"[\u064B-\u0652]", "", text)
+    pattern = re.compile(
+        r"مجان|\bfree\s+(?:demo|trial|consultation|audit|diagnosis|guide)\b"
+        r"|\bfree\s+initial\b|\bstart\s+(?:for\s+)?free\b|\bfor\s+free\b"
+        r"|\bis\s+free\b|\bcomplimentary\b",
+        re.I,
+    )
+    assert not pattern.findall(text), f"{path}: {pattern.findall(text)}"
+
+
+@pytest.mark.parametrize("lang", ["ar", "en"])
+async def test_pricing_and_home_keep_neutral_quote_links(lang: str) -> None:
+    cta = "اطلب عرض سعر" if lang == "ar" else "Request a quote"
+    pricing = await _get(f"/{lang}/pricing")
+    home = await _get(f"/{lang}/home")
+    assert f'href="/{lang}/home#free-demo"' in pricing.text
+    assert (cta if lang == "ar" else "request a quote") in pricing.text
+    assert 'href="#free-demo"' in home.text
+    assert cta in home.text
+
+
 def test_assistant_prompts_have_no_discount_framing() -> None:
     from src.services import smart_reply, social_agent
 

@@ -376,7 +376,7 @@ def test_free_demo_uses_consent_and_offers_an_optional_next_step(context, lang):
     expect(page.locator('#freeDemoMsg')).to_be_focused()
     assert requests == 2 * [{
         'name': 'Private Shop', 'phone': '0553078711', 'consent': True, 'request_type': 'free_demo',
-        'message': 'طلب عرض تجريبي مجاني — القطاع: عيادة',
+        'message': 'طلب عرض سعر — القطاع: عيادة',
     }]
     assert actions.evaluate('(el) => el.scrollWidth <= el.clientWidth + 1')
     expect(actions.locator(f'a[href="/{lang}/samples"]')).to_be_visible()
@@ -386,7 +386,8 @@ def test_free_demo_uses_consent_and_offers_an_optional_next_step(context, lang):
     query = parse_qs(target.query)
     assert set(query) == {'text'}
     message, = query['text']
-    assert ('عرضًا تجريبيًا' if lang == 'ar' else 'free demo') in message
+    assert ('عرض سعر' if lang == 'ar' else 'quote') in message
+    assert 'مجان' not in message and 'free' not in message.lower()
     assert ('الباقة' if lang == 'ar' else 'plan') in message
     assert not any(value in message for value in ('Private Shop', '0553078711', 'عيادة', 'private-lead'))
     actions.locator('a[href="#start-ceo"]').click()
