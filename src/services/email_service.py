@@ -1,3 +1,4 @@
+ 1 file changed, 9 insertions(+)
 from __future__ import annotations
 
 import asyncio
@@ -169,6 +170,15 @@ async def send_email(
                 detail = f" smtp_code={e.smtp_code} {bytes(e.smtp_error or b'')[:160]!r}"
             elif status:
                 detail = f" status={status}"
+            if isinstance(e, urllib.error.HTTPError):
+                try:
+                    body = e.read().decode("utf-8", "replace")[:300]
+                    key = settings.brevo_api_key or ""
+                    if key:
+                        body = body.replace(key, "[k]")
+                    detail += f" body={body}"
+                except Exception:  # noqa: BLE001
+                    pass
             logger.error("Email failed: %s%s", type(e).__name__, detail)
         return False
 
