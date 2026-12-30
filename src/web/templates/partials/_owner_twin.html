@@ -17,6 +17,22 @@
     <thead><tr><th>{% if ar %}العميل{% else %}Client{% endif %}</th><th>{% if ar %}البريد{% else %}Email{% endif %}</th><th>{% if ar %}الحالة{% else %}State{% endif %}</th><th>{% if ar %}العرض{% else %}Offer{% endif %}</th></tr></thead>
     <tbody id="twinQueue"></tbody>
   </table></div>
+  <div id="twinFollowups" style="margin-top:14px">
+    <h3 class="nos-h2" style="font-size:1.05rem">{% if ar %}خط المتابعة لكل عميل وصله عرض{% else %}Follow-up line for every lead that got an offer{% endif %}</h3>
+    <div class="ak-kpis">
+      <div class="ak-kpi"><b id="fuLines">—</b><span>{% if ar %}عميل له خط متابعة{% else %}leads with a follow-up line{% endif %}</span></div>
+      <div class="ak-kpi"><b id="fuDue">—</b><span>{% if ar %}متابعة مستحقة اليوم{% else %}follow-ups due today{% endif %}</span></div>
+      <div class="ak-kpi"><b id="fuSent">—</b><span>{% if ar %}متابعة أُرسلت{% else %}follow-ups sent{% endif %}</span></div>
+      <div class="ak-kpi"><b id="fuReplied">—</b><span>{% if ar %}توقف بسبب رد العميل{% else %}stopped by a reply{% endif %}</span></div>
+      <div class="ak-kpi"><b id="fuOptout">—</b><span>{% if ar %}توقف بسبب إيقاف أو منع{% else %}stopped by opt-out{% endif %}</span></div>
+    </div>
+    <p class="nos-mut">{% if ar %}كل عميل وصله عرضه له ثلاث متابعات: بعد ٣ أيام، وبعد ٧ أيام، ورسالة ختام بعد ١٤ يوم من إرسال العرض. ويتوقف الخط فوراً إذا رد العميل أو طلب الإيقاف أو ارتد بريده.{% else %}Each lead gets follow-ups 3, 7 and 14 days after its offer email. The line stops on a reply, opt-out or bounce.{% endif %}</p>
+    <p class="nos-mut" id="fuInbox" role="status"></p>
+    <div class="nos-scroll" tabindex="0"><table class="nos-t">
+      <thead><tr><th>{% if ar %}العميل{% else %}Client{% endif %}</th><th>{% if ar %}البريد{% else %}Email{% endif %}</th><th>{% if ar %}المتابعة الجاية{% else %}Next follow-up{% endif %}</th><th>{% if ar %}العرض{% else %}Offer{% endif %}</th></tr></thead>
+      <tbody id="fuTable"></tbody>
+    </table></div>
+  </div>
   <form id="twinForm" class="nos-cmd-form" style="margin-top:12px">
     <label for="twinText" class="nos-sr">{% if ar %}كلامك للقرين{% else %}Talk to the twin{% endif %}</label>
     <textarea id="twinText" rows="2" maxlength="1200" placeholder="{% if ar %}اسأل القرين: وش صار اليوم؟ كم عرض انرسل؟{% else %}Ask the twin{% endif %}" required></textarea>
@@ -69,6 +85,28 @@
       .then(function (r) { return r.json(); }).then(function (d) { $("twinOut").textContent = d.answer || d.reply || d.text || JSON.stringify(d); })
       .catch(function () { $("twinOut").textContent = ar ? "تعذّر الرد الآن." : "No answer."; });
   });
+  function loadFollowups() {
+    if (!$("fuTable")) return;
+    fetch("/api/owner/twin/followups", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }).then(function (d) {
+      var c = d.counts || {};
+      $("fuLines").textContent = c.lines || 0; $("fuDue").textContent = c.due_today || 0; $("fuSent").textContent = c.followups_sent || 0;
+      $("fuReplied").textContent = c.stopped_by_reply || 0; $("fuOptout").textContent = c.stopped_by_opt_out || 0;
+      var ib = d.inbox || {};
+      $("fuInbox").textContent = ib.readable ? (ar ? "قراءة ردود العملاء من بريد النرجس شغالة." : "Reply reading works.")
+        : (ar ? "قراءة ردود العملاء من بريد النرجس غير متاحة حالياً، والمتابعات المستحقة تنتظر ولا تنرسل لين ترجع القراءة، عشان ما توصل متابعة لعميل رد علينا." : "Reply reading unavailable; due follow-ups wait.");
+      var tb = $("fuTable"); tb.textContent = "";
+      (d.items || []).forEach(function (it) {
+        var tr = document.createElement("tr");
+        [it.company || "—", it.email || "—", it.label || "—"].forEach(function (t) { var td = document.createElement("td"); td.textContent = t; tr.appendChild(td); });
+        var td = document.createElement("td");
+        if (it.offer_url) { var a = document.createElement("a"); a.href = it.offer_url; a.target = "_blank"; a.rel = "noopener"; a.textContent = ar ? "افتح العرض" : "Open offer"; td.appendChild(a); } else td.textContent = "—";
+        tr.appendChild(td); tb.appendChild(tr);
+      });
+      if (!(d.items || []).length) { var tr = document.createElement("tr"); var td = document.createElement("td"); td.colSpan = 4; td.textContent = ar ? "ما فيه خطوط متابعة بعد." : "No follow-up lines yet."; tr.appendChild(td); tb.appendChild(tr); }
+    }).catch(function () { if ($("fuInbox")) $("fuInbox").textContent = ar ? "تعذّر قراءة المتابعات الآن." : "Could not load follow-ups."; });
+  }
+  if ($("twinRefresh")) $("twinRefresh").addEventListener("click", loadFollowups);
+  loadFollowups();
   load();
 })();
 </script>

@@ -602,6 +602,13 @@ async def _run_cycle_locked(session_factory, provider: Any = None, *, force_hunt
             except Exception as exc:  # noqa: BLE001 - the follow-up step must never stop the cycle
                 report["errors"] += 1
                 logger.warning("b2b follow-ups failed: %s", type(exc).__name__)
+            try:  # Offer follow-up lines (owner, 30 Dec 2026): enroll every offer recipient, read replies, send due follow-ups
+                from src.services import offer_followup
+
+                report["offer_followups"] = await offer_followup.run(session_factory, sender=sender)
+            except Exception as exc:  # noqa: BLE001 - follow-ups must never stop the cycle
+                report["errors"] += 1
+                logger.warning("offer follow-ups failed: %s", type(exc).__name__)
             report["sent_today"] = await leads.sent_today(s)
             from src.services.narjis_os import skills
 

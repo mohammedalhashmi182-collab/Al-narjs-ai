@@ -408,6 +408,17 @@ class TwinDesktopAskBody(BaseModel):
     text: str = Field(min_length=1, max_length=1200)
 
 
+@router.get("/api/owner/twin/followups", dependencies=[Depends(require_owner)])
+async def owner_twin_followups(request: Request):
+    """Per-lead follow-up lines for offer emails: next step, next date, and summary counts."""
+    from src.services import offer_followup
+
+    async with _factory(request)() as session:
+        data = await offer_followup.summary(session)
+        await session.commit()
+    return JSONResponse(data, headers=NO_STORE)
+
+
 @router.get("/api/owner/twin/desktop", dependencies=[Depends(require_owner)])
 async def owner_twin_desktop(request: Request):
     """Everything moved from the desktop «القرين الرقمي»: leads, mission, team, memory."""
