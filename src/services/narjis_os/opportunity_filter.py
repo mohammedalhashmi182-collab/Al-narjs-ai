@@ -91,11 +91,8 @@ def reject_reason(*, source: str, title: str, text: str = "", url: str = "", bud
             return "news"
     elif _NEWS_TITLE.search(title or "") or not hunter._BUYER.search(f"{title} {text}"):
         return "news"
-    # «تسعير الطلبات الخارجية» (23 Dec 2026): a posted budget below the service's minimum is left out.
-    from src.services.narjis_os import pricing_minimums
-
-    if pricing_minimums.evaluate(title=title or "", text=text or "", budget=budget)["verdict"] == "below_minimum":
-        return "below_minimum"
+    # Owner decision 30 Dec 2026: leads we find ourselves that posted their own budget are kept and
+    # served at that budget, even below our minimums. INR stays excluded above.
     return None
 
 

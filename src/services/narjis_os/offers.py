@@ -99,7 +99,17 @@ def offer_block(lang: str) -> list[str]:
 
 
 def table() -> dict:
-    return {"offer": OFFER_KEY, "name_ar": OFFER_NAME_AR, "off_percent": OFF_PERCENT, "trial_hours": TRIAL_HOURS,
-            "billing": BILLING, "plans": plans(),
+    """Owner panel view (30 Dec 2026): official package prices only, no discount or old sale."""
+    rows = []
+    for en, key, ar in PLAN_MAP:
+        pkg = catalog.PACKAGES[key]
+        price = int(pkg["amount"]) // 100
+        rows.append({"key": key, "name_en": en, "name_ar": ar, "before_monthly_sar": price,
+                     "sale_monthly_sar": price, "off_percent": 0,
+                     "setup_fee_sar": int(pkg.get("setup_fee") or 0) // 100,
+                     "annual_total_sar": catalog.plan_amount(key, BILLING) // 100,
+                     "conversations": int(pkg["limits"]["conversations"])})
+    return {"offer": "official-packages", "name_ar": "الباقات الرسمية", "name_en": "Official packages",
+            "off_percent": 0, "trial_hours": 0, "billing": "monthly", "plans": rows,
             "marketplace_floors_sar": {"store": 1500, "content": 350, "ads": 600},
-            "note_ar": "السعر بعد الخصم هو سعر الكتالوج الحقيقي. لا خصم آخر فوق العرض."}
+            "note_ar": "الأسعار الرسمية: البداية 399، النمو 790، الشركات 1,490 ر.س شهرياً. لا خصومات."}

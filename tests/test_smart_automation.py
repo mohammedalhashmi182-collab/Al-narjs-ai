@@ -195,9 +195,8 @@ async def test_owner_api_is_closed_to_anonymous(anon):
 
 
 async def test_console_page_renders_for_owner(api):
-    r = await api.get("/owner/automation")
-    assert r.status_code == 200
-    assert "مركز الأتمتة" in r.text and "/api/owner/automation" in r.text
+    r = await api.get("/owner/automation", follow_redirects=False)
+    assert r.status_code == 302 and r.headers["location"] == "/owner#work"
 
 
 # --------------------------------------------------------------------------- review flow

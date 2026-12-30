@@ -407,6 +407,10 @@ async def send_ready(session_factory: Any, provider: Any = None, *, now: Optiona
 
     out: dict[str, Any] = {"crm_sent": 0, "crm_held": 0, "crm_failed": 0, "crm_ready": 0, "crm_hold_reason": "",
                            "crm_issue_codes": {}}
+    # 30 Dec 2026 (owner): no plain message without a client-specific interactive offer. CRM first
+    # emails now go only through ``owner_offer.run`` (offer page + short email linking it).
+    out["crm_hold_reason"] = "moved_to_owner_offer"
+    return out
     if not enabled():
         out["crm_hold_reason"] = "autosend_off"
         return out

@@ -469,9 +469,8 @@ async def test_social_publish_requires_approval_and_does_not_call_the_network(ma
         blocked = await client.post(f"/api/owner/automation/social/{instagram_id}/publish")
         assert blocked.json()["published"] is False
         assert blocked.json()["blocker_code"] == "no_publisher"
-        page = await client.get("/owner/automation")
-        assert "نشر الآن" in page.text
-        assert "الاعتماد لا ينشر" in page.text
+        page = await client.get("/owner/automation", follow_redirects=False)
+        assert page.status_code == 302 and page.headers["location"] == "/owner#work"
     assert len(calls) == 1
     assert calls[0][0] == "linkedin"
 

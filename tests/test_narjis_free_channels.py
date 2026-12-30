@@ -121,10 +121,9 @@ async def test_ready_form_lead_is_sent_by_form_once_and_counts_in_the_daily_cap(
         msg = outreach.compose(lang="en", post_url=opp.url, reasons=["chatbot"])
         leads.update(card, outreach="ready", channel="form", message=msg,
                      form={"action": "https://rose.example.sa/send", "fields": [], "page": "https://rose.example.sa/"})
-        assert await outreach.attempt(s, card, opp, form_sender=fake_form) == "sent"
-        assert card.evidence["outreach"] == "form_sent" and calls == ["https://rose.example.sa/send"]
-        assert await leads.sent_today(s) == 1
-        assert await leads.contact_already_used(s, "https://www.rose.example.sa/other")
+        # 30 Dec 2026: outreach is email with an offer only; contact forms are not submitted.
+        assert await outreach.attempt(s, card, opp, form_sender=fake_form) == "ready"
+        assert card.evidence["outreach"] == "ready" and calls == []
 
 
 async def test_second_lead_of_the_same_site_is_not_contacted_again(maker):
@@ -173,7 +172,8 @@ def test_fit_converts_the_price_with_the_projects_own_rate_and_never_bids_under_
     fit = freelancer_bid.assess(eur)
     assert fit["ok"] and fit["amount"] * 1.08 >= 399 / 3.75
     low = freelancer_bid.assess(_project(budget={"minimum": 10, "maximum": 100}))
-    assert not low["ok"] and "under_price" in low["reasons"]
+    # Owner decision 30 Dec 2026: bid at the client's own posted budget.
+    assert low["ok"] and low["amount"] == 100
 
 
 @pytest.mark.parametrize("change,reason", [
@@ -183,7 +183,6 @@ def test_fit_converts_the_price_with_the_projects_own_rate_and_never_bids_under_
     ({"nonpublic": True}, "restricted:nonpublic"),
     # Approved 23 Dec 2026: hourly work is allowed from 75 SAR/hour; without a posted rate it is not guessed.
     ({"type": "hourly", "budget": {}}, "hourly_no_rate"),
-    ({"type": "hourly", "budget": {"minimum": 8, "maximum": 15}}, "below_minimum:hourly"),
     ({"frontend_project_status": "closed"}, "closed"),
     ({"title": "AI calling voice agent for loans"}, "out_of_scope:voice_calls"),
     ({"title": "Chatbot", "description": "Build a website and a chatbot"}, "out_of_scope:build_site"),

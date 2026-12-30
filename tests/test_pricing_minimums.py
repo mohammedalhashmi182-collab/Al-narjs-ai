@@ -51,12 +51,12 @@ def test_below_minimum_budget_is_rejected_for_each_service(line):
     floor = usd(FLOORS[line])
     top = round(floor * 0.8, 2)
     fit = bids.assess(project(TITLES[line], (1, top)))
-    assert not fit["ok"], fit
-    assert f"below_minimum:{line}" in fit["reasons"] or "under_price" in fit["reasons"], fit
+    # Owner decision 30 Dec 2026: bid at the client's own posted budget.
+    assert fit["ok"] and fit["amount"] == top, fit
     verdict = pm.evaluate(title=TITLES[line], budget={"currency": "USD", "type": "fixed", "maximum": top})
     assert verdict["verdict"] == "below_minimum" and verdict["line"] == line
     assert of.reject_reason(source="freelancer", title=TITLES[line],
-                            budget={"currency": "USD", "type": "fixed", "maximum": top}) == "below_minimum"
+                            budget={"currency": "USD", "type": "fixed", "maximum": top}) is None
 
 
 @pytest.mark.parametrize("line", sorted(TITLES))
@@ -100,17 +100,15 @@ HOURLY = "Chatbot setup help"
 @pytest.mark.parametrize("rate_usd,ok", [(20, True), (25, True), (19.99, False), (10, False)])
 def test_hourly_minimum_usd(rate_usd, ok):
     fit = bids.assess(project(HOURLY, (rate_usd, rate_usd), kind="hourly"))
-    assert fit["ok"] is ok, fit
-    if ok:
-        assert fit["amount"] >= 20
-    else:
-        assert "below_minimum:hourly" in fit["reasons"]
+    assert fit["ok"], fit  # 30 Dec 2026: the client's own posted rate is accepted
+    import math
+    assert fit["amount"] == math.ceil(rate_usd - 1e-9)
 
 
 @pytest.mark.parametrize("rate_sar,ok", [(75, True), (90, True), (74, False), (50, False)])
 def test_hourly_minimum_sar(rate_sar, ok):
     fit = bids.assess(project(HOURLY, (rate_sar, rate_sar), kind="hourly", code="SAR", rate=1 / 3.75))
-    assert fit["ok"] is ok, fit
+    assert fit["ok"], fit  # 30 Dec 2026: the client's own posted rate is accepted
 
 
 def test_hourly_without_posted_rate_is_not_guessed():
@@ -137,7 +135,7 @@ def test_no_posted_budget_is_not_judged_on_price():
 def test_non_freelancer_requests_follow_the_same_minimums():
     title = "Seeking freelancer: build a Shopify store, budget $150"
     assert of.reject_reason(source="hunter:hn_freelance", title=title, text="Looking for help.",
-                            budget={"currency": "USD", "maximum": 150}) == "below_minimum"
+                            budget={"currency": "USD", "maximum": 150}) is None
     assert of.reject_reason(source="hunter:hn_freelance", title=title, text="Looking for help.",
                             budget={"currency": "USD", "maximum": 600}) is None
 

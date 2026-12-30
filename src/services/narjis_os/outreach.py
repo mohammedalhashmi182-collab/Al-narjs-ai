@@ -321,6 +321,16 @@ async def attempt(session, card, opp, *, now: Optional[datetime] = None, sender=
         await audit.log(session, "ceo", "تخطّي مراسلة: سبق التواصل مع هذه الجهة أو موقوفة", reason=opp.title, status="skipped")
         return "skipped"
     if channel == "email":
+        # 30 Dec 2026 (owner): only an email that links this client's own interactive offer may go out.
+        from src.services import owner_offer
+
+        if not owner_offer.offer_slug_in(msg.get("body") or ""):
+            leads.update(card, hold="awaiting_offer")
+            return "ready"
+    elif channel == "form":
+        leads.update(card, hold="offer_email_only")
+        return "ready"
+    if channel == "email":
         from src.services import lead_demo
 
         body = msg.get("body") or ""

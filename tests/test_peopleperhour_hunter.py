@@ -89,7 +89,7 @@ def test_pricing_and_hard_exclusions_on_parsed_rows():
     assert pm.evaluate(title=cheap_store["title"], text=cheap_store["text"],
                        budget=cheap_store["budget"])["verdict"] == "below_minimum"
     assert of.reject_reason(source="peopleperhour", title=cheap_store["title"], text=cheap_store["text"],
-                            url=cheap_store["url"], budget=cheap_store["budget"]) == "below_minimum"
+                            url=cheap_store["url"], budget=cheap_store["budget"]) is None  # 30 Dec 2026: client budget accepted
     no_budget = rows["9000004"]
     verdict = pm.evaluate(title=no_budget["title"], text=no_budget["text"], budget=no_budget["budget"])
     assert verdict["ok"] and verdict["verdict"] == "no_budget"

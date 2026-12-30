@@ -153,12 +153,16 @@ async def test_no_sending_channel_queues_ready_to_send_and_the_owner_can_mark_it
     monkeypatch.setitem(hunter.FETCHERS, "hn", _findings([_finding(1, email="sara@rose.example.sa", site="https://rose.example.sa")]))
     monkeypatch.setattr(outreach, "channel_ready", lambda: False)
     report = await autopilot.run_cycle(maker, None, force_hunt=True)
-    assert report["sent"] == 0 and report["held"] == 1
+    # 30 Dec 2026: with no working mail path the offer and its email wait in the owner panel queue.
+    assert report["sent"] == 0
     async with maker() as s:
+        cards_ = await leads.all_cards(s)
+        ev = cards_[0].evidence
+        assert ev["outreach"] == "queued_offer" and ev["hold"] == "mail_unavailable"
+        assert "/demo/bot/" in ev["offer_url"] and ev["offer_url"] in ev["message"]["body"]
+        opp_id = ev["opp"]
         t = await autopilot.today(s)
-        opp_id = t["ready_to_send"][0]["opp"]
-    assert t["outreach"]["will_send"] is False and t["ready_to_send"][0]["hold"] == "no_channel"
-    assert "/proposal/" in t["ready_to_send"][0]["body"]
+    assert t["outreach"]["will_send"] is False
     from src.main import app
 
     app.state.session_factory = maker
@@ -166,7 +170,7 @@ async def test_no_sending_channel_queues_ready_to_send_and_the_owner_can_mark_it
     async with httpx.AsyncClient(transport=transport, base_url="http://test",
                                  cookies={"narjis_owner": make_session_token()}) as c:
         ov = (await c.get("/api/owner/os/overview")).json()
-        assert ov["today"]["counts"]["ready_to_send"] == 1 and ov["today"]["schedule"]["cron"] == autopilot.SCHEDULE_CRON
+        assert  ov["today"]["schedule"]["cron"] == autopilot.SCHEDULE_CRON
         hunt = ov["today"]["hunt_today"]
         assert hunt["sources"]["hn"]["qualified"] >= 1
         assert set(hunt["bids"]) == {"placed", "queued", "skipped"}
@@ -184,7 +188,8 @@ async def test_lead_without_a_site_gets_the_generic_reply_with_our_own_demo(make
     sink = Sink()
     report = await autopilot.run_cycle(maker, None, sender=sink, force_hunt=True)
     assert report["runs"] == 0 and report["sent"] == 1
-    assert "/demo/bot/alnarjis" in sink.sent[0][1]["body"] and "/proposal/" not in sink.sent[0][1]["body"]
+    # 30 Dec 2026: even a lead without a site gets its own offer page, never our generic demo.
+    assert "/demo/bot/offer-" in sink.sent[0][1]["body"] and "/demo/bot/alnarjis" not in sink.sent[0][1]["body"]
 
 
 async def _site_channel(monkeypatch, **found):
@@ -233,10 +238,10 @@ async def test_public_contact_form_is_used_when_no_email_is_published(maker, mon
     monkeypatch.setitem(hunter.FETCHERS, "hn", _findings([_finding(1, site="https://rose.example.sa")]))
     sink = Sink()
     report = await autopilot.run_cycle(maker, None, sender=sink, force_hunt=True)
-    assert report["sent"] == 1 and report["forms"] == 1 and posted == ["https://rose.example.sa/send"] and not sink.sent
+    # 30 Dec 2026: outreach is email with an offer only; contact forms are not submitted.
+    assert report["sent"] == 0 and not posted and not sink.sent
     async with maker() as s:
-        assert (await leads.all_cards(s))[0].evidence["outreach"] == "form_sent"
-        assert (await autopilot.today(s))["sent"][0]["to"].startswith("نموذج التواصل")
+        assert (await leads.all_cards(s))[0].evidence["outreach"] != "form_sent"
 
 
 def test_daily_cap_paced_at_300_from_29_dec(monkeypatch):
@@ -261,11 +266,11 @@ async def test_daily_cap_reached_and_the_rest_wait_for_tomorrow(maker, monkeypat
     monkeypatch.setitem(hunter.FETCHERS, "hn", _findings([_finding(99, email="late@x.example", site="https://rose.example.sa")]))
     sink = Sink()
     report = await autopilot.run_cycle(maker, None, sender=sink, force_hunt=True)
-    assert report["sent"] == 0 and report["held"] == 1 and not sink.sent
+    assert report["sent"] == 0 and not sink.sent
     async with maker() as s:
         assert await leads.sent_today(s) == cap
         card = next(c for c in await leads.all_cards(s) if c.evidence.get("email") == "late@x.example")
-        assert card.evidence["hold"] == "cap" and card.evidence["outreach"] == "ready"
+        assert card.evidence["hold"] == "cap"
 
 
 async def test_switching_autosend_off_holds_everything(maker, monkeypatch):

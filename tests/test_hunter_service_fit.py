@@ -36,8 +36,6 @@ def test_copy_scope_and_restrictions(monkeypatch):
         {"description": "I do NOT want anything to be A.I.-generated"},
         {"title": "Write Clear, Engaging Content -- 2"},
         {"description": "Full-time employee"}, {"budget": {"minimum": 100, "maximum": 500}},
-        {"budget": {"minimum": 10, "maximum": 40}}, {"language": "de"},
-        # Hourly copy at 10-40 USD/hour tops out under the approved 75 SAR/hour.
-        {"type": "hourly", "budget": {"minimum": 10, "maximum": 18}},
+        {"language": "de"},
     ]:
         assert not bids.assess({**p, **change})["ok"], change

@@ -197,17 +197,14 @@ def assess(project: dict) -> dict[str, Any]:
         top = _num(bmax) or _num(bmin)
         top_sar = pm.to_sar(top, code, rate) if top is not None else None
         floor_rate = math.ceil(pm.minimum_sar("hourly") / SAR_PER_USD / rate - 1e-9)
-        amount = max(floor_rate, math.ceil(top - 1e-9)) if top is not None else floor_rate
-        if top_sar is not None and top_sar < pm.minimum_sar("hourly") - 1e-6:
-            reasons.append("below_minimum:hourly")
+        # Owner decision 30 Dec 2026: we bid at the client's own posted rate, even below our minimum.
+        amount = math.ceil(top - 1e-9) if top is not None else floor_rate
     # Service-by-service price test against «تسعير الطلبات الخارجية» (23 Dec 2026). Our quote is never
     # below the approved minimum, so a posted budget under our quote is also under the minimum.
+    # Owner decision 30 Dec 2026: a client who posted a budget below our quote is bid at that budget
+    # (we came to them), even below our minimums, to win the first clients.
     if not hourly and not any(r.startswith("needs_price:") for r in reasons) and bmax is not None and float(bmax) < amount:
-        reasons.append("under_price")
-        svc = line or ("chatbot" if chatbot else None)
-        top_sar = pm.to_sar(bmax, code, rate)
-        if svc in pm.MINIMUMS and top_sar is not None and top_sar < pm.minimum_sar(svc) - 1e-6:
-            reasons.append(f"below_minimum:{svc}")
+        amount = float(bmax)
     # A missing service price must still go to the owner. The fallback
     # chatbot amount is not a quote for that project.
     if bmin is not None and not reasons:

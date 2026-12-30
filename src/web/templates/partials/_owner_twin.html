@@ -1,0 +1,74 @@
+<section class="nos-card nos-wide ak-twin" data-tab="home" id="twinAssistant" aria-labelledby="twinT" style="margin-top:14px">
+  <p class="nos-kicker">{% if ar %}مساعدك داخل لوحة عبد الكريم{% else %}Your assistant inside the owner panel{% endif %}</p>
+  <h2 class="nos-h2" id="twinT">{% if ar %}القرين الرقمي{% else %}Digital twin{% endif %}</h2>
+  <p class="nos-mut">{% if ar %}القرين الرقمي صار جزءاً من هذي اللوحة: نفس الدخول، ونفس بيانات الفرص والعروض والوكلاء وسجل التواصل والإيرادات. يجهّز لكل عميل عنده بريد تجاري عرضاً تفاعلياً خاصاً فيه، ثم رسالة قصيرة فيها رابط العرض. ما يرسل رسالة بدون عرض، وما يراسل أحد على واتساب إلا إذا طلب التواصل.{% else %}The digital twin is part of this panel: same login and the same leads, offers, agents, outreach log and revenue. For every lead with a business email it prepares a client-specific interactive offer and a short email linking it.{% endif %}</p>
+  <div class="ak-kpis" aria-label="{% if ar %}العروض والتواصل{% else %}Offers and outreach{% endif %}">
+    <div class="ak-kpi"><b id="twinSent">—</b><span>{% if ar %}رسالة بعرض أُرسلت{% else %}offer emails sent{% endif %}</span></div>
+    <div class="ak-kpi"><b id="twinQueued">—</b><span>{% if ar %}عرض ورسالة جاهزين بالطابور{% else %}offers queued{% endif %}</span></div>
+    <div class="ak-kpi"><b id="twinReady">—</b><span>{% if ar %}عميل ينتظر عرضه{% else %}leads waiting for an offer{% endif %}</span></div>
+  </div>
+  <p class="nos-mut" id="twinMail" role="status"></p>
+  <div class="nos-actions">
+    <button type="button" class="nos-qa" id="twinRun">{% if ar %}جهّز العروض وشغّل التواصل الآن{% else %}Prepare offers and run outreach now{% endif %}</button>
+    <button type="button" class="nos-qa" id="twinRefresh">{% if ar %}تحديث{% else %}Refresh{% endif %}</button>
+  </div>
+  <p class="nos-mut" id="twinMsg" role="status" aria-live="polite"></p>
+  <div class="nos-scroll" tabindex="0"><table class="nos-t">
+    <thead><tr><th>{% if ar %}العميل{% else %}Client{% endif %}</th><th>{% if ar %}البريد{% else %}Email{% endif %}</th><th>{% if ar %}الحالة{% else %}State{% endif %}</th><th>{% if ar %}العرض{% else %}Offer{% endif %}</th></tr></thead>
+    <tbody id="twinQueue"></tbody>
+  </table></div>
+  <form id="twinForm" class="nos-cmd-form" style="margin-top:12px">
+    <label for="twinText" class="nos-sr">{% if ar %}كلامك للقرين{% else %}Talk to the twin{% endif %}</label>
+    <textarea id="twinText" rows="2" maxlength="1200" placeholder="{% if ar %}اسأل القرين: وش صار اليوم؟ كم عرض انرسل؟{% else %}Ask the twin{% endif %}" required></textarea>
+    <button type="submit" class="nos-qa nos-cmd-go">{% if ar %}اسأل القرين{% else %}Ask{% endif %}</button>
+  </form>
+  <div id="twinOut" class="nos-cmd-out" role="status" aria-live="polite"></div>
+</section>
+<script>
+(function () {
+  var ar = document.documentElement.lang !== "en";
+  function $(id) { return document.getElementById(id); }
+  function stateLabel(s, hold) {
+    if (s === "queued_offer") return ar ? "جاهز بالطابور" + (hold === "mail_unavailable" ? " (البريد غير متاح)" : "") : "Queued";
+    return ar ? "ينتظر تجهيز العرض" : "Waiting for offer";
+  }
+  function load() {
+    fetch("/api/owner/twin/queue", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }).then(function (d) {
+      var c = d.counts || {};
+      $("twinSent").textContent = c.sent || 0; $("twinQueued").textContent = c.queued || 0; $("twinReady").textContent = c.ready || 0;
+      var mail = d.mail || {}, snd = d.sending || {};
+      $("twinMail").textContent = !mail.configured ? (ar ? "ما فيه طريق بريد شغال من السحابة: العروض والرسائل تتجهز هنا بالطابور وما تنرسل." : "No working mail path: offers are queued here.")
+        : (snd.auto_send === false ? (ar ? "الإرسال التلقائي موقوف حالياً، والعروض تتجهز بالطابور." : "Automatic sending is paused; offers are queued.")
+        : (ar ? "البريد شغال من السحابة، والتواصل يمشي تلقائياً مع كل دورة." : "Mail works; outreach runs automatically every cycle."));
+      if (d.last_run) $("twinMail").textContent += (ar ? " آخر تشغيل: أرسل " : " Last run: sent ") + (d.last_run.sent || 0) + (ar ? "، وجهّز بالطابور " : ", queued ") + (d.last_run.queued || 0) + ".";
+      var tb = $("twinQueue"); tb.textContent = "";
+      (d.items || []).forEach(function (it) {
+        var tr = document.createElement("tr");
+        [it.company || "—", it.email || "—", stateLabel(it.state, it.hold)].forEach(function (t) { var td = document.createElement("td"); td.textContent = t; tr.appendChild(td); });
+        var td = document.createElement("td");
+        if (it.offer_url) { var a = document.createElement("a"); a.href = it.offer_url; a.target = "_blank"; a.rel = "noopener"; a.textContent = ar ? "افتح العرض" : "Open offer"; td.appendChild(a); }
+        else td.textContent = "—";
+        tr.appendChild(td); tb.appendChild(tr);
+      });
+      if (!(d.items || []).length) { var tr = document.createElement("tr"); var td = document.createElement("td"); td.colSpan = 4; td.textContent = ar ? "ما فيه عروض بالطابور حالياً." : "No queued offers."; tr.appendChild(td); tb.appendChild(tr); }
+    }).catch(function () { $("twinMail").textContent = ar ? "تعذّر قراءة الطابور الآن." : "Could not load the queue."; });
+  }
+  if (!$("twinRun")) return;
+  $("twinRefresh").addEventListener("click", load);
+  $("twinRun").addEventListener("click", function () {
+    $("twinMsg").textContent = ar ? "القرين يجهّز العروض في السحابة..." : "Working...";
+    fetch("/api/owner/twin/run", { method: "POST", credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) {
+      $("twinMsg").textContent = d.started ? (ar ? "بدأ التشغيل في السحابة. حدّث بعد دقائق." : "Started.") : (d.detail || "");
+    }).catch(function () { $("twinMsg").textContent = ar ? "تعذّر بدء التشغيل." : "Failed."; });
+  });
+  $("twinForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var text = $("twinText").value.trim(); if (text.length < 2) return;
+    $("twinOut").textContent = ar ? "القرين يفكر..." : "...";
+    fetch("/api/owner/os/command", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text }) })
+      .then(function (r) { return r.json(); }).then(function (d) { $("twinOut").textContent = d.answer || d.reply || d.text || JSON.stringify(d); })
+      .catch(function () { $("twinOut").textContent = ar ? "تعذّر الرد الآن." : "No answer."; });
+  });
+  load();
+})();
+</script>

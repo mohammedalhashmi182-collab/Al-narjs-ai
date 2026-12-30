@@ -242,7 +242,7 @@ async def test_sales_api_is_owner_only_and_overview_carries_the_funnel(maker):
         assert data["funnel"]["sent_total"] == 1 and data["funnel"]["meetings"] == 1
         assert [p["sale_monthly_sar"] for p in data["offer"]["plans"]] == [399, 790, 1490]
         ov = (await c.get("/api/owner/os/overview")).json()
-        assert ov["sales"]["sent_total"] == 1 and ov["sales"]["offer_table"]["off_percent"] == 50
+        assert ov["sales"]["sent_total"] == 1 and ov["sales"]["offer_table"]["off_percent"] == 0
         html = await c.get("/owner")
         assert 'id="salesT"' in html.text and "مبيعات الشركات" in html.text
 

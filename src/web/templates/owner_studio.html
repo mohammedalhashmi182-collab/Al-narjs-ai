@@ -94,7 +94,7 @@
     <aside class="rounded-2xl border border-black/[0.07] bg-white p-6 space-y-5 order-last" aria-labelledby="qModesH">
       <div>
         <div class="text-xs text-black/30 tracking-widest uppercase" id="qModesH">{% if ar %}وضع الردود الواردة{% else %}Inbound reply mode{% endif %}</div>
-        <p class="mt-2 text-[11px] text-black/40 leading-relaxed">{% if ar %}الوضع الفعلي لكل قناة الحين. <a href="/owner/automation" class="underline">غيّر الإعداد</a>{% else %}The live mode of each channel. <a href="/owner/automation" class="underline">Change settings</a>{% endif %}</p>
+        <p class="mt-2 text-[11px] text-black/40 leading-relaxed">{% if ar %}الوضع الفعلي لكل قناة الحين. <a href="/owner#work" class="underline">غيّر الإعداد</a>{% else %}The live mode of each channel. <a href="/owner#work" class="underline">Change settings</a>{% endif %}</p>
       </div>
       <div class="space-y-3" id="qModes">
         {% for ch, label in [('whatsapp', 'واتساب' if ar else 'WhatsApp'), ('telegram', 'تيليجرام' if ar else 'Telegram'), ('messenger', 'ماسنجر' if ar else 'Messenger')] %}

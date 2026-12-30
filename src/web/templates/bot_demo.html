@@ -157,6 +157,13 @@
         <h2>{{ t('باقات النرجس الرسمية والتواصل المباشر', 'Official Packages & Direct Contact') }}</h2>
       </div>
     </div>
+    {% if demo.client_budget %}
+    <article class="nbd-card nbd-card-accent nbd-client-budget">
+      <span class="nbd-card-badge">{{ t('ميزانيتكم', 'YOUR BUDGET') }}</span>
+      <h3>{{ t('ننفذ العمل ضمن الميزانية اللي حددتوها', 'We deliver within the budget you posted') }}</h3>
+      <p>{{ t('الميزانية المحددة', 'Posted budget') }}: <bdi>{{ '{:,.0f}'.format(demo.client_budget.maximum) }} {{ demo.client_budget.currency }}</bdi>{% if demo.client_budget.hourly %} {{ t('للساعة', 'per hour') }}{% endif %}</p>
+    </article>
+    {% endif %}
     <div class="nbd-plans-grid">
       <article class="nbd-plan">
         <span class="nbd-plan-name">{{ t('باقة البداية', 'Starter') }}</span>

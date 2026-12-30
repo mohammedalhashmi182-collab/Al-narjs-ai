@@ -302,7 +302,7 @@
     if (!sl || !$("nosSalesCounts")) return;
     var f = new Intl.NumberFormat(numberLocale, {maximumFractionDigits: 1});
     var ot = sl.offer_table || {};
-    $("nosSalesOffer").textContent = (tx(ot.name_ar, ot.name_en || (ot.offer === "blackfriday-extended-2026" ? "Extended Black Friday offer" : "Offer")) || "") + tx(": السعر الظاهر «قبل» ضعف سعرنا الحقيقي، والخصم ", " · The displayed original price is twice the actual price. The ") + (ot.off_percent || 50) + tx("%، وبعد الخصم يطلع سعرنا الحقيقي. وتجربة مجانية ", "% discount brings it back to the actual price. Free trial of ") + (ot.trial_hours || 24) + tx(" ساعة.", " hours.");
+    $("nosSalesOffer").textContent = tx("الباقات الرسمية: البداية 399، النمو 790، الشركات 1,490 ر.س شهرياً. لا خصومات.", "Official packages: Starter 399, Growth 790, Business 1,490 SAR a month. No discounts.");
     var box = $("nosSalesCounts"); box.textContent = "";
     [["sent_today", tx("أُرسل اليوم", "Sent today")], ["sent_total", tx("أُرسل بالمجموع", "Total sent")], ["replies", tx("ردود", "Replies")], ["meetings", tx("مواعيد", "Meetings")], ["signed_deals", tx("عقود موقعة", "Signed contracts")]].forEach(function (k) {
       var d = el("div", "nos-count"); d.appendChild(el("b", "", String(sl[k[0]] || 0))); d.appendChild(el("span", "", k[1])); box.appendChild(d);
@@ -320,7 +320,7 @@
     var pb = $("nosSalesPlans"); pb.textContent = "";
     (ot.plans || []).forEach(function (p) {
       var tr = el("tr");
-      [tx(p.name_ar + " (" + p.name_en + ")", p.name_en || planName(p.name_ar)), f.format(p.before_monthly_sar) + tx(" ر.س", " SAR"), f.format(p.sale_monthly_sar) + tx(" ر.س", " SAR"),
+      [tx(p.name_ar + " (" + p.name_en + ")", p.name_en || planName(p.name_ar)), f.format(p.sale_monthly_sar) + tx(" ر.س", " SAR"),
        p.setup_fee_sar ? f.format(p.setup_fee_sar) + tx(" ر.س", " SAR") : tx("بدون", "None"), f.format(p.annual_total_sar) + tx(" ر.س", " SAR")].forEach(function (t) { tr.appendChild(el("td", "", t)); }); pb.appendChild(tr);
     });
   }

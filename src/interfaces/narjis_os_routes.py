@@ -349,7 +349,7 @@ async def owner_os_outreach_mark(opp_id: str, body: OutreachMark, request: Reque
 
     async with _factory(request)() as session:
         card = await leads.get(session, opp_id)
-        if card is None or (card.evidence or {}).get("outreach") not in ("ready", "bid_draft", "freelancer_bid"):
+        if card is None or (card.evidence or {}).get("outreach") not in ("ready", "queued_offer", "bid_draft", "freelancer_bid"):
             raise HTTPException(409, "not ready")
         from uuid import UUID
 
@@ -384,6 +384,41 @@ async def owner_os_decide(task_id: str, body: DecisionIn, request: Request):
         await orchestrator.on_money_decision(session, item.get("run_id"))
         await session.commit()
     return JSONResponse(item, headers=NO_STORE)
+
+
+@router.get("/api/owner/twin/queue", dependencies=[Depends(require_owner)])
+async def owner_twin_queue(request: Request):
+    """«القرين الرقمي» inside «عبد الكريم»: offers prepared, queued and sent."""
+    from src.services import owner_offer
+
+    async with _factory(request)() as session:
+        data = await owner_offer.queue(session)
+    return JSONResponse(data, headers=NO_STORE)
+
+
+_TWIN_RUNNING = {"on": False}
+
+
+@router.post("/api/owner/twin/run", dependencies=[Depends(require_owner)])
+async def owner_twin_run(request: Request):
+    """Run the offer outreach pass in the cloud now (same rules as the automatic cycle)."""
+    from src.services import owner_offer
+
+    if _TWIN_RUNNING["on"]:
+        return JSONResponse({"started": False, "detail": "التشغيل شغال الحين"}, headers=NO_STORE)
+    factory = _factory(request)
+
+    async def _go():
+        _TWIN_RUNNING["on"] = True
+        try:
+            await owner_offer.run(factory)
+        finally:
+            _TWIN_RUNNING["on"] = False
+
+    task = asyncio.create_task(_go())
+    _BG.add(task)
+    task.add_done_callback(_BG.discard)
+    return JSONResponse({"started": True}, status_code=202, headers=NO_STORE)
 
 
 @router.get("/api/owner/os/proposal/{token}", response_class=HTMLResponse, dependencies=[Depends(require_owner)])
@@ -500,6 +535,7 @@ async def bot_demo_page(slug: str, request: Request):
     fit = client_fit.FITS[client_fit.sector(segment, demo["company"])]
     demo["brand"] = client_brand.brand_view(presentation, demo["company"], segment)
     demo["growth"] = presentation.get("growth")
+    demo["client_budget"] = presentation.get("client_budget")
     demo["fit"] = fit
     demo["slug"] = slug
     return _templates().TemplateResponse(request, "bot_demo.html", {"demo": demo}, headers=NOINDEX)

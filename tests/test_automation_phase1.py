@@ -432,8 +432,8 @@ async def test_owner_toggles_the_switch_and_reads_keys(maker, monkeypatch):
         assert "no-store" in keys.headers["cache-control"]
         prev = await c.get("/api/owner/automation/digest/preview")
         assert prev.status_code == 200 and "تقرير النرجس اليومي" in prev.json()["text"]
-        page = await c.get("/owner/automation")
-        assert page.status_code == 200 and "مفتاح الإيقاف الطارئ" in page.text
+        page = await c.get("/owner/automation", follow_redirects=False)
+        assert page.status_code == 302 and page.headers["location"] == "/owner#work"
 
 
 async def test_env_switch_cannot_be_cleared_from_the_panel(maker, monkeypatch):

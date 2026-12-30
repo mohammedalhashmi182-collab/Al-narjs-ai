@@ -327,8 +327,10 @@ async def _process_lead(session_factory, provider, card_id, report: dict, *, reu
             elif verdict["passed"] and channel and _inr_lead(title, summary, opp, ev.get("budget")):
                 ev_changes.update(message=msg, outreach="skipped", hold="currency_inr")
             elif verdict["passed"] and channel and _below_minimum(title, summary, ev.get("budget")):
-                # Approved minimums (23 Dec 2026): a posted budget under the service minimum is skipped.
-                ev_changes.update(message=msg, outreach="skipped", hold="below_minimum")
+                # Owner decision 30 Dec 2026: a lead we found ourselves that posted its own budget is
+                # served at that budget, even below our minimums, to win the first clients.
+                ev_changes.update(message=msg, outreach="ready", channel=channel, accepted_client_budget=True)
+                report["ready"] += 1
             elif verdict["passed"] and channel:
                 ev_changes.update(message=msg, outreach="ready", channel=channel)
                 report["ready"] += 1
@@ -536,6 +538,18 @@ async def _run_cycle_locked(session_factory, provider: Any = None, *, force_hunt
             except Exception as exc:  # noqa: BLE001 - discovery must not stop the cycle
                 report["errors"] += 1
                 logger.warning("contact finder failed: %s", type(exc).__name__)
+            # «عبد الكريم» offer outreach: client-specific interactive offer + short email linking it.
+            try:
+                from src.services import owner_offer
+
+                report["offer_outreach"] = await owner_offer.run(session_factory, sender=sender)
+                report["sent"] += int(report["offer_outreach"].get("sent") or 0)
+                # The offer pass writes cards in its own sessions; drop this session's stale copies
+                # so the commit below does not overwrite them.
+                s.expire_all()
+            except Exception as exc:  # noqa: BLE001
+                report["errors"] += 1
+                logger.warning("owner offer outreach failed: %s", type(exc).__name__)
             # Freelancer: live re-check, then the best fits are bid on through the official API.
             # process_queue only looks up the opportunities of queued lead cards, so load just those
             # (same source filter) instead of every Freelancer row ever hunted.

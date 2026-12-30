@@ -117,41 +117,6 @@ async def test_enrich_stores_a_public_email_and_skips_recent_checks(maker):
     await client.aclose()
 
 
-async def test_send_ready_sends_once_through_the_gate_and_respects_the_limit(maker, mails):
-    await _lead(maker, "مطعم الأصالة", email="info@asala.sa", score=90)
-    await _lead(maker, "مقهى النخيل", email="hello@nakheel.sa", score=80)
-    await _lead(maker, "متجر الورد", phone="+966553078789", score=70)  # no email: never WhatsApp
-    out = await crm.send_ready(maker, None, limit=1)
-    assert out["crm_sent"] == 1 and len(mails) == 1
-    assert mails[0]["to"] == "info@asala.sa" and mails[0]["subject"] == "مطعم الأصالة | تبسيط اختيار الوجبات وطلبات الحجز"
-    assert crm.OPT_OUT_AR in mails[0]["body"] and "مطعم الأصالة" in mails[0]["body"]
-    out2 = await crm.send_ready(maker, None, limit=5)
-    assert out2["crm_sent"] == 1 and mails[1]["to"] == "hello@nakheel.sa"
-    out3 = await crm.send_ready(maker, None, limit=5)
-    assert out3["crm_sent"] == 0 and len(mails) == 2
-    async with maker() as s:
-        drafts = (await s.execute(select(ReplyDraft))).scalars().all()
-        assert {d.status for d in drafts} == {"sent"} and all((d.meta or {}).get("auto") for d in drafts)
-        assert await crm.sent_today(s) == 2
-
-
-async def test_send_ready_holds_broken_text_and_stops_when_autosend_is_off(maker, mails, monkeypatch):
-    from src.services import lead_outreach
-
-    await _lead(maker, "مطعم الأصالة", email="a@x.sa")
-    monkeypatch.setattr(lead_outreach, "generate_message", lambda *a, **k: {"message": "السلام عليكم شركة س ص هاذا عرض مستمر مستمر لكم يا اخوان؟"})
-    out = await crm.send_ready(maker, None)
-    assert out["crm_sent"] == 0 and out["crm_held"] == 1 and not mails
-    async with maker() as s:
-        lead = (await s.execute(select(AcquisitionLead))).scalars().one()
-        assert lead.raw_data["autosend"]["hold"] == "quality"
-    monkeypatch.undo()
-    monkeypatch.setenv("NARJIS_AUTOSEND", "0")
-    monkeypatch.setattr(email_service, "is_configured", lambda: True)
-    await _lead(maker, "مقهى النخيل", email="info@asala.sa")
-    assert (await crm.send_ready(maker, None))["crm_hold_reason"] == "autosend_off" and not mails
-
-
 async def test_opportunity_dedupe_returns_the_row_without_a_lazy_load(maker):
     """The hourly ceo_loop failed with MissingGreenlet here: updated_at is expired by the commit."""
     from src.services.opportunity_engine import OpportunityEngine
@@ -160,41 +125,6 @@ async def test_opportunity_dedupe_returns_the_row_without_a_lazy_load(maker):
     first = await engine.create(title="فرصة اختبار", owner_agent="ceo", area="sales", evidence={"a": 1}, confidence=0.4)
     second = await engine.create(title="فرصة اختبار", owner_agent="ceo", area="sales", evidence={"b": 2}, confidence=0.9)
     assert second["deduplicated"] is True and second["id"] == first["id"] and second["confidence"] == 0.9
-
-
-async def test_model_veto_on_our_template_falls_back_to_the_name_free_text(maker, mails, monkeypatch):
-    calls = []
-
-    async def fake_proofread(provider, text, **kw):
-        calls.append(text)
-        return "rejected", text, ["llm_flagged"]
-
-    monkeypatch.setattr(oq, "proofread", fake_proofread)
-    await _lead(maker, "مطعم الأصالة", email="info@asala.sa")
-    out = await crm.send_ready(maker, object())
-    assert out["crm_sent"] == 1 and len(calls) == 2
-    assert "الأصالة" not in mails[0]["body"] and crm.OPT_OUT_AR in mails[0]["body"]
-
-
-
-
-@pytest.mark.real_demo
-async def test_no_working_personalized_demo_holds_the_email(maker, mails, monkeypatch):
-    from src.services import lead_demo
-
-    async def none_demo(session_factory, lead, **kw):
-        return None
-
-    monkeypatch.setattr(lead_demo, "ensure_demo", none_demo)
-    await _lead(maker, "مطعم الأصالة", email="info@asala.sa", score=90)
-    out = await crm.send_ready(maker, None, limit=5)
-    assert out["crm_sent"] == 0 and not mails and out["crm_issue_codes"].get("no_demo") == 1
-
-
-async def test_sent_email_carries_the_personalized_demo_link(maker, mails):
-    await _lead(maker, "مطعم الأصالة", email="info@asala.sa", score=90)
-    await crm.send_ready(maker, None, limit=5)
-    assert "https://alnarjisai.com/demo/bot/test-client" in mails[0]["body"]
 
 
 async def test_lookup_reaches_the_801st_lead_without_rescanning_or_leaking_personal_data(maker, monkeypatch):
@@ -229,48 +159,6 @@ async def test_lookup_reaches_the_801st_lead_without_rescanning_or_leaking_perso
     assert result == {"enrich_checked": 1, "enrich_email": 1, "enrich_form": 0, "enrich_pending": 1}
 
 
-async def test_first_email_once_even_in_auto_mode_and_never_to_other_queues(maker, mails):
-    from src.models.automation import ChannelSetting
-    from src.services import suppression
-    from src.services.narjis_os import funnel, leads
-
-    async with maker() as s:
-        s.add(ChannelSetting(channel="email", mode="auto"))
-        s.add(ReplyDraft(channel="email", recipient="HOLD@shop.sa", kind="outreach", draft_text="x", status="pending"))
-        await funnel.record_sent(s, email="past@shop.sa", company="shop", sector="estore", variant="formal")
-        card = await leads.create(s, uuid4(), email="prior@shop.sa")
-        leads.update(card, outreach="sent")
-        await suppression.store_fingerprints(s, [("email", suppression.fingerprint("stop@shop.sa"))])
-        await s.commit()
-    for email in ("hold@shop.sa", "past@shop.sa", "prior@shop.sa", "stop@shop.sa",
-                  "info@shop.sa", "INFO@shop.sa", "a" * 60 + "@shop.sa"):
-        await _lead(maker, "مطعم الأصالة", email=email)
-    assert (await crm.send_ready(maker))["crm_sent"] == 1
-    assert (await crm.send_ready(maker))["crm_sent"] == 0
-    assert [m["to"] for m in mails] == ["info@shop.sa"]
-
-
-@pytest.mark.parametrize("mode", ["off", "review"])
-async def test_explicit_email_mode_takes_priority(maker, mails, mode):
-    from src.models.automation import ChannelSetting
-
-    async with maker() as s:
-        s.add(ChannelSetting(channel="email", mode=mode))
-        await s.commit()
-    await _lead(maker, "مطعم الأصالة", email="info@shop.sa")
-    assert (await crm.send_ready(maker))["crm_hold_reason"] == "email_not_auto"
-    assert not mails
-
-
-async def test_final_quality_check_blocks_malformed_outreach(maker, mails, monkeypatch):
-    original = crm.compose_email
-    monkeypatch.setattr(crm, "compose_email", lambda text: original(text) + "\nunfinished text")
-    await _lead(maker, "مطعم الأصالة", email="info@shop.sa")
-    result = await crm.send_ready(maker)
-    assert result["crm_issue_codes"] == {"final_quality": 1}
-    assert not mails
-
-
 async def test_sent_count_only_includes_company_email_already_sent_today(maker):
     now = datetime(2026, 12, 14, 9, tzinfo=UTC)
     async with maker() as s:
@@ -280,3 +168,13 @@ async def test_sent_count_only_includes_company_email_already_sent_today(maker):
                              project_id=project, status="sent", decided_at=at, meta={"auto": True}))
         await s.commit()
         assert await crm.sent_today(s, now) == 1
+
+
+
+async def test_crm_send_ready_no_longer_sends_plain_first_emails(maker, mails):
+    """Owner rule 30 Dec 2026: no plain message without a client-specific offer. CRM first emails
+    go only through owner_offer.run, which builds the offer and links it in a short email."""
+    await _lead(maker, "مطعم الأصالة", email="info@asala.sa", score=90)
+    out = await crm.send_ready(maker, None, limit=5)
+    assert out["crm_sent"] == 0 and not mails
+    assert out["crm_hold_reason"] == "moved_to_owner_offer"

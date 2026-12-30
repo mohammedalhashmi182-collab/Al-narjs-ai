@@ -412,10 +412,8 @@ router.include_router(outbox_api)
 async def automation_console(request: Request):
     if not check_owner(request):
         return RedirectResponse("/login")
-    from src.main import templates
-
-    return templates.TemplateResponse(request, "owner_automation.html", {"plans": __import__(
-        "src.services.catalog", fromlist=["PACKAGES"]).PACKAGES})
+    # One owner panel: the old separate automation page only forwards to «عبد الكريم».
+    return RedirectResponse("/owner#work", status_code=302, headers={"Cache-Control": "no-store"})
 
 
 # --------------------------------------------------------------------------- messenger webhook
