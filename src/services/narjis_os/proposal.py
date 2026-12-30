@@ -330,6 +330,13 @@ async def reflect(profile: dict, *, demo_url: Optional[str], roi_inputs: Optiona
         if not verdict["passed"]:
             p = _fix(p, verdict["issues"], profile)
             feedback = [i["code"] for i in verdict["issues"]]
+    if p.get("lang") != "en" and p.get("summary"):
+        try:
+            from src.services.arabic_proofreader import proofread_text
+
+            p["summary"] = await proofread_text(p["summary"])
+        except Exception:  # noqa: BLE001
+            pass
     final = critique(p)
     p["quality"] = {"score": final["score"], "passed": final["passed"], "rounds": rounds,
                     "issues": [i["code"] for i in final["issues"]], "threshold": PASS_SCORE}

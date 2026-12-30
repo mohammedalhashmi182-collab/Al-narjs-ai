@@ -8,6 +8,8 @@ os.environ.setdefault("ENVIRONMENT", "test")
 os.environ.setdefault("NARJIS_PLAIN_AUTOSEND_TEST_ALLOW", "1")
 # No cross-test caching of the opportunity listing.
 os.environ.setdefault("NARJIS_OPP_CACHE_SECONDS", "0")
+# Unit tests must not call the live Arabic proofreader models; its own tests mock them.
+os.environ.setdefault("ARABIC_PROOFREAD", "0")
 
 # One SQLite file per pytest process. The old shared ./test_ai_agent_system.db
 # leaked rows and locks across runs and xdist workers.

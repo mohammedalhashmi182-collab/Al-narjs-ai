@@ -263,6 +263,17 @@ async def execute(
     except Exception:
         eval_meta = {"error": "eval_unavailable"}
 
+    proof_meta: dict[str, Any] = {"state": "skipped"}
+    # proofread() itself skips non-Arabic text
+    try:
+        from src.services.arabic_proofreader import proofread
+
+        checked, proof_meta = await proofread(final)
+        if checked and checked.strip():
+            final = checked
+    except Exception:  # noqa: BLE001 - proofreading must never lose the deliverable
+        proof_meta = {"state": "skipped", "reason": "error"}
+
     latency = int((time.perf_counter() - started) * 1000)
     structured = getattr(response, "structured_output", None)
     if hasattr(structured, "model_dump"):
@@ -281,6 +292,7 @@ async def execute(
             "tools": list(profile.tools),
             "review_error": review_error,
             "eval": eval_meta,
+            "arabic_proofread": proof_meta,
             "verified": bool(
                 not quality_gate or not profile.quality_gate or qa_supported
             ),

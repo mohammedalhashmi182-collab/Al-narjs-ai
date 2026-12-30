@@ -162,5 +162,14 @@ async def answer(question: str, hits: list[dict], *, name: str = "", allow_llm: 
     if bad:
         log.info("RAG reply rejected (ungrounded); using the verbatim source")
         return done(Answer(fallback, "extractive", conf, None, titles))
+    if language != "en":
+        try:
+            from src.services.arabic_proofreader import proofread_text
+
+            checked = await proofread_text(reply)
+            if checked and grounded(checked, used) and (guard is None or not guard(checked)):
+                reply = checked
+        except Exception:  # noqa: BLE001
+            pass
     return done(Answer(reply, "llm", conf, None, titles))
 

@@ -327,6 +327,18 @@ async def proofread(provider: Any, text: str, *, raw_name: str = "", display_nam
     """Free-model proofread. Returns (state, text, notes): passed | fixed | rejected | skipped."""
     from src.services.narjis_os import llm
 
+    try:
+        from src.services import arabic_proofreader
+
+        # Correct first; the existing check below still decides pass or reject.
+        checked, _meta = await arabic_proofreader.proofread(text)
+        checked = autofix(checked)
+        if checked and _fix_is_safe(text, checked) and not rule_issues(
+                checked, raw_name=raw_name, display_name=display_name, min_len=min_len, profile=profile):
+            text = checked
+    except Exception:  # noqa: BLE001 - fall through to the existing proofread
+        log.warning("arabic proofreader unavailable", exc_info=True)
+
     if not llm.ready(provider):
         return "skipped", text, []
     hint = f"\nاسم الشركة الكامل كما وصلنا (قد يكون مقطوعاً): {raw_name}" if raw_name else ""
