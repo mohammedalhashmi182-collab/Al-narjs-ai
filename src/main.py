@@ -85,7 +85,13 @@ async def lifespan(app: FastAPI):
     team_preview = settings.owner_team_preview
     if team_preview and settings.environment.lower() == "production":
         raise RuntimeError("OWNER_TEAM_PREVIEW requires an isolated non-production environment")
-    await init_db()
+    # Public pages (blog, services, sitemap) are rendered from code, so a
+    # database outage must not stop the site from starting. Schema setup is
+    # retried by the next restart once the database answers again.
+    try:
+        await init_db()
+    except Exception:  # noqa: BLE001 - keep public pages available
+        logger.exception("Database unavailable at startup; continuing without schema setup")
     await ensure_pgvector()  # RAG: pgvector when available, else in-process cosine
     _log_database_target()
     session_factory = await get_session_factory()
@@ -172,8 +178,14 @@ async def lifespan(app: FastAPI):
     # jobs are registered in the background after the port binds. SQLite
     # (local/tests) keeps the blocking path (single-writer file lock).
     scheduler.offload_jobstore = background_sync
-    await scheduler.start(load_schedules=not background_sync)
-    await trigger_engine.start()
+    try:
+        await scheduler.start(load_schedules=not background_sync)
+    except Exception:  # noqa: BLE001 - keep public pages available
+        logger.exception("Scheduler could not start; continuing without it")
+    try:
+        await trigger_engine.start()
+    except Exception:  # noqa: BLE001 - keep public pages available
+        logger.exception("Trigger engine could not start; continuing without it")
     await queue_worker.start()
 
     async def _register_scheduler_jobs(threaded: bool) -> None:
