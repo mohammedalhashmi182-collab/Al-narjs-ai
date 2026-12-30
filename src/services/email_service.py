@@ -1,4 +1,3 @@
- 1 file changed, 9 insertions(+)
 from __future__ import annotations
 
 import asyncio
