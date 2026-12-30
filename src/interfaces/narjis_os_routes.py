@@ -398,6 +398,61 @@ async def owner_twin_queue(request: Request):
 
 _TWIN_RUNNING = {"on": False}
 
+# ---------------------------------------------------- desktop «القرين الرقمي» in the cloud
+class TwinDesktopDocBody(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    content: str = Field(default="", max_length=20000)
+
+
+class TwinDesktopAskBody(BaseModel):
+    text: str = Field(min_length=1, max_length=1200)
+
+
+@router.get("/api/owner/twin/desktop", dependencies=[Depends(require_owner)])
+async def owner_twin_desktop(request: Request):
+    """Everything moved from the desktop «القرين الرقمي»: leads, mission, team, memory."""
+    from src.services import twin_desktop
+
+    async with _factory(request)() as session:
+        await twin_desktop.ensure_seeded(_factory(request))
+        data = await twin_desktop.overview(session)
+        data["cloud_chat"] = await twin_desktop.cloud_chat(session)
+    return JSONResponse(data, headers=NO_STORE)
+
+
+@router.get("/api/owner/twin/desktop/leads", dependencies=[Depends(require_owner)])
+async def owner_twin_desktop_leads(request: Request, status: str = "", q: str = "", limit: int = 50,
+                                   offset: int = 0):
+    from src.services import twin_desktop
+
+    async with _factory(request)() as session:
+        data = await twin_desktop.list_leads(session, status=status[:40], q=q[:100], limit=limit, offset=offset)
+    return JSONResponse(data, headers=NO_STORE)
+
+
+@router.post("/api/owner/twin/desktop/doc", dependencies=[Depends(require_owner)])
+async def owner_twin_desktop_doc(request: Request, body: TwinDesktopDocBody):
+    from src.services import twin_desktop
+
+    async with _factory(request)() as session:
+        try:
+            data = await twin_desktop.save_doc(session, body.name, body.content)
+        except ValueError:
+            raise HTTPException(404, "الملف غير معروف")
+    return JSONResponse(data, headers=NO_STORE)
+
+
+@router.post("/api/owner/twin/desktop/ask", dependencies=[Depends(require_owner)])
+async def owner_twin_desktop_ask(request: Request, body: TwinDesktopAskBody):
+    """Talk to the twin with the desktop memory and data (same brain as the Telegram commands)."""
+    from src.services import twin_desktop
+
+    async with _factory(request)() as session:
+        reply = await twin_desktop.answer(session, body.text, _provider(request))
+    return JSONResponse({"reply": reply}, headers=NO_STORE)
+
+
+
 
 @router.post("/api/owner/twin/run", dependencies=[Depends(require_owner)])
 async def owner_twin_run(request: Request):

@@ -209,6 +209,8 @@ async def lifespan(app: FastAPI):
         steps.append(ensure_digest_schedule)
         from src.services.narjis_os.autopilot import ensure_schedule as ensure_narjis_autopilot
         steps.append(ensure_narjis_autopilot)
+        from src.services.twin_desktop import ensure_schedule as ensure_twin_desktop
+        steps.append(ensure_twin_desktop)
         for step in steps:
             if threaded:
                 try:

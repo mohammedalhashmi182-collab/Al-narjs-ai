@@ -403,3 +403,4 @@ from src.models.orchestration import (  # noqa: E402,F401
     PipelineEvent,
     SuppressionEntry,
 )
+from src.models.twin_desktop import TwinDesktopDoc, TwinDesktopRecord  # noqa: E402,F401

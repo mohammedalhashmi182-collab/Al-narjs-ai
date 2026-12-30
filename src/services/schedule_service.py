@@ -53,6 +53,11 @@ async def execute_schedule(session, schedule_id) -> dict:
             result = await daily_digest.send_digest(session)
         elif target_type == "narjis_autopilot":
             result = await _run_narjis_autopilot()
+        elif target_type == "twin_desktop_check":
+            from src.db.session import async_session_factory
+            from src.services import twin_desktop
+
+            result = await twin_desktop.heartbeat(async_session_factory)
         elif target_type == "demo_purge":
             from src.services import live_demo
 

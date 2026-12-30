@@ -28,7 +28,7 @@ RUNNING = "running"
 ENV_NAME = "AUTOMATION_PAUSED"
 _TRUE = {"1", "true", "yes", "on"}
 # Jobs that keep running while paused: they watch and report, they do not act.
-EXEMPT_TARGET_TYPES = frozenset({"ops_uptime", "daily_digest"})
+EXEMPT_TARGET_TYPES = frozenset({"ops_uptime", "daily_digest", "twin_desktop_check"})
 
 
 def env_paused() -> bool:

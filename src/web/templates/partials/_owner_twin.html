@@ -72,3 +72,144 @@
   load();
 })();
 </script>
+<section class="nos-card nos-wide ak-twin" data-tab="home" id="twinDesktop" aria-labelledby="twinDeskT" style="margin-top:14px" dir="rtl">
+  <p class="nos-kicker">القرين اللي كان على جهازك</p>
+  <h2 class="nos-h2" id="twinDeskT">القرين الرقمي من جهازك، صار في السحابة</h2>
+  <p class="nos-mut" id="tdState" role="status">جاري التحميل...</p>
+  <div class="ak-kpis" id="tdKpis" aria-label="جهات القرين"></div>
+  <p class="nos-mut" id="tdPromo"></p>
+  <p class="nos-mut" id="tdOffers"></p>
+  <div class="nos-scroll" tabindex="0"><table class="nos-t" id="tdOfferTable">
+    <thead><tr><th>العميل</th><th>العرض</th><th>الحالة</th></tr></thead>
+    <tbody id="tdOfferRows"></tbody>
+  </table></div>
+  <div class="nos-actions" style="flex-wrap:wrap;gap:8px;margin-top:10px">
+    <select id="tdStatus" aria-label="حالة الجهة"></select>
+    <input id="tdQ" type="search" maxlength="100" placeholder="دوّر باسم الجهة أو البريد" aria-label="بحث في الجهات">
+    <button type="button" class="nos-qa" id="tdSearch">بحث</button>
+  </div>
+  <p class="nos-mut" id="tdLeadCount"></p>
+  <div class="nos-scroll" tabindex="0"><table class="nos-t">
+    <thead><tr><th>الجهة</th><th>النشاط</th><th>المدينة</th><th>البريد</th><th>الحالة على الجهاز</th><th>المسودة القديمة</th></tr></thead>
+    <tbody id="tdLeads"></tbody>
+  </table></div>
+  <div class="nos-actions"><button type="button" class="nos-qa" id="tdMore">عرض المزيد</button></div>
+
+  <h3 class="nos-h2" style="font-size:1.05rem;margin-top:16px">المهمة التسويقية وفريق الوكلاء</h3>
+  <p class="nos-mut" id="tdMission"></p>
+  <p class="nos-mut" id="tdPackages"></p>
+  <div class="nos-scroll" tabindex="0"><table class="nos-t">
+    <thead><tr><th>الوكيل</th><th>مرات التشغيل</th><th>نجح</th><th>آخر تشغيل</th></tr></thead>
+    <tbody id="tdTeam"></tbody>
+  </table></div>
+  <p class="nos-mut" id="tdUsage"></p>
+
+  <h3 class="nos-h2" style="font-size:1.05rem;margin-top:16px">ذاكرة القرين وملفاته</h3>
+  <p class="nos-mut">هذي نفس الملفات اللي كانت على جهازك. عدّل أي ملف واضغط حفظ.</p>
+  <div class="nos-actions" style="flex-wrap:wrap;gap:8px">
+    <select id="tdDoc" aria-label="اختر الملف"></select>
+    <button type="button" class="nos-qa" id="tdDocSave">حفظ الملف</button>
+    <span class="nos-mut" id="tdDocMsg" role="status"></span>
+  </div>
+  <textarea id="tdDocText" rows="10" style="width:100%;margin-top:8px" dir="rtl" aria-label="محتوى الملف"></textarea>
+
+  <h3 class="nos-h2" style="font-size:1.05rem;margin-top:16px">تيليجرام</h3>
+  <p class="nos-mut" id="tdTelegram"></p>
+  <p class="nos-mut">إذا كلمت بوت النرجس من حسابك الخاص، يرد عليك القرين. الأوامر: ‎/status للحالة، ‎/leads للجهات، ‎/remember مع ملاحظة لحفظها، ‎/mission للمهمة، ‎/team للفريق، ‎/approvals للموافقات. وأي سؤال ثاني يجاوبك عليه من ذاكرته.</p>
+
+  <h3 class="nos-h2" style="font-size:1.05rem;margin-top:16px">اسأل قرين جهازك</h3>
+  <form id="tdAskForm" class="nos-cmd-form">
+    <textarea id="tdAskText" rows="2" maxlength="1200" placeholder="مثلاً: ‎/status أو كم جهة عندنا في الرياض؟" required></textarea>
+    <button type="submit" class="nos-qa nos-cmd-go">اسأل</button>
+  </form>
+  <div id="tdAskOut" class="nos-cmd-out" role="status" aria-live="polite" style="white-space:pre-wrap"></div>
+
+  <h3 class="nos-h2" style="font-size:1.05rem;margin-top:16px">أشياء بقيت على الجهاز</h3>
+  <ul class="nos-mut" id="tdNotMoved"></ul>
+</section>
+<script>
+(function () {
+  var root = document.getElementById("twinDesktop"); if (!root) return;
+  function $(id) { return document.getElementById(id); }
+  var docs = [], offset = 0, shown = 0, total = 0;
+  var why = { no_email: "بدون بريد", already_sent: "انرسل لها من قبل", handed_off: "تسلّمت للتواصل اليدوي", outcome_unknown: "نتيجتها غير معروفة", skipped: "مستبعدة", personal_or_invalid_email: "بريد شخصي", directory_or_platform: "دليل أو منصة", government: "جهة حكومية", already_contacted_same_company: "نفس الشركة انرسل لها", duplicate_in_desktop: "مكررة", inr: "بالروبية", opt_out: "طلبت ما نتواصل" };
+  function kpi(box, n, label) { var d = document.createElement("div"); d.className = "ak-kpi"; var b = document.createElement("b"); b.textContent = n; var s = document.createElement("span"); s.textContent = label; d.appendChild(b); d.appendChild(s); box.appendChild(d); }
+  function cell(tr, t) { var td = document.createElement("td"); td.textContent = t == null || t === "" ? "—" : t; tr.appendChild(td); }
+  function loadLeads(reset) {
+    if (reset) { offset = 0; shown = 0; $("tdLeads").textContent = ""; }
+    var u = "/api/owner/twin/desktop/leads?limit=50&offset=" + offset + "&status=" + encodeURIComponent($("tdStatus").value) + "&q=" + encodeURIComponent($("tdQ").value.trim());
+    fetch(u, { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) {
+      total = d.total || 0;
+      (d.items || []).forEach(function (it) {
+        var tr = document.createElement("tr");
+        var td = document.createElement("td");
+        if (it.site && /^https?:\/\//.test(it.site)) { var a = document.createElement("a"); a.href = it.site; a.target = "_blank"; a.rel = "noopener"; a.textContent = it.name || it.site; td.appendChild(a); } else td.textContent = it.name || "—";
+        tr.appendChild(td);
+        cell(tr, it.niche); cell(tr, it.city); cell(tr, it.email); cell(tr, it.status_label);
+        cell(tr, it.draft ? it.draft.slice(0, 160) : "");
+        $("tdLeads").appendChild(tr); shown++;
+      });
+      offset += (d.items || []).length;
+      $("tdLeadCount").textContent = "ظاهر " + shown + " من " + total + " جهة.";
+      $("tdMore").style.display = shown < total ? "" : "none";
+    }).catch(function () { $("tdLeadCount").textContent = "تعذّر تحميل الجهات الآن."; });
+  }
+  function showDoc() { var n = $("tdDoc").value; var d = docs.filter(function (x) { return x.name === n; })[0]; $("tdDocText").value = d ? d.content : ""; $("tdDocMsg").textContent = ""; }
+  fetch("/api/owner/twin/desktop", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }).then(function (d) {
+    var L = d.leads || {};
+    $("tdState").textContent = d.imported ? "بيانات القرين من جهازك محفوظة هنا في السحابة، وتقدر تشوفها وتعدلها من أي مكان بدون ما يكون جهازك شغال." : "بيانات الجهاز ما انتقلت للحين.";
+    var k = $("tdKpis"); k.textContent = "";
+    kpi(k, L.total || 0, "جهة محفوظة من جهازك"); kpi(k, L.with_email || 0, "جهة عندها بريد");
+    var sel = $("tdStatus"); sel.textContent = "";
+    var o = document.createElement("option"); o.value = ""; o.textContent = "كل الحالات"; sel.appendChild(o);
+    (L.by_status || []).forEach(function (s) { kpi(k, s.count, s.label); var op = document.createElement("option"); op.value = s.status; op.textContent = s.label + " (" + s.count + ")"; sel.appendChild(op); });
+    var p = d.promotion;
+    if (p) {
+      var ex = Object.keys(p.excluded || {}).map(function (x) { return (why[x] || x) + " " + p.excluded[x]; }).join("، ");
+      $("tdPromo").textContent = "الجهات اللي دخلت تواصل العروض: " + (p.added || 0) + ". مكررة مع جهات موجودة في السحابة: " + (p.duplicate_in_cloud || 0) + ". المستبعد: " + ex + ".";
+    }
+    var of = d.offers || {};
+    $("tdOffers").textContent = "من جهات الجهاز في تواصل العروض: انرسل لها عرض " + (of.sent || 0) + "، عرض جاهز بالطابور " + (of.queued || 0) + "، تنتظر دورها " + (of.waiting || 0) + ". كل رسالة تطلع ومعها عرض تفاعلي خاص بالعميل.";
+    var ob = $("tdOfferRows"); ob.textContent = "";
+    (of.offers || []).forEach(function (x) { var tr = document.createElement("tr"); cell(tr, x.company); var td = document.createElement("td"); var a = document.createElement("a"); a.href = x.offer_url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "افتح العرض"; td.appendChild(a); tr.appendChild(td); cell(tr, x.state === "sent" ? "انرسل" : "بالطابور"); ob.appendChild(tr); });
+    $("tdOfferTable").style.display = (of.offers || []).length ? "" : "none";
+    var m = d.mission || {};
+    $("tdMission").textContent = "آخر حالة للمهمة على الجهاز: " + (m.status_label || "—") + ". الهدف " + (m.goal_sar || "—") + " ريال، وعدد مرات البحث " + (m.searches || 0) + "، والجهات اللي لقاها " + (m.found || 0) + "، والمسودات " + (m.drafted || 0) + ". " + (m.note || "") + " الصفقات المسجلة: " + (m.deals || 0) + ".";
+    $("tdPackages").textContent = d.packages || "";
+    var tb = $("tdTeam"); tb.textContent = "";
+    (d.team || []).forEach(function (t) { var tr = document.createElement("tr"); cell(tr, t.label); cell(tr, t.runs); cell(tr, t.ok); cell(tr, t.last_at); tb.appendChild(tr); });
+    var us = d.usage || {};
+    $("tdUsage").textContent = "سجل استخدام النماذج على الجهاز: " + (us.total_calls || 0) + " طلب. " + (us.models || []).map(function (x) { return x.model + ": " + x.calls; }).join("، ");
+    docs = d.docs || [];
+    var ds = $("tdDoc"); ds.textContent = "";
+    docs.forEach(function (x) { var op = document.createElement("option"); op.value = x.name; op.textContent = x.title; ds.appendChild(op); });
+    showDoc();
+    var tg = d.telegram || {};
+    $("tdTelegram").textContent = tg.bot_configured && tg.owner_chat_configured ? "بوت تيليجرام حق النرجس مربوط في السحابة، ويرد عليك إذا كلمته من حسابك." : "بوت تيليجرام مو مربوط بالكامل في السحابة.";
+    var ul = $("tdNotMoved"); ul.textContent = "";
+    (d.not_moved || []).forEach(function (x) { var li = document.createElement("li"); li.textContent = x.feature + ": " + x.why; ul.appendChild(li); });
+    loadLeads(true);
+  }).catch(function () { $("tdState").textContent = "تعذّر تحميل بيانات القرين الآن."; });
+  $("tdSearch").addEventListener("click", function () { loadLeads(true); });
+  $("tdStatus").addEventListener("change", function () { loadLeads(true); });
+  $("tdQ").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); loadLeads(true); } });
+  $("tdMore").addEventListener("click", function () { loadLeads(false); });
+  $("tdDoc").addEventListener("change", showDoc);
+  $("tdDocSave").addEventListener("click", function () {
+    $("tdDocMsg").textContent = "جاري الحفظ...";
+    fetch("/api/owner/twin/desktop/doc", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: $("tdDoc").value, content: $("tdDocText").value }) })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }).then(function () {
+        docs.forEach(function (x) { if (x.name === $("tdDoc").value) x.content = $("tdDocText").value; });
+        $("tdDocMsg").textContent = "انحفظ ✅";
+      }).catch(function () { $("tdDocMsg").textContent = "ما انحفظ، جرب مرة ثانية."; });
+  });
+  $("tdAskForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var t = $("tdAskText").value.trim(); if (!t) return;
+    $("tdAskOut").textContent = "القرين يفكر...";
+    fetch("/api/owner/twin/desktop/ask", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }) })
+      .then(function (r) { return r.json(); }).then(function (d) { $("tdAskOut").textContent = d.reply || d.detail || "ما وصل رد."; })
+      .catch(function () { $("tdAskOut").textContent = "تعذّر الرد الآن."; });
+  });
+})();
+<\/script>

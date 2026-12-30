@@ -169,6 +169,17 @@ async def telegram_webhook(request: Request):
         return JSONResponse({"status": "bad_payload"}, status_code=400)
 
     session_factory = request.app.state.session_factory
+    # The owner talking to the bot in private talks to «القرين الرقمي» (moved from the PC).
+    try:
+        from src.services import twin_desktop
+
+        owner_result = await twin_desktop.handle_telegram_owner(
+            session_factory, payload, getattr(request.app.state, "model_provider", None))
+        if owner_result is not None:
+            return JSONResponse({"status": "ok", "owner": True, "sent": owner_result.get("sent")})
+    except Exception:
+        log.exception("owner twin telegram handling failed")
+
     async with session_factory() as session:
         try:
             summary = await process_inbound_update(session, payload)
