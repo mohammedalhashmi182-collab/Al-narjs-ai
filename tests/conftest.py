@@ -4,6 +4,10 @@ import tempfile
 os.environ.setdefault("SECRET_KEY", "test-secret-key-not-for-production")
 os.environ.setdefault("OWNER_PASSWORD", "test-owner-password-not-for-production")
 os.environ.setdefault("ENVIRONMENT", "test")
+# Existing tests exercise the sender logic itself; production keeps it disabled in code.
+os.environ.setdefault("NARJIS_PLAIN_AUTOSEND_TEST_ALLOW", "1")
+# No cross-test caching of the opportunity listing.
+os.environ.setdefault("NARJIS_OPP_CACHE_SECONDS", "0")
 
 # One SQLite file per pytest process. The old shared ./test_ai_agent_system.db
 # leaked rows and locks across runs and xdist workers.

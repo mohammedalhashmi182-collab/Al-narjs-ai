@@ -273,6 +273,6 @@
   }
   for (const id of ["mtActivity","mtRegister","mtReport"]) get(id).addEventListener("toggle", refresh);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
-  setInterval(()=>{if(!document.hidden)refresh();},5000);
+  setInterval(()=>{if(!document.hidden)refresh();},30000);
   refresh();
 })();

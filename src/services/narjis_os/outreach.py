@@ -59,7 +59,15 @@ TOPIC_AR = {"chatbot": "بوت محادثة", "chat bot": "بوت محادثة",
             "automate": "أتمتة", "voice agent": "وكيل صوتي", "faq": "الأسئلة الشائعة"}
 
 
+# Owner rule (30 Dec 2026): no plain automatic messages to leads. Every outreach must carry a
+# client-specific interactive offer. The automatic plain-text sender is switched OFF here (disabled,
+# not deleted). It stays off even if NARJIS_AUTOSEND=1 or the owner panel toggle says on.
+PLAIN_AUTOSEND_DISABLED = True
+
+
 def enabled() -> bool:
+    if PLAIN_AUTOSEND_DISABLED and os.getenv("NARJIS_PLAIN_AUTOSEND_TEST_ALLOW", "").strip() != "1":
+        return False
     return os.getenv("NARJIS_AUTOSEND", "1").strip().lower() not in ("0", "false", "no", "off")
 
 

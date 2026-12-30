@@ -50,6 +50,12 @@ _TOKEN = re.compile(r"[\u0600-\u06FFA-Za-z0-9]+")
 # --------------------------------------------------------------------------- small helpers
 
 def enabled() -> bool:
+    # Owner rule (30 Dec 2026): the automatic plain-text outreach sender is disabled (see
+    # narjis_os.outreach.PLAIN_AUTOSEND_DISABLED). Drafts stay in the owner panel; nothing is deleted.
+    from src.services.narjis_os import outreach
+
+    if outreach.PLAIN_AUTOSEND_DISABLED and os.environ.get("NARJIS_PLAIN_AUTOSEND_TEST_ALLOW", "").strip() != "1":
+        return False
     return os.environ.get("NARJIS_AUTOSEND", "1").strip().lower() not in {"0", "false", "no", "off"}
 
 

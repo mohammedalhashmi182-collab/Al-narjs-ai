@@ -115,7 +115,7 @@
       body.appendChild(tr);
     });
     var running = runs.some(function (r) { return r.status === "running"; });
-    if (running && !polling) polling = setInterval(load, 5000);
+    if (running && !polling) polling = setInterval(load, 30000);
     if (!running && polling) { clearInterval(polling); polling = null; }
   }
 

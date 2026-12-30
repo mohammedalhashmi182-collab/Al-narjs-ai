@@ -6,7 +6,10 @@ shown in the owner panel and counts what was left out, by reason. Nothing is del
 """
 from __future__ import annotations
 
+import copy
+import os
 import re
+import time
 from datetime import UTC, datetime, timedelta
 from typing import Any, Iterable, Optional
 
@@ -148,8 +151,43 @@ async def _budgets(session, ids: list) -> dict[str, Any]:
     return found
 
 
+# Neon network-transfer guard (30 Dec 2026): the owner overview reads every fresh hunted row
+# (title + summary) on each load. The result only changes when the hunter adds rows (every 20
+# minutes), so reuse it for a few minutes instead of pulling the same rows from the database again.
+_CACHE: dict[tuple, tuple[float, dict]] = {}
+_CACHE_MAX = 16
+
+
+def _cache_ttl() -> float:
+    try:
+        return max(0.0, float(os.getenv("NARJIS_OPP_CACHE_SECONDS", "600")))
+    except ValueError:
+        return 600.0
+
+
+def clear_cache() -> None:
+    _CACHE.clear()
+
+
 async def client_opportunities(session, *, limit: int = 40, now: Optional[datetime] = None) -> dict:
     """{"items": [...], "counts": {...}} for the owner panel. Counts cover the whole archive."""
+    ttl = _cache_ttl()
+    key = None
+    if now is None and ttl > 0:
+        bind = session.get_bind() if hasattr(session, "get_bind") else None
+        key = (limit, str(getattr(bind, "url", "")))
+        hit = _CACHE.get(key)
+        if hit is not None and time.monotonic() - hit[0] < ttl:
+            return copy.deepcopy(hit[1])
+    result = await _client_opportunities(session, limit=limit, now=now)
+    if key is not None:
+        if len(_CACHE) >= _CACHE_MAX:
+            _CACHE.clear()
+        _CACHE[key] = (time.monotonic(), copy.deepcopy(result))
+    return result
+
+
+async def _client_opportunities(session, *, limit: int = 40, now: Optional[datetime] = None) -> dict:
     from sqlalchemy import func, select
 
     from src.models.orchestration import MarketOpportunity as Opp
