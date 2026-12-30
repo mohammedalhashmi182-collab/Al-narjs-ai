@@ -84,6 +84,7 @@
         {% if block.ul %}
         <ul>{% for item in block.ul %}<li>{{ item }}</li>{% endfor %}</ul>
         {% endif %}
+        {% for para in block.after | default([]) %}<p>{{ para }}</p>{% endfor %}
     {% endfor %}
 
     {% if related_services %}
@@ -103,6 +104,14 @@
         <h3>{{ f.q }}</h3>
         <p>{{ f.a }}</p>
         {% endfor %}
+    </div>
+    {% endif %}
+
+    {% set _links = article.links_ar if _lang == 'ar' else article.links_en %}
+    {% if _links %}
+    <div class="more">
+        <h2 style="margin-top:0">{% if _lang == 'ar' %}روابط مفيدة{% else %}Useful links{% endif %}</h2>
+        {% for l in _links %}<a href="{{ l.href }}">→ {{ l.label }}</a>{% endfor %}
     </div>
     {% endif %}
 

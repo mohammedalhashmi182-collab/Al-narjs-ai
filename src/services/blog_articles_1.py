@@ -402,3 +402,10 @@ ARTICLES.sort(key=lambda a: a["date"], reverse=True)
 from src.services.blog_article_customer_service_enterprise import ARTICLE as _ENTERPRISE_CS  # noqa: E402
 
 ARTICLES.insert(0, _ENTERPRISE_CS)
+
+
+# Growth-plan articles (30 Dec 2026): Arabic SEO articles for company, store and clinic owners.
+from src.services.blog_growth_articles import ARTICLES as GROWTH_ARTICLES  # noqa: E402
+
+ARTICLES.extend(GROWTH_ARTICLES)
+ARTICLES.sort(key=lambda a: a["date"], reverse=True)

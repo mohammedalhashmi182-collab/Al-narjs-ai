@@ -408,3 +408,8 @@ def visible_words(service: dict, lang: str) -> int:
         parts.append(item["q"])
         parts.append(item["a"])
     return len(" ".join(parts).split())
+
+
+from src.services.blog_growth_articles import SERVICE_LINKS as _GROWTH_LINKS  # noqa: E402
+
+ARTICLE_LINKS.update(_GROWTH_LINKS)

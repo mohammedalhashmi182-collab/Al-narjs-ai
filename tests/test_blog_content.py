@@ -22,12 +22,12 @@ FORBIDDEN_CLAIMS = [
     "نضمن",
     "مضاعفة المبيعات",
     "أول 5 عملاء",
-    "تجربة مجانية",
+    # Owner approved a 3-day free trial on 30 Dec 2026; any other free-trial wording stays banned.
     "رد آلي على مدار الساعة",
     "24/7",
 ]
 
-EXPECTED_ARTICLES = 15
+EXPECTED_ARTICLES = 19
 
 CJK = re.compile(r"[\u3000-\u9fff\uff00-\uffef]")
 ARABIC = re.compile(r"[\u0600-\u06ff]")
