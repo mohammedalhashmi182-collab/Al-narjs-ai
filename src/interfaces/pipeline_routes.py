@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from pydantic import BaseModel, Field
 
 from src.core.owner_auth import require_owner, require_pipeline_read_or_insert
+from src.services.heavy_tasks import UploadTooLarge, read_upload_limited
 from src.services.opportunity_pipeline import TEAM_ORDER_STATES, open_opportunity
 from src.services.pipeline_report import daily_report
 from src.services.suppression import parse_suppression_csv, store_fingerprints
@@ -35,8 +36,9 @@ async def upload_suppression(
     session: AsyncSession = Depends(_session),
 ):
     require_owner(request)
-    raw = await file.read()
-    if len(raw) > 200_000:
+    try:
+        raw = await read_upload_limited(file, 200_000)
+    except UploadTooLarge:
         raise HTTPException(status_code=400, detail="file too large")
     try:
         text = raw.decode("utf-8")
