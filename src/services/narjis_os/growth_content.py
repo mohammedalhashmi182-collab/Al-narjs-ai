@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from src.models import Decision
 from src.services import social_publisher as social
 from src.services import social_video_channels as video
+from src.services.heavy_tasks import heavy_task
 
 from . import growth, leads
 from .growth_film import X_FINALE, HOOKS, PART_HOURS, PARTS, STORIES, part_at, slot_start
@@ -256,7 +257,9 @@ async def dispatch(factory, row_id):
     media = None
     try:
         if post["source"] not in {"facebook", "x"}:
-            clip = await asyncio.to_thread(render, post["frames"])
+            # ffmpeg encode is the heaviest job here: never beside PDF/OCR/docgen.
+            async with heavy_task():
+                clip = await asyncio.to_thread(render, post["frames"])
             async with factory() as s:
                 asset = growth.event("clip", {"data": base64.b64encode(clip).decode()})
                 s.add(asset)
