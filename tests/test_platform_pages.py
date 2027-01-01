@@ -196,7 +196,12 @@ def test_partnerships_do_not_claim_unreleased_integrations(client: TestClient) -
     for card in re.findall(r'data-status="in_development".*?</article>', html, re.S):
         assert "Available" not in card
         assert "In development" in card
+    # White-label setup fees must not read as subscription-plan setup fees.
+    assert "no setup fee" in html
+    assert "white-label license" in html
     arabic = client.get("/ar/partnerships")
+    assert "بدون رسوم إعداد" in arabic.text
+    assert "العلامة البيضاء فقط" in arabic.text
     assert "قيد التطوير" in arabic.text
     assert "متاح" not in re.findall(
         r'data-status="in_development".*?</article>', arabic.text, re.S
@@ -274,3 +279,15 @@ def test_footer_links_the_new_pages(client: TestClient) -> None:
     llms = client.get("/llms.txt").text
     assert "/docs" not in llms
     assert "openapi.json" not in llms
+
+
+def test_homepage_does_not_claim_live_whatsapp_replies(client: TestClient) -> None:
+    """Homepage copy must match the FAQ: WhatsApp Business is in development."""
+    for path in ("/ar/home", "/en/home"):
+        html = client.get(path).text
+        assert "Al Narjis AI" not in html
+        for banned in ("رد آلي فوري", "واتساب مباشر", "LIVE WHATSAPP",
+                       "Instant replies in Arabic", "replies at once from the same number"):
+            assert banned not in html, (path, banned)
+    assert "قيد التطوير" in client.get("/ar/home").text
+    assert "in development" in client.get("/en/home").text
