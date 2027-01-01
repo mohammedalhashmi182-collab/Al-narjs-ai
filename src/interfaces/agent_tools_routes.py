@@ -27,6 +27,7 @@ from src.models import ClientProject
 from src.models.agent_tools import ProjectDataFile
 from src.services import agent_tools
 from src.services.agent_tools import data_files, knowledge_base, store_connectors
+from src.services.heavy_tasks import UploadTooLarge, read_upload_limited
 
 router = APIRouter()
 
@@ -52,10 +53,10 @@ async def _active_project(session, pid: str, request: Request) -> ClientProject:
 
 
 async def _read_limited(upload: UploadFile, limit: int) -> bytes:
-    data = await upload.read(limit + 1)
-    if len(data) > limit:
+    try:
+        return await read_upload_limited(upload, limit)
+    except UploadTooLarge:
         raise HTTPException(413, f"الملف أكبر من الحد المسموح ({limit // (1024 * 1024)} ميجابايت)")
-    return data
 
 
 def _doc(d) -> dict:
