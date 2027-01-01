@@ -31,6 +31,7 @@ from src.models import (
     LeadEvent,
 )
 from src.services import client_brand, client_fit, demo_content, lead_importer
+from src.services.heavy_tasks import UploadTooLarge, read_upload_limited
 from src.services.lead_campaigns import (
     DEFAULT_BATCH_SIZE,
     build_campaign,
@@ -924,8 +925,9 @@ async def sales_import_lead_source(
     """
     if not file.filename or not file.filename.lower().endswith((".xlsx", ".xlsm", ".csv", ".txt")):
         raise HTTPException(415, "يُقبل فقط ملفات .xlsx أو .csv")
-    data = await file.read()
-    if len(data) > 25 * 1024 * 1024:
+    try:
+        data = await read_upload_limited(file, 25 * 1024 * 1024)
+    except UploadTooLarge:
         raise HTTPException(413, "الملف كبير جداً (الحد الأقصى 25MB)")
 
     suffix = Path(file.filename).suffix or ".xlsx"
