@@ -13,12 +13,13 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
-from src.services.capabilities.config import cron_secret, eval_max_rounds, eval_use_model, forecast_default_vat
+from src.services.capabilities.config import cron_secret, eval_max_rounds, eval_use_model, forecast_default_vat, ocr_max_bytes
 from src.services.capabilities.cron_jobs import run_daily
 from src.services.capabilities.eval_loop import run_eval_loop
 from src.services.capabilities.forecast import ForecastError, PlanInput, build_forecast
 from src.services.capabilities.ocr import OcrError, read_document
 from src.services.capabilities.style_memory import StyleProfile, learn_from_edit, render_block
+from src.services.heavy_tasks import UploadTooLarge, read_upload_limited
 
 router = APIRouter(tags=["capabilities"])
 
@@ -186,7 +187,10 @@ async def ocr_page(request: Request):
 
 @router.post("/capabilities/ocr", response_class=HTMLResponse)
 async def ocr_page_submit(request: Request, file: UploadFile = File(...)):
-    data = await file.read()
+    try:
+        data = await read_upload_limited(file, ocr_max_bytes())
+    except UploadTooLarge:
+        return _page(request, "arabic_ocr", {"error": "file exceeds the upload limit"})
     try:
         result = await read_document(data, file.content_type or "")
     except OcrError as exc:
@@ -197,7 +201,10 @@ async def ocr_page_submit(request: Request, file: UploadFile = File(...)):
 
 @router.post("/api/capabilities/ocr")
 async def ocr_api(file: UploadFile = File(...)):
-    data = await file.read()
+    try:
+        data = await read_upload_limited(file, ocr_max_bytes())
+    except UploadTooLarge as exc:
+        raise HTTPException(413, "file exceeds the upload limit") from exc
     try:
         return await read_document(data, file.content_type or "")
     except OcrError as exc:
