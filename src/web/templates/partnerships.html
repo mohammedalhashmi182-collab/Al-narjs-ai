@@ -1,6 +1,6 @@
 {% extends "partials/_simple_page.html" %}
-{% block title %}{% if ar %}الشراكات والتكاملات | النرجس للذكاء الاصطناعي{% else %}Partnerships and integrations | Al Narjis AI{% endif %}{% endblock %}
-{% block description %}{% if ar %}تكاملات النرجس الحالية، وما زال قيد التطوير، وعرض العلامة البيضاء.{% else %}Integrations Al-Narjis runs today, what is still in development, and the white-label offer.{% endif %}{% endblock %}
+{% block title %}{% if ar %}الشراكات والتكاملات | النرجس للذكاء الاصطناعي{% else %}Partnerships and integrations | النرجس للذكاء الاصطناعي (alnarjisai){% endif %}{% endblock %}
+{% block description %}{% if ar %}تكاملات النرجس الحالية، وما زال قيد التطوير، وعرض العلامة البيضاء.{% else %}Integrations النرجس للذكاء الاصطناعي (alnarjisai) runs today, what is still in development, and the white-label offer.{% endif %}{% endblock %}
 {% block extra_head %}{% include "partials/_platform_ui.html" %}{% endblock %}
 {% block h1 %}{% if ar %}الشراكات والتكاملات{% else %}Partnerships and integrations{% endif %}{% endblock %}
 {% block body %}
@@ -26,11 +26,11 @@
 {% endfor %}
 </div>
 <h2 class="n-title text-lg" id="white-label-offer">{% if ar %}العلامة البيضاء{% else %}White label{% endif %}</h2>
-<p>{% if ar %}الأسعار بالريال السعودي، بلا ضريبة مضافة في هذا العرض.{% else %}Prices are in Saudi riyal. This offer does not add VAT.{% endif %}</p>
+<p>{% if ar %}الأسعار بالريال السعودي، بلا ضريبة مضافة في هذا العرض. تنبيه: رسوم الإعداد أدناه خاصة برخصة العلامة البيضاء فقط، ولا تنطبق على باقات الاشتراك الشهرية (399 / 790 / 1,490 ريال) فهي بدون رسوم إعداد.{% else %}Prices are in Saudi riyal. This offer does not add VAT. Note: the setup fees below apply only to the white-label license, not to the monthly subscription plans (SAR 399 / 790 / 1,490), which have no setup fee.{% endif %}</p>
 <div class="pf-grid">
 <article class="pf-card">
     <h3>{% if ar %}رخصة مستضافة{% else %}Hosted license{% endif %}</h3>
-    <p>{% if ar %}إعداد {{ "{:,}".format(offer.hosted_setup) }} ريال، ثم {{ "{:,}".format(offer.hosted_monthly) }} ريال شهرياً. النرجس تستضيف النسخة باسمك.{% else %}{{ "{:,}".format(offer.hosted_setup) }} SAR setup, then {{ "{:,}".format(offer.hosted_monthly) }} SAR per month. Al-Narjis hosts the copy under your brand.{% endif %}</p>
+    <p>{% if ar %}إعداد {{ "{:,}".format(offer.hosted_setup) }} ريال، ثم {{ "{:,}".format(offer.hosted_monthly) }} ريال شهرياً. النرجس تستضيف النسخة باسمك.{% else %}{{ "{:,}".format(offer.hosted_setup) }} SAR setup, then {{ "{:,}".format(offer.hosted_monthly) }} SAR per month. alnarjisai hosts the copy under your brand.{% endif %}</p>
 </article>
 <article class="pf-card">
     <h3>{% if ar %}نسخة مستقلة بعلامتك{% else %}Standalone branded copy{% endif %}</h3>

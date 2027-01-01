@@ -19,8 +19,8 @@
     <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=20261204">
     <link rel="manifest" href="/static/site.webmanifest?v=20261204">
     <script src="/static/js/narjis-pwa.js?v=20261206" defer></script>
-    {% set _title = ("النرجس للذكاء الاصطناعي | " ~ agent_count ~ " وكيل ذكاء اصطناعي وبوت واتساب للشركات السعودية") if ar else "Al Narjis AI | 39 AI Agents & WhatsApp Automation in Saudi Arabia" %}
-    {% set _desc = ("النرجس بالرياض: " ~ agent_count ~ " وكيل ذكاء اصطناعي في " ~ division_count ~ " أقسام لمتاجر سلة وزد والعيادات، مع بوت واتساب وموظف ذكاء اصطناعي لخدمة العملاء والمبيعات 24/7.") if ar else "Riyadh AI agency: 39 AI agents for WhatsApp chatbots, customer service, sales, and automation for Salla and Zid stores and Shopify in Arabic and English." %}
+    {% set _title = ("النرجس للذكاء الاصطناعي | " ~ agent_count ~ " وكيل ذكاء اصطناعي لردود عملائك وتنظيم طلباتك ومواعيدك") if ar else "النرجس للذكاء الاصطناعي (alnarjisai) | 39 AI Agents for Customer Replies, Orders & Appointments" %}
+    {% set _desc = ("النرجس للذكاء الاصطناعي بالرياض: " ~ agent_count ~ " وكيل ذكاء اصطناعي في " ~ division_count ~ " أقسام لمتاجر سلة وزد والعيادات. ديمو باسم نشاطك، تجربة مجانية 3 أيام على حالة استخدام واحدة مع قياس قبل/بعد، وتجهيز ردود معتمدة منك. ربط واتساب للأعمال بمحادثات عملائك قيد التطوير.") if ar else "النرجس للذكاء الاصطناعي (alnarjisai), Riyadh: 39 AI agents across 9 departments for Salla and Zid stores and clinics. A demo in your business name, a free 3-day trial on one use case measured before/after, and replies you approve. WhatsApp Business connection for your customer conversations is in development." %}
     {% set _img_alt = "شعار النرجس — حلول الذكاء الاصطناعي من الرياض" if ar else "Al-Narjis logo — AI solutions from Riyadh" %}
     <title>{{ _title }}</title>
     <meta name="description" content="{{ _desc }}">
@@ -37,7 +37,7 @@
     <link rel="alternate" hreflang="en" href="https://alnarjisai.com/en{{ _base_path }}">
     <link rel="alternate" hreflang="x-default" href="{{ _ar_url }}">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Al Narjis AI">
+    <meta property="og:site_name" content="النرجس للذكاء الاصطناعي">
     <meta property="og:title" content="{{ _title }}">
     <meta property="og:description" content="{{ _desc }}">
     <meta property="og:url" content="https://alnarjisai.com{{ _canon_path }}">
@@ -54,8 +54,8 @@
     {
       "@context": "https://schema.org",
       "@type": "Organization",
-      "name": {{ ("النرجس للذكاء الاصطناعي" if ar else "Al Narjis AI") | tojson }},
-      "alternateName": {{ ("Al Narjis AI" if ar else "النرجس للذكاء الاصطناعي") | tojson }},
+      "name": {{ "النرجس للذكاء الاصطناعي" | tojson }},
+      "alternateName": "alnarjisai",
       "url": "https://alnarjisai.com",
       "legalName": {{ ("النرجس" if ar else "Al-Narjis") | tojson }},
       "email": "AlNarjisai@gmail.com",
@@ -75,8 +75,8 @@
       "@context": "https://schema.org",
       "@type": "ProfessionalService",
       "@id": "https://alnarjisai.com/#business",
-      "name": {{ ("النرجس للذكاء الاصطناعي" if ar else "Al Narjis AI") | tojson }},
-      "alternateName": {{ ("Al Narjis AI" if ar else "النرجس للذكاء الاصطناعي") | tojson }},
+      "name": {{ "النرجس للذكاء الاصطناعي" | tojson }},
+      "alternateName": "alnarjisai",
       "legalName": {{ ("النرجس" if ar else "Al-Narjis") | tojson }},
       "url": "https://alnarjisai.com",
       "telephone": "+966540799266",
@@ -102,19 +102,19 @@
     }
     </script>
     <script type="application/ld+json">
-    {"@context": "https://schema.org", "@type": "WebSite", "name": "Al Narjis AI", "url": "https://alnarjisai.com", "inLanguage": "{{ _lang }}"}
+    {"@context": "https://schema.org", "@type": "WebSite", "name": "النرجس للذكاء الاصطناعي", "alternateName": "alnarjisai", "url": "https://alnarjisai.com", "inLanguage": "{{ _lang }}"}
     </script>
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
-      "name": {{ ("النرجس للذكاء الاصطناعي" if ar else "Al Narjis AI") | tojson }},
+      "name": {{ "النرجس للذكاء الاصطناعي" | tojson }},
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "Web",
       "inLanguage": "{{ _lang }}",
       "url": "https://alnarjisai.com{{ _canon_path }}",
       "description": {{ _desc | tojson }},
-      "publisher": {"@type": "Organization", "name": {{ ("النرجس للذكاء الاصطناعي" if ar else "Al Narjis AI") | tojson }}, "url": "https://alnarjisai.com"},
+      "publisher": {"@type": "Organization", "name": {{ "النرجس للذكاء الاصطناعي" | tojson }}, "url": "https://alnarjisai.com"},
       "offers": [
         {% for plan in plans %}
         {"@type": "Offer", "name": {{ (plan.name if ar else plan.name_en) | tojson }}, "price": "{{ plan.price }}", "priceCurrency": "SAR", "url": "https://alnarjisai.com/{{ _lang }}/packages/{{ plan.key }}"}{% if not loop.last %},{% endif %}
@@ -144,9 +144,10 @@
       "@context": "https://schema.org",
       "@type": "FAQPage",
       "mainEntity": [
-        {"@type": "Question", "name": "What is Al Narjis AI?", "acceptedAnswer": {"@type": "Answer", "text": "Al Narjis AI is a Riyadh-based platform. Its AI CEO helps diagnose your business problem and proposes a team from a roster of {{ agent_count }} agents including the AI CEO, across {{ division_count }} departments."}},
+        {"@type": "Question", "name": "What is النرجس للذكاء الاصطناعي (alnarjisai)?", "acceptedAnswer": {"@type": "Answer", "text": "النرجس للذكاء الاصطناعي (alnarjisai) is a Riyadh-based platform. Its AI CEO helps diagnose your business problem and proposes a team from a roster of {{ agent_count }} agents including the AI CEO, across {{ division_count }} departments."}},
         {"@type": "Question", "name": "How much do the plans cost?", "acceptedAnswer": {"@type": "Answer", "text": "{% for plan in plans %}{{ plan.name_en }}: SAR {{ '{:,}'.format(plan.price|int) }}/month{% if not loop.last %}; {% endif %}{% endfor %}. Annual billing is available. Extra agents: SAR {{ addon.price }} per agent per month. Prices are the final monthly amount in SAR."}},
         {"@type": "Question", "name": "How does the CEO choose my agents?", "acceptedAnswer": {"@type": "Answer", "text": "You describe the problem; the CEO maps it to the departments involved, picks the agents from the live roster and recommends the smallest plan that covers that team."}},
+        {"@type": "Question", "name": "Is WhatsApp Business connected today?", "acceptedAnswer": {"@type": "Answer", "text": "No. The WhatsApp Business connection for your customer conversations is in development. Today we prepare a demo in your business name, a free 3-day trial on one use case measured before/after, and reply texts for your approval."}},
         {"@type": "Question", "name": "Can I cancel?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Subscriptions are monthly or annual and can be cancelled at any time before renewal. A renewal invoice is issued a few days before the period ends; unpaid subscriptions pause 3 days after it ends. We do not promise a refund outcome here. Refund questions are reviewed through our contact channels."}},
         {"@type": "Question", "name": "Is my data safe?", "acceptedAnswer": {"@type": "Answer", "text": "We never sell your data, and you can request deletion at any time via the data deletion page."}}
       ]
@@ -261,7 +262,7 @@
       <div class="ngc" id="ngConcierge" data-brand-mark="{{ glass_mark }}" data-wa-href="{{ wa }}">
         <div class="flex items-center justify-between">
           <div class="ngc-who">
-            <img src="{{ glass_mark }}" alt="{% if ar %}شعار النرجس للذكاء الاصطناعي{% else %}Al Narjis AI logo{% endif %}" width="40" height="40">
+            <img src="{{ glass_mark }}" alt="{% if ar %}شعار النرجس للذكاء الاصطناعي{% else %}النرجس للذكاء الاصطناعي (alnarjisai) logo{% endif %}" width="40" height="40">
             <div><b>{% if ar %}{{ ceo.title_ar }}{% else %}{{ ceo.title_en }}{% endif %}</b><span><i class="ngc-online" aria-hidden="true"></i>{% if ar %}تشخيص احتياجك واقتراح خطة{% else %}Diagnoses your needs and proposes a plan{% endif %}</span></div>
           </div>
           <span class="hidden sm:inline-flex items-center px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-black/40 bg-black/[0.04]">{% if ar %}مباشر{% else %}LIVE{% endif %}</span>
@@ -318,8 +319,8 @@
       <div class="ag-card group relative rounded-2xl border border-black/[0.07] bg-white overflow-hidden transition-all duration-700 hover:border-black/[0.15] hover:bg-[#fafaf8] col-span-12 md:col-span-4 p-8 min-h-[200px]" data-ag-card style="--d:120ms">
         <div class="ag-glow pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
         <div class="w-10 h-10 rounded-xl border border-black/10 flex items-center justify-center mb-5"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg></div>
-        <h3 class="text-lg font-light mb-2">{% if ar %}خدمة عملاء على واتساب{% else %}WhatsApp customer care{% endif %}</h3>
-        <p class="text-sm text-black/45 leading-relaxed">{% if ar %}رد آلي فوري بالعربي وباللهجة السعودية، على مدار الساعة.{% else %}Instant replies in Arabic and the Saudi dialect, around the clock.{% endif %}</p>
+        <h3 class="text-lg font-light mb-2">{% if ar %}ردود عملاء معتمدة منك{% else %}Customer replies you approve{% endif %}</h3>
+        <p class="text-sm text-black/45 leading-relaxed">{% if ar %}نجهّز ردودًا بالعربي وباللهجة السعودية تعتمدها قبل أي إرسال. ربط واتساب للأعمال بمحادثات عملائك قيد التطوير، فلا ندّعي ردًا فوريًا شغالًا اليوم من رقمك.{% else %}We prepare replies in Arabic and the Saudi dialect for your approval before anything is sent. The WhatsApp Business connection for your customer conversations is in development, so we do not claim instant replies running today from your number.{% endif %}</p>
       </div>
       <div class="ag-card group relative rounded-2xl border border-black/[0.07] bg-white overflow-hidden transition-all duration-700 hover:border-black/[0.15] hover:bg-[#fafaf8] col-span-12 md:col-span-4 p-8 min-h-[200px]" data-ag-card style="--d:160ms">
         <div class="ag-glow pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
@@ -414,7 +415,7 @@
         {{ eyebrow("التكاملات" if ar else "INTEGRATIONS") }}
         <h2 class="mt-5 text-4xl md:text-5xl font-light tracking-tight leading-[1.05]" style="display:block;overflow:hidden" data-ag-words>{{ words("اربط قنواتك.|وتحكم بكل شيء." if ar else "Connect your channels.|Control everything.") }}</h2>
       </div>
-      <p class="text-sm text-black/45 leading-relaxed max-w-xs">{% if ar %}بوتات واتساب ومواقع متاجر إلكترونية. نبدأ من الأدوات التي يستخدمها متجرك اليوم، ونربط ما يمكن ربطه.{% else %}WhatsApp and your website. We start from the tools your store already uses and connect what can be connected.{% endif %}</p>
+      <p class="text-sm text-black/45 leading-relaxed max-w-xs">{% if ar %}نبدأ من الأدوات التي يستخدمها متجرك اليوم. سلة وزد متاحان، وربط واتساب للأعمال بمحادثات عملائك قيد التطوير — والمتاح اليوم ديمو وتجربة 3 أيام مقاسة وتجهيز ردود معتمدة.{% else %}We start from the tools your store already uses. Salla and Zid are available; the WhatsApp Business connection for your customer conversations is in development — today we offer a demo, a measured 3-day trial, and approved reply preparation.{% endif %}</p>
     </div>
     <div class="ag-card rounded-2xl overflow-hidden border border-black/[0.07] flex flex-col md:block md:relative" data-ag-card>
       <div class="relative w-full h-[280px] md:h-[480px] shrink-0"><img src="{{ blob }}/Org%20Arc%20-%20Upscaled-Sk90jShfu7nltLnhoQbaMJC1YaQKuU.png" alt="{% if ar %}مخطط تنسيق الوكلاء{% else %}Agent orchestration architecture{% endif %}" loading="lazy" class="absolute inset-0 w-full h-full object-cover object-center"></div>
@@ -426,8 +427,8 @@
           <div dir="ltr" lang="en" class="bg-black/[0.05] rounded-lg border border-black/[0.07] p-3 font-mono text-[11px] text-black/50 leading-relaxed"><span class="text-black/25">// {% if ar %}مثال توضيحي{% else %}example{% endif %}</span><br><span class="text-blue-600/70">rule</span>({<br>&nbsp;&nbsp;<span class="text-amber-700/70">channel</span>: <span class="text-green-700/70">'whatsapp'</span>,<br>&nbsp;&nbsp;<span class="text-amber-700/70">when</span>: <span class="text-green-700/70">'shipping'</span>,<br>&nbsp;&nbsp;<span class="text-amber-700/70">handoff</span>: <span class="text-black/35">'owner'</span><br>})</div>
         </div>
         <div class="rounded-xl border border-white/50 p-6" style="backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);background:rgba(255,255,255,0.60)">
-          <div class="flex items-center gap-2 mb-2"><div class="w-2 h-2 rounded-full bg-emerald-500/80 animate-pulse"></div><span class="text-xs text-black/40 tracking-widest">{% if ar %}واتساب مباشر{% else %}LIVE WHATSAPP{% endif %}</span></div>
-          <p class="text-sm text-black/45">{% if ar %}عملاؤك يكتبون لك على واتساب، والوكيل يرد فورًا من نفس الرقم.{% else %}Customers message you on WhatsApp, and the agent replies at once from the same number.{% endif %}</p>
+          <div class="flex items-center gap-2 mb-2"><div class="w-2 h-2 rounded-full bg-emerald-500/80 animate-pulse"></div><span class="text-xs text-black/40 tracking-widest">{% if ar %}واتساب للأعمال: قيد التطوير{% else %}WHATSAPP BUSINESS: IN DEVELOPMENT{% endif %}</span></div>
+          <p class="text-sm text-black/45">{% if ar %}لا رد فوري من رقمك اليوم. نجهّز نصوص الردود والتقارير لتعتمدها، ونقيس التجربة قبل/بعد على حالة استخدام واحدة.{% else %}No instant replies from your number today. We prepare reply texts and reports for your approval, and measure the trial before/after on one use case.{% endif %}</p>
         </div>
       </div>
     </div>
@@ -472,9 +473,9 @@
 
 <!-- Owner experience (template: developer experience) -->
 {% if ar %}
-{% set dx = [("اشرح احتياجك", "دقيقة مع الرئيس التنفيذي"), ("اختر فريقك", "وكلاء من الأقسام المناسبة"), ("اربط قناتك", "واتساب وموقعك"), ("ابدأ التشغيل", "ويصلك التقرير أسبوعيًا")] %}
+{% set dx = [("اشرح احتياجك", "دقيقة مع الرئيس التنفيذي"), ("اختر فريقك", "وكلاء من الأقسام المناسبة"), ("جهّز ردودك", "نصوص تعتمدها قبل الإرسال"), ("جرّب وقِس", "3 أيام على حالة واحدة")] %}
 {% else %}
-{% set dx = [("Describe the need", "A minute with the AI CEO"), ("Pick your team", "Agents from the right departments"), ("Connect a channel", "WhatsApp and your site"), ("Go live", "Weekly reports land in your inbox")] %}
+{% set dx = [("Describe the need", "A minute with the AI CEO"), ("Pick your team", "Agents from the right departments"), ("Prepare replies", "Texts you approve first"), ("Trial & measure", "3 days, one use case")] %}
 {% endif %}
 <section id="devex" class="py-32 px-6 md:px-12 lg:px-20 border-t border-black/[0.06]">
   <div class="max-w-6xl mx-auto">
@@ -502,14 +503,14 @@
           {% if ar %}
           {% set panes = [
             ("alnarjis/brief.txt", ["// ما تكتبه للرئيس التنفيذي", "عندي متجر عطور،", "والرسائل على واتساب تتأخر.", "", "أبغى رد فوري على الأسئلة المتكررة،", "ومتابعة الطلبات المتروكة."]),
-            ("alnarjis/team.txt", ["// فريق مقترح — مثال توضيحي", "الرئيس التنفيذي الذكي  ← ينسق", "خدمة العملاء           ← يرد على واتساب", "التجارة الإلكترونية     ← السلال المتروكة", "المحتوى                ← وصف المنتجات"]),
-            ("alnarjis/channel.txt", ["// القناة", "واتساب: رقم متجرك", "الموقع: نموذج التواصل", "", "التحويل لك: الشكاوى والطلبات الخاصة"]),
+            ("alnarjis/team.txt", ["// فريق مقترح — مثال توضيحي", "الرئيس التنفيذي الذكي  ← ينسق", "خدمة العملاء           ← يجهّز الردود لاعتمادك", "التجارة الإلكترونية     ← السلال المتروكة", "المحتوى                ← وصف المنتجات"]),
+            ("alnarjis/channel.txt", ["// القناة", "واتساب للأعمال: قيد التطوير", "الموقع: نموذج التواصل", "", "التحويل لك: الشكاوى والطلبات الخاصة"]),
             ("alnarjis/report.txt", ["// تقرير أسبوعي — مثال توضيحي", "محادثات تم الرد عليها", "طلبات تم تحويلها لك", "أسئلة متكررة جديدة", "", "اقتراح الأسبوع القادم"])] %}
           {% else %}
           {% set panes = [
             ("alnarjis/brief.txt", ["// what you tell the AI CEO", "I sell perfume,", "and WhatsApp replies are slow.", "", "I want instant answers to repeat questions,", "and follow-up on abandoned orders."]),
-            ("alnarjis/team.txt", ["// proposed team — example", "AI CEO            → coordinates", "Customer care     → answers WhatsApp", "E-commerce        → abandoned carts", "Content           → product copy"]),
-            ("alnarjis/channel.txt", ["// channel", "whatsapp: your store number", "website: contact form", "", "handoff to you: complaints, special orders"]),
+            ("alnarjis/team.txt", ["// proposed team — example", "AI CEO            → coordinates", "Customer care     → drafts replies for approval", "E-commerce        → abandoned carts", "Content           → product copy"]),
+            ("alnarjis/channel.txt", ["// channel", "whatsapp business: in development", "website: contact form", "", "handoff to you: complaints, special orders"]),
             ("alnarjis/report.txt", ["// weekly report — example", "conversations answered", "orders handed to you", "new repeat questions", "", "next week's suggestion"])] %}
           {% endif %}
           {% for f, lines in panes %}
@@ -684,7 +685,7 @@
     {% for svc in services %}<a href="{{ locale_path }}/services/{{ svc.slug }}" class="text-xs text-black/25 hover:text-black/55 transition-colors">{{ svc.name_ar if ar else svc.name_en }}</a>{% endfor %}
   </nav>
   <div class="max-w-6xl mx-auto mt-8 pt-6 border-t border-black/[0.04] flex flex-col md:flex-row gap-3 md:justify-between">
-    <span class="text-xs text-black/20">© {{ 2026 }} {% if ar %}النرجس للذكاء الاصطناعي، الرياض. جميع الحقوق محفوظة.{% else %}Al Narjis AI, Riyadh. All rights reserved.{% endif %}</span>
+    <span class="text-xs text-black/20">© {{ 2026 }} {% if ar %}النرجس للذكاء الاصطناعي، الرياض. جميع الحقوق محفوظة.{% else %}النرجس للذكاء الاصطناعي (alnarjisai), Riyadh. All rights reserved.{% endif %}</span>
     <span class="text-xs text-black/25" dir="ltr" lang="en">AlNarjisai@gmail.com</span>
   </div>
 </footer>
