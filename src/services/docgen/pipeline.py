@@ -11,6 +11,7 @@ from src.services.docgen.render_pdf import render_pdf
 from src.services.docgen.render_pptx import render_pptx
 from src.services.docgen.render_xlsx import render_xlsx
 from src.services.docgen.schema import BuiltFile, DocGenError, DocMeta, DocPack
+from src.services.heavy_tasks import heavy_task
 
 DEFAULT_FORMATS = ("pdf", "xlsx", "pptx")
 ALLOWED_FORMATS = ("pdf", "xlsx", "pptx", "docx")
@@ -55,38 +56,41 @@ async def build_docpack(
     title_ar: str | None = None,
     title_en: str | None = None,
 ) -> DocPack:
-    text = (brief or "").strip()
-    if not file_bytes and not text:
-        raise DocGenError("أرفق ملفاً أو اكتب وصفاً يحتوي البيانات")
-    chosen = list(formats or DEFAULT_FORMATS)
-    unknown = [fmt for fmt in chosen if fmt not in _RENDERERS]
-    if unknown:
-        raise DocGenError("الصيغ المدعومة: pdf و xlsx و pptx و docx")
-    today = today or date.today()
-    if file_bytes:
-        analysis = analyze_upload(filename or "data.xlsx", file_bytes, brief=text, today=today)
-    else:
-        analysis = analyze_brief(text, today=today)
-    narrative = await compose_narrative(analysis, brief=text, model_provider=model_provider)
-    meta = DocMeta(
-        title_ar=(title_ar or f"تقرير {agent_name_ar}").strip(),
-        title_en=(title_en or f"{agent_name_en} report").strip(),
-        agent_key=agent_key,
-        agent_name_ar=agent_name_ar,
-        agent_name_en=agent_name_en,
-        client_name=(client_name or "").strip()[:120],
-        brief=text[:4000],
-        generated_on=today.isoformat(),
-    )
-    files = [
-        BuiltFile(
-            format=fmt,
-            filename=_FILENAMES[fmt][0],
-            content=_RENDERERS[fmt](meta, analysis, narrative),
-            media_type=_FILENAMES[fmt][1],
-            label_ar=_FILENAMES[fmt][2],
-            label_en=_FILENAMES[fmt][3],
+    # PDF/docx/pptx rendering is memory-heavy: one at a time process-wide,
+    # with release_memory() afterwards (see heavy_tasks).
+    async with heavy_task():
+        text = (brief or "").strip()
+        if not file_bytes and not text:
+            raise DocGenError("أرفق ملفاً أو اكتب وصفاً يحتوي البيانات")
+        chosen = list(formats or DEFAULT_FORMATS)
+        unknown = [fmt for fmt in chosen if fmt not in _RENDERERS]
+        if unknown:
+            raise DocGenError("الصيغ المدعومة: pdf و xlsx و pptx و docx")
+        today = today or date.today()
+        if file_bytes:
+            analysis = analyze_upload(filename or "data.xlsx", file_bytes, brief=text, today=today)
+        else:
+            analysis = analyze_brief(text, today=today)
+        narrative = await compose_narrative(analysis, brief=text, model_provider=model_provider)
+        meta = DocMeta(
+            title_ar=(title_ar or f"تقرير {agent_name_ar}").strip(),
+            title_en=(title_en or f"{agent_name_en} report").strip(),
+            agent_key=agent_key,
+            agent_name_ar=agent_name_ar,
+            agent_name_en=agent_name_en,
+            client_name=(client_name or "").strip()[:120],
+            brief=text[:4000],
+            generated_on=today.isoformat(),
         )
-        for fmt in chosen
-    ]
-    return DocPack(files=files, analysis=analysis, narrative=narrative, meta=meta)
+        files = [
+            BuiltFile(
+                format=fmt,
+                filename=_FILENAMES[fmt][0],
+                content=_RENDERERS[fmt](meta, analysis, narrative),
+                media_type=_FILENAMES[fmt][1],
+                label_ar=_FILENAMES[fmt][2],
+                label_en=_FILENAMES[fmt][3],
+            )
+            for fmt in chosen
+        ]
+        return DocPack(files=files, analysis=analysis, narrative=narrative, meta=meta)

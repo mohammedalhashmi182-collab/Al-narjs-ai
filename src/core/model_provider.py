@@ -207,11 +207,22 @@ class CircuitBreaker:
 class BaseModelClient(ABC):
     def __init__(self, config: dict):
         self.config = config
-        self.circuit_breaker = CircuitBreaker(
-            failure_threshold=config.get("circuit_breaker_threshold", 5),
-            recovery_timeout=config.get("circuit_breaker_timeout", 60.0),
-        )
+        # One breaker per model, not per provider: free-tier quota is counted
+        # per model, so one exhausted/retired model must not skip its healthy
+        # siblings on the same key.
+        self._circuit_breakers: dict[str, CircuitBreaker] = {}
         self._client: httpx.AsyncClient | None = None
+
+    def _breaker_for(self, model_name: str) -> CircuitBreaker:
+        key = model_name or self.config.get("default_model", "") or ""
+        breaker = self._circuit_breakers.get(key)
+        if breaker is None:
+            breaker = CircuitBreaker(
+                failure_threshold=self.config.get("circuit_breaker_threshold", 5),
+                recovery_timeout=self.config.get("circuit_breaker_timeout", 60.0),
+            )
+            self._circuit_breakers[key] = breaker
+        return breaker
 
     @property
     @abstractmethod
@@ -245,50 +256,65 @@ class BaseModelClient(ABC):
         if self._client and not self._client.is_closed:
             await self._client.aclose()
 
+    async def complete(self, request: ModelRequest) -> ModelResponse:
+        # The breaker wraps the whole retried call, so one logical call counts
+        # as at most one failure -- previously each of the 3 retry attempts
+        # counted, and two failing calls could open the breaker.
+        breaker = self._breaker_for(request.metadata.get("model_name", ""))
+        if breaker.is_open:
+            raise CircuitBreakerOpen("Circuit breaker open, failing fast")
+        try:
+            response = await self._complete_with_retry(request)
+        except Exception:
+            await breaker.record_failure()
+            raise
+        await breaker.record_success()
+        return response
+
     @retry(
         wait=wait_exponential(multiplier=1, min=2, max=30),
         stop=stop_after_attempt(3),
         retry=retry_if_exception(_retry_completion),
     )
-    async def complete(self, request: ModelRequest) -> ModelResponse:
-        async with self.circuit_breaker:
-            start_time = time.perf_counter()
-            try:
-                raw_response = await self._complete_raw(request)
-                latency_ms = int((time.perf_counter() - start_time) * 1000)
+    async def _complete_with_retry(self, request: ModelRequest) -> ModelResponse:
+        start_time = time.perf_counter()
+        try:
+            raw_response = await self._complete_raw(request)
+            latency_ms = int((time.perf_counter() - start_time) * 1000)
 
-                content = self._extract_content(raw_response)
-                tokens = self._extract_tokens(raw_response)
+            content = self._extract_content(raw_response)
+            tokens = self._extract_tokens(raw_response)
 
-                structured = None
-                if request.response_model:
-                    structured = self._parse_structured(content, request.response_model)
+            structured = None
+            if request.response_model:
+                structured = self._parse_structured(content, request.response_model)
 
-                return ModelResponse(
-                    content=content,
-                    structured_output=structured,
-                    tokens_used=tokens,
-                    latency_ms=latency_ms,
-                    model=request.metadata.get("model_name", ""),
-                    provider=self.provider_type,
-                    raw_response=raw_response,
-                )
-            except Exception as e:
-                # The provider's own error text is deliberately not logged. A
-                # 401 from an OpenAI-compatible endpoint echoes the submitted
-                # key back inside the body ("Incorrect API key provided: sk-..."),
-                # and httpx puts that body in the exception string. Logging the
-                # class name keeps the diagnostic and drops the secret.
-                logger.error(
-                    "%s completion failed (%s) on model %s",
-                    self.provider_type.value,
-                    type(e).__name__,
-                    request.metadata.get("model_name", "unknown"),
-                )
-                raise ModelProviderError(str(e), self.provider_type, request.metadata.get("model_name", ""), e)
+            return ModelResponse(
+                content=content,
+                structured_output=structured,
+                tokens_used=tokens,
+                latency_ms=latency_ms,
+                model=request.metadata.get("model_name", ""),
+                provider=self.provider_type,
+                raw_response=raw_response,
+            )
+        except Exception as e:
+            # The provider's own error text is deliberately not logged. A
+            # 401 from an OpenAI-compatible endpoint echoes the submitted
+            # key back inside the body ("Incorrect API key provided: sk-..."),
+            # and httpx puts that body in the exception string. Logging the
+            # class name keeps the diagnostic and drops the secret.
+            logger.error(
+                "%s completion failed (%s) on model %s",
+                self.provider_type.value,
+                type(e).__name__,
+                request.metadata.get("model_name", "unknown"),
+            )
+            raise ModelProviderError(str(e), self.provider_type, request.metadata.get("model_name", ""), e)
 
     async def stream(self, request: ModelRequest) -> AsyncIterator[str]:
-        async with self.circuit_breaker:
+        breaker = self._breaker_for(request.metadata.get("model_name", ""))
+        async with breaker:
             async for chunk in self._stream_raw(request):
                 yield chunk
 
@@ -828,7 +854,12 @@ class ModelProvider:
             ))
             # Same key, other free model: Groq counts quota per model, so a 429 on
             # the first one does not stop this one. Override with GROQ_FALLBACK_MODELS.
-            for i, extra in enumerate(_env_models("GROQ_FALLBACK_MODELS", "llama-3.3-70b-versatile,llama-3.1-8b-instant,openai/gpt-oss-20b,meta-llama/llama-4-scout-17b-16e-instruct")):
+            # The old defaults (llama-3.3-70b-versatile, llama-3.1-8b-instant,
+            # meta-llama/llama-4-scout-17b-16e-instruct) were shut down for free and
+            # developer tiers on 2026-08-16 / 2026-08-16 / 2026-07-17 per Groq's
+            # deprecations page; gpt-oss-120b and gpt-oss-20b are its documented
+            # replacements and carry their own free-tier quota.
+            for i, extra in enumerate(_env_models("GROQ_FALLBACK_MODELS", "openai/gpt-oss-120b,openai/gpt-oss-20b")):
                 if extra != self.settings.groq_default_model:
                     gemini_chain.append(ModelSpec(
                         provider=ModelProviderType.GROQ, model_name=extra, priority=6 + i * 0.01))

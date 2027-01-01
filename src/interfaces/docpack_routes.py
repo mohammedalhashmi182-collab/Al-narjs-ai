@@ -15,6 +15,7 @@ from src.services.docgen import DocGenError
 from src.services.docgen.analyze import MAX_UPLOAD_BYTES
 from src.services.docgen.sample import load_sample_bytes
 from src.services.docgen.store import PACKS
+from src.services.heavy_tasks import UploadTooLarge, read_upload_limited
 from src.utils.rate_limit import rate_limit_docpack_api, rate_limit_docpack_demo
 
 router = APIRouter()
@@ -59,8 +60,9 @@ async def _require_client(request: Request) -> dict:
 async def _read_upload(upload: UploadFile | None) -> tuple[bytes | None, str | None]:
     if upload is None or not upload.filename:
         return None, None
-    data = await upload.read(MAX_UPLOAD_BYTES + 1)
-    if len(data) > MAX_UPLOAD_BYTES:
+    try:
+        data = await read_upload_limited(upload, MAX_UPLOAD_BYTES)
+    except UploadTooLarge:
         raise HTTPException(413, "الملف أكبر من 10 ميجابايت")
     return data, upload.filename
 
