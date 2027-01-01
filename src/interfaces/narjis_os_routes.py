@@ -517,7 +517,10 @@ async def proposal_pdf(token: str, request: Request):
 
     p = await _public_proposal(request, token)
     try:
-        pdf = await asyncio.to_thread(proposal.render_pdf, p)
+        from src.services.heavy_tasks import heavy_task
+
+        async with heavy_task():
+            pdf = await asyncio.to_thread(proposal.render_pdf, p)
     except Exception:  # noqa: BLE001 - engine missing: the web page still works
         raise HTTPException(503, "PDF غير متاح الآن، افتح العرض كصفحة واطبعه")
     name = "alnarjis-proposal.pdf"
