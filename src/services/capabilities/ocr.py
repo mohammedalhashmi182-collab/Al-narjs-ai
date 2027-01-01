@@ -19,6 +19,7 @@ from pypdf import PdfReader
 
 from src.core.pii_mask import PATTERNS
 from src.services.capabilities.config import ocr_max_bytes, ocr_vision_enabled
+from src.services.heavy_tasks import heavy_task
 
 LOW_CONFIDENCE = 0.7
 ALLOWED_TYPES = {
@@ -180,43 +181,46 @@ def _xlsx(parsed: dict) -> str:
 
 
 async def read_document(data: bytes, content_type: str) -> dict:
-    mime = (content_type or "").split(";", 1)[0].strip().lower()
-    if mime not in ALLOWED_TYPES:
-        raise OcrError("upload must be a PDF or an image")
-    if not data:
-        raise OcrError("empty file")
-    if len(data) > ocr_max_bytes():
-        raise OcrError("file exceeds the upload limit")
+    # PDF text extraction / vision + xlsx build: serialised with the other
+    # heavy jobs, memory released afterwards (see heavy_tasks).
+    async with heavy_task():
+        mime = (content_type or "").split(";", 1)[0].strip().lower()
+        if mime not in ALLOWED_TYPES:
+            raise OcrError("upload must be a PDF or an image")
+        if not data:
+            raise OcrError("empty file")
+        if len(data) > ocr_max_bytes():
+            raise OcrError("file exceeds the upload limit")
 
-    warning = ""
-    engine = "pdf-text"
-    if mime == "application/pdf":
-        try:
-            text = extract_pdf_text(data)
-        except Exception as exc:  # noqa: BLE001 - return a clean failure, keep no bytes
-            raise OcrError("could not read this PDF") from exc
-        if not text:
-            warning = "pdf_has_no_text_layer"
-    else:
-        engine = "vision" if ocr_vision_enabled() else "unavailable"
-        try:
-            text = await vision_text(data, mime if mime != "image/jpg" else "image/jpeg")
-        except Exception:  # noqa: BLE001 - vision is optional
-            text = ""
-            warning = "vision_failed"
-        if not text and not warning:
-            warning = "vision_disabled" if not ocr_vision_enabled() else "no_text"
+        warning = ""
+        engine = "pdf-text"
+        if mime == "application/pdf":
+            try:
+                text = extract_pdf_text(data)
+            except Exception as exc:  # noqa: BLE001 - return a clean failure, keep no bytes
+                raise OcrError("could not read this PDF") from exc
+            if not text:
+                warning = "pdf_has_no_text_layer"
+        else:
+            engine = "vision" if ocr_vision_enabled() else "unavailable"
+            try:
+                text = await vision_text(data, mime if mime != "image/jpg" else "image/jpeg")
+            except Exception:  # noqa: BLE001 - vision is optional
+                text = ""
+                warning = "vision_failed"
+            if not text and not warning:
+                warning = "vision_disabled" if not ocr_vision_enabled() else "no_text"
 
-    redacted = redact_sensitive(text)
-    parsed = parse_fields(redacted)
-    # The upload itself is not retained; only the redacted extraction is returned.
-    return {
-        "engine": engine,
-        "warning": warning,
-        "text": redacted,
-        "fields": parsed["fields"],
-        "low_confidence_fields": parsed["low_confidence_fields"],
-        "sensitive_removed": "[REDACTED_CARD]" in redacted or "[REDACTED_NATIONAL_ID]" in redacted,
-        "stored": False,
-        "xlsx_base64": _xlsx(parsed),
-    }
+        redacted = redact_sensitive(text)
+        parsed = parse_fields(redacted)
+        # The upload itself is not retained; only the redacted extraction is returned.
+        return {
+            "engine": engine,
+            "warning": warning,
+            "text": redacted,
+            "fields": parsed["fields"],
+            "low_confidence_fields": parsed["low_confidence_fields"],
+            "sensitive_removed": "[REDACTED_CARD]" in redacted or "[REDACTED_NATIONAL_ID]" in redacted,
+            "stored": False,
+            "xlsx_base64": _xlsx(parsed),
+        }
