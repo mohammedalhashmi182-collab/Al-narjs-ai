@@ -213,6 +213,12 @@ def run_cap() -> int:
         return RUN_CAP
 
 
+def _skip(report: dict, reason: str) -> None:
+    """Diagnostics only: count why a lead/card was passed over, never change eligibility."""
+    skipped = report.setdefault("skipped", {})
+    skipped[reason] = skipped.get(reason, 0) + 1
+
+
 async def _card_pass(session_factory, report: dict, *, sender=None, pace: float = PACE_SECONDS) -> None:
     from sqlalchemy import select
 
@@ -230,11 +236,14 @@ async def _card_pass(session_factory, report: dict, *, sender=None, pace: float 
         state = ev.get("outreach")
         if state not in ("ready", "no_channel", "queued_offer") and not (
                 state == "skipped" and ev.get("hold") == "below_minimum"):
+            _skip(report, "not_eligible_state")
             continue
         if (ev.get("channel") or "email") != "email" or ev.get("growth"):
+            _skip(report, "wrong_channel")
             continue
         to = business_email(ev.get("email") or "")
         if not to:
+            _skip(report, "no_business_email")
             continue
         async with session_factory() as s:
             card = await s.get(Decision, card0.id)
@@ -244,11 +253,13 @@ async def _card_pass(session_factory, report: dict, *, sender=None, pace: float 
             except Exception:  # noqa: BLE001
                 opp = None
             if opp is None:
+                _skip(report, "not_eligible_state")
                 continue
             if await suppression.is_suppressed(s, to) or await leads.email_already_used(s, to):
                 if ev.get("outreach") != "queued_offer":
                     leads.update(card, outreach="skipped", hold="duplicate_or_suppressed")
                     await s.commit()
+                _skip(report, "duplicate_or_suppressed")
                 continue
             budget = ev.get("budget") if isinstance(ev.get("budget"), dict) else None
             company = ev.get("company") or opp.title or ""
@@ -325,21 +336,29 @@ async def _crm_pass(session_factory, report: dict, *, sender=None, pace: float =
         async with session_factory() as s:
             lead = await s.get(AcquisitionLead, lid)
             if lead is None:
+                _skip(report, "not_eligible_state")
                 continue
             to = business_email(lead.email or "")
             raw = dict(lead.raw_data or {}) if isinstance(lead.raw_data, dict) else {}
             held = raw.get("autosend") or {}
-            if not to or held.get("sent_at"):
+            if not to:
+                _skip(report, "no_business_email")
+                continue
+            if held.get("sent_at"):
+                _skip(report, "already_sent")
                 continue
             if held.get("queued_offer") and held.get("hold") == "mail_unavailable" and not mail_path()["configured"]:
+                _skip(report, "duplicate_draft")
                 continue  # still no mail path; stays visible in the owner panel
             if await suppression.is_suppressed(s, to) or await funnel.get(s, to) is not None \
                     or await cards.email_already_used(s, to):
+                _skip(report, "duplicate_or_suppressed")
                 continue
             dup = await s.scalar(select(ReplyDraft.id).where(
                 ReplyDraft.channel == "email", ReplyDraft.recipient.ilike(to),
                 ReplyDraft.status.in_(("pending", "sent", "approved"))).limit(1))
             if dup:
+                _skip(report, "duplicate_draft")
                 continue
             saved = raw.get("demo") if isinstance(raw.get("demo"), dict) else {}
             budget = raw.get("budget") if isinstance(raw.get("budget"), dict) else None
@@ -421,7 +440,7 @@ async def run(session_factory, *, sender=None, pace: Optional[float] = None, cap
     """One pass: build each lead's offer, then send or queue the short email that links it."""
     pace = default_pace() if pace is None else pace
     report: dict[str, Any] = {"cap": cap or run_cap(), "sent": 0, "queued": 0, "held_no_offer": 0,
-                              "send_failed": 0, "mail": mail_path()["mode"], "errors": []}
+                              "send_failed": 0, "mail": mail_path()["mode"], "errors": [], "skipped": {}}
     for step in (_card_pass, _crm_pass):
         try:
             await step(session_factory, report, sender=sender, pace=pace)

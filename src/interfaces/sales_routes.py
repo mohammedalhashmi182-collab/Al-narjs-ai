@@ -802,41 +802,53 @@ async def owner_prepare_outreach(request: Request, body: PrepareRequest):
         pending = set((await session.execute(
             select(ReplyDraft.lead_id).where(ReplyDraft.status == "pending", ReplyDraft.lead_id.is_not(None))
         )).scalars().all())
-        q = (select(AcquisitionLead)
-             .where(AcquisitionLead.opt_out.is_(False),
-                    AcquisitionLead.lead_status.in_(["NEW", "READY", "FOLLOW_UP", "REPLIED", "INTERESTED"]))
-             .order_by(AcquisitionLead.priority_score.desc().nullslast())
-             .limit(limit * 4))
+        base_query = (select(AcquisitionLead)
+                      .where(AcquisitionLead.opt_out.is_(False),
+                             AcquisitionLead.lead_status.in_(["NEW", "READY", "FOLLOW_UP", "REPLIED", "INTERESTED"]))
+                      .order_by(AcquisitionLead.priority_score.desc().nullslast(), AcquisitionLead.id))
         if body.segment:
-            q = q.where(AcquisitionLead.segment == body.segment)
-        leads = (await session.execute(q)).scalars().all()
+            base_query = base_query.where(AcquisitionLead.segment == body.segment)
         made = []
         skipped = {"pending": 0, "no_mobile": 0, "no_free_channel": 0, "quality": 0}
-        for lead in leads:
-            if len(made) >= limit:
+        offset = 0
+        examined = 0
+        while len(made) < limit and examined < 2000:
+            leads = (await session.execute(base_query.offset(offset).limit(200))).scalars().all()
+            offset += 200
+            if not leads:
                 break
-            if lead.id in pending:
-                skipped["pending"] += 1
-                continue
-            channel = oq.pick_channel(lead)  # WhatsApp only if the lead asked; else email; else none
-            if body.channel and channel != body.channel:
-                channel = None
-            if channel is None:
-                skipped["no_free_channel"] += 1
-                continue
-            if not _outreach_recipient(lead, channel):
-                skipped["no_mobile"] += 1
-                continue
-            variant = determine_variant(lead)
-            text = generate_message(lead, variant=variant, lang="en" if body.lang == "en" else "ar")["message"]
-            try:
-                draft = await _queue_outreach(session, lead, text, channel, variant, provider=provider)
-            except HTTPException:
-                skipped["quality"] += 1
-                continue
-            made.append(smart_reply.draft_to_dict(draft))
+            for lead in leads:
+                if len(made) >= limit or examined >= 2000:
+                    break
+                examined += 1
+                if lead.id in pending:
+                    skipped["pending"] += 1
+                    continue
+                channel = oq.pick_channel(lead)  # WhatsApp only if the lead asked; else email; else none
+                if body.channel and channel != body.channel:
+                    channel = None
+                if channel == "whatsapp" and not body.channel and not _outreach_recipient(lead, "whatsapp"):
+                    # Introduced/imported lead without a usable mobile: fall back to a
+                    # valid email instead of dropping the lead as no_mobile.
+                    from src.services.lead_normalize import is_valid_email
+
+                    channel = "email" if is_valid_email(lead.email) else None
+                if channel is None:
+                    skipped["no_free_channel"] += 1
+                    continue
+                if not _outreach_recipient(lead, channel):
+                    skipped["no_mobile"] += 1
+                    continue
+                variant = determine_variant(lead)
+                text = generate_message(lead, variant=variant, lang="en" if body.lang == "en" else "ar")["message"]
+                try:
+                    draft = await _queue_outreach(session, lead, text, channel, variant, provider=provider)
+                except HTTPException:
+                    skipped["quality"] += 1
+                    continue
+                made.append(smart_reply.draft_to_dict(draft))
         await session.commit()
-    return {"prepared": len(made), "skipped": skipped, "drafts": made}
+    return {"prepared": len(made), "examined": examined, "skipped": skipped, "drafts": made}
 
 
 # ---------------------------------------------------------------------------

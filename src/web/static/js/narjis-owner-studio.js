@@ -806,8 +806,17 @@
     $('qPrepare').addEventListener('click', function () {
       var b = this; b.disabled = true; qStatus(T('الفريق يكتب الرسائل…', 'The team is drafting…'));
       api('/api/owner/outreach/prepare', { limit: Number($('qLimit').value) || 20, lang: AR ? 'ar' : 'en' }).then(function (r) {
-        var sk = r.skipped || {}, skipped = Object.keys(sk).reduce(function (n, k) { return n + (sk[k] || 0); }, 0);
-        qStatus(T('تم تجهيز ', 'Prepared ') + fmt(r.prepared) + T(' رسالة للمراجعة', ' messages for review') + (skipped ? T(' · تخطّى ', ' · skipped ') + fmt(skipped) : '') + '.');
+        var sk = r.skipped || {};
+        var detail = [
+          ['pending', T('مسودة موجودة', 'already pending')],
+          ['no_mobile', T('بلا جوال', 'no mobile')],
+          ['no_free_channel', T('بلا قناة مجانية', 'no free channel')],
+          ['quality', T('جودة', 'quality')]
+        ].filter(function (pair) { return sk[pair[0]]; })
+         .map(function (pair) { return pair[1] + ' ' + fmt(sk[pair[0]]); }).join(T('، ', ', '));
+        qStatus(T('تم تجهيز ', 'Prepared ') + fmt(r.prepared) + T(' رسالة للمراجعة', ' messages for review') +
+          (r.examined != null ? T(' · فُحص ', ' · examined ') + fmt(r.examined) : '') +
+          (detail ? T(' · تخطّى: ', ' · skipped: ') + detail : '') + '.');
         b.disabled = false; return loadQueue();
       }).catch(function () { qStatus(T('تعذّر التجهيز.', 'Could not prepare.')); b.disabled = false; });
     });
