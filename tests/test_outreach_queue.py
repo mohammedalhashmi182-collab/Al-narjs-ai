@@ -150,3 +150,32 @@ async def test_broken_text_never_reaches_the_queue(maker, sent):
         r = await api.post(f"/api/acquisition/leads/{lid}/queue", json={"text": bad})
     assert r.status_code == 422
     assert await _drafts(maker) == []
+
+
+async def test_prepare_imported_lead_without_mobile_falls_back_to_email(maker, sent):
+    lid = await _lead(maker, phone="", email="owner@imported-store.example", source="excel_import")
+    async with _client(maker) as api:
+        r = await api.post("/api/owner/outreach/prepare", json={"limit": 20})
+        assert r.status_code == 200, r.text
+        assert r.json()["prepared"] == 1
+    drafts = await _drafts(maker)
+    assert len(drafts) == 1
+    assert str(drafts[0].lead_id) == lid
+    assert drafts[0].channel == "email" and drafts[0].status == "pending"
+    assert sent == []
+
+
+async def test_prepare_scans_beyond_first_window(maker, sent):
+    for i in range(85):
+        await _lead(maker, phone=f"+96655308{i:04d}", score=90)  # cold, no email: no free channel
+    eligible = await _lead(maker, phone="+966553089999", email="owner@eligible-store.example", score=1)
+    async with _client(maker) as api:
+        r = await api.post("/api/owner/outreach/prepare", json={"limit": 1})
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["prepared"] == 1
+        assert body["examined"] > 80
+    drafts = await _drafts(maker)
+    assert len(drafts) == 1 and str(drafts[0].lead_id) == eligible
+    assert drafts[0].channel == "email" and drafts[0].status == "pending"
+    assert sent == []

@@ -178,3 +178,19 @@ async def test_crm_send_ready_no_longer_sends_plain_first_emails(maker, mails):
     out = await crm.send_ready(maker, None, limit=5)
     assert out["crm_sent"] == 0 and not mails
     assert out["crm_hold_reason"] == "moved_to_owner_offer"
+
+
+async def test_owner_offer_reports_why_a_gmail_lead_was_skipped(maker, mails):
+    """Diagnostics only: a personal-mail lead is counted, not sent and not silently dropped."""
+    from src.services import owner_offer
+
+    await _lead(maker, "مطعم تجريبي", email="owner@gmail.com", score=90)
+    calls = []
+
+    async def sender(to, msg):
+        calls.append(to)
+        return True
+
+    report = await owner_offer.run(maker, sender=sender, pace=0)
+    assert report["skipped"].get("no_business_email", 0) >= 1
+    assert report["sent"] == 0 and calls == [] and mails == []
